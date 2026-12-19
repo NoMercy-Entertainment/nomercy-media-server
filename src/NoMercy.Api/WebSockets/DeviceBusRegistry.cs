@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.SignalR;
 using NoMercy.Api.Hubs;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Discovery;
@@ -27,7 +28,7 @@ using NoMercyQueue.Core.Interfaces;
 namespace NoMercy.Api.WebSockets;
 
 public sealed class DeviceBusRegistry(
-    IDeviceStateRepository deviceStateRepository,
+    DeviceQueries deviceQueries,
     IHubContext<DeviceHub> hubContext,
     ICastMdnsRegistry castMdnsRegistry,
     ConnectedClients? connectedClients = null,
@@ -107,7 +108,7 @@ public sealed class DeviceBusRegistry(
         else
             _sessions.TryRemove(deviceId, out _);
 
-        if (await deviceStateRepository.GetOwnerAsync(deviceId) is { } owner)
+        if (await deviceQueries.GetOwnerAsync(deviceId) is { } owner)
             await BroadcastChange(owner);
     }
 
@@ -120,7 +121,7 @@ public sealed class DeviceBusRegistry(
         _lastHeard.TryRemove(deviceId, out _);
         _sendGates.TryRemove(deviceId, out _);
 
-        Guid? owner =await deviceStateRepository.GetOwnerAsync(deviceId);
+        Guid? owner = await deviceQueries.GetOwnerAsync(deviceId);
 
         // WsConnectedAt is not "is the device-bus socket open right now" — it's
         // DeviceDropRuleCronJob's and DeviceListComposer's only record of when
@@ -293,7 +294,7 @@ public sealed class DeviceBusRegistry(
         List<Device> connected
     )
     {
-        List<Device> ownedTvs = await deviceStateRepository.GetOwnedTvsAsync(ownerUserId);
+        List<Device> ownedTvs = await deviceQueries.GetOwnedTvsAsync(ownerUserId);
         foreach (Device tv in ownedTvs)
         {
             string? stored = CastAddress.Resolve(tv.LanIp, tv.Ip);
@@ -311,7 +312,7 @@ public sealed class DeviceBusRegistry(
 
     public async Task BroadcastChange(Guid ownerUserId)
     {
-        List<Device> rows = await deviceStateRepository.GetListedDevicesAsync(ownerUserId);
+        List<Device> rows = await deviceQueries.GetListedDevicesAsync(ownerUserId);
 
         List<DeviceListItem> items = DeviceListComposer.Compose(
             rows,

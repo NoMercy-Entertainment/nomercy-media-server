@@ -31,6 +31,8 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Devices;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -38,6 +40,7 @@ using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Setup.Cast;
 using NoMercy.Tests.Api.Infrastructure;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -182,7 +185,7 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         }
     }
 
-    private (VideoHub Hub, Mock<IUserDataRepository> UserDataRepository) CreateHub(
+    private (VideoHub Hub, IDbContextFactory<MediaContext> Media) CreateHub(
         string connectionId,
         Guid userId,
         out Mock<IHubCallerClients> clients,
@@ -198,14 +201,6 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         >();
         IServiceScope scope = _factory.Services.CreateScope();
 
-        Mock<IUserDataRepository> userDataRepository = new();
-        userDataRepository
-            .Setup(r => r.GetWithPlaybackPreferencesAsync(It.IsAny<Guid>()))
-            .Returns(
-                (Guid id) =>
-                    new UserDataRepository(contextFactory).GetWithPlaybackPreferencesAsync(id)
-            );
-
         DefaultHttpContext httpContext = new() { RequestServices = null! };
         httpContext.Request.Path = "/videoHub";
 
@@ -220,7 +215,8 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             _factory.Services.GetRequiredService<CastSessionTokenService>(),
             busRegistry ?? _factory.Services.GetRequiredService<DeviceBusRegistry>(),
             castPanelWakeLauncher ?? _factory.Services.GetRequiredService<CastPanelWakeLauncher>(),
-            userDataRepository.Object,
+            new UserDataQueries(contextFactory),
+            new UserDataEdits(contextFactory),
             new VideoFileQueries(contextFactory)
         );
         VideoHub hub = new(
@@ -248,7 +244,7 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         hub.Context = context.Object;
         hub.Clients = clients.Object;
 
-        return (hub, userDataRepository);
+        return (hub, contextFactory);
     }
 
     private async Task<Ulid> SeededVideoFileIdAsync(int movieId)
@@ -360,7 +356,7 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
 
         try
         {
-            (VideoHub hub, Mock<IUserDataRepository> repo) = CreateHub(
+            (VideoHub hub, IDbContextFactory<MediaContext> media) = CreateHub(
                 Guid.NewGuid().ToString(),
                 user.Id,
                 out _
@@ -379,21 +375,13 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
                 }
             );
 
-            repo.Verify(
-                r =>
-                    r.UpsertWatchProgressAsync(
-                        It.Is<WatchProgress>(progress =>
-                            progress.UserId == user.Id
-                            && progress.PlaylistType == MediaTypes.MovieMediaType
-                            && progress.TmdbId == movieId
-                            && progress.VideoFileId == videoFileId
-                            && progress.Time == 42_000
-                            && progress.Audio == "en"
-                        ),
-                        It.IsAny<CancellationToken>()
-                    ),
-                Times.Once
-            );
+            await using MediaContext context = await media.CreateDbContextAsync();
+            UserData saved = await context.UserData.SingleAsync(row => row.UserId == user.Id);
+            saved.Type.Should().Be(MediaTypes.MovieMediaType);
+            saved.MovieId.Should().Be(movieId);
+            saved.VideoFileId.Should().Be(videoFileId);
+            saved.Time.Should().Be(42_000);
+            saved.Audio.Should().Be("en");
         }
         finally
         {
@@ -815,83 +803,103 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task RemoveWatched_ValidUser_DelegatesToRepositoryWithTypedId()
     {
-        Guid userId = TestAuthHandler.DefaultUserId;
-        (VideoHub hub, Mock<IUserDataRepository> repo) = CreateHub(
-            Guid.NewGuid().ToString(),
-            userId,
-            out _
-        );
-        repo.Setup(r =>
-                r.RemoveForItemAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int?>(),
-                    It.IsAny<Ulid?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(1);
+        (User user, int movieId, Ulid videoFileId) = await SeedIsolatedMovieAndUserAsync();
+        try
+        {
+            (VideoHub hub, IDbContextFactory<MediaContext> media) = CreateHub(
+                Guid.NewGuid().ToString(),
+                user.Id,
+                out _
+            );
+            await SeedWatchedRowAsync(
+                media,
+                new()
+                {
+                    UserId = user.Id,
+                    Type = MediaTypes.MovieMediaType,
+                    MovieId = movieId,
+                    VideoFileId = videoFileId,
+                }
+            );
 
-        HubCommandResult result = await hub.RemoveWatched(
-            new() { TmdbId = 129, PlaylistType = MediaTypes.MovieMediaType }
-        );
+            HubCommandResult result = await hub.RemoveWatched(
+                new() { TmdbId = movieId, PlaylistType = MediaTypes.MovieMediaType }
+            );
 
-        result.Ok.Should().BeTrue();
-        repo.Verify(
-            r =>
-                r.RemoveForItemAsync(
-                    userId,
-                    MediaTypes.MovieMediaType,
-                    129,
-                    null,
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
+            result.Ok.Should().BeTrue();
+            (await ShownWatchedRowCountAsync(media, user.Id)).Should().Be(0);
+        }
+        finally
+        {
+            UserCache.Current.RemoveUser(user);
+        }
+    }
+
+    private static async Task SeedWatchedRowAsync(
+        IDbContextFactory<MediaContext> media,
+        UserData row
+    )
+    {
+        await using MediaContext context = await media.CreateDbContextAsync();
+        context.UserData.Add(row);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<int> ShownWatchedRowCountAsync(
+        IDbContextFactory<MediaContext> media,
+        Guid userId
+    )
+    {
+        await using MediaContext context = await media.CreateDbContextAsync();
+        return await context.UserData.CountAsync(row =>
+            row.UserId == userId && !row.RemovedFromContinueWatching
         );
     }
 
     [Fact]
     public async Task RemoveWatched_SpecialType_PassesUlidNotIntId()
     {
-        Guid userId = TestAuthHandler.DefaultUserId;
         Ulid specialId = Ulid.NewUlid();
-        (VideoHub hub, Mock<IUserDataRepository> repo) = CreateHub(
-            Guid.NewGuid().ToString(),
-            userId,
-            out _
-        );
-        repo.Setup(r =>
-                r.RemoveForItemAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int?>(),
-                    It.IsAny<Ulid?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(1);
-
-        HubCommandResult result = await hub.RemoveWatched(
-            new()
+        (User user, _, Ulid videoFileId) = await SeedIsolatedMovieAndUserAsync();
+        try
+        {
+            (VideoHub hub, IDbContextFactory<MediaContext> media) = CreateHub(
+                Guid.NewGuid().ToString(),
+                user.Id,
+                out _
+            );
+            await using (MediaContext context = await media.CreateDbContextAsync())
             {
-                TmdbId = 0,
-                SpecialId = specialId,
-                PlaylistType = MediaTypes.SpecialMediaType,
+                context.Specials.Add(new() { Id = specialId, Title = "Seat Special" });
+                await context.SaveChangesAsync();
             }
-        );
+            await SeedWatchedRowAsync(
+                media,
+                new()
+                {
+                    UserId = user.Id,
+                    Type = MediaTypes.SpecialMediaType,
+                    SpecialId = specialId,
+                    VideoFileId = videoFileId,
+                }
+            );
 
-        result.Ok.Should().BeTrue();
-        repo.Verify(
-            r =>
-                r.RemoveForItemAsync(
-                    userId,
-                    MediaTypes.SpecialMediaType,
-                    null,
-                    specialId,
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
+            HubCommandResult result = await hub.RemoveWatched(
+                new()
+                {
+                    TmdbId = 0,
+                    SpecialId = specialId,
+                    PlaylistType = MediaTypes.SpecialMediaType,
+                }
+            );
+
+            result.Ok.Should().BeTrue();
+            (await ShownWatchedRowCountAsync(media, user.Id)).Should().Be(0);
+        }
+        finally
+        {
+            UserCache.Current.RemoveUser(user);
+        }
     }
 
     [Fact]
@@ -1113,10 +1121,8 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             Fingerprint = Guid.NewGuid().ToString(),
             OwnerUserId = userId,
         };
-        Mock<IDeviceStateRepository> repository = new();
-        repository.Setup(r => r.GetOwnedTvsAsync(userId)).ReturnsAsync([tv]);
         DeviceBusRegistry registry = new(
-            repository.Object,
+            new DeviceQueries(new InMemoryMedia(tv)),
             Mock.Of<IHubContext<DeviceHub>>(),
             Mock.Of<ICastMdnsRegistry>(),
             connectedClients

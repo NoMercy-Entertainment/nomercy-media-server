@@ -15,8 +15,10 @@ using NoMercy.Api.Hubs;
 using NoMercy.Api.Services.Cast;
 using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Discovery;
 using NoMercy.Tests.Api.Security;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -60,7 +62,7 @@ public class CastAppPresenceTests
 
     private static DeviceBusRegistry Registry(FakeConfigurationStore store) =>
         new(
-            Mock.Of<IDeviceStateRepository>(),
+            new DeviceQueries(new InMemoryMedia()),
             Mock.Of<IHubContext<DeviceHub>>(),
             Mock.Of<ICastMdnsRegistry>(),
             configurationStore: store

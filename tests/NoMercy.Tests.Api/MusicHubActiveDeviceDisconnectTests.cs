@@ -28,6 +28,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -130,7 +131,7 @@ public class MusicHubActiveDeviceDisconnectTests : IClassFixture<NoMercyApiFacto
 
         MusicPlaylistManager musicPlaylistManager = new(new MusicRepository(contextFactory));
         DeviceBusRegistry busRegistry = new(
-            new DeviceStateRepository(contextFactory),
+            new DeviceQueries(contextFactory),
             Mock.Of<IHubContext<DeviceHub>>(),
             Mock.Of<ICastMdnsRegistry>()
         );
@@ -155,7 +156,7 @@ public class MusicHubActiveDeviceDisconnectTests : IClassFixture<NoMercyApiFacto
             Mock.Of<IChromeCastService>(),
             castPanelWakeLauncher,
             activeDeviceRegistry,
-            new DeviceStateRepository(contextFactory)
+            new DeviceEdits(contextFactory)
         );
 
         ClaimsPrincipal principal = new(

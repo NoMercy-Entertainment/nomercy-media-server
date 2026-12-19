@@ -16,19 +16,20 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Playlists;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Playlists;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
 /// <summary>
 /// Coverage for the user-created, VIDEO-ONLY playlist slice: the UserPlaylist
-/// container entity + PlaylistItem schema + UserPlaylistRepository. Backed by
+/// container entity + PlaylistItem schema + UserPlaylistQueries/Edits. Backed by
 /// its own UserPlaylists table — entirely separate from, and never touching,
 /// the music-only Playlist/PlaylistTrack tables/read path owned by
 /// MusicRepository.Playlists.cs. <see cref="ExistingMusicPlaylist_PlaylistTrackPath_StillWorks"/>
 /// proves both directions of that separation: the legacy music playlist round
 /// trips correctly through MusicRepository, and it never surfaces through
-/// UserPlaylistRepository.
+/// UserPlaylistQueries.
 /// </summary>
 [Trait("Category", "Unit")]
 public class UserPlaylistRepositoryTests : IDisposable
@@ -36,7 +37,8 @@ public class UserPlaylistRepositoryTests : IDisposable
     private readonly MediaContext _context;
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly UserPlaylistRepository _repository;
+    private readonly UserPlaylistQueries _queries;
+    private readonly UserPlaylistEdits _edits;
 
     private static readonly Guid OtherUserId = Guid.Parse("e0000001-0000-0000-0000-000000000002");
 
@@ -44,7 +46,8 @@ public class UserPlaylistRepositoryTests : IDisposable
     {
         (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
         _context = _factory.CreateDbContext();
-        _repository = new(_factory);
+        _queries = new(_factory);
+        _edits = new(_factory);
 
         _context.Users.Add(
             new()
@@ -86,7 +89,7 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task CreatePlaylistAsync_PersistsPlaylist_OwnedByCaller()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(
+        Guid playlistId = await _edits.CreatePlaylistAsync(
             SeedConstants.UserId,
             "My Video Playlist",
             "a description",
@@ -108,19 +111,19 @@ public class UserPlaylistRepositoryTests : IDisposable
     {
         Special special = SeedSpecial();
 
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
 
-        PlaylistItem? movieItem = await _repository.AddItemAsync(
+        PlaylistItem? movieItem = await _edits.AddItemAsync(
             playlistId,
             SeedConstants.UserId,
             PlaylistItemRef.ForMovie(129)
         );
-        PlaylistItem? episodeItem = await _repository.AddItemAsync(
+        PlaylistItem? episodeItem = await _edits.AddItemAsync(
             playlistId,
             SeedConstants.UserId,
             PlaylistItemRef.ForEpisode(62085)
         );
-        PlaylistItem? specialItem = await _repository.AddItemAsync(
+        PlaylistItem? specialItem = await _edits.AddItemAsync(
             playlistId,
             SeedConstants.UserId,
             PlaylistItemRef.ForSpecial(special.Id)
@@ -133,7 +136,7 @@ public class UserPlaylistRepositoryTests : IDisposable
         Assert.Equal(1, episodeItem!.Order);
         Assert.Equal(2, specialItem!.Order);
 
-        List<PlaylistItem>? items = await _repository.GetPlaylistItemsAsync(
+        List<PlaylistItem>? items = await _queries.GetPlaylistItemsAsync(
             playlistId,
             SeedConstants.UserId,
             "en",
@@ -160,14 +163,14 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task AddItemAsync_WithExplicitOrder_InsertsAndShiftsExistingItems()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
 
-        PlaylistItem? first = await _repository.AddItemAsync(
+        PlaylistItem? first = await _edits.AddItemAsync(
             playlistId,
             SeedConstants.UserId,
             PlaylistItemRef.ForMovie(129)
         );
-        PlaylistItem? second = await _repository.AddItemAsync(
+        PlaylistItem? second = await _edits.AddItemAsync(
             playlistId,
             SeedConstants.UserId,
             PlaylistItemRef.ForMovie(680)
@@ -175,7 +178,7 @@ public class UserPlaylistRepositoryTests : IDisposable
 
         // Insert a third movie at the front — 129 and 680 should both shift down.
         Special special = SeedSpecial();
-        PlaylistItem? inserted = await _repository.AddItemAsync(
+        PlaylistItem? inserted = await _edits.AddItemAsync(
             playlistId,
             SeedConstants.UserId,
             PlaylistItemRef.ForSpecial(special.Id),
@@ -185,7 +188,7 @@ public class UserPlaylistRepositoryTests : IDisposable
         Assert.NotNull(inserted);
         Assert.Equal(0, inserted!.Order);
 
-        List<PlaylistItem>? items = await _repository.GetPlaylistItemsAsync(
+        List<PlaylistItem>? items = await _queries.GetPlaylistItemsAsync(
             playlistId,
             SeedConstants.UserId,
             "en",
@@ -205,9 +208,9 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task AddItemAsync_RejectsNonexistentMedia()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
 
-        PlaylistItem? result = await _repository.AddItemAsync(
+        PlaylistItem? result = await _edits.AddItemAsync(
             playlistId,
             SeedConstants.UserId,
             PlaylistItemRef.ForMovie(999_999)
@@ -222,16 +225,16 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task RemoveItemAsync_RemovesOwnedItem()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
         PlaylistItem item = (
-            await _repository.AddItemAsync(
+            await _edits.AddItemAsync(
                 playlistId,
                 SeedConstants.UserId,
                 PlaylistItemRef.ForMovie(129)
             )
         )!;
 
-        bool removed = await _repository.RemoveItemAsync(playlistId, SeedConstants.UserId, item.Id);
+        bool removed = await _edits.RemoveItemAsync(playlistId, SeedConstants.UserId, item.Id);
 
         Assert.True(removed);
         Assert.Null(await _context.PlaylistItems.FirstOrDefaultAsync(pi => pi.Id == item.Id));
@@ -240,31 +243,27 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task ReorderAsync_AppliesRequestedOrder()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
         PlaylistItem a = (
-            await _repository.AddItemAsync(
+            await _edits.AddItemAsync(
                 playlistId,
                 SeedConstants.UserId,
                 PlaylistItemRef.ForMovie(129)
             )
         )!;
         PlaylistItem b = (
-            await _repository.AddItemAsync(
+            await _edits.AddItemAsync(
                 playlistId,
                 SeedConstants.UserId,
                 PlaylistItemRef.ForMovie(680)
             )
         )!;
 
-        bool reordered = await _repository.ReorderAsync(
-            playlistId,
-            SeedConstants.UserId,
-            [b.Id, a.Id]
-        );
+        bool reordered = await _edits.ReorderAsync(playlistId, SeedConstants.UserId, [b.Id, a.Id]);
 
         Assert.True(reordered);
 
-        List<PlaylistItem>? items = await _repository.GetPlaylistItemsAsync(
+        List<PlaylistItem>? items = await _queries.GetPlaylistItemsAsync(
             playlistId,
             SeedConstants.UserId,
             "en",
@@ -278,22 +277,18 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task ReorderAsync_RejectsPartialItemList()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
         PlaylistItem a = (
-            await _repository.AddItemAsync(
+            await _edits.AddItemAsync(
                 playlistId,
                 SeedConstants.UserId,
                 PlaylistItemRef.ForMovie(129)
             )
         )!;
-        await _repository.AddItemAsync(
-            playlistId,
-            SeedConstants.UserId,
-            PlaylistItemRef.ForMovie(680)
-        );
+        await _edits.AddItemAsync(playlistId, SeedConstants.UserId, PlaylistItemRef.ForMovie(680));
 
         // Omits the second item entirely — must be rejected, not silently applied.
-        bool reordered = await _repository.ReorderAsync(playlistId, SeedConstants.UserId, [a.Id]);
+        bool reordered = await _edits.ReorderAsync(playlistId, SeedConstants.UserId, [a.Id]);
 
         Assert.False(reordered);
     }
@@ -301,23 +296,15 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task GetUserPlaylistsAsync_ReturnsOwnPlaylists_WithItemCount()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(
+        Guid playlistId = await _edits.CreatePlaylistAsync(
             SeedConstants.UserId,
             "Mix",
             cover: "/cover.jpg"
         );
-        await _repository.AddItemAsync(
-            playlistId,
-            SeedConstants.UserId,
-            PlaylistItemRef.ForMovie(129)
-        );
-        await _repository.AddItemAsync(
-            playlistId,
-            SeedConstants.UserId,
-            PlaylistItemRef.ForMovie(680)
-        );
+        await _edits.AddItemAsync(playlistId, SeedConstants.UserId, PlaylistItemRef.ForMovie(129));
+        await _edits.AddItemAsync(playlistId, SeedConstants.UserId, PlaylistItemRef.ForMovie(680));
 
-        List<UserPlaylistSummary> playlists = await _repository.GetUserPlaylistsAsync(
+        List<UserPlaylistSummary> playlists = await _queries.GetUserPlaylistsAsync(
             SeedConstants.UserId
         );
 
@@ -333,14 +320,10 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task GetPlaylistItemsAsync_ReturnsNull_WhenCallerDoesNotOwnPlaylist()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
-        await _repository.AddItemAsync(
-            playlistId,
-            SeedConstants.UserId,
-            PlaylistItemRef.ForMovie(129)
-        );
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        await _edits.AddItemAsync(playlistId, SeedConstants.UserId, PlaylistItemRef.ForMovie(129));
 
-        List<PlaylistItem>? items = await _repository.GetPlaylistItemsAsync(
+        List<PlaylistItem>? items = await _queries.GetPlaylistItemsAsync(
             playlistId,
             OtherUserId,
             "en",
@@ -353,9 +336,9 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task AddItemAsync_ReturnsNull_WhenCallerDoesNotOwnPlaylist()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
 
-        PlaylistItem? result = await _repository.AddItemAsync(
+        PlaylistItem? result = await _edits.AddItemAsync(
             playlistId,
             OtherUserId,
             PlaylistItemRef.ForMovie(129)
@@ -367,16 +350,16 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task RemoveItemAsync_ReturnsFalse_WhenCallerDoesNotOwnPlaylist()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
         PlaylistItem item = (
-            await _repository.AddItemAsync(
+            await _edits.AddItemAsync(
                 playlistId,
                 SeedConstants.UserId,
                 PlaylistItemRef.ForMovie(129)
             )
         )!;
 
-        bool removed = await _repository.RemoveItemAsync(playlistId, OtherUserId, item.Id);
+        bool removed = await _edits.RemoveItemAsync(playlistId, OtherUserId, item.Id);
 
         Assert.False(removed);
         Assert.NotNull(await _context.PlaylistItems.FirstOrDefaultAsync(pi => pi.Id == item.Id));
@@ -385,16 +368,16 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task ReorderAsync_ReturnsFalse_WhenCallerDoesNotOwnPlaylist()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
         PlaylistItem a = (
-            await _repository.AddItemAsync(
+            await _edits.AddItemAsync(
                 playlistId,
                 SeedConstants.UserId,
                 PlaylistItemRef.ForMovie(129)
             )
         )!;
 
-        bool reordered = await _repository.ReorderAsync(playlistId, OtherUserId, [a.Id]);
+        bool reordered = await _edits.ReorderAsync(playlistId, OtherUserId, [a.Id]);
 
         Assert.False(reordered);
     }
@@ -402,9 +385,9 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task GetUserPlaylistsAsync_DoesNotReturnOtherUsersPlaylists()
     {
-        await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mine");
+        await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mine");
 
-        List<UserPlaylistSummary> otherUsersPlaylists = await _repository.GetUserPlaylistsAsync(
+        List<UserPlaylistSummary> otherUsersPlaylists = await _queries.GetUserPlaylistsAsync(
             OtherUserId
         );
 
@@ -418,24 +401,24 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task OwnsPlaylistAsync_ReturnsTrue_ForOwner_False_ForOtherUserOrUnknownId()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
 
-        Assert.True(await _repository.OwnsPlaylistAsync(playlistId, SeedConstants.UserId));
-        Assert.False(await _repository.OwnsPlaylistAsync(playlistId, OtherUserId));
-        Assert.False(await _repository.OwnsPlaylistAsync(Guid.NewGuid(), SeedConstants.UserId));
+        Assert.True(await _queries.OwnsPlaylistAsync(playlistId, SeedConstants.UserId));
+        Assert.False(await _queries.OwnsPlaylistAsync(playlistId, OtherUserId));
+        Assert.False(await _queries.OwnsPlaylistAsync(Guid.NewGuid(), SeedConstants.UserId));
     }
 
     [Fact]
     public async Task GetPlaylistAsync_ReturnsMetadata_ForOwner_Null_ForOtherUser()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(
+        Guid playlistId = await _edits.CreatePlaylistAsync(
             SeedConstants.UserId,
             "Mix",
             "a description",
             "/cover.jpg"
         );
 
-        UserPlaylistDetail? detail = await _repository.GetPlaylistAsync(
+        UserPlaylistDetail? detail = await _queries.GetPlaylistAsync(
             playlistId,
             SeedConstants.UserId
         );
@@ -446,13 +429,13 @@ public class UserPlaylistRepositoryTests : IDisposable
         Assert.Equal("a description", detail.Description);
         Assert.Equal("/cover.jpg", detail.Cover);
 
-        Assert.Null(await _repository.GetPlaylistAsync(playlistId, OtherUserId));
+        Assert.Null(await _queries.GetPlaylistAsync(playlistId, OtherUserId));
     }
 
     [Fact]
     public async Task UpdatePlaylistAsync_AppliesOnlyProvidedFields()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(
+        Guid playlistId = await _edits.CreatePlaylistAsync(
             SeedConstants.UserId,
             "Original Name",
             "Original description",
@@ -460,7 +443,7 @@ public class UserPlaylistRepositoryTests : IDisposable
         );
 
         // Only Name is provided — Description and Cover must be left untouched.
-        bool updated = await _repository.UpdatePlaylistAsync(
+        bool updated = await _edits.UpdatePlaylistAsync(
             playlistId,
             SeedConstants.UserId,
             name: "Renamed",
@@ -470,7 +453,7 @@ public class UserPlaylistRepositoryTests : IDisposable
 
         Assert.True(updated);
 
-        UserPlaylistDetail? detail = await _repository.GetPlaylistAsync(
+        UserPlaylistDetail? detail = await _queries.GetPlaylistAsync(
             playlistId,
             SeedConstants.UserId
         );
@@ -483,9 +466,9 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task UpdatePlaylistAsync_ReturnsFalse_WhenCallerDoesNotOwnPlaylist()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
 
-        bool updated = await _repository.UpdatePlaylistAsync(
+        bool updated = await _edits.UpdatePlaylistAsync(
             playlistId,
             OtherUserId,
             name: "Hijacked",
@@ -495,7 +478,7 @@ public class UserPlaylistRepositoryTests : IDisposable
 
         Assert.False(updated);
 
-        UserPlaylistDetail? detail = await _repository.GetPlaylistAsync(
+        UserPlaylistDetail? detail = await _queries.GetPlaylistAsync(
             playlistId,
             SeedConstants.UserId
         );
@@ -505,16 +488,16 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task DeletePlaylistAsync_RemovesPlaylistAndCascadesItems()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
         PlaylistItem item = (
-            await _repository.AddItemAsync(
+            await _edits.AddItemAsync(
                 playlistId,
                 SeedConstants.UserId,
                 PlaylistItemRef.ForMovie(129)
             )
         )!;
 
-        bool deleted = await _repository.DeletePlaylistAsync(playlistId, SeedConstants.UserId);
+        bool deleted = await _edits.DeletePlaylistAsync(playlistId, SeedConstants.UserId);
 
         Assert.True(deleted);
         Assert.Null(await _context.UserPlaylists.FirstOrDefaultAsync(p => p.Id == playlistId));
@@ -524,9 +507,9 @@ public class UserPlaylistRepositoryTests : IDisposable
     [Fact]
     public async Task DeletePlaylistAsync_ReturnsFalse_WhenCallerDoesNotOwnPlaylist()
     {
-        Guid playlistId = await _repository.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
+        Guid playlistId = await _edits.CreatePlaylistAsync(SeedConstants.UserId, "Mix");
 
-        bool deleted = await _repository.DeletePlaylistAsync(playlistId, OtherUserId);
+        bool deleted = await _edits.DeletePlaylistAsync(playlistId, OtherUserId);
 
         Assert.False(deleted);
         Assert.NotNull(await _context.UserPlaylists.FirstOrDefaultAsync(p => p.Id == playlistId));
@@ -539,7 +522,7 @@ public class UserPlaylistRepositoryTests : IDisposable
     /// with the existing music-only Playlist/PlaylistTrack read path: a legacy
     /// music playlist created and read purely through PlaylistTrack still
     /// round-trips correctly via MusicRepository (direction one), and it never
-    /// surfaces through UserPlaylistRepository — the video-only endpoint's own
+    /// surfaces through UserPlaylistQueries — the video-only endpoint's own
     /// user (direction two, the leak the original implementation had).
     /// </summary>
     [Fact]
@@ -572,7 +555,7 @@ public class UserPlaylistRepositoryTests : IDisposable
         // music playlist never appears there, because the two features share no
         // table (UserPlaylists is a distinct table from Playlists, and there is
         // no UserPlaylist row with the music playlist's id).
-        Assert.Empty(await _repository.GetUserPlaylistsAsync(SeedConstants.UserId));
+        Assert.Empty(await _queries.GetUserPlaylistsAsync(SeedConstants.UserId));
         Assert.False(await _context.UserPlaylists.AnyAsync(p => p.Id == legacyPlaylist.Id));
     }
 

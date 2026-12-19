@@ -21,10 +21,12 @@ using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Playlists;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.Providers.TMDB.Client;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using MusicAlbumsController = NoMercy.Api.Controllers.V1.Music.AlbumsController;
 using MusicArtistsController = NoMercy.Api.Controllers.V1.Music.ArtistsController;
@@ -385,7 +387,7 @@ public class LolomoPageTests
                 Mock.Of<ICollectionRepository>(),
                 Mock.Of<ISpecialRepository>(),
                 Mock.Of<IHomeRepository>(),
-                Mock.Of<IUserPlaylistRepository>(),
+                new UserPlaylistQueries(new InMemoryMedia()),
                 LibrariesGoldenTests.Client()
             ),
             Mock.Of<IAnimeThemeRepository>(),

@@ -22,6 +22,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Encoder.Devices;
 using NoMercy.Networking;
 using NoMercy.Networking.Devices;
@@ -35,7 +36,8 @@ namespace NoMercy.Api.Hubs;
 [Authorize]
 public sealed class DeviceHub : ConnectionHub
 {
-    private readonly IDeviceStateRepository _deviceStateRepository;
+    private readonly DeviceQueries _deviceQueries;
+    private readonly DeviceEdits _deviceEdits;
     private readonly DeviceBusRegistry _busRegistry;
     private readonly IDeviceCapabilityRegistry _capabilityRegistry;
     private readonly ICastMdnsRegistry _castMdnsRegistry;
@@ -47,7 +49,8 @@ public sealed class DeviceHub : ConnectionHub
         IDbContextFactory<MediaContext> contextFactory,
         ConnectedClients connectedClients,
         DeviceBusRegistry busRegistry,
-        IDeviceStateRepository deviceStateRepository,
+        DeviceQueries deviceQueries,
+        DeviceEdits deviceEdits,
         IActivityLogger activityLogger,
         IDeviceCapabilityRegistry capabilityRegistry,
         ICastMdnsRegistry castMdnsRegistry,
@@ -56,7 +59,8 @@ public sealed class DeviceHub : ConnectionHub
     )
         : base(httpContextAccessor, contextFactory, connectedClients, activityLogger)
     {
-        _deviceStateRepository = deviceStateRepository;
+        _deviceQueries = deviceQueries;
+        _deviceEdits = deviceEdits;
         _busRegistry = busRegistry;
         _capabilityRegistry = capabilityRegistry;
         _castMdnsRegistry = castMdnsRegistry;
@@ -98,7 +102,7 @@ public sealed class DeviceHub : ConnectionHub
         try
         {
             if (
-                !await _deviceStateRepository.SetCapabilitiesAsync(
+                !await _deviceEdits.SetCapabilitiesAsync(
                     deviceId,
                     JsonConvert.SerializeObject(payload)
                 )
@@ -135,7 +139,7 @@ public sealed class DeviceHub : ConnectionHub
         if (user is null)
             return [];
 
-        List<Device> rows = await _deviceStateRepository.GetListedDevicesAsync(user.Id);
+        List<Device> rows = await _deviceQueries.GetListedDevicesAsync(user.Id);
 
         return DeviceListComposer.Compose(
             rows,
@@ -177,7 +181,7 @@ public sealed class DeviceHub : ConnectionHub
         if (!Ulid.TryParse(deviceId, out Ulid id))
             return HubCommandResult.FromWakeStatus("invalid_input");
 
-        Device? device = await _deviceStateRepository.GetOwnedAsync(id, user.Id);
+        Device? device = await _deviceQueries.GetOwnerDeviceAsync(id, user.Id);
         if (device is null)
             return HubCommandResult.FromWakeStatus("not_owned");
 
@@ -325,9 +329,7 @@ public sealed class DeviceHub : ConnectionHub
         if (user is null)
             return [];
 
-        List<DeviceDropNotice> notices = await _deviceStateRepository.TakePendingDropNoticesAsync(
-            user.Id
-        );
+        List<DeviceDropNotice> notices = await _deviceEdits.TakePendingDropNoticesAsync(user.Id);
 
         return [.. notices.Select(n => new DeviceDropNoticeDto(n.DeviceName, n.Reason))];
     }

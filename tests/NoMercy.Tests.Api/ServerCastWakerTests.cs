@@ -18,11 +18,13 @@ using NoMercy.Api.Services.Cast;
 using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Messaging;
 using NoMercy.Setup.Cast;
 using NoMercy.Tests.Api.Security;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -108,7 +110,7 @@ public class ServerCastWakerTests
         ConnectedClients clients = new();
         FakeConfigurationStore store = new();
         DeviceBusRegistry busRegistry = new(
-            Mock.Of<IDeviceStateRepository>(),
+            new DeviceQueries(new InMemoryMedia()),
             Mock.Of<IHubContext<DeviceHub>>(),
             Mock.Of<ICastMdnsRegistry>(),
             clients,
@@ -214,7 +216,7 @@ public class ServerCastWakerTests
                 new CastMdnsHit("cast-1", "Test Room TV", "Chromecast", TvIp, DateTime.UtcNow),
             ]);
         DeviceBusRegistry busRegistry = new(
-            Mock.Of<IDeviceStateRepository>(),
+            new DeviceQueries(new InMemoryMedia()),
             Mock.Of<IHubContext<DeviceHub>>(),
             mdns.Object
         );

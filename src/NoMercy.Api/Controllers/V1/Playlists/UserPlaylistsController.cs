@@ -17,8 +17,8 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Playlists;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Queries.Playlists;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.NmSystem.Extensions;
@@ -33,8 +33,8 @@ namespace NoMercy.Api.Controllers.V1.Playlists;
 /// separate music-only Playlist/PlaylistTrack feature this controller never
 /// touches. The two features share no table, so a music playlist can never
 /// appear in this controller's responses and vice versa. Every action is
-/// scoped to the caller's own playlists via IUserPlaylistRepository's
-/// ownership-checked methods.
+/// scoped to the caller's own playlists via the ownership-checked
+/// UserPlaylistQueries and UserPlaylistEdits methods.
 /// </summary>
 [ApiController]
 [ApiVersion(1.0)]
@@ -42,7 +42,8 @@ namespace NoMercy.Api.Controllers.V1.Playlists;
 [Authorize]
 [Route("api/v{version:apiVersion}/playlists")]
 public class UserPlaylistsController(
-    IUserPlaylistRepository userPlaylistRepository,
+    UserPlaylistQueries userPlaylistQueries,
+    UserPlaylistEdits userPlaylistEdits,
     IEventBus eventBus
 ) : BaseController
 {
@@ -56,7 +57,7 @@ public class UserPlaylistsController(
         if (!AuthPolicy.Holds(User, MediaPermissionKeys.PlaylistsManage))
             return UnauthorizedResponse("You do not have permission to view playlists");
 
-        List<UserPlaylistSummary> playlists = await userPlaylistRepository.GetUserPlaylistsAsync(
+        List<UserPlaylistSummary> playlists = await userPlaylistQueries.GetUserPlaylistsAsync(
             userId,
             ct
         );
@@ -77,18 +78,14 @@ public class UserPlaylistsController(
         if (!AuthPolicy.Holds(User, MediaPermissionKeys.PlaylistsManage))
             return UnauthorizedResponse("You do not have permission to view playlists");
 
-        UserPlaylistDetail? playlist = await userPlaylistRepository.GetPlaylistAsync(
-            id,
-            userId,
-            ct
-        );
+        UserPlaylistDetail? playlist = await userPlaylistQueries.GetPlaylistAsync(id, userId, ct);
         if (playlist is null)
             return NotFoundResponse("Playlist not found");
 
         string language = Language();
         string country = Country();
 
-        List<PlaylistItem>? items = await userPlaylistRepository.GetPlaylistItemsAsync(
+        List<PlaylistItem>? items = await userPlaylistQueries.GetPlaylistItemsAsync(
             id,
             userId,
             language,
@@ -123,7 +120,7 @@ public class UserPlaylistsController(
         if (string.IsNullOrWhiteSpace(request.Name))
             return BadRequestResponse("Name is required");
 
-        Guid id = await userPlaylistRepository.CreatePlaylistAsync(
+        Guid id = await userPlaylistEdits.CreatePlaylistAsync(
             userId,
             request.Name,
             request.Description,
@@ -161,7 +158,7 @@ public class UserPlaylistsController(
         if (request.Name is not null && string.IsNullOrWhiteSpace(request.Name))
             return BadRequestResponse("Name is required");
 
-        bool updated = await userPlaylistRepository.UpdatePlaylistAsync(
+        bool updated = await userPlaylistEdits.UpdatePlaylistAsync(
             id,
             userId,
             request.Name,
@@ -186,7 +183,7 @@ public class UserPlaylistsController(
     {
         Guid userId = User.UserId();
 
-        bool deleted = await userPlaylistRepository.DeletePlaylistAsync(id, userId, ct);
+        bool deleted = await userPlaylistEdits.DeletePlaylistAsync(id, userId, ct);
 
         if (!deleted)
             return NotFoundResponse("Playlist not found");
@@ -208,7 +205,7 @@ public class UserPlaylistsController(
     {
         Guid userId = User.UserId();
 
-        if (!await userPlaylistRepository.OwnsPlaylistAsync(id, userId, ct))
+        if (!await userPlaylistQueries.OwnsPlaylistAsync(id, userId, ct))
             return NotFoundResponse("Playlist not found");
 
         if (!PlaylistItemKindWire.TryParse(request.Kind, out PlaylistItemKind kind))
@@ -218,7 +215,7 @@ public class UserPlaylistsController(
         if (itemRef is null)
             return BadRequestResponse("Invalid media_id for the given kind");
 
-        PlaylistItem? created = await userPlaylistRepository.AddItemAsync(
+        PlaylistItem? created = await userPlaylistEdits.AddItemAsync(
             id,
             userId,
             itemRef.Value,
@@ -252,7 +249,7 @@ public class UserPlaylistsController(
     {
         Guid userId = User.UserId();
 
-        bool removed = await userPlaylistRepository.RemoveItemAsync(id, userId, itemId, ct);
+        bool removed = await userPlaylistEdits.RemoveItemAsync(id, userId, itemId, ct);
 
         if (!removed)
             return NotFoundResponse("Item not found in playlist");
@@ -274,7 +271,7 @@ public class UserPlaylistsController(
     {
         Guid userId = User.UserId();
 
-        if (!await userPlaylistRepository.OwnsPlaylistAsync(id, userId, ct))
+        if (!await userPlaylistQueries.OwnsPlaylistAsync(id, userId, ct))
             return NotFoundResponse("Playlist not found");
 
         List<Ulid> orderedIds = new(request.OrderedItemIds.Count);
@@ -285,7 +282,7 @@ public class UserPlaylistsController(
             orderedIds.Add(parsed);
         }
 
-        bool reordered = await userPlaylistRepository.ReorderAsync(id, userId, orderedIds, ct);
+        bool reordered = await userPlaylistEdits.ReorderAsync(id, userId, orderedIds, ct);
 
         if (!reordered)
             return BadRequestResponse(

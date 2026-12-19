@@ -19,7 +19,10 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Queries.Playlists;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -41,7 +44,7 @@ public class LibrariesGoldenTests
         Mock<ICollectionRepository> Collections,
         Mock<ISpecialRepository> Specials,
         Mock<IHomeRepository> Home,
-        Mock<IUserPlaylistRepository> Playlists
+        UserPlaylistQueries Playlists
     );
 
     internal static Fakes FakeData(bool empty = false)
@@ -224,14 +227,31 @@ public class LibrariesGoldenTests
             )
             .ReturnsAsync(new FavoritesData([], [], [], []));
 
-        Mock<IUserPlaylistRepository> playlists = new();
-        playlists
-            .Setup(r => r.GetUserPlaylistsAsync(Caller, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([
-                new(Guid.Parse("00000000-0000-4000-8000-000000000002"), "Weekend", "/cover.jpg", 4),
-            ]);
+        Guid weekend = Guid.Parse("00000000-0000-4000-8000-000000000002");
+        InMemoryMedia media = new(
+            new UserPlaylist
+            {
+                Id = weekend,
+                UserId = Caller,
+                Name = "Weekend",
+                Cover = "/cover.jpg",
+            }
+        );
+        media.Seed(context =>
+            context.PlaylistItems.AddRange(
+                Enumerable
+                    .Range(1, 4)
+                    .Select(order => new PlaylistItem
+                    {
+                        UserPlaylistId = weekend,
+                        Kind = PlaylistItemKind.Movie,
+                        MovieId = order,
+                        Order = order,
+                    })
+            )
+        );
 
-        return new(libraries, collections, specials, home, playlists);
+        return new(libraries, collections, specials, home, new UserPlaylistQueries(media));
     }
 
     /// <summary>The made-up caller on a screen, as the engine reads it from a request.</summary>
@@ -270,7 +290,7 @@ public class LibrariesGoldenTests
             fakes.Collections.Object,
             fakes.Specials.Object,
             fakes.Home.Object,
-            fakes.Playlists.Object,
+            fakes.Playlists,
             client ?? Client()
         );
 

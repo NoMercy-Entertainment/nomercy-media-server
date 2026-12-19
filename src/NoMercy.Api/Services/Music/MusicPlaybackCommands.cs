@@ -21,6 +21,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -43,7 +44,7 @@ public sealed partial class MusicPlaybackCommands
     private readonly MusicPlayerStateManager _musicPlayerStateManager;
     private readonly MusicPlaylistManager _musicPlaylistManager;
     private readonly MusicPlaybackCommandHandler _commandHandler;
-    private readonly IDeviceStateRepository _deviceStateRepository;
+    private readonly DeviceEdits _deviceEdits;
     private readonly DeviceBusRegistry _busRegistry;
     private readonly CastSessionTokenService _castTokenService;
     private readonly MusicActiveDeviceRegistry _activeDeviceRegistry;
@@ -69,7 +70,7 @@ public sealed partial class MusicPlaybackCommands
         _musicPlayerStateManager = parts.StateManager;
         _musicPlaylistManager = parts.PlaylistManager;
         _commandHandler = parts.CommandHandler;
-        _deviceStateRepository = parts.DeviceStates;
+        _deviceEdits = parts.DeviceEdits;
         _busRegistry = parts.BusRegistry;
         _castTokenService = parts.CastTokens;
         _activeDeviceRegistry = parts.ActiveDevices;

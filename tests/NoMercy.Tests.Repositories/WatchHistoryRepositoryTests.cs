@@ -12,7 +12,6 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Progress;
@@ -29,7 +28,7 @@ public class WatchHistoryRepositoryTests : IDisposable
 
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly UserDataRepository _userData;
+    private readonly UserDataEdits _userData;
     private readonly WatchHistoryQueries _history;
     private readonly WatchHistoryEdits _edits;
 

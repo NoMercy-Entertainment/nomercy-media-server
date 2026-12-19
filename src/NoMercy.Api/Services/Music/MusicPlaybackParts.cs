@@ -13,6 +13,7 @@ using NoMercy.Api.Services.Video;
 using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Activity;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Messaging;
@@ -29,7 +30,7 @@ public sealed record MusicPlaybackParts(
     MusicPlayerStateManager StateManager,
     MusicPlaylistManager PlaylistManager,
     MusicPlaybackCommandHandler CommandHandler,
-    IDeviceStateRepository DeviceStates,
+    DeviceEdits DeviceEdits,
     DeviceBusRegistry BusRegistry,
     CastSessionTokenService CastTokens,
     MusicActiveDeviceRegistry ActiveDevices,

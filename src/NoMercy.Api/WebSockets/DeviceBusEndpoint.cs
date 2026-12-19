@@ -20,6 +20,7 @@ using NoMercy.Api.Services.Music;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Messaging;
 
 namespace NoMercy.Api.WebSockets;
@@ -28,7 +29,7 @@ namespace NoMercy.Api.WebSockets;
 [Authorize]
 [Route("ws/device-bus")]
 public sealed class DeviceBusEndpoint(
-    IDeviceStateRepository deviceStateRepository,
+    DeviceEdits deviceEdits,
     IUserCache userCache,
     DeviceBusRegistry registry,
     MusicPlayerStateManager musicPlayerStateManager,
@@ -154,7 +155,7 @@ public sealed class DeviceBusEndpoint(
             && se.ValueKind == JsonValueKind.True;
 
         registry.UpdateStatus(device.Id, foreground, screenOn);
-        await deviceStateRepository.RefreshPresenceAsync(device.Id);
+        await deviceEdits.RefreshPresenceAsync(device.Id);
         if (device.OwnerUserId is not null)
             await registry.BroadcastChange(device.OwnerUserId.Value);
     }
@@ -245,7 +246,7 @@ public sealed class DeviceBusEndpoint(
             false => "tv",
         };
 
-        (Device? claimed, Guid? previousOwner) = await deviceStateRepository.ClaimAsync(
+        (Device? claimed, Guid? previousOwner) = await deviceEdits.ClaimAsync(
             fingerprint,
             user.Id,
             deviceName,
@@ -292,13 +293,7 @@ public sealed class DeviceBusEndpoint(
     /// </remarks>
     private async Task RetireSupersededRowsAsync(Device device, Guid ownerUserId)
     {
-        if (
-            !await deviceStateRepository.RetireSupersededAsync(
-                device,
-                ownerUserId,
-                registry.IsOnline
-            )
-        )
+        if (!await deviceEdits.RetireSupersededAsync(device, ownerUserId, registry.IsOnline))
             return;
 
         // Every mutation of Devices has to announce itself: the pickers only

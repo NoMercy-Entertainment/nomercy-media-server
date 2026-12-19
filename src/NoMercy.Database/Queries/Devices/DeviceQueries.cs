@@ -37,6 +37,42 @@ public sealed class DeviceQueries(IDbContextFactory<MediaContext> contextFactory
             .ToListAsync();
     }
 
+    public async Task<Guid?> GetOwnerAsync(Ulid deviceId)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+        return await context
+            .Devices.AsNoTracking()
+            .Where(device => device.Id == deviceId)
+            .Select(device => device.OwnerUserId)
+            .FirstOrDefaultAsync();
+    }
+
+    /// <summary>The owner's devices a picker offers: rows that still carry a fingerprint.</summary>
+    public async Task<List<Device>> GetListedDevicesAsync(Guid ownerUserId)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+        return await context
+            .Devices.AsNoTracking()
+            .Where(device => device.OwnerUserId == ownerUserId)
+            .Where(IsListed)
+            .ToListAsync();
+    }
+
+    /// <summary>Every TV the user owns, connected or not; a retired row (no fingerprint) is left out.</summary>
+    public async Task<List<Device>> GetOwnedTvsAsync(Guid ownerUserId)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+        return await context
+            .Devices.AsNoTracking()
+            .Where(device =>
+                device.OwnerUserId == ownerUserId
+                && device.Type == "tv"
+                && device.Fingerprint != null
+            )
+            .ToListAsync();
+    }
+
+    /// <summary>The device, when it exists and belongs to <paramref name="ownerUserId"/>.</summary>
     public async Task<Device?> GetOwnerDeviceAsync(Ulid deviceId, Guid ownerUserId)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();

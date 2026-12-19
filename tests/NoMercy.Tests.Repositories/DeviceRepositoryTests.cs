@@ -224,7 +224,7 @@ public class DeviceRepositoryTests : IDisposable
         hubMock.Setup(h => h.Clients).Returns(clientsMock.Object);
 
         DeviceBusRegistry registry = new(
-            new DeviceStateRepository(factoryMock.Object),
+            new DeviceQueries(factoryMock.Object),
             hubMock.Object,
             Mock.Of<ICastMdnsRegistry>()
         );
@@ -269,7 +269,7 @@ public class DeviceRepositoryTests : IDisposable
         hubMock.Setup(h => h.Clients).Returns(clientsMock.Object);
 
         DeviceBusRegistry registry = new(
-            new DeviceStateRepository(factoryMock.Object),
+            new DeviceQueries(factoryMock.Object),
             hubMock.Object,
             Mock.Of<ICastMdnsRegistry>()
         );

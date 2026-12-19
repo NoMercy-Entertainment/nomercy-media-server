@@ -109,7 +109,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         Device current = MakeDevice(suffix: "Current");
         current.Fingerprint = "fp-current";
         Device retired = MakeDevice(suffix: "Retired");
-        DeviceStateRepository.Retire(retired);
+        DeviceEdits.Retire(retired);
 
         await using (MediaContext seedCtx = OpenContext())
         {

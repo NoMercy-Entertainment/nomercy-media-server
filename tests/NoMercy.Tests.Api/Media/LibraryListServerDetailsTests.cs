@@ -20,7 +20,9 @@ using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Playlists;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using MediaLibrariesController = NoMercy.Api.Controllers.V1.Media.LibrariesController;
 
@@ -127,7 +129,7 @@ public class LibraryListServerDetailsTests
                     Mock.Of<ICollectionRepository>(),
                     Mock.Of<ISpecialRepository>(),
                     Mock.Of<IHomeRepository>(),
-                    Mock.Of<IUserPlaylistRepository>(),
+                    new UserPlaylistQueries(new InMemoryMedia()),
                     LibrariesGoldenTests.Client()
                 ),
                 Mock.Of<IAnimeThemeRepository>(),

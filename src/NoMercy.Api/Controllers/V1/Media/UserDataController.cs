@@ -32,7 +32,8 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Route("api/v{version:apiVersion}/userData")]
 public class UserDataController(
     IHomeRepository homeRepository,
-    IUserDataRepository userDataRepository,
+    UserDataQueries userDataQueries,
+    UserDataEdits userDataEdits,
     WatchHistoryQueries watchHistoryRepository,
     WatchHistoryEdits watchHistoryEdits,
     IEventBus eventBus,
@@ -90,14 +91,14 @@ public class UserDataController(
         if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))
             return BadRequestResponse("Invalid id for the requested type");
 
-        List<UserData> userData = await userDataRepository.GetUserDataAsync(
+        List<UserData> userData = await userDataQueries.GetUserDataAsync(
             userId,
             body.Type,
             intId,
             ulidId
         );
 
-        int watchListRemoved = await userDataRepository.RemoveWatchListCardAsync(
+        int watchListRemoved = await userDataEdits.RemoveWatchListCardAsync(
             userId,
             body.Type,
             intId,
@@ -109,7 +110,7 @@ public class UserDataController(
 
         logger.LogInformation("{UserData}", userData);
 
-        await userDataRepository.HideFromContinueWatchingAsync(userData);
+        await userDataEdits.HideFromContinueWatchingAsync(userData);
 
         await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["continue-watching"] });
         if (watchListRemoved > 0)
@@ -129,7 +130,7 @@ public class UserDataController(
         if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))
             return BadRequestResponse("Invalid id for the requested type");
 
-        UserData? userData = await userDataRepository.GetUserDataSingleAsync(
+        UserData? userData = await userDataQueries.GetUserDataSingleAsync(
             userId,
             body.Type,
             intId,

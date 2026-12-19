@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Progress;
 
 /// <summary>
 /// One watch-progress report for a video file. <see cref="PlaylistId"/> names the

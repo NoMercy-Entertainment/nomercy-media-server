@@ -110,7 +110,7 @@ public sealed partial class VideoPlaybackCommands
     }
 
     private Task SaveWatchProgressAsync(Guid userId, VideoProgressRequest request) =>
-        _parts.UserData.UpsertWatchProgressAsync(
+        _parts.UserDataEdits.UpsertWatchProgressAsync(
             new(
                 userId,
                 request.PlaylistType,
@@ -225,7 +225,7 @@ public sealed partial class VideoPlaybackCommands
             _ => null,
         };
 
-        return await _parts.UserData.RemoveForItemAsync(
+        return await _parts.UserDataEdits.RemoveForItemAsync(
             user.Id,
             request.PlaylistType,
             intId,

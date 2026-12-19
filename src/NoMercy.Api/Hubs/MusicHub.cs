@@ -20,6 +20,7 @@ using NoMercy.Data.Activity;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
@@ -51,7 +52,7 @@ public partial class MusicHub : ConnectionHub
         IChromeCastService chromeCast,
         CastPanelWakeLauncher castPanelWakeLauncher,
         MusicActiveDeviceRegistry activeDeviceRegistry,
-        IDeviceStateRepository deviceStateRepository,
+        DeviceEdits deviceEdits,
         INetworkDiscovery? networkDiscovery = null,
         VideoPlayerStateManager? videoPlayerStateManager = null
     )
@@ -67,7 +68,7 @@ public partial class MusicHub : ConnectionHub
             musicPlayerStateManager,
             musicPlaylistManager,
             commandHandler,
-            deviceStateRepository,
+            deviceEdits,
             busRegistry,
             castTokenService,
             activeDeviceRegistry,

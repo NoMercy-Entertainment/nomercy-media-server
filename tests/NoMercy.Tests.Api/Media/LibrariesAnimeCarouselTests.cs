@@ -21,6 +21,8 @@ using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Playlists;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -41,7 +43,7 @@ public class LibrariesAnimeCarouselTests : IDisposable
     private readonly Mock<IHomeRepository> _home = new() { DefaultValue = DefaultValue.Empty };
     private readonly Mock<ICollectionRepository> _collections = new();
     private readonly Mock<ISpecialRepository> _specials = new();
-    private readonly Mock<IUserPlaylistRepository> _playlists = new();
+    private readonly InMemoryMedia _playlistMedia = new();
     private readonly Mock<IAnimeThemeRepository> _themes = new()
     {
         DefaultValue = DefaultValue.Empty,
@@ -56,7 +58,11 @@ public class LibrariesAnimeCarouselTests : IDisposable
     };
     private readonly NoMercy.Tests.Database.Queries.InMemoryApp _app = new();
 
-    public void Dispose() => _app.Dispose();
+    public void Dispose()
+    {
+        _app.Dispose();
+        _playlistMedia.Dispose();
+    }
 
     public LibrariesAnimeCarouselTests()
     {
@@ -141,9 +147,6 @@ public class LibrariesAnimeCarouselTests : IDisposable
                     HaveMovies = 1,
                 },
             ]);
-        _playlists
-            .Setup(r => r.GetUserPlaylistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
         _home
             .Setup(r =>
                 r.GetFavoritesAsync(
@@ -254,7 +257,7 @@ public class LibrariesAnimeCarouselTests : IDisposable
                 _collections.Object,
                 _specials.Object,
                 _home.Object,
-                _playlists.Object,
+                new UserPlaylistQueries(_playlistMedia),
                 LibrariesGoldenTests.Client()
             ),
             _themes.Object,

@@ -15,6 +15,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Playlists;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Services;
@@ -46,7 +47,7 @@ public class LibraryPagesService(
     ICollectionRepository collectionRepository,
     ISpecialRepository specialRepository,
     IHomeRepository homeRepository,
-    IUserPlaylistRepository userPlaylistRepository,
+    UserPlaylistQueries userPlaylistQueries,
     NoMercy.Rune.ClientInfo client
 )
 {
@@ -110,7 +111,7 @@ public class LibraryPagesService(
             country,
             ct
         );
-        Task<List<UserPlaylistSummary>> myListsTask = userPlaylistRepository.GetUserPlaylistsAsync(
+        Task<List<UserPlaylistSummary>> myListsTask = userPlaylistQueries.GetUserPlaylistsAsync(
             userId,
             ct
         );

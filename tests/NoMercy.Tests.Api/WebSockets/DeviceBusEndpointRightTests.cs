@@ -20,7 +20,9 @@ using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Messaging;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.WebSockets;
@@ -102,7 +104,7 @@ public class DeviceBusEndpointRightTests
         userCache.Setup(cache => cache.GetUser(userId)).Returns(cached);
 
         return new(
-            Mock.Of<IDeviceStateRepository>(),
+            new DeviceEdits(new InMemoryMedia()),
             userCache.Object,
             null!,
             null!,

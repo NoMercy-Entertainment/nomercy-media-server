@@ -74,7 +74,7 @@ public class DeviceOwnershipTests
         await using MediaContext ctx = MakeContext();
         Guid userA = Guid.NewGuid();
 
-        (Device? device, Guid? previousOwner) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, Guid? previousOwner) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "fp-1",
             userA,
@@ -104,7 +104,7 @@ public class DeviceOwnershipTests
         await ctx.SaveChangesAsync();
         await EditsOn(ctx).DeleteDeviceAsync(old);
 
-        (Device? device, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "fp-1",
             userA,
@@ -133,7 +133,7 @@ public class DeviceOwnershipTests
         );
         await ctx.SaveChangesAsync();
 
-        (Device? device, Guid? previousOwner) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, Guid? previousOwner) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "fp-1",
             userA,
@@ -166,7 +166,7 @@ public class DeviceOwnershipTests
         );
         await ctx.SaveChangesAsync();
 
-        (Device? device, Guid? previousOwner) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, Guid? previousOwner) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "fp-1",
             userA,
@@ -199,7 +199,7 @@ public class DeviceOwnershipTests
         await repository.RevokeDeviceAsync(device);
         await repository.DeleteDeviceAsync(device);
 
-        (Device? resolved, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? resolved, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             owner,
@@ -279,7 +279,7 @@ public class DeviceOwnershipTests
         );
         await ctx.SaveChangesAsync();
 
-        (Device? withOldToken, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? withOldToken, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             owner,
@@ -287,7 +287,7 @@ public class DeviceOwnershipTests
             "tv",
             revokedAt.AddMinutes(-5)
         );
-        (Device? withoutClaim, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? withoutClaim, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             owner,
@@ -316,7 +316,7 @@ public class DeviceOwnershipTests
         );
         await ctx.SaveChangesAsync();
 
-        (Device? device, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             owner,
@@ -351,7 +351,7 @@ public class DeviceOwnershipTests
         Guid owner = Guid.NewGuid();
         await SeedRevocationAsync(ctx, owner, "sid-1");
 
-        (Device? device, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             owner,
@@ -372,7 +372,7 @@ public class DeviceOwnershipTests
         Guid owner = Guid.NewGuid();
         await SeedRevocationAsync(ctx, owner, "sid-1");
 
-        (Device? device, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             owner,
@@ -393,7 +393,7 @@ public class DeviceOwnershipTests
         Guid owner = Guid.NewGuid();
         await SeedRevocationAsync(ctx, owner, "sid-1");
 
-        (Device? device, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             owner,
@@ -414,7 +414,7 @@ public class DeviceOwnershipTests
         ctx.RevokedDevices.Add(new() { DeviceId = "forgotten-tv", OwnerUserId = forgetter });
         await ctx.SaveChangesAsync();
 
-        (Device? device, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
+        (Device? device, _) = await DeviceEdits.ResolveOwnedDeviceAsync(
             ctx,
             "forgotten-tv",
             other,

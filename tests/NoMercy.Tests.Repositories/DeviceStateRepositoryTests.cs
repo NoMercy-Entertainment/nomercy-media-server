@@ -13,9 +13,9 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -25,7 +25,8 @@ public class DeviceStateRepositoryTests : IDisposable
 
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<MediaContext> _options;
-    private readonly DeviceStateRepository _repository;
+    private readonly DeviceQueries _queries;
+    private readonly DeviceEdits _edits;
 
     public DeviceStateRepositoryTests()
     {
@@ -51,7 +52,8 @@ public class DeviceStateRepositoryTests : IDisposable
         factory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new(_options));
-        _repository = new(factory.Object);
+        _queries = new(factory.Object);
+        _edits = new(factory.Object);
     }
 
     public void Dispose()
@@ -86,8 +88,8 @@ public class DeviceStateRepositoryTests : IDisposable
     {
         Device device = Seed("tv-1", "tv-1");
 
-        (await _repository.GetOwnerAsync(device.Id)).Should().Be(OwnerId);
-        (await _repository.GetOwnerAsync(Ulid.NewUlid())).Should().BeNull();
+        (await _queries.GetOwnerAsync(device.Id)).Should().Be(OwnerId);
+        (await _queries.GetOwnerAsync(Ulid.NewUlid())).Should().BeNull();
     }
 
     [Fact]
@@ -96,7 +98,7 @@ public class DeviceStateRepositoryTests : IDisposable
         Device listed = Seed("tv-1", "tv-1");
         Seed("tv-old", null);
 
-        List<Device> devices = await _repository.GetListedDevicesAsync(OwnerId);
+        List<Device> devices = await _queries.GetListedDevicesAsync(OwnerId);
 
         devices.Should().ContainSingle().Which.Id.Should().Be(listed.Id);
     }
@@ -112,10 +114,10 @@ public class DeviceStateRepositoryTests : IDisposable
             await context.SaveChangesAsync();
         }
 
-        List<Device> tvs = await _repository.GetOwnedTvsAsync(OwnerId);
+        List<Device> tvs = await _queries.GetOwnedTvsAsync(OwnerId);
 
         tvs.Should().ContainSingle().Which.Id.Should().Be(tv.Id);
-        (await _repository.GetOwnedTvsAsync(Guid.NewGuid())).Should().BeEmpty();
+        (await _queries.GetOwnedTvsAsync(Guid.NewGuid())).Should().BeEmpty();
     }
 
     [Fact]
@@ -124,7 +126,7 @@ public class DeviceStateRepositoryTests : IDisposable
         Device tv = Seed("tv-1", "tv-1");
         Seed("tv-old", null);
 
-        List<Device> tvs = await _repository.GetOwnedTvsAsync(OwnerId);
+        List<Device> tvs = await _queries.GetOwnedTvsAsync(OwnerId);
 
         tvs.Should().ContainSingle().Which.Id.Should().Be(tv.Id);
     }
@@ -134,7 +136,7 @@ public class DeviceStateRepositoryTests : IDisposable
     {
         Device device = Seed("tv-1", "tv-1");
 
-        await _repository.SetVolumeAsync("tv-1", 42);
+        await _edits.SetVolumeAsync("tv-1", 42);
 
         await using MediaContext context = new(_options);
         (await context.Devices.SingleAsync(d => d.Id == device.Id)).VolumePercent.Should().Be(42);
@@ -146,7 +148,7 @@ public class DeviceStateRepositoryTests : IDisposable
         Device current = Seed("tv-new", "tv-new");
         Device stale = Seed("tv-old", "tv-old");
 
-        bool retired = await _repository.RetireSupersededAsync(current, OwnerId, _ => false);
+        bool retired = await _edits.RetireSupersededAsync(current, OwnerId, _ => false);
 
         retired.Should().BeTrue();
         await using MediaContext context = new(_options);

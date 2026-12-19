@@ -21,6 +21,7 @@ using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Encoder.Devices;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Discovery;
@@ -90,7 +91,7 @@ public class DeviceHubBroadcastTests : IClassFixture<NoMercyApiFactory>
         >();
         ConnectedClients connectedClients = _factory.GetConnectedClients();
         DeviceBusRegistry busRegistry = new(
-            new DeviceStateRepository(contextFactory),
+            new DeviceQueries(contextFactory),
             Mock.Of<IHubContext<DeviceHub>>(),
             Mock.Of<ICastMdnsRegistry>()
         );
@@ -103,7 +104,8 @@ public class DeviceHubBroadcastTests : IClassFixture<NoMercyApiFactory>
             contextFactory,
             connectedClients,
             busRegistry,
-            new DeviceStateRepository(contextFactory),
+            new DeviceQueries(contextFactory),
+            new DeviceEdits(contextFactory),
             Mock.Of<NoMercy.Database.Activity.IActivityLogger>(),
             Mock.Of<IDeviceCapabilityRegistry>(),
             Mock.Of<ICastMdnsRegistry>(),

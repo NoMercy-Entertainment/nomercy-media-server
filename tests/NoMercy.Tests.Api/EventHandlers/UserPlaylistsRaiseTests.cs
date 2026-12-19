@@ -12,11 +12,12 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Moq;
 using NoMercy.Api.Controllers.V1.Playlists;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Queries.Playlists;
 using NoMercy.Events;
 using NoMercy.Events.Media;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.EventHandlers;
@@ -26,11 +27,8 @@ public sealed class UserPlaylistsRaiseTests
 {
     private static readonly Guid Owner = Guid.Parse("00000000-0000-4000-8000-000000000001");
 
-    private static UserPlaylistsController Controller(
-        Mock<IUserPlaylistRepository> repository,
-        InMemoryEventBus bus
-    ) =>
-        new(repository.Object, bus)
+    private static UserPlaylistsController Controller(InMemoryMedia media, InMemoryEventBus bus) =>
+        new(new UserPlaylistQueries(media), new UserPlaylistEdits(media), bus)
         {
             ControllerContext = new()
             {
@@ -49,19 +47,7 @@ public sealed class UserPlaylistsRaiseTests
     [Fact]
     public async Task Create_a_list_raises_the_list_change_for_the_caller()
     {
-        Guid listId = Guid.NewGuid();
-        Mock<IUserPlaylistRepository> repository = new();
-        repository
-            .Setup(value =>
-                value.CreatePlaylistAsync(
-                    Owner,
-                    "Weekend",
-                    null,
-                    null,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(listId);
+        using InMemoryMedia media = new();
         InMemoryEventBus bus = new();
         List<VideoListChangedEvent> raised = [];
         bus.Subscribe<VideoListChangedEvent>(
@@ -72,9 +58,10 @@ public sealed class UserPlaylistsRaiseTests
             }
         );
 
-        IActionResult result = await Controller(repository, bus).Create(new() { Name = "Weekend" });
+        IActionResult result = await Controller(media, bus).Create(new() { Name = "Weekend" });
 
         Assert.IsType<OkObjectResult>(result);
+        Guid listId = media.CreateDbContext().UserPlaylists.Single(p => p.Name == "Weekend").Id;
         VideoListChangedEvent change = Assert.Single(raised);
         Assert.Equal(Owner, change.UserId);
         Assert.Equal(listId, change.ListId);
@@ -84,19 +71,14 @@ public sealed class UserPlaylistsRaiseTests
     public async Task Edit_a_list_raises_the_list_change_for_the_caller()
     {
         Guid listId = Guid.NewGuid();
-        Mock<IUserPlaylistRepository> repository = new();
-        repository
-            .Setup(value =>
-                value.UpdatePlaylistAsync(
-                    listId,
-                    Owner,
-                    "Renamed",
-                    null,
-                    null,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new(
+            new UserPlaylist
+            {
+                Id = listId,
+                UserId = Owner,
+                Name = "Old name",
+            }
+        );
         InMemoryEventBus bus = new();
         List<VideoListChangedEvent> raised = [];
         bus.Subscribe<VideoListChangedEvent>(
@@ -107,7 +89,7 @@ public sealed class UserPlaylistsRaiseTests
             }
         );
 
-        IActionResult result = await Controller(repository, bus)
+        IActionResult result = await Controller(media, bus)
             .Edit(listId, new() { Name = "Renamed" });
 
         Assert.IsType<OkObjectResult>(result);
@@ -120,10 +102,14 @@ public sealed class UserPlaylistsRaiseTests
     public async Task Destroy_a_list_raises_the_list_change_for_the_caller()
     {
         Guid listId = Guid.NewGuid();
-        Mock<IUserPlaylistRepository> repository = new();
-        repository
-            .Setup(value => value.DeletePlaylistAsync(listId, Owner, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new(
+            new UserPlaylist
+            {
+                Id = listId,
+                UserId = Owner,
+                Name = "Weekend",
+            }
+        );
         InMemoryEventBus bus = new();
         List<VideoListChangedEvent> raised = [];
         bus.Subscribe<VideoListChangedEvent>(
@@ -134,7 +120,7 @@ public sealed class UserPlaylistsRaiseTests
             }
         );
 
-        await Controller(repository, bus).Destroy(listId);
+        await Controller(media, bus).Destroy(listId);
 
         VideoListChangedEvent change = Assert.Single(raised);
         Assert.Equal(Owner, change.UserId);

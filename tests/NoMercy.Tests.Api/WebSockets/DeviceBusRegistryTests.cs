@@ -21,6 +21,7 @@ using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -82,11 +83,7 @@ public sealed class DeviceBusRegistryTests : IDisposable
     public void Dispose() => _contextFactory.Dispose();
 
     private DeviceBusRegistry MakeRegistry() =>
-        new(
-            new DeviceStateRepository(_contextFactory),
-            _hubContext.Object,
-            _castMdnsRegistry.Object
-        );
+        new(new DeviceQueries(_contextFactory), _hubContext.Object, _castMdnsRegistry.Object);
 
     private async Task<Device> SeedOwnedDeviceAsync(DateTime wsConnectedAt)
     {
@@ -257,7 +254,7 @@ public sealed class DeviceBusRegistryTests : IDisposable
         DateTime stale = DateTime.UtcNow.AddDays(-8);
         Device device = await SeedOwnedDeviceAsync(stale);
         DeviceBusEndpoint endpoint = new(
-            new DeviceStateRepository(_contextFactory),
+            new DeviceEdits(_contextFactory),
             null!,
             MakeRegistry(),
             null!,
@@ -301,7 +298,7 @@ public sealed class DeviceBusRegistryTests : IDisposable
         clients.Setup(c => c.User(device.OwnerUserId!.Value.ToString())).Returns(proxy.Object);
         _hubContext.Setup(h => h.Clients).Returns(clients.Object);
         DeviceBusRegistry registry = new(
-            new DeviceStateRepository(_contextFactory),
+            new DeviceQueries(_contextFactory),
             _hubContext.Object,
             _castMdnsRegistry.Object,
             connectedClients
@@ -353,7 +350,7 @@ public sealed class DeviceBusRegistryTests : IDisposable
     {
         DateTime recent = DateTime.UtcNow.AddMinutes(-1);
         Device device = await SeedOwnedDeviceAsync(recent);
-        DeviceStateRepository repository = new(_contextFactory);
+        DeviceEdits repository = new(_contextFactory);
 
         await repository.RefreshPresenceAsync(device.Id);
 

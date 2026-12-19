@@ -37,6 +37,9 @@ public class MovedRepositoriesTests
         "DeviceRepository",
         "WatchHistoryRepository",
         "UserRepository",
+        "DeviceStateRepository",
+        "UserDataRepository",
+        "UserPlaylistRepository",
     ];
 
     [Fact]

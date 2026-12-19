@@ -17,6 +17,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -120,7 +121,7 @@ public class WatchListContinueWatchingTests : IDisposable
     public async Task RemoveWatchListCard_CardWithoutProgress_DeletesTheWatchListItem()
     {
         await AddWatchListItemAsync(SeedConstants.UserId, movieId: PlayableMovieId);
-        UserDataRepository repository = new(_factory);
+        UserDataEdits repository = new(_factory);
 
         int removed = await repository.RemoveWatchListCardAsync(
             SeedConstants.UserId,
@@ -143,7 +144,7 @@ public class WatchListContinueWatchingTests : IDisposable
     public async Task RemoveWatchListCard_TitleWithVisibleProgress_KeepsTheWatchListItem()
     {
         await AddWatchListItemAsync(SeedConstants.UserId, tvId: StartedTvId);
-        UserDataRepository repository = new(_factory);
+        UserDataEdits repository = new(_factory);
 
         int removed = await repository.RemoveWatchListCardAsync(
             SeedConstants.UserId,
@@ -161,7 +162,7 @@ public class WatchListContinueWatchingTests : IDisposable
     public async Task RemoveWatchListCard_AnotherUsersItem_IsLeftAlone()
     {
         await AddWatchListItemAsync(SeedConstants.OtherUserId, movieId: PlayableMovieId);
-        UserDataRepository repository = new(_factory);
+        UserDataEdits repository = new(_factory);
 
         int removed = await repository.RemoveWatchListCardAsync(
             SeedConstants.UserId,

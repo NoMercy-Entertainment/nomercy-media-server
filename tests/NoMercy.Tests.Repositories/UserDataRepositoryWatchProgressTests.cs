@@ -12,9 +12,9 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Tests.Repositories.Infrastructure;
 
@@ -28,7 +28,7 @@ public class UserDataRepositoryWatchProgressTests : IDisposable
 {
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly UserDataRepository _repository;
+    private readonly UserDataEdits _repository;
 
     public UserDataRepositoryWatchProgressTests()
     {

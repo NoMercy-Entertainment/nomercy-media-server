@@ -12,9 +12,9 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Tests.Repositories.Infrastructure;
 
@@ -25,18 +25,20 @@ public class UserDataRepositoryTests : IDisposable
 {
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly UserDataRepository _repository;
+    private readonly UserDataQueries _queries;
+    private readonly UserDataEdits _edits;
 
     public UserDataRepositoryTests()
     {
         (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
-        _repository = new(_factory);
+        _queries = new(_factory);
+        _edits = new(_factory);
     }
 
     [Fact]
     public async Task GetUserDataAsync_ReturnsMovieUserData_ForMovieType()
     {
-        List<UserData> result = await _repository.GetUserDataAsync(
+        List<UserData> result = await _queries.GetUserDataAsync(
             SeedConstants.UserId,
             MediaTypes.MovieMediaType,
             129,
@@ -51,7 +53,7 @@ public class UserDataRepositoryTests : IDisposable
     [Fact]
     public async Task GetUserDataAsync_ReturnsTvUserData_ForTvType()
     {
-        List<UserData> result = await _repository.GetUserDataAsync(
+        List<UserData> result = await _queries.GetUserDataAsync(
             SeedConstants.UserId,
             MediaTypes.TvMediaType,
             1399,
@@ -67,7 +69,7 @@ public class UserDataRepositoryTests : IDisposable
     {
         Guid otherUserId = Guid.NewGuid();
 
-        List<UserData> result = await _repository.GetUserDataAsync(
+        List<UserData> result = await _queries.GetUserDataAsync(
             otherUserId,
             MediaTypes.MovieMediaType,
             129,
@@ -80,7 +82,7 @@ public class UserDataRepositoryTests : IDisposable
     [Fact]
     public async Task GetUserDataAsync_ReturnsEmpty_ForUnknownMediaType()
     {
-        List<UserData> result = await _repository.GetUserDataAsync(
+        List<UserData> result = await _queries.GetUserDataAsync(
             SeedConstants.UserId,
             "unknown_type",
             999,
@@ -93,7 +95,7 @@ public class UserDataRepositoryTests : IDisposable
     [Fact]
     public async Task GetUserDataSingleAsync_ReturnsFirstUserData_ForMovieType()
     {
-        UserData? result = await _repository.GetUserDataSingleAsync(
+        UserData? result = await _queries.GetUserDataSingleAsync(
             SeedConstants.UserId,
             MediaTypes.MovieMediaType,
             129,
@@ -110,7 +112,7 @@ public class UserDataRepositoryTests : IDisposable
     {
         Guid otherUserId = Guid.NewGuid();
 
-        UserData? result = await _repository.GetUserDataSingleAsync(
+        UserData? result = await _queries.GetUserDataSingleAsync(
             otherUserId,
             MediaTypes.MovieMediaType,
             129,
@@ -123,7 +125,7 @@ public class UserDataRepositoryTests : IDisposable
     [Fact]
     public async Task GetUserDataSingleAsync_ReturnsNull_ForUnknownMediaType()
     {
-        UserData? result = await _repository.GetUserDataSingleAsync(
+        UserData? result = await _queries.GetUserDataSingleAsync(
             SeedConstants.UserId,
             "invalid_type",
             129,
@@ -136,7 +138,7 @@ public class UserDataRepositoryTests : IDisposable
     [Fact]
     public async Task GetUserDataSingleAsync_ReturnsTvData()
     {
-        UserData? result = await _repository.GetUserDataSingleAsync(
+        UserData? result = await _queries.GetUserDataSingleAsync(
             SeedConstants.UserId,
             MediaTypes.TvMediaType,
             1399,
@@ -154,7 +156,7 @@ public class UserDataRepositoryTests : IDisposable
         List<UserData> userData = await context.UserData.ToListAsync();
         if (userData.Any())
         {
-            await _repository.DeleteUserDataAsync(new() { userData[0] });
+            await _edits.DeleteUserDataAsync(new() { userData[0] });
 
             await using MediaContext verify = await _factory.CreateDbContextAsync();
             UserData? deleted = await verify.UserData.FirstOrDefaultAsync(ud =>
@@ -171,7 +173,7 @@ public class UserDataRepositoryTests : IDisposable
         await using MediaContext context = await _factory.CreateDbContextAsync();
         UserData target = await context.UserData.FirstAsync(ud => ud.MovieId == 129);
 
-        int affected = await _repository.HideFromContinueWatchingAsync(new[] { target });
+        int affected = await _edits.HideFromContinueWatchingAsync(new[] { target });
 
         affected.Should().Be(1);
 
@@ -188,7 +190,7 @@ public class UserDataRepositoryTests : IDisposable
     [Fact]
     public async Task HideFromContinueWatchingAsync_ReturnsZero_WhenGivenNoRows()
     {
-        int affected = await _repository.HideFromContinueWatchingAsync([]);
+        int affected = await _edits.HideFromContinueWatchingAsync([]);
 
         affected.Should().Be(0);
     }

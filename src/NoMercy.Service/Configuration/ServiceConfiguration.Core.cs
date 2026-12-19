@@ -404,10 +404,6 @@ public static partial class ServiceConfiguration
         services.AddSingleton<NoMercy.Networking.Devices.IOwnedTvRoster>(sp =>
             sp.GetRequiredService<DeviceBusRegistry>()
         );
-        services.AddSingleton<
-            Data.Repositories.IDeviceStateRepository,
-            Data.Repositories.DeviceStateRepository
-        >();
         services.AddSingleton<IDeviceListChangeNotifier>(sp =>
             sp.GetRequiredService<DeviceBusRegistry>()
         );
@@ -614,8 +610,6 @@ public static partial class ServiceConfiguration
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         services.AddScoped<ISpecialRepository, SpecialRepository>();
         services.AddScoped<ITvShowRepository, TvShowRepository>();
-        services.AddScoped<IUserDataRepository, UserDataRepository>();
-        services.AddScoped<IUserPlaylistRepository, UserPlaylistRepository>();
         services.AddScoped<InboxRepository>();
         services.AddScoped<IInboxRepository, InboxRepository>();
         services.AddScoped<IQueueTaskRepository, QueueTaskRepository>();
@@ -681,8 +675,12 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Settings.ServerConfigurationEdits>();
         services.AddScoped<NoMercy.Database.Queries.People.PersonQueries>();
         services.AddScoped<NoMercy.Database.Queries.Jobs.QueueCardMediaQueries>();
-        services.AddScoped<NoMercy.Database.Queries.Devices.DeviceQueries>();
-        services.AddScoped<NoMercy.Database.Queries.Devices.DeviceEdits>();
+        services.AddSingleton<NoMercy.Database.Queries.Devices.DeviceQueries>();
+        services.AddSingleton<NoMercy.Database.Queries.Devices.DeviceEdits>();
+        services.AddScoped<NoMercy.Database.Queries.Progress.UserDataQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Progress.UserDataEdits>();
+        services.AddScoped<NoMercy.Database.Queries.Playlists.UserPlaylistQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Playlists.UserPlaylistEdits>();
         services.AddScoped<NoMercy.Database.Queries.Progress.WatchHistoryQueries>();
         services.AddScoped<NoMercy.Database.Queries.Progress.WatchHistoryEdits>();
         services.AddScoped<NoMercy.Database.Queries.Users.UserQueries>();

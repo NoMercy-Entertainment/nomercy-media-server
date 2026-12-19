@@ -14,13 +14,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NoMercy.Api.Controllers.V1.Playlists;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Models.Playlists;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Events;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
@@ -49,11 +50,8 @@ public class ListDeleteActionTests
         return field.Actions!.Single(action => action.Id == ListNameFields.DeleteId);
     }
 
-    private static UserPlaylistsController Route(
-        Mock<IUserPlaylistRepository> repository,
-        InMemoryEventBus bus
-    ) =>
-        new(repository.Object, bus)
+    private static UserPlaylistsController Route(InMemoryMedia media, InMemoryEventBus bus) =>
+        new(new UserPlaylistQueries(media), new UserPlaylistEdits(media), bus)
         {
             ControllerContext = new()
             {
@@ -86,15 +84,19 @@ public class ListDeleteActionTests
     public async Task Delete_RunsTheWritePathAndTheOwnerGetsTheVideoListChange()
     {
         Guid listId = Guid.Parse((await DeleteOfTheListName()).Action.Target!.Split('/')[^1]);
-        Mock<IUserPlaylistRepository> repository = new();
-        repository
-            .Setup(r => r.DeletePlaylistAsync(listId, Owner, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new(
+            new UserPlaylist
+            {
+                Id = listId,
+                UserId = Owner,
+                Name = "Weekend",
+            }
+        );
         InMemoryEventBus bus = new();
         Mock<IChangePublisher> publisher = new();
         using VideoListChange change = new(bus, publisher.Object);
 
-        IActionResult result = await Route(repository, bus).Destroy(listId);
+        IActionResult result = await Route(media, bus).Destroy(listId);
 
         Assert.IsType<OkObjectResult>(result);
         publisher.Verify(
@@ -113,15 +115,12 @@ public class ListDeleteActionTests
     public async Task Delete_OfAListTheCallerDoesNotOwn_IsTheOldNotFoundAndChangesNothing()
     {
         Guid listId = Guid.NewGuid();
-        Mock<IUserPlaylistRepository> repository = new();
-        repository
-            .Setup(r => r.DeletePlaylistAsync(listId, Owner, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+        using InMemoryMedia media = new();
         InMemoryEventBus bus = new();
         Mock<IChangePublisher> publisher = new();
         using VideoListChange change = new(bus, publisher.Object);
 
-        IActionResult result = await Route(repository, bus).Destroy(listId);
+        IActionResult result = await Route(media, bus).Destroy(listId);
 
         Assert.Equal(404, ((ObjectResult)result).StatusCode);
         publisher.VerifyNoOtherCalls();

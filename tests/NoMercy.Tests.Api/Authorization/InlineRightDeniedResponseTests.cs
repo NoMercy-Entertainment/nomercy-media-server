@@ -161,6 +161,7 @@ public sealed class InlineRightDeniedResponseTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<UserDataController>.Instance
         )
         {
@@ -179,6 +180,7 @@ public sealed class InlineRightDeniedResponseTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<UserDataController>.Instance
         )
         {
@@ -191,7 +193,10 @@ public sealed class InlineRightDeniedResponseTests
     [Fact]
     public async Task UserPlaylists_WithoutPlaylistsManage_IsForbidden()
     {
-        UserPlaylistsController controller = new(null!, null!) { ControllerContext = Holding() };
+        UserPlaylistsController controller = new(null!, null!, null!)
+        {
+            ControllerContext = Holding(),
+        };
 
         await AssertStatus(controller.Index(), Forbidden);
     }

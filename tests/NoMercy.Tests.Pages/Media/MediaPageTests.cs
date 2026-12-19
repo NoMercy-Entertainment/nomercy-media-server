@@ -216,9 +216,7 @@ public class MediaPageTests
         List<string> today =
         [
             .. (
-                await new UserPlaylistRepository(Source).GetUserPlaylistsAsync(
-                    BudgetDatabase.Caller
-                )
+                await new UserPlaylistQueries(Source).GetUserPlaylistsAsync(BudgetDatabase.Caller)
             ).Select(list => list.Id.ToString()),
         ];
         ListsPageController page = new(new OverviewQueries(Source.Viewing()))
@@ -233,7 +231,7 @@ public class MediaPageTests
     [Fact]
     public async Task ListItems_HoldTheItemsOfTodaysEndpointWithoutHiddenTitles()
     {
-        List<PlaylistItem>? today = await new UserPlaylistRepository(Source).GetPlaylistItemsAsync(
+        List<PlaylistItem>? today = await new UserPlaylistQueries(Source).GetPlaylistItemsAsync(
             MediaPageCatalog.ListId,
             BudgetDatabase.Caller,
             "en",

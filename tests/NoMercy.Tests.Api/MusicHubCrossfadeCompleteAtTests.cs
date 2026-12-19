@@ -26,6 +26,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -249,7 +250,7 @@ public class MusicHubCrossfadeCompleteAtTests : IClassFixture<NoMercyApiFactory>
             _factory.Services.GetRequiredService<MusicPlaybackCommandHandler>(),
             Mock.Of<IActivityLogger>(),
             new(
-                new DeviceStateRepository(contextFactory),
+                new DeviceQueries(contextFactory),
                 Mock.Of<IHubContext<DeviceHub>>(),
                 Mock.Of<ICastMdnsRegistry>()
             ),
@@ -257,7 +258,7 @@ public class MusicHubCrossfadeCompleteAtTests : IClassFixture<NoMercyApiFactory>
             Mock.Of<IChromeCastService>(),
             _factory.Services.GetRequiredService<CastPanelWakeLauncher>(),
             _factory.Services.GetRequiredService<MusicActiveDeviceRegistry>(),
-            new DeviceStateRepository(contextFactory)
+            new DeviceEdits(contextFactory)
         );
 
         Mock<HubCallerContext> context = new();

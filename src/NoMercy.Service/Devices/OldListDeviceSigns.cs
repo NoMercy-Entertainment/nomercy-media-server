@@ -12,6 +12,7 @@
 using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Discovery;
 using NoMercy.Realtime.Devices;
@@ -20,7 +21,7 @@ namespace NoMercy.Service.Devices;
 
 /// <summary>The signs of the old device list, from the one composer the old hub and the old bus use.</summary>
 internal sealed class OldListDeviceSigns(
-    IDeviceStateRepository rows,
+    DeviceQueries rows,
     DeviceBusRegistry bus,
     ICastMdnsRegistry cast
 ) : IDeviceSigns

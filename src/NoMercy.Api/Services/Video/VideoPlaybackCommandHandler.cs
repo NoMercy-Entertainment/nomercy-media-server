@@ -16,6 +16,8 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.Networking.Http;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -26,7 +28,7 @@ namespace NoMercy.Api.Services.Video;
 public class VideoPlaybackCommandHandler(
     VideoPlaybackService videoPlaybackService,
     IServiceScopeFactory scopeFactory,
-    IDeviceStateRepository deviceStateRepository,
+    DeviceEdits deviceEdits,
     ILogger<VideoPlaybackCommandHandler> logger
 )
 {
@@ -277,7 +279,7 @@ public class VideoPlaybackCommandHandler(
         {
             device.VolumePercent = volume;
 
-            await deviceStateRepository.SetVolumeAsync(device.DeviceId, volume);
+            await deviceEdits.SetVolumeAsync(device.DeviceId, volume);
         }
     }
 
@@ -509,7 +511,7 @@ public class VideoPlaybackCommandHandler(
     }
 
     private async Task UserSetLibraryPreference(
-        IUserDataRepository userDataRepository,
+        UserDataEdits userDataEdits,
         User user,
         VideoPlayerState state
     )
@@ -549,7 +551,7 @@ public class VideoPlaybackCommandHandler(
             },
         };
 
-        await userDataRepository.SaveLibraryPreferenceIfMissingAsync(
+        await userDataEdits.SaveLibraryPreferenceIfMissingAsync(
             playbackPreference,
             state.CurrentItem.LibraryType
         );
@@ -619,14 +621,13 @@ public class VideoPlaybackCommandHandler(
         };
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-        IUserDataRepository userDataRepository =
-            scope.ServiceProvider.GetRequiredService<IUserDataRepository>();
+        UserDataEdits userDataEdits = scope.ServiceProvider.GetRequiredService<UserDataEdits>();
 
-        await userDataRepository.SavePlaybackPreferenceAsync(
+        await userDataEdits.SavePlaybackPreferenceAsync(
             playbackPreference,
             state.CurrentItem.PlaylistType
         );
 
-        await UserSetLibraryPreference(userDataRepository, user, state);
+        await UserSetLibraryPreference(userDataEdits, user, state);
     }
 }

@@ -533,7 +533,7 @@ public sealed partial class MusicPlaybackCommands
         {
             try
             {
-                await _deviceStateRepository.SetVolumeAsync(targetDeviceId, clamped);
+                await _deviceEdits.SetVolumeAsync(targetDeviceId, clamped);
             }
             catch (Exception ex)
             {

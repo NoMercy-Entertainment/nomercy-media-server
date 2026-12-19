@@ -15,7 +15,9 @@ using Moq;
 using NoMercy.Api.Hubs;
 using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Discovery;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.WebSockets;
@@ -113,9 +115,8 @@ public sealed class DeviceBusLivenessTests
         Mock<IHubClients> clients = new();
         clients.Setup(c => c.User(It.IsAny<string>())).Returns(Mock.Of<IClientProxy>());
         hub.Setup(h => h.Clients).Returns(clients.Object);
-        Mock<IDeviceStateRepository> repo = new();
-        repo.Setup(r => r.GetOwnerAsync(It.IsAny<Ulid>())).ReturnsAsync((Guid?)null);
-        return new DeviceBusRegistry(repo.Object, hub.Object, Mock.Of<ICastMdnsRegistry>());
+        DeviceQueries queries = new(new InMemoryMedia());
+        return new DeviceBusRegistry(queries, hub.Object, Mock.Of<ICastMdnsRegistry>());
     }
 
     [Fact]

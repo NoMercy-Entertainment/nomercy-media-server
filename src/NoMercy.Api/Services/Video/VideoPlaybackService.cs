@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Hubs.Shared;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Playback;
@@ -280,12 +281,11 @@ public class VideoPlaybackService
             return;
 
         await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
-        IUserDataRepository userDataRepository =
-            scope.ServiceProvider.GetRequiredService<IUserDataRepository>();
+        UserDataEdits userDataEdits = scope.ServiceProvider.GetRequiredService<UserDataEdits>();
 
         // A rescan that runs mid-playback reinserts the VideoFile under a new id, so
         // the id captured at start can point at a row that is gone; the upsert skips it.
-        bool stored = await userDataRepository.UpsertWatchProgressAsync(
+        bool stored = await userDataEdits.UpsertWatchProgressAsync(
             new(
                 user.Id,
                 state.CurrentItem.PlaylistType,
