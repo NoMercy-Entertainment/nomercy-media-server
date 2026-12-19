@@ -19,6 +19,7 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.Abstractions;

@@ -596,9 +596,9 @@ public static partial class ServiceConfiguration
             NoMercy.Data.Visualizers.IVisualizerRepository,
             NoMercy.Data.Visualizers.VisualizerRepository
         >();
-        services.AddScoped<IAnimeThemeRepository, AnimeThemeRepository>();
-        services.AddScoped<IAnimeDemographicRepository, AnimeDemographicRepository>();
-        services.AddScoped<IAnimeSeasonRepository, AnimeSeasonRepository>();
+        services.AddScoped<NoMercy.Database.Queries.Anime.AnimeThemeQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Anime.AnimeDemographicQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Anime.AnimeSeasonQueries>();
         services.AddScoped<IGenreRepository, GenreRepository>();
         services.AddScoped<IHomeRepository, HomeRepository>();
         services.AddScoped<Data.Repositories.ILibraryRepository, LibraryRepository>();

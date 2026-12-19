@@ -24,9 +24,9 @@ public sealed record AnimeGroupRow(string Id, string Title, string Link, List<Gr
 /// routes and the Rune page both read them here, so the two cannot drift apart.
 /// </summary>
 public class AnimeGroupRowsService(
-    IAnimeThemeRepository animeThemeRepository,
-    IAnimeDemographicRepository animeDemographicRepository,
-    IAnimeSeasonRepository animeSeasonRepository,
+    AnimeThemeQueries animeThemeQueries,
+    AnimeDemographicQueries animeDemographicQueries,
+    AnimeSeasonQueries animeSeasonQueries,
     ServerConfigurationQueries serverConfigurationRepository,
     TimeProvider timeProvider
 )
@@ -45,14 +45,13 @@ public class AnimeGroupRowsService(
     {
         if (
             !LibraryNavigation.HasVideo(overview.Libraries.Select(entry => entry.Library))
-            || !await animeThemeRepository.AnyThemedTitlesAsync(ct)
+            || !await animeThemeQueries.AnyThemedTitlesAsync(ct)
         )
             return [];
 
         DateOnly today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
-        // The anime repositories share one scoped context, so the rows load one after another.
-        List<int> themeIds = await animeThemeRepository.GetTopThemeIdsAsync(
+        List<int> themeIds = await animeThemeQueries.GetTopThemeIdsAsync(
             userId,
             await OrderAsync(
                 ServerConfigurationKeys.AnimeCarouselOrderThemes,
@@ -66,7 +65,7 @@ public class AnimeGroupRowsService(
         List<GroupCardData> themes =
         [
             .. (
-                await animeThemeRepository.GetThemesWithCountsByIdsAsync(
+                await animeThemeQueries.GetThemesWithCountsByIdsAsync(
                     userId,
                     language,
                     themeIds,
@@ -77,7 +76,7 @@ public class AnimeGroupRowsService(
                 .Select(theme => new GroupCardData(theme)),
         ];
 
-        List<int> demographicIds = await animeDemographicRepository.GetTopDemographicIdsAsync(
+        List<int> demographicIds = await animeDemographicQueries.GetTopDemographicIdsAsync(
             userId,
             await OrderAsync(
                 ServerConfigurationKeys.AnimeCarouselOrderDemographics,
@@ -91,7 +90,7 @@ public class AnimeGroupRowsService(
         List<GroupCardData> demographics =
         [
             .. (
-                await animeDemographicRepository.GetDemographicsWithCountsByIdsAsync(
+                await animeDemographicQueries.GetDemographicsWithCountsByIdsAsync(
                     userId,
                     language,
                     demographicIds,
@@ -104,7 +103,7 @@ public class AnimeGroupRowsService(
                 .Select(demographic => new GroupCardData(demographic)),
         ];
 
-        List<int> seasonIds = await animeSeasonRepository.GetTopSeasonIdsAsync(
+        List<int> seasonIds = await animeSeasonQueries.GetTopSeasonIdsAsync(
             userId,
             await OrderAsync(
                 ServerConfigurationKeys.AnimeCarouselOrderSeasons,
@@ -117,7 +116,7 @@ public class AnimeGroupRowsService(
         );
         List<GroupCardData> seasons =
         [
-            .. (await animeSeasonRepository.GetSeasonsWithCountsByIdsAsync(userId, seasonIds, ct))
+            .. (await animeSeasonQueries.GetSeasonsWithCountsByIdsAsync(userId, seasonIds, ct))
                 .Where(season => season.TvShowsWithVideo > 0 || season.MoviesWithVideo > 0)
                 .Select(season => new GroupCardData(season)),
         ];

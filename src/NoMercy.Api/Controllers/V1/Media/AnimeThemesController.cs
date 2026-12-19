@@ -16,7 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -26,7 +27,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/anime/themes")]
-public class AnimeThemesController(IAnimeThemeRepository animeThemeRepository) : BaseController
+public class AnimeThemesController(AnimeThemeQueries animeThemeQueries) : BaseController
 {
     [HttpGet]
     [ResponseCache(NoStore = true)]
@@ -38,14 +39,13 @@ public class AnimeThemesController(IAnimeThemeRepository animeThemeRepository) :
         Guid userId = User.UserId();
         string language = Language();
 
-        List<AnimeThemeWithCountsDto> themeDtos =
-            await animeThemeRepository.GetThemesWithCountsAsync(
-                userId,
-                language,
-                request.Take,
-                request.Page,
-                ct
-            );
+        List<AnimeThemeWithCountsDto> themeDtos = await animeThemeQueries.GetThemesWithCountsAsync(
+            userId,
+            language,
+            request.Take,
+            request.Page,
+            ct
+        );
 
         List<GroupCardData> themeCards =
         [
@@ -120,7 +120,7 @@ public class AnimeThemesController(IAnimeThemeRepository animeThemeRepository) :
             AnimeThemeDetailDto? themeDetail,
             List<HomeMovieCardDto> movies,
             List<HomeTvCardDto> tvShows
-        ) = await animeThemeRepository.GetThemeCardsAsync(
+        ) = await animeThemeQueries.GetThemeCardsAsync(
             userId,
             themeId,
             language,

@@ -22,8 +22,10 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Storage.Validation;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Plugins;
@@ -103,7 +105,7 @@ public class SetupNavigationPluginLabelTests
         context.Request.Headers.AcceptLanguage = acceptLanguage;
 
         SetupController controller = new(
-            Mock.Of<IAnimeThemeRepository>(),
+            new AnimeThemeQueries(new InMemoryMedia()),
             new(
                 Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
             ),

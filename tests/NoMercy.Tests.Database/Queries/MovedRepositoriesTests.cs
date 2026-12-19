@@ -43,6 +43,9 @@ public class MovedRepositoriesTests
         "EncodingPresetRepository",
         "FolderRepository",
         "InboxRepository",
+        "AnimeDemographicRepository",
+        "AnimeSeasonRepository",
+        "AnimeThemeRepository",
     ];
 
     [Fact]

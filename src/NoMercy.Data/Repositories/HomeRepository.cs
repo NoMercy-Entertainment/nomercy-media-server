@@ -20,6 +20,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Data.Repositories;
@@ -31,45 +32,6 @@ public class GenreHomeDto
     public string? TranslatedName { get; set; }
     public List<int> MovieIds { get; set; } = [];
     public List<int> TvIds { get; set; } = [];
-}
-
-public class HomeMovieCardDto
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string TitleSort { get; set; } = string.Empty;
-    public string? TranslatedTitle { get; set; }
-    public string? Overview { get; set; }
-    public string? TranslatedOverview { get; set; }
-    public string? Poster { get; set; }
-    public string? Backdrop { get; set; }
-    public string? Logo { get; set; }
-    public DateTime? ReleaseDate { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public string? ColorPalette { get; set; }
-    public int VideoFileCount { get; set; }
-    public string? CertificationRating { get; set; }
-    public string? CertificationCountry { get; set; }
-}
-
-public class HomeTvCardDto
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string TitleSort { get; set; } = string.Empty;
-    public string? TranslatedTitle { get; set; }
-    public string? Overview { get; set; }
-    public string? TranslatedOverview { get; set; }
-    public string? Poster { get; set; }
-    public string? Backdrop { get; set; }
-    public string? Logo { get; set; }
-    public DateTime? FirstAirDate { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public string? ColorPalette { get; set; }
-    public int NumberOfEpisodes { get; set; }
-    public int EpisodesWithVideo { get; set; }
-    public string? CertificationRating { get; set; }
-    public string? CertificationCountry { get; set; }
 }
 
 public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext> contextFactory)
@@ -326,6 +288,7 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                     ud => ud.Special
                 )
                 .Include(ud => ud.VideoFile)
+                    .ThenInclude(vf => vf.Episode)
                 .OrderByDescending(ud => ud.LastPlayedDate)
                 .ThenByDescending(ud => ud.Id)
                 .ToListAsync(ct),

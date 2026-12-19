@@ -20,7 +20,9 @@ using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
@@ -312,9 +314,9 @@ public class LibrariesGoldenTests
         return new(
             fakes.Libraries.Object,
             ServiceWith(fakes),
-            Mock.Of<IAnimeThemeRepository>(),
-            Mock.Of<IAnimeDemographicRepository>(),
-            Mock.Of<IAnimeSeasonRepository>(),
+            new AnimeThemeQueries(new InMemoryMedia()),
+            new AnimeDemographicQueries(new InMemoryMedia()),
+            new AnimeSeasonQueries(new InMemoryMedia()),
             new(
                 Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
             ),

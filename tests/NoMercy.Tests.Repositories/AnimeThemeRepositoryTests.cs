@@ -11,10 +11,11 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Anime;
+using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -45,8 +46,9 @@ public class AnimeThemeRepositoryTests : IDisposable
 
     private async Task<bool> AnyThemedTitlesAsync()
     {
-        await using MediaContext context = new(_options);
-        return await new AnimeThemeRepository(context).AnyThemedTitlesAsync();
+        return await new AnimeThemeQueries(
+            new TestDbContextFactory(_options)
+        ).AnyThemedTitlesAsync();
     }
 
     [Fact]

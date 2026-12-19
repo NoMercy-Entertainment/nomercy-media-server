@@ -105,16 +105,19 @@ public record GroupCardData
     }
 
     public GroupCardData(AnimeThemeWithCountsDto dto)
-        : this(new GenreCardData(dto), dto.ItemPosters)
+        : this(new GenreCardData(dto), Posters(dto))
     {
         Overview = dto.Description;
     }
 
     public GroupCardData(AnimeDemographicWithCountsDto dto)
-        : this(new GenreCardData(dto), dto.ItemPosters) { }
+        : this(new GenreCardData(dto), Posters(dto)) { }
 
     public GroupCardData(AnimeSeasonWithCountsDto dto)
-        : this(new GenreCardData(dto), dto.ItemPosters) { }
+        : this(new GenreCardData(dto), Posters(dto)) { }
+
+    private static GroupPoster[] Posters(AnimeGroupCounts dto) =>
+        [.. dto.ItemPosters.Select(poster => GroupPoster.Of(poster))];
 
     // Title, sort key, link and counts come from the one place that already
     // derives them for each group type.

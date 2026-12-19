@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
@@ -32,6 +33,13 @@ namespace NoMercy.Tests.Pages.Media;
 public class CatalogGridPageTests
 {
     private static readonly BudgetDatabase Database = GridPageCatalog.Catalog;
+
+    private static readonly CatalogFactory Factory = new(Database);
+
+    private sealed class CatalogFactory(BudgetDatabase database) : IDbContextFactory<MediaContext>
+    {
+        public MediaContext CreateDbContext() => database.CreateDbContext();
+    }
 
     private static readonly TitleListQueries Lists = new(Database.Viewing());
 
@@ -75,16 +83,10 @@ public class CatalogGridPageTests
     [Fact]
     public async Task AnimeThemes_HoldsTheThemesOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         List<string> today =
         [
             .. (
-                await new AnimeThemeRepository(context).GetThemesWithCountsAsync(
-                    Caller,
-                    "en",
-                    1000,
-                    0
-                )
+                await new AnimeThemeQueries(Factory).GetThemesWithCountsAsync(Caller, "en", 1000, 0)
             ).Select(theme => theme.Id.ToString()),
         ];
         AnimeThemesPageController page = new(new AnimeGroupQueries(Database.Viewing()))
@@ -101,16 +103,8 @@ public class CatalogGridPageTests
     [Fact]
     public async Task AnimeTheme_HoldsTheTitlesOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         (AnimeThemeDetailDto? _, List<HomeMovieCardDto> movies, List<HomeTvCardDto> shows) =
-            await new AnimeThemeRepository(context).GetThemeCardsAsync(
-                Caller,
-                1,
-                "en",
-                "US",
-                1000,
-                0
-            );
+            await new AnimeThemeQueries(Factory).GetThemeCardsAsync(Caller, 1, "en", "US", 1000, 0);
         AnimeThemePageController page = new(Lists) { ControllerContext = Context() };
 
         NMGrid? grid = await page.Grid("1");
@@ -122,11 +116,10 @@ public class CatalogGridPageTests
     [Fact]
     public async Task AnimeDemographics_HoldsTheGroupsOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         List<string> today =
         [
             .. (
-                await new AnimeDemographicRepository(context).GetDemographicsWithCountsAsync(
+                await new AnimeDemographicQueries(Factory).GetDemographicsWithCountsAsync(
                     Caller,
                     "en",
                     1000,
@@ -148,9 +141,8 @@ public class CatalogGridPageTests
     [Fact]
     public async Task AnimeDemographic_HoldsTheTitlesOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         (AnimeDemographicDetailDto? _, List<HomeMovieCardDto> movies, List<HomeTvCardDto> shows) =
-            await new AnimeDemographicRepository(context).GetDemographicCardsAsync(
+            await new AnimeDemographicQueries(Factory).GetDemographicCardsAsync(
                 Caller,
                 2,
                 "en",
@@ -169,11 +161,10 @@ public class CatalogGridPageTests
     [Fact]
     public async Task AnimeSeasons_HoldsTheSeasonsOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         List<string> today =
         [
             .. (
-                await new AnimeSeasonRepository(context).GetSeasonsWithCountsAsync(Caller, 1000, 0)
+                await new AnimeSeasonQueries(Factory).GetSeasonsWithCountsAsync(Caller, 1000, 0)
             ).Select(season => season.Id.ToString()),
         ];
         AnimeSeasonsPageController page = new(new AnimeGroupQueries(Database.Viewing()))
@@ -190,9 +181,8 @@ public class CatalogGridPageTests
     [Fact]
     public async Task AnimeSeason_HoldsTheTitlesOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         (AnimeSeasonDetailDto? _, List<HomeMovieCardDto> movies, List<HomeTvCardDto> shows) =
-            await new AnimeSeasonRepository(context).GetSeasonCardsAsync(
+            await new AnimeSeasonQueries(Factory).GetSeasonCardsAsync(
                 Caller,
                 3,
                 "en",

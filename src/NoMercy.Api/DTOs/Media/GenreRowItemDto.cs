@@ -16,6 +16,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 

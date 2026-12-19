@@ -18,8 +18,8 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Data.Repositories;
-using NoMercy.Database;
+using NoMercy.Database.Queries.Anime;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -27,55 +27,41 @@ namespace NoMercy.Tests.Api.Media;
 [Trait("Category", "Unit")]
 public class AnimeGroupListTests
 {
+    private static readonly Guid UserId = Guid.NewGuid();
+
     private static readonly ControllerContext SignedIn = new()
     {
         HttpContext = new DefaultHttpContext
         {
             User = new(
-                new ClaimsIdentity(
-                    [new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
-                    "test"
-                )
+                new ClaimsIdentity([new(ClaimTypes.NameIdentifier, UserId.ToString())], "test")
             ),
         },
     };
 
-    private static AnimeThemeWithCountsDto Theme(int id, string name, params string[] posters) =>
-        new()
-        {
-            Id = id,
-            Name = name,
-            TvShowsWithVideo = 1,
-            ItemPosters = [.. posters.Select(path => new GroupPoster(path, null))],
-        };
+    private static AnimeGroupSeed Seed() => new(UserId);
 
-    private static AnimeSeasonWithCountsDto Season(int id, int year, string quarter) =>
-        new()
-        {
-            Id = id,
-            Year = year,
-            Quarter = quarter,
-            TvShowsWithVideo = 1,
-        };
+    // A theme whose titles carry these posters, in this order.
+    private static AnimeGroupSeed Theme(
+        AnimeGroupSeed seed,
+        int id,
+        string name,
+        params string[] posters
+    ) => seed.Theme(id, name, seed.ShowsWithPosters(posters));
+
+    private static AnimeGroupSeed Season(AnimeGroupSeed seed, int id, int year, string quarter) =>
+        seed.Season(id, year, quarter, seed.ShowsWithPosters($"/season-{id}.jpg"));
 
     private static async Task<List<ComponentEnvelope>> Themes(
-        List<AnimeThemeWithCountsDto> themes,
+        AnimeGroupSeed seed,
         string? version = null
     )
     {
-        Mock<IAnimeThemeRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetThemesWithCountsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(themes);
-        AnimeThemesController controller = new(repository.Object) { ControllerContext = SignedIn };
+        using InMemoryMedia media = seed.Build();
+        AnimeThemesController controller = new(new AnimeThemeQueries(media))
+        {
+            ControllerContext = SignedIn,
+        };
 
         IActionResult result = await controller.Themes(new() { Version = version });
 
@@ -85,32 +71,16 @@ public class AnimeGroupListTests
         ];
     }
 
-    private static AnimeDemographicWithCountsDto Demographic(int id, string name) =>
-        new()
-        {
-            Id = id,
-            Name = name,
-            TvShowsWithVideo = 1,
-        };
+    private static AnimeGroupSeed Demographic(AnimeGroupSeed seed, int id, string name) =>
+        seed.Demographic(id, name, seed.ShowsWithPosters($"/demographic-{id}.jpg"));
 
     private static async Task<List<ComponentEnvelope>> Demographics(
-        List<AnimeDemographicWithCountsDto> demographics,
+        AnimeGroupSeed seed,
         string? version = null
     )
     {
-        Mock<IAnimeDemographicRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetDemographicsWithCountsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(demographics);
-        AnimeDemographicsController controller = new(repository.Object)
+        using InMemoryMedia media = seed.Build();
+        AnimeDemographicsController controller = new(new AnimeDemographicQueries(media))
         {
             ControllerContext = SignedIn,
         };
@@ -124,22 +94,15 @@ public class AnimeGroupListTests
     }
 
     private static async Task<List<ComponentEnvelope>> Seasons(
-        List<AnimeSeasonWithCountsDto> seasons,
+        AnimeGroupSeed seed,
         string? version = null
     )
     {
-        Mock<IAnimeSeasonRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetSeasonsWithCountsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(seasons);
-        AnimeSeasonsController controller = new(repository.Object) { ControllerContext = SignedIn };
+        using InMemoryMedia media = seed.Build();
+        AnimeSeasonsController controller = new(new AnimeSeasonQueries(media))
+        {
+            ControllerContext = SignedIn,
+        };
 
         IActionResult result = await controller.Seasons(new() { Version = version });
 
@@ -166,7 +129,7 @@ public class AnimeGroupListTests
     [Fact]
     public async Task Themes_AreOneGridOfGroupCards_WithTheirPosters()
     {
-        List<ComponentEnvelope> page = await Themes([Theme(7, "action", "/a.jpg", "/b.jpg")]);
+        List<ComponentEnvelope> page = await Themes(Theme(Seed(), 7, "action", "/a.jpg", "/b.jpg"));
 
         ComponentEnvelope grid = Assert.Single(page);
         Assert.Equal("NMGrid", grid.Component);
@@ -184,10 +147,9 @@ public class AnimeGroupListTests
     [Fact]
     public async Task Themes_WithoutAnythingToPlay_AreLeftOut()
     {
-        List<ComponentEnvelope> page = await Themes([
-            Theme(1, "action"),
-            new() { Id = 2, Name = "empty" },
-        ]);
+        List<ComponentEnvelope> page = await Themes(
+            Theme(Seed(), 1, "action", "/action.jpg").Theme(2, "empty", [])
+        );
 
         Assert.Equal([1], Props(Assert.Single(page)).Items.Select(card => Data(card).Id));
     }
@@ -196,17 +158,12 @@ public class AnimeGroupListTests
     [Fact]
     public async Task Themes_Lolomo_AreLetterRows_WithNeighbors()
     {
-        List<ComponentEnvelope> rows = LolomoRows(
-            await Themes(
-                [
-                    Theme(1, "comedy"),
-                    Theme(2, "action"),
-                    Theme(3, "adventure"),
-                    Theme(4, "2.5 dimensional"),
-                ],
-                "lolomo"
-            )
-        );
+        AnimeGroupSeed seed = Seed();
+        Theme(seed, 1, "comedy", "/1.jpg");
+        Theme(seed, 2, "action", "/2.jpg");
+        Theme(seed, 3, "adventure", "/3.jpg");
+        Theme(seed, 4, "2.5 dimensional", "/4.jpg");
+        List<ComponentEnvelope> rows = LolomoRows(await Themes(seed, "lolomo"));
 
         Assert.All(rows, row => Assert.Equal("NMCarousel", row.Component));
         Assert.Equal(["#", "A", "C"], rows.Select(row => Props(row).Title));
@@ -225,10 +182,9 @@ public class AnimeGroupListTests
     [Fact]
     public async Task Demographics_AreOneGridOfGroupCards()
     {
-        List<ComponentEnvelope> page = await Demographics([
-            Demographic(3, "shounen"),
-            new() { Id = 4, Name = "empty" },
-        ]);
+        List<ComponentEnvelope> page = await Demographics(
+            Demographic(Seed(), 3, "shounen").Demographic(4, "empty", [])
+        );
 
         ComponentEnvelope grid = Assert.Single(page);
         Assert.Equal("NMGrid", grid.Component);
@@ -244,12 +200,11 @@ public class AnimeGroupListTests
     [Fact]
     public async Task Demographics_Lolomo_AreLetterRows_WithNeighbors()
     {
-        List<ComponentEnvelope> rows = LolomoRows(
-            await Demographics(
-                [Demographic(1, "shounen"), Demographic(2, "josei"), Demographic(3, "seinen")],
-                "lolomo"
-            )
-        );
+        AnimeGroupSeed seed = Seed();
+        Demographic(seed, 1, "shounen");
+        Demographic(seed, 2, "josei");
+        Demographic(seed, 3, "seinen");
+        List<ComponentEnvelope> rows = LolomoRows(await Demographics(seed, "lolomo"));
 
         Assert.All(rows, row => Assert.Equal("NMCarousel", row.Component));
         Assert.Equal(["J", "S"], rows.Select(row => Props(row).Title));
@@ -268,15 +223,9 @@ public class AnimeGroupListTests
     [Fact]
     public async Task Seasons_AreOneGridOfGroupCards()
     {
-        List<ComponentEnvelope> page = await Seasons([
-            Season(5, 2024, "FALL"),
-            new()
-            {
-                Id = 6,
-                Year = 2020,
-                Quarter = "WINTER",
-            },
-        ]);
+        List<ComponentEnvelope> page = await Seasons(
+            Season(Seed(), 5, 2024, "FALL").Season(6, 2020, "WINTER", [])
+        );
 
         ComponentEnvelope grid = Assert.Single(page);
         Assert.Equal("NMGrid", grid.Component);
@@ -299,24 +248,12 @@ public class AnimeGroupListTests
     [Fact]
     public async Task GroupPoster_SendsOnlyThePaletteKeysTheCardReads()
     {
-        PaletteColors palette = new()
-        {
-            Dominant = "#111111",
-            Primary = "#222222",
-            LightVibrant = "#333333",
-            DarkVibrant = "#444444",
-            LightMuted = "#555555",
-            DarkMuted = "#666666",
-        };
-        List<ComponentEnvelope> page = await Themes([
-            new()
-            {
-                Id = 1,
-                Name = "action",
-                TvShowsWithVideo = 1,
-                ItemPosters = [new("/a.jpg", palette)],
-            },
-        ]);
+        const string palette = """
+            {"poster":{"dominant":"#111111","primary":"#222222","lightVibrant":"#333333",
+            "darkVibrant":"#444444","lightMuted":"#555555","darkMuted":"#666666"}}
+            """;
+        AnimeGroupSeed seed = Seed().Show(1, "Show", "/a.jpg", palette);
+        List<ComponentEnvelope> page = await Themes(seed.Theme(1, "action", [1]));
 
         JObject poster = (JObject)
             JObject
@@ -338,20 +275,17 @@ public class AnimeGroupListTests
     [Fact]
     public async Task GroupPoster_WithoutPalette_SendsSrcAndColorOnly()
     {
-        List<ComponentEnvelope> page = await Themes([
-            new()
-            {
-                Id = 1,
-                Name = "action",
-                TvShowsWithVideo = 1,
-                ItemPosters = [new("/a.jpg", null, "#404040")],
-            },
-        ]);
+        const string palette = """{"poster":{"darkVibrant":"#404040"}}""";
+        AnimeGroupSeed seed = Seed()
+            .Show(1, "A", "/a.jpg")
+            .Show(2, "B", "/b.jpg")
+            .Show(3, "C", "/c.jpg", palette);
+        List<ComponentEnvelope> page = await Themes(seed.Theme(1, "action", [1, 2, 3]));
 
         JObject poster = (JObject)
             JObject
                 .Parse(JsonConvert.SerializeObject(ComponentResponse.From(page[0])))
-                .SelectToken("$.data[0].props.items[0].props.data.item_posters[0]")!;
+                .SelectToken("$.data[0].props.items[0].props.data.item_posters[2]")!;
 
         Assert.Equal(["src", "color", "url"], poster.Properties().Select(p => p.Name));
         Assert.Equal("#404040", poster["color"]);
@@ -360,17 +294,12 @@ public class AnimeGroupListTests
     [Fact]
     public async Task Seasons_Lolomo_AreYearRows_NewestFirst_QuartersInOrder()
     {
-        List<ComponentEnvelope> rows = LolomoRows(
-            await Seasons(
-                [
-                    Season(1, 2023, "SPRING"),
-                    Season(2, 2024, "FALL"),
-                    Season(3, 2024, "WINTER"),
-                    Season(4, 2024, "SUMMER"),
-                ],
-                "lolomo"
-            )
-        );
+        AnimeGroupSeed seed = Seed();
+        Season(seed, 1, 2023, "SPRING");
+        Season(seed, 2, 2024, "FALL");
+        Season(seed, 3, 2024, "WINTER");
+        Season(seed, 4, 2024, "SUMMER");
+        List<ComponentEnvelope> rows = LolomoRows(await Seasons(seed, "lolomo"));
 
         Assert.Equal(["2024", "2023"], rows.Select(row => Props(row).Title));
         Assert.Null(Props(rows[0]).PreviousId);

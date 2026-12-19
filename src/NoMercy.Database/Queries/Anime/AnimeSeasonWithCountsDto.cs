@@ -9,18 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
-public class AnimeThemeWithCountsDto
+public class AnimeSeasonWithCountsDto : AnimeGroupCounts
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? Description { get; set; }
-    public int TotalMovies { get; set; }
-    public int TotalTvShows { get; set; }
-    public int MoviesWithVideo { get; set; }
-    public int TvShowsWithVideo { get; set; }
-
-    // Posters of the titles inside, for the card of a group with no image of its own.
-    public GroupPoster[] ItemPosters { get; set; } = [];
+    public int Year { get; set; }
+    public string Quarter { get; set; } = string.Empty;
 }

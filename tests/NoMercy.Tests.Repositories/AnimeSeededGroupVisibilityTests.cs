@@ -11,13 +11,13 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -131,10 +131,8 @@ public class AnimeSeededGroupVisibilityTests : IDisposable
     [Fact]
     public async Task Themes_List_LeavesOutThemesWithNoVisibleTitle()
     {
-        await using MediaContext context = new(_options);
-
-        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeRepository(
-            context
+        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeQueries(
+            new TestDbContextFactory(_options)
         ).GetThemesWithCountsAsync(UserId, "en", 50, 0);
 
         Assert.Equal(["Isekai"], themes.Select(t => t.Name));
@@ -149,8 +147,8 @@ public class AnimeSeededGroupVisibilityTests : IDisposable
             .AnimeThemes.Where(t => t.Id == 1)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.Description, "Another world."));
 
-        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeRepository(
-            context
+        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeQueries(
+            new TestDbContextFactory(_options)
         ).GetThemesWithCountsAsync(UserId, "en", 50, 0);
 
         Assert.Equal("Another world.", Assert.Single(themes).Description);
@@ -159,10 +157,8 @@ public class AnimeSeededGroupVisibilityTests : IDisposable
     [Fact]
     public async Task Themes_ByIds_LeavesOutThemesWithNoVisibleTitle()
     {
-        await using MediaContext context = new(_options);
-
-        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeRepository(
-            context
+        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeQueries(
+            new TestDbContextFactory(_options)
         ).GetThemesWithCountsByIdsAsync(UserId, "en", [1, 2, 3]);
 
         Assert.Equal([1], themes.Select(t => t.Id));
@@ -175,14 +171,9 @@ public class AnimeSeededGroupVisibilityTests : IDisposable
     [InlineData(AnimeCarouselOrder.MostWatched)]
     public async Task Themes_Carousel_LeavesOutThemesWithNoVisibleTitle(AnimeCarouselOrder order)
     {
-        await using MediaContext context = new(_options);
-
-        List<int> ids = await new AnimeThemeRepository(context).GetTopThemeIdsAsync(
-            UserId,
-            order,
-            Today,
-            10
-        );
+        List<int> ids = await new AnimeThemeQueries(
+            new TestDbContextFactory(_options)
+        ).GetTopThemeIdsAsync(UserId, order, Today, 10);
 
         Assert.DoesNotContain(2, ids);
         Assert.DoesNotContain(3, ids);
@@ -191,10 +182,8 @@ public class AnimeSeededGroupVisibilityTests : IDisposable
     [Fact]
     public async Task Demographics_List_LeavesOutDemographicsWithNoVisibleTitle()
     {
-        await using MediaContext context = new(_options);
-
-        List<AnimeDemographicWithCountsDto> demographics = await new AnimeDemographicRepository(
-            context
+        List<AnimeDemographicWithCountsDto> demographics = await new AnimeDemographicQueries(
+            new TestDbContextFactory(_options)
         ).GetDemographicsWithCountsAsync(UserId, "en", 50, 0);
 
         Assert.Equal(["Shounen"], demographics.Select(d => d.Name));
@@ -204,10 +193,8 @@ public class AnimeSeededGroupVisibilityTests : IDisposable
     [Fact]
     public async Task Demographics_ByIds_LeavesOutDemographicsWithNoVisibleTitle()
     {
-        await using MediaContext context = new(_options);
-
-        List<AnimeDemographicWithCountsDto> demographics = await new AnimeDemographicRepository(
-            context
+        List<AnimeDemographicWithCountsDto> demographics = await new AnimeDemographicQueries(
+            new TestDbContextFactory(_options)
         ).GetDemographicsWithCountsByIdsAsync(UserId, "en", [11, 12, 13]);
 
         Assert.Equal([11], demographics.Select(d => d.Id));
@@ -222,14 +209,9 @@ public class AnimeSeededGroupVisibilityTests : IDisposable
         AnimeCarouselOrder order
     )
     {
-        await using MediaContext context = new(_options);
-
-        List<int> ids = await new AnimeDemographicRepository(context).GetTopDemographicIdsAsync(
-            UserId,
-            order,
-            Today,
-            10
-        );
+        List<int> ids = await new AnimeDemographicQueries(
+            new TestDbContextFactory(_options)
+        ).GetTopDemographicIdsAsync(UserId, order, Today, 10);
 
         Assert.DoesNotContain(12, ids);
         Assert.DoesNotContain(13, ids);

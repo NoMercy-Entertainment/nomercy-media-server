@@ -11,7 +11,6 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
@@ -19,6 +18,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -140,8 +140,7 @@ public class AnimeCarouselOrderQueryTests : IDisposable
 
     private async Task<List<int>> TopThemeIdsAsync(AnimeCarouselOrder order, DateOnly? day = null)
     {
-        await using MediaContext context = new(_options);
-        return await new AnimeThemeRepository(context).GetTopThemeIdsAsync(
+        return await new AnimeThemeQueries(new TestDbContextFactory(_options)).GetTopThemeIdsAsync(
             UserId,
             order,
             day ?? Today,
@@ -216,9 +215,8 @@ public class AnimeCarouselOrderQueryTests : IDisposable
     {
         await SeedThemesAsync();
 
-        await using MediaContext context = new(_options);
-        List<AnimeThemeWithCountsDto> cards = await new AnimeThemeRepository(
-            context
+        List<AnimeThemeWithCountsDto> cards = await new AnimeThemeQueries(
+            new TestDbContextFactory(_options)
         ).GetThemesWithCountsByIdsAsync(UserId, "en", [2, 1, 4]);
 
         // Theme 4 is not in a library the user can see, so it is not returned.
@@ -246,8 +244,7 @@ public class AnimeCarouselOrderQueryTests : IDisposable
             );
         });
 
-        await using MediaContext context = new(_options);
-        AnimeDemographicRepository repository = new(context);
+        AnimeDemographicQueries repository = new(new TestDbContextFactory(_options));
 
         (
             await repository.GetTopDemographicIdsAsync(
@@ -304,8 +301,7 @@ public class AnimeCarouselOrderQueryTests : IDisposable
             );
         });
 
-        await using MediaContext context = new(_options);
-        AnimeSeasonRepository repository = new(context);
+        AnimeSeasonQueries repository = new(new TestDbContextFactory(_options));
 
         List<int> ids = await repository.GetTopSeasonIdsAsync(
             UserId,

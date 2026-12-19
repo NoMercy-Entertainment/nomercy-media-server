@@ -16,7 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -26,7 +27,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/anime/seasons")]
-public class AnimeSeasonsController(IAnimeSeasonRepository animeSeasonRepository) : BaseController
+public class AnimeSeasonsController(AnimeSeasonQueries animeSeasonQueries) : BaseController
 {
     [HttpGet]
     [ResponseCache(NoStore = true)]
@@ -38,7 +39,7 @@ public class AnimeSeasonsController(IAnimeSeasonRepository animeSeasonRepository
         Guid userId = User.UserId();
 
         List<AnimeSeasonWithCountsDto> seasonDtos =
-            await animeSeasonRepository.GetSeasonsWithCountsAsync(
+            await animeSeasonQueries.GetSeasonsWithCountsAsync(
                 userId,
                 request.Take,
                 request.Page,
@@ -125,7 +126,7 @@ public class AnimeSeasonsController(IAnimeSeasonRepository animeSeasonRepository
             AnimeSeasonDetailDto? seasonDetail,
             List<HomeMovieCardDto> movies,
             List<HomeTvCardDto> tvShows
-        ) = await animeSeasonRepository.GetSeasonCardsAsync(
+        ) = await animeSeasonQueries.GetSeasonCardsAsync(
             userId,
             seasonId,
             language,

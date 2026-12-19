@@ -9,17 +9,24 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
-public class AnimeDemographicWithCountsDto
+public abstract class AnimeGroupCounts
 {
     public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
     public int TotalMovies { get; set; }
     public int TotalTvShows { get; set; }
     public int MoviesWithVideo { get; set; }
     public int TvShowsWithVideo { get; set; }
 
     // Posters of the titles inside, for the card of a group with no image of its own.
-    public GroupPoster[] ItemPosters { get; set; } = [];
+    public GroupPosterArt[] ItemPosters { get; set; } = [];
+
+    /// <summary>The cards in the order of <paramref name="wanted"/>; an id with no card is left out.</summary>
+    internal static List<T> InOrderOf<T>(List<int> wanted, List<T> cards)
+        where T : AnimeGroupCounts
+    {
+        Dictionary<int, T> byId = cards.ToDictionary(card => card.Id);
+        return [.. wanted.Where(byId.ContainsKey).Select(id => byId[id])];
+    }
 }

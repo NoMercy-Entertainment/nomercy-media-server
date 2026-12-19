@@ -20,6 +20,7 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Anime;
 using Xunit;
 using MusicGenresController = NoMercy.Api.Controllers.V1.Music.GenresController;
 
@@ -228,7 +229,7 @@ public class MusicGroupCardTests
                 Id = 7,
                 Name = "action",
                 TvShowsWithVideo = 1,
-                ItemPosters = [new GroupPoster("/a.jpg", null)],
+                ItemPosters = [new GroupPosterArt("/a.jpg", null)],
             }
         );
 

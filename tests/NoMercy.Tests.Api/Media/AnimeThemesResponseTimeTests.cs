@@ -17,8 +17,8 @@ using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Anime;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -32,6 +32,12 @@ namespace NoMercy.Tests.Api.Media;
 [Trait("Category", "Perf")]
 public partial class AnimeThemesResponseTimeTests(ITestOutputHelper output)
 {
+    private sealed class OptionsFactory(DbContextOptions<MediaContext> options)
+        : IDbContextFactory<MediaContext>
+    {
+        public MediaContext CreateDbContext() => new(options);
+    }
+
     private const int WarmRuns = 3;
     private const int TimedRuns = 20;
 
@@ -105,7 +111,7 @@ public partial class AnimeThemesResponseTimeTests(ITestOutputHelper output)
             .OrderByDescending(group => group.Count())
             .Select(group => group.Key)
             .FirstAsync();
-        AnimeThemeRepository repository = new(context);
+        AnimeThemeQueries repository = new(new OptionsFactory(options));
 
         List<double> totalMs = [];
         List<double> queryMs = [];

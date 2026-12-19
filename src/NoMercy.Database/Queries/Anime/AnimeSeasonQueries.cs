@@ -10,11 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Common;
-using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Titles;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
 public class AnimeSeasonDetailDto
 {
@@ -23,7 +22,7 @@ public class AnimeSeasonDetailDto
     public string Quarter { get; set; } = string.Empty;
 }
 
-public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepository
+public sealed class AnimeSeasonQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<List<AnimeSeasonWithCountsDto>> GetSeasonsWithCountsAsync(
         Guid userId,
@@ -37,7 +36,8 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
         // queries. Do not fold this back into a single projection (SQLite APPLY
         // restriction). AnimeSeason has no Translations, so there is no
         // TranslatedName step here.
-        List<SeasonHead> seasons = await VisibleSeasons(userId)
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<SeasonHead> seasons = await VisibleSeasons(context, userId)
             .OrderByDescending(season => season.Year)
             .ThenBy(season =>
                 season.Quarter == "WINTER" ? 1
@@ -52,7 +52,7 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
             .Select(season => new SeasonHead(season.Id, season.Year, season.Quarter))
             .ToListAsync(ct);
 
-        return await BuildCardsAsync(userId, seasons, ct);
+        return await BuildCardsAsync(context, userId, seasons, ct);
     }
 
     /// <summary>
@@ -67,7 +67,8 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
         CancellationToken ct = default
     )
     {
-        List<GroupHead> heads = await VisibleSeasons(userId)
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<GroupHead> heads = await VisibleSeasons(context, userId)
             .Select(season => new GroupHead(
                 season.Id,
                 season.Year + " " + season.Quarter,
@@ -116,22 +117,22 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
         CancellationToken ct = default
     )
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         List<int> wanted = [.. ids];
-        List<SeasonHead> seasons = await VisibleSeasons(userId)
+        List<SeasonHead> seasons = await VisibleSeasons(context, userId)
             .Where(season => wanted.Contains(season.Id))
             .Select(season => new SeasonHead(season.Id, season.Year, season.Quarter))
             .ToListAsync(ct);
 
-        Dictionary<int, AnimeSeasonWithCountsDto> cards = (
-            await BuildCardsAsync(userId, seasons, ct)
-        ).ToDictionary(card => card.Id);
-
-        return [.. wanted.Where(cards.ContainsKey).Select(id => cards[id])];
+        return AnimeGroupCounts.InOrderOf(
+            wanted,
+            await BuildCardsAsync(context, userId, seasons, ct)
+        );
     }
 
     private sealed record SeasonHead(int Id, int Year, string Quarter);
 
-    private IQueryable<AnimeSeason> VisibleSeasons(Guid userId) =>
+    private static IQueryable<AnimeSeason> VisibleSeasons(MediaContext context, Guid userId) =>
         context
             .AnimeSeasons.AsNoTracking()
             .Where(season =>
@@ -143,7 +144,8 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
                 )
             );
 
-    private async Task<List<AnimeSeasonWithCountsDto>> BuildCardsAsync(
+    private static async Task<List<AnimeSeasonWithCountsDto>> BuildCardsAsync(
+        MediaContext context,
         Guid userId,
         List<SeasonHead> seasons,
         CancellationToken ct
@@ -207,22 +209,11 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
             ))
             .ToListAsync(ct);
 
-        Dictionary<int, int> tvWithVideo = tvRows
-            .GroupBy(row => row.GroupId)
-            .ToDictionary(group => group.Key, group => group.Count());
-        Dictionary<int, int> movieWithVideo = movieRows
-            .GroupBy(row => row.GroupId)
-            .ToDictionary(group => group.Key, group => group.Count());
-
-        List<GroupPosterRow> posterRows = await GroupItemPosters.WithTextlessPostersAsync(
+        AnimeGroupPosterTail tail = await AnimeGroupPosterTail.BuildAsync(
             context,
             tvRows,
             movieRows,
             ct
-        );
-
-        Dictionary<int, GroupPoster[]> posters = GroupPoster.Of(
-            await GroupItemPosters.PickWithPalettesAsync(context, posterRows, ct)
         );
 
         return
@@ -234,9 +225,9 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
                 Quarter = season.Quarter,
                 TotalMovies = movieTotals.GetValueOrDefault(season.Id),
                 TotalTvShows = tvTotals.GetValueOrDefault(season.Id),
-                MoviesWithVideo = movieWithVideo.GetValueOrDefault(season.Id),
-                TvShowsWithVideo = tvWithVideo.GetValueOrDefault(season.Id),
-                ItemPosters = posters.GetValueOrDefault(season.Id) ?? [],
+                MoviesWithVideo = tail.MovieWithVideo.GetValueOrDefault(season.Id),
+                TvShowsWithVideo = tail.TvWithVideo.GetValueOrDefault(season.Id),
+                ItemPosters = tail.Posters.GetValueOrDefault(season.Id) ?? [],
             }),
         ];
     }
@@ -257,6 +248,7 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
     {
         // Mirrors GenreRepository.GetGenreCardsAsync's exact shape. AnimeSeason
         // has no Translations, so the detail projection has no language lookup.
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         AnimeSeasonDetailDto? seasonDetail = await context
             .AnimeSeasons.AsNoTracking()
             .Where(season => season.Id == id)

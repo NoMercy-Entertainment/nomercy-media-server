@@ -16,6 +16,7 @@ using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Services;

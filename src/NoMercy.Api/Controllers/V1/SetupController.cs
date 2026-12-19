@@ -22,6 +22,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
@@ -35,7 +36,7 @@ namespace NoMercy.Api.Controllers.V1;
 [Authorize]
 [Route("api/v{version:apiVersion}/setup")]
 public class SetupController(
-    IAnimeThemeRepository animeThemeRepository,
+    AnimeThemeQueries animeThemeQueries,
     ServerNameSetting serverNameSetting,
     IMusicRepository musicRepository,
     HomeService homeService,
@@ -68,7 +69,7 @@ public class SetupController(
         List<Library> libraries = await libraryRepository.GetLibraries(User.UserId(), ct);
         bool hasAnime =
             LibraryNavigation.HasVideo(libraries)
-            && await animeThemeRepository.AnyThemedTitlesAsync(ct);
+            && await animeThemeQueries.AnyThemedTitlesAsync(ct);
 
         string locale = PluginLocale();
 

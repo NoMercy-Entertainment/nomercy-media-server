@@ -10,11 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Common;
-using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Titles;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
 public class AnimeThemeDetailDto
 {
@@ -23,11 +22,14 @@ public class AnimeThemeDetailDto
     public string? TranslatedName { get; set; }
 }
 
-public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
+public sealed class AnimeThemeQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public async Task<bool> AnyThemedTitlesAsync(CancellationToken ct = default) =>
-        await context.AnimeThemeTv.AsNoTracking().AnyAsync(ct)
-        || await context.AnimeThemeMovie.AsNoTracking().AnyAsync(ct);
+    public async Task<bool> AnyThemedTitlesAsync(CancellationToken ct = default)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        return await context.AnimeThemeTv.AsNoTracking().AnyAsync(ct)
+            || await context.AnimeThemeMovie.AsNoTracking().AnyAsync(ct);
+    }
 
     public async Task<List<AnimeThemeWithCountsDto>> GetThemesWithCountsAsync(
         Guid userId,
@@ -40,23 +42,18 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
         // Two steps on purpose: mirrors GenreRepository.GetGenresWithCountsAsync —
         // page the themes first, then aggregate their counts with grouped queries.
         // Do not fold this back into a single projection (SQLite APPLY restriction).
-        List<ThemeHead> themes = await VisibleThemes(userId)
-            .OrderBy(theme => theme.Name)
-            .ThenBy(theme => theme.Id)
-            .Skip(page * take)
-            .Take(take)
-            .Select(theme => new ThemeHead(
-                theme.Id,
-                theme.Name,
-                theme.Description,
-                theme
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Name)
-                    .FirstOrDefault()
-            ))
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<ThemeHead> themes = await HeadsOf(
+                VisibleThemes(context, userId)
+                    .OrderBy(theme => theme.Name)
+                    .ThenBy(theme => theme.Id)
+                    .Skip(page * take)
+                    .Take(take),
+                language
+            )
             .ToListAsync(ct);
 
-        return await BuildCardsAsync(userId, themes, ct);
+        return await BuildCardsAsync(context, userId, themes, ct);
     }
 
     /// <summary>
@@ -71,7 +68,8 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
         CancellationToken ct = default
     )
     {
-        List<GroupHead> heads = await VisibleThemes(userId)
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<GroupHead> heads = await VisibleThemes(context, userId)
             .Select(theme => new GroupHead(theme.Id, theme.Name, 0, string.Empty))
             .ToListAsync(ct);
 
@@ -116,25 +114,18 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
         CancellationToken ct = default
     )
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         List<int> wanted = [.. ids];
-        List<ThemeHead> themes = await VisibleThemes(userId)
-            .Where(theme => wanted.Contains(theme.Id))
-            .Select(theme => new ThemeHead(
-                theme.Id,
-                theme.Name,
-                theme.Description,
-                theme
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Name)
-                    .FirstOrDefault()
-            ))
+        List<ThemeHead> themes = await HeadsOf(
+                VisibleThemes(context, userId).Where(theme => wanted.Contains(theme.Id)),
+                language
+            )
             .ToListAsync(ct);
 
-        Dictionary<int, AnimeThemeWithCountsDto> cards = (
-            await BuildCardsAsync(userId, themes, ct)
-        ).ToDictionary(card => card.Id);
-
-        return [.. wanted.Where(cards.ContainsKey).Select(id => cards[id])];
+        return AnimeGroupCounts.InOrderOf(
+            wanted,
+            await BuildCardsAsync(context, userId, themes, ct)
+        );
     }
 
     private sealed record ThemeHead(
@@ -144,7 +135,18 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
         string? TranslatedName
     );
 
-    private IQueryable<AnimeTheme> VisibleThemes(Guid userId) =>
+    private static IQueryable<ThemeHead> HeadsOf(IQueryable<AnimeTheme> themes, string language) =>
+        themes.Select(theme => new ThemeHead(
+            theme.Id,
+            theme.Name,
+            theme.Description,
+            theme
+                .Translations.Where(t => t.Iso6391 == language)
+                .Select(t => t.Name)
+                .FirstOrDefault()
+        ));
+
+    private static IQueryable<AnimeTheme> VisibleThemes(MediaContext context, Guid userId) =>
         context
             .AnimeThemes.AsNoTracking()
             .Where(theme =>
@@ -156,7 +158,8 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
                 )
             );
 
-    private async Task<List<AnimeThemeWithCountsDto>> BuildCardsAsync(
+    private static async Task<List<AnimeThemeWithCountsDto>> BuildCardsAsync(
+        MediaContext context,
         Guid userId,
         List<ThemeHead> themes,
         CancellationToken ct
@@ -220,22 +223,11 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
             ))
             .ToListAsync(ct);
 
-        Dictionary<int, int> tvWithVideo = tvRows
-            .GroupBy(row => row.GroupId)
-            .ToDictionary(group => group.Key, group => group.Count());
-        Dictionary<int, int> movieWithVideo = movieRows
-            .GroupBy(row => row.GroupId)
-            .ToDictionary(group => group.Key, group => group.Count());
-
-        List<GroupPosterRow> posterRows = await GroupItemPosters.WithTextlessPostersAsync(
+        AnimeGroupPosterTail tail = await AnimeGroupPosterTail.BuildAsync(
             context,
             tvRows,
             movieRows,
             ct
-        );
-
-        Dictionary<int, GroupPoster[]> posters = GroupPoster.Of(
-            await GroupItemPosters.PickWithPalettesAsync(context, posterRows, ct)
         );
 
         return
@@ -247,9 +239,9 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
                 Description = theme.Description,
                 TotalMovies = movieTotals.GetValueOrDefault(theme.Id),
                 TotalTvShows = tvTotals.GetValueOrDefault(theme.Id),
-                MoviesWithVideo = movieWithVideo.GetValueOrDefault(theme.Id),
-                TvShowsWithVideo = tvWithVideo.GetValueOrDefault(theme.Id),
-                ItemPosters = posters.GetValueOrDefault(theme.Id) ?? [],
+                MoviesWithVideo = tail.MovieWithVideo.GetValueOrDefault(theme.Id),
+                TvShowsWithVideo = tail.TvWithVideo.GetValueOrDefault(theme.Id),
+                ItemPosters = tail.Posters.GetValueOrDefault(theme.Id) ?? [],
             }),
         ];
     }
@@ -269,6 +261,7 @@ public class AnimeThemeRepository(MediaContext context) : IAnimeThemeRepository
     )
     {
         // Mirrors GenreRepository.GetGenreCardsAsync's exact shape.
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         AnimeThemeDetailDto? themeDetail = await context
             .AnimeThemes.AsNoTracking()
             .Where(theme => theme.Id == id)

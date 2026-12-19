@@ -19,6 +19,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -240,8 +241,9 @@ public class AnimeGroupItemPostersTests : IDisposable
         null,
     ];
 
-    private static void AssertPosters(GroupPoster[] posters)
+    private static void AssertPosters(GroupPosterArt[] art)
     {
+        GroupPoster[] posters = [.. art.Select(poster => GroupPoster.Of(poster))];
         posters.Select(poster => poster.Src).Should().Equal(Expected);
         posters.Select(poster => poster.ColorPalette?.Dominant).Should().Equal(ExpectedPalettes);
         posters.Select(poster => poster.Color).Should().Equal(ExpectedColors);
@@ -263,9 +265,8 @@ public class AnimeGroupItemPostersTests : IDisposable
             context.AnimeThemeMovie.Add(new AnimeThemeMovie { AnimeThemeId = 7, MovieId = 2 });
         });
 
-        await using MediaContext context = new(_options);
-        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeRepository(
-            context
+        List<AnimeThemeWithCountsDto> themes = await new AnimeThemeQueries(
+            new TestDbContextFactory(_options)
         ).GetThemesWithCountsAsync(UserId, "en", 10, 0);
 
         AssertPosters(themes.Should().ContainSingle().Which.ItemPosters);
@@ -288,9 +289,8 @@ public class AnimeGroupItemPostersTests : IDisposable
             );
         });
 
-        await using MediaContext context = new(_options);
-        List<AnimeDemographicWithCountsDto> demographics = await new AnimeDemographicRepository(
-            context
+        List<AnimeDemographicWithCountsDto> demographics = await new AnimeDemographicQueries(
+            new TestDbContextFactory(_options)
         ).GetDemographicsWithCountsAsync(UserId, "en", 10, 0);
 
         AssertPosters(demographics.Should().ContainSingle().Which.ItemPosters);
@@ -318,9 +318,8 @@ public class AnimeGroupItemPostersTests : IDisposable
             context.AnimeSeasonMovie.Add(new AnimeSeasonMovie { AnimeSeasonId = 7, MovieId = 2 });
         });
 
-        await using MediaContext context = new(_options);
-        List<AnimeSeasonWithCountsDto> seasons = await new AnimeSeasonRepository(
-            context
+        List<AnimeSeasonWithCountsDto> seasons = await new AnimeSeasonQueries(
+            new TestDbContextFactory(_options)
         ).GetSeasonsWithCountsAsync(UserId, 10, 0);
 
         AssertPosters(seasons.Should().ContainSingle().Which.ItemPosters);

@@ -20,6 +20,7 @@ using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Tests.Database.Queries;
@@ -109,7 +110,7 @@ public class LibraryListServerDetailsTests
         IActionResult result = endpoint switch
         {
             "setup" => await new SetupController(
-                Mock.Of<IAnimeThemeRepository>(),
+                new AnimeThemeQueries(new InMemoryMedia()),
                 new(
                     Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
                 ),
@@ -132,9 +133,9 @@ public class LibraryListServerDetailsTests
                     new UserPlaylistQueries(new InMemoryMedia()),
                     LibrariesGoldenTests.Client()
                 ),
-                Mock.Of<IAnimeThemeRepository>(),
-                Mock.Of<IAnimeDemographicRepository>(),
-                Mock.Of<IAnimeSeasonRepository>(),
+                new AnimeThemeQueries(new InMemoryMedia()),
+                new AnimeDemographicQueries(new InMemoryMedia()),
+                new AnimeSeasonQueries(new InMemoryMedia()),
                 new(
                     Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
                 ),

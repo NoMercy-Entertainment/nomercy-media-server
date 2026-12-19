@@ -44,22 +44,14 @@ public class LibrariesAnimeCarouselTests : IDisposable
     private readonly Mock<ICollectionRepository> _collections = new();
     private readonly Mock<ISpecialRepository> _specials = new();
     private readonly InMemoryMedia _playlistMedia = new();
-    private readonly Mock<IAnimeThemeRepository> _themes = new()
-    {
-        DefaultValue = DefaultValue.Empty,
-    };
-    private readonly Mock<IAnimeDemographicRepository> _demographics = new()
-    {
-        DefaultValue = DefaultValue.Empty,
-    };
-    private readonly Mock<IAnimeSeasonRepository> _seasons = new()
-    {
-        DefaultValue = DefaultValue.Empty,
-    };
+    private static readonly Guid UserId = Guid.NewGuid();
+    private readonly List<InMemoryMedia> _anime = [];
     private readonly NoMercy.Tests.Database.Queries.InMemoryApp _app = new();
 
     public void Dispose()
     {
+        foreach (InMemoryMedia media in _anime)
+            media.Dispose();
         _app.Dispose();
         _playlistMedia.Dispose();
     }
@@ -157,99 +149,25 @@ public class LibrariesAnimeCarouselTests : IDisposable
                 )
             )
             .ReturnsAsync(new FavoritesData([], [], [], []));
-        _themes
-            .Setup(r => r.AnyThemedTitlesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        _themes
-            .Setup(r =>
-                r.GetTopThemeIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<AnimeCarouselOrder>(),
-                    It.IsAny<DateOnly>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([1]);
-        _themes
-            .Setup(r =>
-                r.GetThemesWithCountsByIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<IReadOnlyList<int>>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([
-                new AnimeThemeWithCountsDto
-                {
-                    Id = 1,
-                    Name = "Isekai",
-                    TvShowsWithVideo = 3,
-                },
-            ]);
-
-        _demographics
-            .Setup(r =>
-                r.GetTopDemographicIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<AnimeCarouselOrder>(),
-                    It.IsAny<DateOnly>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([2]);
-        _demographics
-            .Setup(r =>
-                r.GetDemographicsWithCountsByIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<IReadOnlyList<int>>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([
-                new AnimeDemographicWithCountsDto
-                {
-                    Id = 2,
-                    Name = "Shounen",
-                    TvShowsWithVideo = 2,
-                },
-            ]);
-
-        _seasons
-            .Setup(r =>
-                r.GetTopSeasonIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<AnimeCarouselOrder>(),
-                    It.IsAny<DateOnly>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([3]);
-        _seasons
-            .Setup(r =>
-                r.GetSeasonsWithCountsByIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<IReadOnlyList<int>>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([
-                new AnimeSeasonWithCountsDto
-                {
-                    Id = 3,
-                    Year = 2024,
-                    Quarter = "WINTER",
-                    TvShowsWithVideo = 1,
-                },
-            ]);
     }
 
-    private LibrariesController Controller() =>
+    private static AnimeGroupSeed Shows() =>
+        new AnimeGroupSeed(UserId).Show(1, "Show one").Show(2, "Show two").Show(3, "Show three");
+
+    private static AnimeGroupSeed Anime() =>
+        Shows()
+            .Theme(1, "Isekai", [1, 2, 3])
+            .Demographic(2, "Shounen", [1, 2])
+            .Season(3, 2024, "WINTER", [1]);
+
+    private LibrariesController Controller(AnimeGroupSeed? seed = null)
+    {
+        InMemoryMedia media = seed?.Build() ?? Anime().Build();
+        _anime.Add(media);
+        return Controller(media);
+    }
+
+    private LibrariesController Controller(InMemoryMedia media) =>
         new(
             _libraries.Object,
             new(
@@ -260,9 +178,9 @@ public class LibrariesAnimeCarouselTests : IDisposable
                 new UserPlaylistQueries(_playlistMedia),
                 LibrariesGoldenTests.Client()
             ),
-            _themes.Object,
-            _demographics.Object,
-            _seasons.Object,
+            new AnimeThemeQueries(media),
+            new AnimeDemographicQueries(media),
+            new AnimeSeasonQueries(media),
             new(_app),
             TimeProvider.System,
             new NoMercy.Events.Library.LibraryScanProgressTracker(
@@ -276,7 +194,7 @@ public class LibrariesAnimeCarouselTests : IDisposable
                 {
                     User = new(
                         new ClaimsIdentity(
-                            [new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
+                            [new(ClaimTypes.NameIdentifier, UserId.ToString())],
                             "test"
                         )
                     ),
@@ -384,12 +302,12 @@ public class LibrariesAnimeCarouselTests : IDisposable
     [Fact]
     public async Task NoThemedTitles_ShowsNoAnimeCarousels()
     {
-        _themes
-            .Setup(r => r.AnyThemedTitlesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+        AnimeGroupSeed seed = Shows().Theme(1, "Isekai", []);
 
-        Assert.DoesNotContain(Ids(Data(await Controller().Tv())), id => id.StartsWith("anime_"));
-        Assert.DoesNotContain(Ids(Data(await Controller().Mobile())), id =>
+        Assert.DoesNotContain(Ids(Data(await Controller(seed).Tv())), id =>
+            id.StartsWith("anime_")
+        );
+        Assert.DoesNotContain(Ids(Data(await Controller(seed).Mobile())), id =>
             id.StartsWith("anime_")
         );
     }
@@ -414,28 +332,14 @@ public class LibrariesAnimeCarouselTests : IDisposable
     [Fact]
     public async Task ASeededThemeAndDemographicWithoutTitles_AreLeftOutOfTheCarousels()
     {
-        _themes
-            .Setup(r =>
-                r.GetThemesWithCountsByIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<IReadOnlyList<int>>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([new AnimeThemeWithCountsDto { Id = 1, Name = "Isekai" }]);
-        _demographics
-            .Setup(r =>
-                r.GetDemographicsWithCountsByIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<IReadOnlyList<int>>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([new AnimeDemographicWithCountsDto { Id = 2, Name = "Shounen" }]);
+        // A themed title the user cannot see keeps the groups on, but the visible counts stay 0.
+        AnimeGroupSeed seed = Shows()
+            .HiddenShow(50)
+            .Theme(1, "Isekai", [])
+            .Demographic(2, "Shounen", [])
+            .Theme(9, "Other", [50]);
 
-        JArray data = Data(await Controller().Tv());
+        JArray data = Data(await Controller(seed).Tv());
 
         Assert.DoesNotContain("anime_themes", Ids(data));
         Assert.DoesNotContain("anime_demographics", Ids(data));
@@ -444,18 +348,9 @@ public class LibrariesAnimeCarouselTests : IDisposable
     [Fact]
     public async Task AnEmptyGroup_IsLeftOut_AndTheChainSkipsIt()
     {
-        _demographics
-            .Setup(r =>
-                r.GetDemographicsWithCountsByIdsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<IReadOnlyList<int>>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([]);
+        AnimeGroupSeed seed = Shows().Theme(1, "Isekai", [1, 2, 3]).Season(3, 2024, "WINTER", [1]);
 
-        JArray data = Data(await Controller().Tv());
+        JArray data = Data(await Controller(seed).Tv());
 
         Assert.DoesNotContain("anime_demographics", Ids(data));
         Assert.Equal("anime_seasons", (string)Carousel(data, "anime_themes")["props"]!["next_id"]!);
@@ -476,34 +371,31 @@ public class LibrariesAnimeCarouselTests : IDisposable
             context.SaveChanges();
         }
 
-        await Controller().Tv();
+        JArray data = Data(await Controller(OrderSeed()).Tv());
 
-        _themes.Verify(r =>
-            r.GetTopThemeIdsAsync(
-                It.IsAny<Guid>(),
-                AnimeCarouselOrder.MostTitles,
-                It.IsAny<DateOnly>(),
-                6,
-                It.IsAny<CancellationToken>()
-            )
-        );
-        _demographics.Verify(r =>
-            r.GetTopDemographicIdsAsync(
-                It.IsAny<Guid>(),
-                AnimeCarouselOrder.RandomDaily,
-                It.IsAny<DateOnly>(),
-                6,
-                It.IsAny<CancellationToken>()
-            )
-        );
-        _seasons.Verify(r =>
-            r.GetTopSeasonIdsAsync(
-                It.IsAny<Guid>(),
-                AnimeCarouselOrder.Newest,
-                It.IsAny<DateOnly>(),
-                6,
-                It.IsAny<CancellationToken>()
-            )
-        );
+        // MostTitles puts the bigger theme first; the unset seasons use Newest.
+        Assert.Equal(["Big", "Small"], Titles(data, "anime_themes"));
+        Assert.Equal(["2024", "2023"], Years(data));
     }
+
+    private AnimeGroupSeed OrderSeed() =>
+        Shows()
+            .Theme(10, "Small", [1])
+            .Theme(11, "Big", [1, 2, 3])
+            .Season(4, 2023, "FALL", [1])
+            .Season(5, 2024, "WINTER", [1]);
+
+    private static List<string> Titles(JArray data, string id) =>
+        [
+            .. ((JArray)Carousel(data, id)["props"]!["items"]!).Select(item =>
+                (string)item["props"]!["data"]!["title"]!
+            ),
+        ];
+
+    private static List<string> Years(JArray data) =>
+        [
+            .. ((JArray)Carousel(data, "anime_seasons")["props"]!["items"]!).Select(item =>
+                (string)item["props"]!["data"]!["year"]!
+            ),
+        ];
 }

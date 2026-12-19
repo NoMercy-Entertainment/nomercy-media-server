@@ -16,7 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -26,7 +27,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/anime/demographics")]
-public class AnimeDemographicsController(IAnimeDemographicRepository animeDemographicRepository)
+public class AnimeDemographicsController(AnimeDemographicQueries animeDemographicQueries)
     : BaseController
 {
     [HttpGet]
@@ -40,7 +41,7 @@ public class AnimeDemographicsController(IAnimeDemographicRepository animeDemogr
         string language = Language();
 
         List<AnimeDemographicWithCountsDto> demographicDtos =
-            await animeDemographicRepository.GetDemographicsWithCountsAsync(
+            await animeDemographicQueries.GetDemographicsWithCountsAsync(
                 userId,
                 language,
                 request.Take,
@@ -121,7 +122,7 @@ public class AnimeDemographicsController(IAnimeDemographicRepository animeDemogr
             AnimeDemographicDetailDto? demographicDetail,
             List<HomeMovieCardDto> movies,
             List<HomeTvCardDto> tvShows
-        ) = await animeDemographicRepository.GetDemographicCardsAsync(
+        ) = await animeDemographicQueries.GetDemographicCardsAsync(
             userId,
             demographicId,
             language,

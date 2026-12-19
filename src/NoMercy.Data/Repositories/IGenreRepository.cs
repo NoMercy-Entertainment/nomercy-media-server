@@ -11,6 +11,7 @@
 
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Titles;
 
 namespace NoMercy.Data.Repositories;
 

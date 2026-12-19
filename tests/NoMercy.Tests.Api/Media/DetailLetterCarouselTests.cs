@@ -18,6 +18,8 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Titles;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -30,18 +32,26 @@ namespace NoMercy.Tests.Api.Media;
 [Trait("Category", "Unit")]
 public class DetailLetterCarouselTests
 {
+    private static readonly Guid UserId = Guid.NewGuid();
+
     private static readonly ControllerContext SignedIn = new()
     {
         HttpContext = new DefaultHttpContext
         {
+            Request = { Headers = { AcceptLanguage = "en" } },
             User = new(
-                new ClaimsIdentity(
-                    [new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
-                    "test"
-                )
+                new ClaimsIdentity([new(ClaimTypes.NameIdentifier, UserId.ToString())], "test")
             ),
         },
     };
+
+    // The same four titles as Movies and Shows, as playable rows in a library the user can see.
+    private static AnimeGroupSeed Titles() =>
+        new AnimeGroupSeed(UserId)
+            .Movie(1, "Akira")
+            .Movie(2, "9 Souls")
+            .Show(3, "Bleach")
+            .Show(4, "Ao Ashi");
 
     private static readonly List<HomeMovieCardDto> Movies =
     [
@@ -101,47 +111,22 @@ public class DetailLetterCarouselTests
 
     private static Detail Theme()
     {
-        Mock<IAnimeThemeRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetThemeCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync((new AnimeThemeDetailDto { Name = "Isekai" }, Movies, Shows));
-        AnimeThemesController controller = new(repository.Object) { ControllerContext = SignedIn };
+        AnimeThemesController controller = new(
+            new AnimeThemeQueries(Titles().Theme(29, "Isekai", [3, 4], [1, 2]).Build())
+        )
+        {
+            ControllerContext = SignedIn,
+        };
         return version => controller.Theme(29, new() { Version = version });
     }
 
     private static Detail Demographic()
     {
-        Mock<IAnimeDemographicRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetDemographicCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
+        AnimeDemographicsController controller = new(
+            new AnimeDemographicQueries(
+                Titles().Demographic(1, "Shounen", [3, 4], [1, 2], "Shōnen").Build()
             )
-            .ReturnsAsync(
-                (
-                    new AnimeDemographicDetailDto { Name = "Shounen", TranslatedName = "Shōnen" },
-                    Movies,
-                    Shows
-                )
-            );
-        AnimeDemographicsController controller = new(repository.Object)
+        )
         {
             ControllerContext = SignedIn,
         };
@@ -150,23 +135,12 @@ public class DetailLetterCarouselTests
 
     private static Detail Season()
     {
-        Mock<IAnimeSeasonRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetSeasonCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                (new AnimeSeasonDetailDto { Year = 2024, Quarter = "winter" }, Movies, Shows)
-            );
-        AnimeSeasonsController controller = new(repository.Object) { ControllerContext = SignedIn };
+        AnimeSeasonsController controller = new(
+            new AnimeSeasonQueries(Titles().Season(5, 2024, "winter", [3, 4], [1, 2]).Build())
+        )
+        {
+            ControllerContext = SignedIn,
+        };
         return version => controller.Season(5, new() { Version = version });
     }
 

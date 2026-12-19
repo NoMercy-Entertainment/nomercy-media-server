@@ -21,7 +21,9 @@ using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Settings;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -34,9 +36,9 @@ namespace NoMercy.Api.Controllers.V1.Media;
 public class LibrariesController(
     ILibraryRepository libraryRepository,
     LibraryPagesService pages,
-    IAnimeThemeRepository animeThemeRepository,
-    IAnimeDemographicRepository animeDemographicRepository,
-    IAnimeSeasonRepository animeSeasonRepository,
+    AnimeThemeQueries animeThemeQueries,
+    AnimeDemographicQueries animeDemographicQueries,
+    AnimeSeasonQueries animeSeasonQueries,
     ServerConfigurationQueries serverConfigurationRepository,
     TimeProvider timeProvider,
     NoMercy.Events.Library.LibraryScanProgressTracker scanProgress
@@ -243,9 +245,9 @@ public class LibrariesController(
     {
         // The rows are loaded in one place for this route and the Rune page; this route gives them today's form.
         AnimeGroupRowsService rows = new(
-            animeThemeRepository,
-            animeDemographicRepository,
-            animeSeasonRepository,
+            animeThemeQueries,
+            animeDemographicQueries,
+            animeSeasonQueries,
             serverConfigurationRepository,
             timeProvider
         );

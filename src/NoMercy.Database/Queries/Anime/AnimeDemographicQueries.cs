@@ -10,11 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Common;
-using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Titles;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
 public class AnimeDemographicDetailDto
 {
@@ -23,7 +22,7 @@ public class AnimeDemographicDetailDto
     public string? TranslatedName { get; set; }
 }
 
-public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographicRepository
+public sealed class AnimeDemographicQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<List<AnimeDemographicWithCountsDto>> GetDemographicsWithCountsAsync(
         Guid userId,
@@ -37,22 +36,18 @@ public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographi
         // page the demographics first, then aggregate their counts with grouped
         // queries. Do not fold this back into a single projection (SQLite APPLY
         // restriction).
-        List<DemographicHead> demographics = await VisibleDemographics(userId)
-            .OrderBy(demographic => demographic.Name)
-            .ThenBy(demographic => demographic.Id)
-            .Skip(page * take)
-            .Take(take)
-            .Select(demographic => new DemographicHead(
-                demographic.Id,
-                demographic.Name,
-                demographic
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Name)
-                    .FirstOrDefault()
-            ))
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<DemographicHead> demographics = await HeadsOf(
+                VisibleDemographics(context, userId)
+                    .OrderBy(demographic => demographic.Name)
+                    .ThenBy(demographic => demographic.Id)
+                    .Skip(page * take)
+                    .Take(take),
+                language
+            )
             .ToListAsync(ct);
 
-        return await BuildCardsAsync(userId, demographics, ct);
+        return await BuildCardsAsync(context, userId, demographics, ct);
     }
 
     /// <summary>
@@ -67,7 +62,8 @@ public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographi
         CancellationToken ct = default
     )
     {
-        List<GroupHead> heads = await VisibleDemographics(userId)
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<GroupHead> heads = await VisibleDemographics(context, userId)
             .Select(demographic => new GroupHead(demographic.Id, demographic.Name, 0, string.Empty))
             .ToListAsync(ct);
 
@@ -112,29 +108,40 @@ public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographi
         CancellationToken ct = default
     )
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         List<int> wanted = [.. ids];
-        List<DemographicHead> demographics = await VisibleDemographics(userId)
-            .Where(demographic => wanted.Contains(demographic.Id))
-            .Select(demographic => new DemographicHead(
-                demographic.Id,
-                demographic.Name,
-                demographic
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Name)
-                    .FirstOrDefault()
-            ))
+        List<DemographicHead> demographics = await HeadsOf(
+                VisibleDemographics(context, userId)
+                    .Where(demographic => wanted.Contains(demographic.Id)),
+                language
+            )
             .ToListAsync(ct);
 
-        Dictionary<int, AnimeDemographicWithCountsDto> cards = (
-            await BuildCardsAsync(userId, demographics, ct)
-        ).ToDictionary(card => card.Id);
-
-        return [.. wanted.Where(cards.ContainsKey).Select(id => cards[id])];
+        return AnimeGroupCounts.InOrderOf(
+            wanted,
+            await BuildCardsAsync(context, userId, demographics, ct)
+        );
     }
 
     private sealed record DemographicHead(int Id, string Name, string? TranslatedName);
 
-    private IQueryable<AnimeDemographic> VisibleDemographics(Guid userId) =>
+    private static IQueryable<DemographicHead> HeadsOf(
+        IQueryable<AnimeDemographic> demographics,
+        string language
+    ) =>
+        demographics.Select(demographic => new DemographicHead(
+            demographic.Id,
+            demographic.Name,
+            demographic
+                .Translations.Where(t => t.Iso6391 == language)
+                .Select(t => t.Name)
+                .FirstOrDefault()
+        ));
+
+    private static IQueryable<AnimeDemographic> VisibleDemographics(
+        MediaContext context,
+        Guid userId
+    ) =>
         context
             .AnimeDemographics.AsNoTracking()
             .Where(demographic =>
@@ -146,7 +153,8 @@ public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographi
                 )
             );
 
-    private async Task<List<AnimeDemographicWithCountsDto>> BuildCardsAsync(
+    private static async Task<List<AnimeDemographicWithCountsDto>> BuildCardsAsync(
+        MediaContext context,
         Guid userId,
         List<DemographicHead> demographics,
         CancellationToken ct
@@ -210,22 +218,11 @@ public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographi
             ))
             .ToListAsync(ct);
 
-        Dictionary<int, int> tvWithVideo = tvRows
-            .GroupBy(row => row.GroupId)
-            .ToDictionary(group => group.Key, group => group.Count());
-        Dictionary<int, int> movieWithVideo = movieRows
-            .GroupBy(row => row.GroupId)
-            .ToDictionary(group => group.Key, group => group.Count());
-
-        List<GroupPosterRow> posterRows = await GroupItemPosters.WithTextlessPostersAsync(
+        AnimeGroupPosterTail tail = await AnimeGroupPosterTail.BuildAsync(
             context,
             tvRows,
             movieRows,
             ct
-        );
-
-        Dictionary<int, GroupPoster[]> posters = GroupPoster.Of(
-            await GroupItemPosters.PickWithPalettesAsync(context, posterRows, ct)
         );
 
         return
@@ -236,9 +233,9 @@ public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographi
                 Name = demographic.TranslatedName ?? demographic.Name,
                 TotalMovies = movieTotals.GetValueOrDefault(demographic.Id),
                 TotalTvShows = tvTotals.GetValueOrDefault(demographic.Id),
-                MoviesWithVideo = movieWithVideo.GetValueOrDefault(demographic.Id),
-                TvShowsWithVideo = tvWithVideo.GetValueOrDefault(demographic.Id),
-                ItemPosters = posters.GetValueOrDefault(demographic.Id) ?? [],
+                MoviesWithVideo = tail.MovieWithVideo.GetValueOrDefault(demographic.Id),
+                TvShowsWithVideo = tail.TvWithVideo.GetValueOrDefault(demographic.Id),
+                ItemPosters = tail.Posters.GetValueOrDefault(demographic.Id) ?? [],
             }),
         ];
     }
@@ -258,6 +255,7 @@ public class AnimeDemographicRepository(MediaContext context) : IAnimeDemographi
     )
     {
         // Mirrors GenreRepository.GetGenreCardsAsync's exact shape.
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         AnimeDemographicDetailDto? demographicDetail = await context
             .AnimeDemographics.AsNoTracking()
             .Where(demographic => demographic.Id == id)

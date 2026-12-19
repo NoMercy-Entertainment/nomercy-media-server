@@ -21,7 +21,9 @@ using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
@@ -71,6 +73,10 @@ public class LolomoPageTests
 
     private delegate Task<IActionResult> Page(string? version);
 
+    // The Bleach show every anime page holds, as a playable row the user can see.
+    private static AnimeGroupSeed Titles() =>
+        new AnimeGroupSeed(UserId).Movie(1, "Akira").Movie(2, "9 Souls").Show(3, "Bleach");
+
     private static readonly List<HomeMovieCardDto> Movies =
     [
         new()
@@ -119,21 +125,9 @@ public class LolomoPageTests
 
     private static Page ThemeDetail()
     {
-        Mock<IAnimeThemeRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetThemeCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync((new AnimeThemeDetailDto(), Movies, Shows));
-        AnimeThemesController controller = new(repository.Object)
+        AnimeThemesController controller = new(
+            new AnimeThemeQueries(Titles().Theme(29, "Isekai", [3], [1, 2]).Build())
+        )
         {
             ControllerContext = SignedIn(),
         };
@@ -142,21 +136,9 @@ public class LolomoPageTests
 
     private static Page DemographicDetail()
     {
-        Mock<IAnimeDemographicRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetDemographicCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync((new AnimeDemographicDetailDto(), Movies, Shows));
-        AnimeDemographicsController controller = new(repository.Object)
+        AnimeDemographicsController controller = new(
+            new AnimeDemographicQueries(Titles().Demographic(1, "Shonen", [3], [1, 2]).Build())
+        )
         {
             ControllerContext = SignedIn(),
         };
@@ -165,21 +147,9 @@ public class LolomoPageTests
 
     private static Page SeasonDetail()
     {
-        Mock<IAnimeSeasonRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetSeasonCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync((new AnimeSeasonDetailDto(), Movies, Shows));
-        AnimeSeasonsController controller = new(repository.Object)
+        AnimeSeasonsController controller = new(
+            new AnimeSeasonQueries(Titles().Season(5, 2024, "WINTER", [3], [1, 2]).Build())
+        )
         {
             ControllerContext = SignedIn(),
         };
@@ -188,32 +158,15 @@ public class LolomoPageTests
 
     private static Page ThemeList()
     {
-        Mock<IAnimeThemeRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetThemesWithCountsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
+        AnimeThemesController controller = new(
+            new AnimeThemeQueries(
+                Titles()
+                    .Show(4, "Ao Ashi")
+                    .Theme(1, "Isekai", [3, 4])
+                    .Theme(2, "Mecha", [3])
+                    .Build()
             )
-            .ReturnsAsync([
-                new()
-                {
-                    Id = 1,
-                    Name = "Isekai",
-                    TvShowsWithVideo = 2,
-                },
-                new()
-                {
-                    Id = 2,
-                    Name = "Mecha",
-                    TvShowsWithVideo = 1,
-                },
-            ]);
-        AnimeThemesController controller = new(repository.Object)
+        )
         {
             ControllerContext = SignedIn(),
         };
@@ -222,32 +175,15 @@ public class LolomoPageTests
 
     private static Page DemographicList()
     {
-        Mock<IAnimeDemographicRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetDemographicsWithCountsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
+        AnimeDemographicsController controller = new(
+            new AnimeDemographicQueries(
+                Titles()
+                    .Show(4, "Ao Ashi")
+                    .Demographic(1, "Shonen", [3, 4])
+                    .Demographic(2, "Seinen", [3])
+                    .Build()
             )
-            .ReturnsAsync([
-                new()
-                {
-                    Id = 1,
-                    Name = "Shonen",
-                    TvShowsWithVideo = 2,
-                },
-                new()
-                {
-                    Id = 2,
-                    Name = "Seinen",
-                    TvShowsWithVideo = 1,
-                },
-            ]);
-        AnimeDemographicsController controller = new(repository.Object)
+        )
         {
             ControllerContext = SignedIn(),
         };
@@ -256,33 +192,15 @@ public class LolomoPageTests
 
     private static Page SeasonList()
     {
-        Mock<IAnimeSeasonRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetSeasonsWithCountsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
+        AnimeSeasonsController controller = new(
+            new AnimeSeasonQueries(
+                Titles()
+                    .Show(4, "Ao Ashi")
+                    .Season(1, 2024, "winter", [3, 4])
+                    .Season(2, 2023, "fall", [3])
+                    .Build()
             )
-            .ReturnsAsync([
-                new()
-                {
-                    Id = 1,
-                    Year = 2024,
-                    Quarter = "winter",
-                    TvShowsWithVideo = 2,
-                },
-                new()
-                {
-                    Id = 2,
-                    Year = 2023,
-                    Quarter = "fall",
-                    TvShowsWithVideo = 1,
-                },
-            ]);
-        AnimeSeasonsController controller = new(repository.Object)
+        )
         {
             ControllerContext = SignedIn(),
         };
@@ -390,9 +308,9 @@ public class LolomoPageTests
                 new UserPlaylistQueries(new InMemoryMedia()),
                 LibrariesGoldenTests.Client()
             ),
-            Mock.Of<IAnimeThemeRepository>(),
-            Mock.Of<IAnimeDemographicRepository>(),
-            Mock.Of<IAnimeSeasonRepository>(),
+            new AnimeThemeQueries(new InMemoryMedia()),
+            new AnimeDemographicQueries(new InMemoryMedia()),
+            new AnimeSeasonQueries(new InMemoryMedia()),
             new(
                 Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
             ),
