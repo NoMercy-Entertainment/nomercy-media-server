@@ -12,6 +12,7 @@
 using FluentAssertions;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.Recommendations;
+using NoMercy.Database.Queries.Recommendations;
 
 namespace NoMercy.Tests.Repositories.Services.Recommendations;
 

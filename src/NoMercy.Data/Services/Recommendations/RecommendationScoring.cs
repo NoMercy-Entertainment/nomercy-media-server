@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Recommendations;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Data.Services.Recommendations;

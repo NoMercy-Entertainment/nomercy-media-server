@@ -12,13 +12,13 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>What a delete removed from one library: the title and that library.</summary>
 public sealed record RemovedTitle(string Title, Ulid LibraryId)
 {
     /// <summary>Reads a title row with its own LibraryId, then runs the delete.</summary>
-    internal static Task<IReadOnlyList<RemovedTitle>> DeleteAsync<T>(
+    public static Task<IReadOnlyList<RemovedTitle>> DeleteAsync<T>(
         IDbContextFactory<MediaContext> contextFactory,
         Func<MediaContext, IQueryable<T>> titles,
         int id,
@@ -28,16 +28,20 @@ public sealed record RemovedTitle(string Title, Ulid LibraryId)
         where T : class =>
         DeleteAsync(
             contextFactory,
-            context => titles(context)
-                .Where(row => EF.Property<int>(row, "Id") == id)
-                .Select(row => new RemovedTitle(EF.Property<string>(row, "Title"), EF.Property<Ulid>(row, "LibraryId"))),
+            context =>
+                titles(context)
+                    .Where(row => EF.Property<int>(row, "Id") == id)
+                    .Select(row => new RemovedTitle(
+                        EF.Property<string>(row, "Title"),
+                        EF.Property<Ulid>(row, "LibraryId")
+                    )),
             id,
             delete,
             ct
         );
 
     /// <summary>Reads what the delete will remove, one row per library, then runs the delete.</summary>
-    internal static async Task<IReadOnlyList<RemovedTitle>> DeleteAsync(
+    public static async Task<IReadOnlyList<RemovedTitle>> DeleteAsync(
         IDbContextFactory<MediaContext> contextFactory,
         Func<MediaContext, IQueryable<RemovedTitle>> removed,
         int id,

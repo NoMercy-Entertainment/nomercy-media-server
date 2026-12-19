@@ -16,6 +16,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Settings;
 
 namespace NoMercy.Tests.Repositories;
 

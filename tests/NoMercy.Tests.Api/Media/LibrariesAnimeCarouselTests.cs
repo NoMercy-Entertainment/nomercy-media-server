@@ -23,6 +23,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.Database.Queries.Specials;
 using NoMercy.Tests.Database.Queries;
 using Xunit;

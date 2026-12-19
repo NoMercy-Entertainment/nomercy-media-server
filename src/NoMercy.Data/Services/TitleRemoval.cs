@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.MediaProcessing.Jobs;
 
 namespace NoMercy.Data.Services;

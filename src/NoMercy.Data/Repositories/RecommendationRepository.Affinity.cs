@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Recommendations;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 

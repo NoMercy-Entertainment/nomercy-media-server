@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using NoMercy.Database;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>
 /// Removing a title and everything the server hung off it.

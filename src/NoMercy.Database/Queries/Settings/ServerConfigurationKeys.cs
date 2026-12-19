@@ -12,7 +12,7 @@
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Dashboard;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Settings;
 
 /// <summary>Keys of server-wide settings stored in the Configuration table.</summary>
 public static class ServerConfigurationKeys
