@@ -16,6 +16,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.DTOs.Media.Components;

@@ -16,6 +16,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
@@ -48,11 +49,15 @@ public class CatalogGridPageTests
     [Fact]
     public async Task Genres_HoldsTheGenresOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         List<string> today =
         [
             .. (
-                await new GenreRepository(context).GetGenresWithCountsAsync(Caller, "en", 1000, 0)
+                await new GenreCatalogQueries(Database).GetGenresWithCountsAsync(
+                    Caller,
+                    "en",
+                    1000,
+                    0
+                )
             ).Select(genre => genre.Id.ToString()),
         ];
         GenresPageController page = new(new GenreQueries(Database.Viewing()))
@@ -69,9 +74,15 @@ public class CatalogGridPageTests
     [Fact]
     public async Task Genre_HoldsTheTitlesOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         (GenreDetailDto? _, List<HomeMovieCardDto> movies, List<HomeTvCardDto> shows) =
-            await new GenreRepository(context).GetGenreCardsAsync(Caller, 28, "en", "US", 1000, 0);
+            await new GenreCatalogQueries(Database).GetGenreCardsAsync(
+                Caller,
+                28,
+                "en",
+                "US",
+                1000,
+                0
+            );
         GenrePageController page = new(Lists) { ControllerContext = Context() };
 
         NMGrid? grid = await page.Grid("28");
@@ -221,7 +232,7 @@ public class CatalogGridPageTests
     [Fact]
     public async Task Collection_HoldsThePartsOfTodaysEndpoint()
     {
-        Collection? collection = await new CollectionRepository(Database).GetCollectionAsync(
+        Collection? collection = await new CollectionQueries(Database).GetCollectionAsync(
             Caller,
             601,
             "en",

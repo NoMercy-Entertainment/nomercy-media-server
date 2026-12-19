@@ -86,6 +86,8 @@ public sealed class InlineRightDeniedResponseTests
             null!,
             null!,
             null!,
+            null!,
+            null!,
             NullLogger<CollectionsController>.Instance
         )
         {

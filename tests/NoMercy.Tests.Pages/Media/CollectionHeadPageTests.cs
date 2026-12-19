@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Grids;
@@ -47,7 +47,7 @@ public class CollectionHeadPageTests
     [Fact]
     public async Task Cast_HoldsThePeopleOfTodaysEndpoint()
     {
-        Collection? today = await new CollectionRepository(Database).GetCollectionAsync(
+        Collection? today = await new CollectionQueries(Database).GetCollectionAsync(
             BudgetDatabase.Caller,
             CollectionId,
             "en",

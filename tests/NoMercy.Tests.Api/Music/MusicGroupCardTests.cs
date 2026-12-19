@@ -19,8 +19,11 @@ using NoMercy.Api.Controllers.V1.Music;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Music;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using MusicGenresController = NoMercy.Api.Controllers.V1.Music.GenresController;
 
@@ -44,18 +47,33 @@ public class MusicGroupCardTests
         DarkVibrant = "#336699",
     };
 
+    private static readonly Guid UserId = Guid.NewGuid();
+
     private static readonly ControllerContext SignedIn = new()
     {
         HttpContext = new DefaultHttpContext
         {
             User = new(
-                new ClaimsIdentity(
-                    [new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
-                    "test"
-                )
+                new ClaimsIdentity([new(ClaimTypes.NameIdentifier, UserId.ToString())], "test")
             ),
         },
     };
+
+    private static MusicGenresController GenresController()
+    {
+        InMemoryMedia media = MusicGenreSeed.Genre(
+            UserId,
+            RockId,
+            "rock",
+            AlbumPalette,
+            "/a.jpg",
+            "/b.jpg"
+        );
+        return new(new MusicGenreQueries(media), new MusicGenreCards(new(media), media))
+        {
+            ControllerContext = SignedIn,
+        };
+    }
 
     // An album cover as the repository returns it: the stored path, which the
     // card turns into the URL the server serves it on.
@@ -191,11 +209,7 @@ public class MusicGroupCardTests
     [InlineData(null)]
     public async Task GenresPage_AnswersSquareGroupCards_FromAlbumCovers(string? version)
     {
-        Mock<IGenreRepository> repository = new();
-        repository
-            .Setup(r => r.GetMusicGenreCardsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([Rock()]);
-        MusicGenresController controller = new(repository.Object) { ControllerContext = SignedIn };
+        MusicGenresController controller = GenresController();
 
         IActionResult result = await controller.Index(new PageRequestDto { Version = version });
         ComponentEnvelope page = Assert.Single(
@@ -271,20 +285,7 @@ public class MusicGroupCardTests
     [Fact]
     public async Task GenrePage_CarriesTheCardsCovers_WithTheirPalette()
     {
-        Mock<IGenreRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetMusicGenreAsync(It.IsAny<Guid>(), RockId, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(
-                new NoMercy.Database.Models.Music.MusicGenre { Id = RockId, Name = "rock" }
-            );
-        repository
-            .Setup(r =>
-                r.GetMusicGenreCoversAsync(It.IsAny<Guid>(), RockId, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync([Cover("/a.jpg"), Cover("/b.jpg")]);
-        MusicGenresController controller = new(repository.Object) { ControllerContext = SignedIn };
+        MusicGenresController controller = GenresController();
 
         IActionResult result = await controller.Show(RockId);
 

@@ -20,6 +20,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
@@ -44,7 +45,8 @@ public class WatchListTableTests : IDisposable
     private readonly MovieEdits _movieEdits;
     private readonly TvShowQueries _tvShows;
     private readonly TvShowEdits _tvEdits;
-    private readonly CollectionRepository _collections;
+    private readonly CollectionQueries _collections;
+    private readonly CollectionEdits _collectionEdits;
     private readonly SpecialRepository _specials;
     private readonly MediaContext _specialContext;
 
@@ -56,6 +58,7 @@ public class WatchListTableTests : IDisposable
         _tvShows = new(_factory);
         _tvEdits = new(_factory);
         _collections = new(_factory);
+        _collectionEdits = new(_factory);
         _specialContext = _factory.CreateDbContext();
         _specials = new(_specialContext, _factory);
         SeedCollectionAndSpecialAsync().GetAwaiter().GetResult();
@@ -276,7 +279,7 @@ public class WatchListTableTests : IDisposable
         {
             "movie" => _movieEdits.AddToWatchListAsync(MovieId, userId, add),
             "tv" => _tvEdits.AddToWatchListAsync(TvId, userId, add),
-            "collection" => _collections.AddToWatchListAsync(CollectionId, userId, add),
+            "collection" => _collectionEdits.AddToWatchListAsync(CollectionId, userId, add),
             _ => _specials.AddToWatchListAsync(SpecialId, userId, add),
         };
 

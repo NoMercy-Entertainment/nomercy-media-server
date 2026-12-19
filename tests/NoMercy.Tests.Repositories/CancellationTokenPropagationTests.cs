@@ -16,6 +16,8 @@ using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Collections;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
@@ -158,9 +160,9 @@ public class CancellationTokenPropagationTests : IDisposable
     }
 
     [Fact]
-    public async Task CollectionRepository_GetCollectionsListAsync_ThrowsWhenCancelled()
+    public async Task CollectionQueries_GetCollectionsListAsync_ThrowsWhenCancelled()
     {
-        CollectionRepository repository = new(_factory);
+        CollectionQueries repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
@@ -170,9 +172,9 @@ public class CancellationTokenPropagationTests : IDisposable
     }
 
     [Fact]
-    public async Task GenreRepository_GetGenresWithCountsAsync_ThrowsWhenCancelled()
+    public async Task GenreCatalogQueries_GetGenresWithCountsAsync_ThrowsWhenCancelled()
     {
-        GenreRepository repository = new(_context);
+        GenreCatalogQueries repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 

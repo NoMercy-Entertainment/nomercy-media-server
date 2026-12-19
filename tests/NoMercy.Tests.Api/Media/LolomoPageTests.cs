@@ -21,13 +21,18 @@ using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Collections;
+using NoMercy.Database.Queries.Genres;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.Providers.TMDB.Client;
+using NoMercy.Tests.Api.Music;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
 using MusicAlbumsController = NoMercy.Api.Controllers.V1.Music.AlbumsController;
@@ -77,49 +82,14 @@ public class LolomoPageTests
     private static AnimeGroupSeed Titles() =>
         new AnimeGroupSeed(UserId).Movie(1, "Akira").Movie(2, "9 Souls").Show(3, "Bleach");
 
-    private static readonly List<HomeMovieCardDto> Movies =
-    [
-        new()
-        {
-            Id = 1,
-            Title = "Akira",
-            TitleSort = "akira",
-        },
-        new()
-        {
-            Id = 2,
-            Title = "9 Souls",
-            TitleSort = "9 souls",
-        },
-    ];
-
-    private static readonly List<HomeTvCardDto> Shows =
-    [
-        new()
-        {
-            Id = 3,
-            Title = "Bleach",
-            TitleSort = "bleach",
-        },
-    ];
-
     private static Page GenreDetail()
     {
-        Mock<IGenreRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetGenreCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync((new GenreDetailDto(), Movies, Shows));
-        GenresController controller = new(repository.Object) { ControllerContext = SignedIn() };
+        GenresController controller = new(
+            new GenreCatalogQueries(Titles().Genre(16, "Action", [3], [1, 2]).Build())
+        )
+        {
+            ControllerContext = SignedIn(),
+        };
         return version => controller.Genre(16, new() { Version = version });
     }
 
@@ -209,36 +179,14 @@ public class LolomoPageTests
 
     private static Page Collections()
     {
-        Mock<ICollectionRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetCollectionsListAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([
-                new()
-                {
-                    Id = 1,
-                    Title = "Akira Saga",
-                    TitleSort = "akira saga",
-                    ColorPalette = new(),
-                },
-                new()
-                {
-                    Id = 2,
-                    Title = "Bleach Saga",
-                    TitleSort = "bleach saga",
-                    ColorPalette = new(),
-                },
-            ]);
+        InMemoryMedia media = Titles()
+            .Collection(1, "Akira Saga", "akira saga", 1)
+            .Collection(2, "Bleach Saga", "bleach saga", 2)
+            .Build();
         CollectionsController controller = new(
-            repository.Object,
+            new(media),
+            new(media),
+            new(media),
             Mock.Of<ILibraryRepository>(),
             Mock.Of<IJobDispatcher>(),
             Mock.Of<ICollectionMetadataProvider>(),
@@ -302,7 +250,7 @@ public class LolomoPageTests
             repository.Object,
             new(
                 repository.Object,
-                Mock.Of<ICollectionRepository>(),
+                new CollectionQueries(new InMemoryMedia()),
                 Mock.Of<ISpecialRepository>(),
                 Mock.Of<IHomeRepository>(),
                 new UserPlaylistQueries(new InMemoryMedia()),
@@ -472,34 +420,11 @@ public class LolomoPageTests
 
     private static MusicGenresController MusicGenres()
     {
-        List<MusicGenreCardDto> genres =
-        [
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Rock",
-                Link = new("/r", UriKind.Relative),
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Name = "Blues",
-                Link = new("/b", UriKind.Relative),
-            },
-        ];
-        Mock<IGenreRepository> repository = new();
-        repository.Setup(r => r.GetMusicGenreCardsAsync(It.IsAny<Guid>())).ReturnsAsync(genres);
-        repository
-            .Setup(r =>
-                r.GetPaginatedMusicGenreCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>()
-                )
-            )
-            .ReturnsAsync(genres);
-        return new(repository.Object) { ControllerContext = SignedIn() };
+        InMemoryMedia media = MusicGenreSeed.Genres(UserId, "Rock", "Blues");
+        return new(new MusicGenreQueries(media), new MusicGenreCards(new(media), media))
+        {
+            ControllerContext = SignedIn(),
+        };
     }
 
     private static Page MusicGenresIndex() =>

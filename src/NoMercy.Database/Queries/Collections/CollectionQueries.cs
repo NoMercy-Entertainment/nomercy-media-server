@@ -10,38 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Extensions;
-using NoMercy.Database;
-using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
-using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Libraries;
-using NoMercy.NmSystem.Domain;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Collections;
 
-public class CollectionListDto
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string TitleSort { get; set; } = string.Empty;
-    public string? TranslatedTitle { get; set; }
-    public string? TranslatedOverview { get; set; }
-    public string? Overview { get; set; }
-    public string? Poster { get; set; }
-    public string? Backdrop { get; set; }
-    public ColorPalette ColorPalette { get; set; } = null!;
-    public string? Logo { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public int? FirstMovieYear { get; set; }
-    public int TotalMovies { get; set; }
-    public int MoviesWithVideo { get; set; }
-    public string? CertificationRating { get; set; }
-    public string? CertificationCountry { get; set; }
-}
-
-public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory)
-    : ICollectionRepository
+/// <summary>The collection reads behind the collection routes and the library collection page.</summary>
+public sealed class CollectionQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<List<Collection>> GetCollectionsAsync(
         Guid userId,
@@ -94,10 +69,10 @@ public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory
 
     public async Task<List<CollectionListDto>> GetCollectionsListAsync(
         Guid userId,
-        string language,
+        string? language,
         string country,
-        int take,
-        int page,
+        int take = 1,
+        int page = 0,
         CancellationToken ct = default
     )
     {
@@ -308,80 +283,6 @@ public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory
         return collection;
     }
 
-    public async Task<List<CollectionListDto>> GetCollectionItemCardsAsync(
-        Guid userId,
-        string? language,
-        string country,
-        int take = 1,
-        int page = 0,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .Collections.AsNoTracking()
-            .ForUser(userId)
-            .Where(collection =>
-                collection.CollectionMovies.Any(cm =>
-                    cm.Movie.VideoFiles.Any(v => v.Folder != null)
-                )
-            )
-            .OrderBy(collection => collection.TitleSort)
-            .ThenBy(collection => collection.Id)
-            .Skip(page * take)
-            .Take(take)
-            .Select(collection => new CollectionListDto
-            {
-                Id = collection.Id,
-                Title = collection.Title,
-                TitleSort = collection.TitleSort ?? collection.Title,
-                TranslatedTitle =
-                    collection.Translations.FirstOrDefault(t => t.Iso6391 == language) != null
-                        ? collection.Translations.First(t => t.Iso6391 == language).Title
-                    : collection.Translations.FirstOrDefault(t => t.Iso6391 == "en") != null
-                        ? collection.Translations.First(t => t.Iso6391 == "en").Title
-                    : null,
-                TranslatedOverview =
-                    collection.Translations.FirstOrDefault(t => t.Iso6391 == language) != null
-                        ? collection.Translations.First(t => t.Iso6391 == language).Overview
-                        : null,
-                Overview = collection.Overview,
-                ColorPalette = collection.ColorPalette!,
-                Poster = collection.Poster,
-                Backdrop = collection.Backdrop,
-                Logo =
-                    collection.Images.FirstOrDefault(i => i.Type == "logo") != null
-                        ? collection.Images.First(i => i.Type == "logo").FilePath
-                        : null,
-                CreatedAt = collection.CreatedAt,
-                FirstMovieYear = collection
-                    .CollectionMovies.Where(cm => cm.Movie.ReleaseDate != null)
-                    .OrderBy(cm => cm.Movie.ReleaseDate)
-                    .ThenBy(cm => cm.MovieId)
-                    .Select(cm => cm.Movie.ReleaseDate!.Value.Year)
-                    .FirstOrDefault(),
-                TotalMovies = collection.CollectionMovies.Count,
-                MoviesWithVideo = collection.CollectionMovies.Count(cm =>
-                    cm.Movie.VideoFiles.Any(v => v.Folder != null)
-                ),
-                CertificationRating = collection
-                    .CollectionMovies.SelectMany(cm => cm.Movie.CertificationMovies)
-                    .Where(cm =>
-                        cm.Certification.Iso31661 == "US" || cm.Certification.Iso31661 == country
-                    )
-                    .Select(cm => cm.Certification.Rating)
-                    .FirstOrDefault(),
-                CertificationCountry = collection
-                    .CollectionMovies.SelectMany(cm => cm.Movie.CertificationMovies)
-                    .Where(cm =>
-                        cm.Certification.Iso31661 == "US" || cm.Certification.Iso31661 == country
-                    )
-                    .Select(cm => cm.Certification.Iso31661)
-                    .FirstOrDefault(),
-            })
-            .ToListAsync(ct);
-    }
-
     public async Task<List<Collection>> GetCollectionItems(
         Guid userId,
         string? language,
@@ -561,98 +462,6 @@ public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory
                         .ThenInclude(cert => cert.Certification)
             .FirstOrDefaultAsync(ct);
     }
-
-    public async Task<bool> LikeAsync(
-        int id,
-        Guid userId,
-        bool like,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Collection? collection = await context
-            .Collections.AsNoTracking()
-            .Where(collection => collection.Id == id)
-            .FirstOrDefaultAsync(ct);
-
-        if (collection is null)
-            return false;
-
-        if (like)
-        {
-            await context
-                .CollectionUser.Upsert(new(collection.Id, userId))
-                .On(m => new { m.CollectionId, m.UserId })
-                .WhenMatched(m => new() { CollectionId = m.CollectionId, UserId = m.UserId })
-                .RunAsync();
-        }
-        else
-        {
-            CollectionUser? collectionUser = await context
-                .CollectionUser.Where(collectionUser =>
-                    collectionUser.CollectionId == collection.Id
-                    && collectionUser.UserId.Equals(userId)
-                )
-                .FirstOrDefaultAsync(ct);
-
-            if (collectionUser is not null)
-                context.CollectionUser.Remove(collectionUser);
-
-            await context.SaveChangesAsync(ct);
-        }
-
-        return true;
-    }
-
-    public async Task<bool> AddToWatchListAsync(
-        int collectionId,
-        Guid userId,
-        bool add = true,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Collection? collection = await context
-            .Collections.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == collectionId, ct);
-
-        if (collection is null)
-            return false;
-
-        if (add)
-        {
-            bool listed = await context.WatchListItems.AnyAsync(
-                w => w.UserId == userId && w.CollectionId == collectionId,
-                ct
-            );
-
-            if (!listed)
-            {
-                context.WatchListItems.Add(new() { UserId = userId, CollectionId = collectionId });
-                await context.SaveChangesAsync(ct);
-            }
-        }
-        else
-        {
-            await context
-                .WatchListItems.Where(w => w.UserId == userId && w.CollectionId == collectionId)
-                .ExecuteDeleteAsync(ct);
-        }
-
-        return true;
-    }
-
-    public Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default) =>
-        RemovedTitle.DeleteAsync(
-            contextFactory,
-            context =>
-                context
-                    .CollectionLibrary.Where(row => row.CollectionId == id)
-                    .Select(row => new RemovedTitle(row.Collection.Title, row.LibraryId)),
-            id,
-            MediaSubtreeDelete.CollectionAsync,
-            ct
-        );
 
     public async Task<Collection?> GetCollectionForRescanAsync(
         int id,

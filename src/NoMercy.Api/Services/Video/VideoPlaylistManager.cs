@@ -13,6 +13,7 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
@@ -23,12 +24,12 @@ public class VideoPlaylistManager
 {
     private readonly MovieQueries _movieQueries;
     private readonly TvShowQueries _tvShowQueries;
-    private readonly ICollectionRepository _collectionRepository;
+    private readonly CollectionQueries _collectionRepository;
     private readonly ISpecialRepository _specialRepository;
 
     public VideoPlaylistManager(
         MovieQueries movieQueries,
-        ICollectionRepository collectionRepository,
+        CollectionQueries collectionRepository,
         ISpecialRepository specialRepository,
         TvShowQueries tvShowQueries
     )

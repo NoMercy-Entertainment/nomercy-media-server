@@ -32,7 +32,7 @@ public sealed class AnimeDemographicQueries(IDbContextFactory<MediaContext> cont
         CancellationToken ct = default
     )
     {
-        // Two steps on purpose: mirrors GenreRepository.GetGenresWithCountsAsync —
+        // Two steps on purpose: mirrors GenreCatalogQueries.GetGenresWithCountsAsync —
         // page the demographics first, then aggregate their counts with grouped
         // queries. Do not fold this back into a single projection (SQLite APPLY
         // restriction).
@@ -254,7 +254,7 @@ public sealed class AnimeDemographicQueries(IDbContextFactory<MediaContext> cont
         CancellationToken ct = default
     )
     {
-        // Mirrors GenreRepository.GetGenreCardsAsync's exact shape.
+        // Mirrors GenreCatalogQueries.GetGenreCardsAsync's exact shape.
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         AnimeDemographicDetailDto? demographicDetail = await context
             .AnimeDemographics.AsNoTracking()

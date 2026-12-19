@@ -18,7 +18,9 @@ using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Music;
@@ -30,11 +32,13 @@ namespace NoMercy.Api.Controllers.V1.Music;
 [Route("api/v{version:apiVersion}/music/genres", Order = 4)]
 public class GenresController : BaseController
 {
-    private readonly IGenreRepository _genreRepository;
+    private readonly MusicGenreQueries _genreQueries;
+    private readonly MusicGenreCards _genreCards;
 
-    public GenresController(IGenreRepository genreRepository)
+    public GenresController(MusicGenreQueries genreQueries, MusicGenreCards genreCards)
     {
-        _genreRepository = genreRepository;
+        _genreQueries = genreQueries;
+        _genreCards = genreCards;
     }
 
     [HttpGet]
@@ -42,7 +46,7 @@ public class GenresController : BaseController
     {
         Guid userId = User.UserId();
 
-        List<MusicGenreCardDto> genreCards = await _genreRepository.GetMusicGenreCardsAsync(userId);
+        List<MusicGenreCardDto> genreCards = await _genreCards.GetMusicGenreCardsAsync(userId);
         IEnumerable<MusicGenreCardDto> allGenres = genreCards.DistinctBy(genre =>
             genre.Name.ToTitleCase()
         );
@@ -114,13 +118,12 @@ public class GenresController : BaseController
     {
         Guid userId = User.UserId();
 
-        List<MusicGenreCardDto> genreCards =
-            await _genreRepository.GetPaginatedMusicGenreCardsAsync(
-                userId,
-                letter,
-                request.Take,
-                request.Page
-            );
+        List<MusicGenreCardDto> genreCards = await _genreCards.GetPaginatedMusicGenreCardsAsync(
+            userId,
+            letter,
+            request.Take,
+            request.Page
+        );
         IEnumerable<MusicGenreCardDto> genres = genreCards.DistinctBy(genre =>
             genre.Name.ToTitleCase()
         );
@@ -168,12 +171,12 @@ public class GenresController : BaseController
 
         string language = Language();
 
-        MusicGenre? genre = await _genreRepository.GetMusicGenreAsync(userId, id);
+        MusicGenre? genre = await _genreQueries.GetMusicGenreAsync(userId, id);
 
         if (genre is null)
             return NotFoundResponse("Albums not found");
 
-        GroupPoster[] covers = await _genreRepository.GetMusicGenreCoversAsync(userId, id);
+        GroupPoster[] covers = await _genreCards.GetMusicGenreCoversAsync(userId, id);
 
         return Ok(
             new GenreResponseDto

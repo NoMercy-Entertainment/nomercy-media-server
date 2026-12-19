@@ -21,6 +21,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Tests.Database.Queries;
@@ -127,7 +128,7 @@ public class LibraryListServerDetailsTests
                 libraries.Object,
                 new(
                     libraries.Object,
-                    Mock.Of<ICollectionRepository>(),
+                    new CollectionQueries(new InMemoryMedia()),
                     Mock.Of<ISpecialRepository>(),
                     Mock.Of<IHomeRepository>(),
                     new UserPlaylistQueries(new InMemoryMedia()),

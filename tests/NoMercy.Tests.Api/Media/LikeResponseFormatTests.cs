@@ -19,6 +19,7 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
@@ -85,12 +86,11 @@ public class LikeResponseFormatTests
     [InlineData(false, "unliked")]
     public async Task CollectionLike_FormatsItsSingleArgument(bool value, string expected)
     {
-        Mock<ICollectionRepository> repository = new();
-        repository
-            .Setup(r => r.LikeAsync(313369, It.IsAny<Guid>(), value, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new(new Collection { Id = 313369, Title = "Made Up Saga" });
         CollectionsController controller = new(
-            repository.Object,
+            new(media),
+            new(media),
+            new(media),
             Mock.Of<ILibraryRepository>(),
             Mock.Of<NoMercy.MediaProcessing.Jobs.IJobDispatcher>(),
             Mock.Of<NoMercy.Providers.TMDB.Client.ICollectionMetadataProvider>(),

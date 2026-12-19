@@ -31,7 +31,7 @@ public sealed class AnimeSeasonQueries(IDbContextFactory<MediaContext> contextFa
         CancellationToken ct = default
     )
     {
-        // Two steps on purpose: mirrors GenreRepository.GetGenresWithCountsAsync —
+        // Two steps on purpose: mirrors GenreCatalogQueries.GetGenresWithCountsAsync —
         // page the seasons first, then aggregate their counts with grouped
         // queries. Do not fold this back into a single projection (SQLite APPLY
         // restriction). AnimeSeason has no Translations, so there is no
@@ -246,7 +246,7 @@ public sealed class AnimeSeasonQueries(IDbContextFactory<MediaContext> contextFa
         CancellationToken ct = default
     )
     {
-        // Mirrors GenreRepository.GetGenreCardsAsync's exact shape. AnimeSeason
+        // Mirrors GenreCatalogQueries.GetGenreCardsAsync's exact shape. AnimeSeason
         // has no Translations, so the detail projection has no language lookup.
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         AnimeSeasonDetailDto? seasonDetail = await context

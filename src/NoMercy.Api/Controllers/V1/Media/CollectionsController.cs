@@ -19,8 +19,10 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
@@ -37,7 +39,9 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Authorize]
 [Route("api/v{version:apiVersion}/collection/{id:int}")] // match themoviedb.org API
 public class CollectionsController(
-    ICollectionRepository collectionRepository,
+    CollectionQueries collectionQueries,
+    CollectionEdits collectionEdits,
+    TitleRemoval titleRemoval,
     ILibraryRepository libraryRepository,
     IJobDispatcher jobDispatcher,
     ICollectionMetadataProvider collectionMetadataProvider,
@@ -59,7 +63,7 @@ public class CollectionsController(
         CancellationToken ct
     )
     {
-        List<CollectionListDto> collectionDtos = await collectionRepository.GetCollectionsListAsync(
+        List<CollectionListDto> collectionDtos = await collectionQueries.GetCollectionsListAsync(
             read.UserId,
             read.Language,
             read.Country,
@@ -123,7 +127,7 @@ public class CollectionsController(
         CancellationToken ct
     )
     {
-        Collection? collection = await collectionRepository.GetCollectionAsync(
+        Collection? collection = await collectionQueries.GetCollectionAsync(
             read.UserId,
             id,
             read.Language,
@@ -169,7 +173,7 @@ public class CollectionsController(
     // The query only returns a collection that has a movie with a stored file.
     public Task<IActionResult> Available(int id, CancellationToken ct = default) =>
         AvailableAsync(async userId =>
-            await collectionRepository.GetAvailableCollectionAsync(userId, id, ct) is not null
+            await collectionQueries.GetAvailableCollectionAsync(userId, id, ct) is not null
         );
 
     [HttpGet]
@@ -185,7 +189,7 @@ public class CollectionsController(
         CancellationToken ct = default
     ) =>
         LikeAsync(
-            userId => collectionRepository.LikeAsync(id, userId, request.Value, ct),
+            userId => collectionEdits.LikeAsync(id, userId, request.Value, ct),
             id,
             request.Value,
             ct
@@ -197,7 +201,7 @@ public class CollectionsController(
         CancellationToken ct
     )
     {
-        Collection? collection = await collectionRepository.GetCollectionPlaylistAsync(
+        Collection? collection = await collectionQueries.GetCollectionPlaylistAsync(
             read.UserId,
             id,
             read.Language,
@@ -235,7 +239,7 @@ public class CollectionsController(
         CancellationToken ct = default
     ) =>
         WatchListAsync(
-            userId => collectionRepository.AddToWatchListAsync(id, userId, request.Add, ct),
+            userId => collectionEdits.AddToWatchListAsync(id, userId, request.Add, ct),
             request.Add
         );
 
@@ -243,7 +247,7 @@ public class CollectionsController(
     [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
     public async Task<IActionResult> DeleteMovie(int id, CancellationToken ct = default)
     {
-        await PublishDeletedAsync(id, await collectionRepository.DeleteAsync(id, ct));
+        await PublishDeletedAsync(id, await titleRemoval.DeleteCollectionAsync(id, ct));
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Movie deleted" });
     }
@@ -253,7 +257,7 @@ public class CollectionsController(
     [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
     public async Task<IActionResult> Rescan(int id, CancellationToken ct = default)
     {
-        Collection? collection = await collectionRepository.GetCollectionForRescanAsync(id, ct);
+        Collection? collection = await collectionQueries.GetCollectionForRescanAsync(id, ct);
 
         if (collection is null)
             return UnprocessableEntityResponse("Collection not found");
@@ -299,7 +303,7 @@ public class CollectionsController(
         CancellationToken ct
     )
     {
-        Collection? collection = await collectionRepository.GetCollectionWithMovieLibrariesAsync(
+        Collection? collection = await collectionQueries.GetCollectionWithMovieLibrariesAsync(
             id,
             ct
         );

@@ -22,6 +22,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Api.Infrastructure;
 using NoMercy.Tests.Database.Queries;
@@ -165,11 +166,7 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
                 Title = "Test Show",
                 LibraryId = libraryId,
                 Seasons = [one, two],
-                Episodes =
-                [
-                    .. one.Episodes,
-                    .. two.Episodes,
-                ],
+                Episodes = [.. one.Episodes, .. two.Episodes],
                 Cast = CastList(),
                 Crew = CrewList(),
             }
@@ -182,7 +179,7 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
         });
     }
 
-    private HttpClient CollectionClient()
+    private HttpClient CollectionClient(bool withThirdPart = false)
     {
         Movie first = new()
         {
@@ -196,6 +193,7 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
         Collection collection = new()
         {
             Id = CollectionId,
+            LibraryId = Ulid.NewUlid(),
             Title = "Test Saga",
             Parts = 2,
             Images = [new() { FilePath = "/c.jpg", Type = "backdrop" }],
@@ -213,32 +211,29 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
                     MovieId = 8002,
                     Movie = second,
                 },
-                new()
-                {
-                    CollectionId = CollectionId,
-                    MovieId = 8001,
-                    Movie = first,
-                },
             ],
         };
 
-        Mock<ICollectionRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetCollectionAsync(
-                    It.IsAny<Guid>(),
-                    CollectionId,
-                    It.IsAny<string?>(),
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(collection);
+        if (withThirdPart)
+            collection.CollectionMovies.Add(
+                new()
+                {
+                    CollectionId = CollectionId,
+                    MovieId = 8003,
+                    Movie = new() { Id = 8003, Title = "Part Three" },
+                }
+            );
+
+        InMemoryMedia media = new(
+            new Library { Id = collection.LibraryId, Title = "Films" },
+            new LibraryUser(collection.LibraryId, TestAuthHandler.DefaultUserId),
+            collection
+        );
 
         return ClientWith(services =>
         {
-            services.RemoveAll<ICollectionRepository>();
-            services.AddSingleton(repository.Object);
+            services.RemoveAll<CollectionQueries>();
+            services.AddSingleton(new CollectionQueries(media));
         });
     }
 
@@ -417,7 +412,7 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
     public async Task Collection_WithoutVersion_KeepsTheCollectionResponseShape()
     {
         using JsonDocument doc = await GetJson(
-            CollectionClient(),
+            CollectionClient(withThirdPart: true),
             $"/api/v1/collection/{CollectionId}"
         );
 

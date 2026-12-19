@@ -1,5 +1,6 @@
 using Newtonsoft.Json.Linq;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
@@ -176,7 +177,7 @@ public class MusicDetailPageTests
     [Fact]
     public async Task Genre_Tracks_AreTheTracksOfTodaysEndpointInDiscOrder()
     {
-        GenreRepository genres = new(Database.CreateDbContext());
+        MusicGenreQueries genres = new(Database);
         MusicGenre genre = (await genres.GetMusicGenreAsync(Caller, MusicDetailDatabases.Rock))!;
         IEnumerable<Track> today = genre
             .MusicGenreTracks.Select(link => link.Track)
@@ -192,7 +193,7 @@ public class MusicDetailPageTests
     [Fact]
     public async Task Genres_AreTheGenresOfTodaysEndpoint()
     {
-        GenreRepository genres = new(Database.CreateDbContext());
+        MusicGenreCards genres = new(new(Database), Database);
         List<string> today =
         [
             .. (await genres.GetMusicGenreCardsAsync(Caller)).Select(card => Lower(card.Id)),
@@ -201,19 +202,13 @@ public class MusicDetailPageTests
         NMGrid? grid = await Page(new GenresPageController(Queries)).Grid();
 
         Assert.Equal(today, GridPageDatabases.Ids(grid));
-        Assert.Equal(
-            [
-                Lower(MusicDetailDatabases.Blues),
-                Lower(MusicDetailDatabases.Rock),
-            ],
-            today
-        );
+        Assert.Equal([Lower(MusicDetailDatabases.Blues), Lower(MusicDetailDatabases.Rock)], today);
     }
 
     [Fact]
     public async Task GenresLetter_AreTheGenresOfTodaysEndpointUnderTheLetter()
     {
-        GenreRepository genres = new(Database.CreateDbContext());
+        MusicGenreCards genres = new(new(Database), Database);
         List<string> today =
         [
             .. (await genres.GetPaginatedMusicGenreCardsAsync(Caller, "r", 50, 0)).Select(card =>
