@@ -18,6 +18,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Database.Queries;
@@ -36,7 +37,6 @@ public sealed class VideoPlaylistManagerTests : IDisposable
 {
     private readonly InMemoryMedia _media = new();
     private readonly Guid _userId = Guid.NewGuid();
-    private readonly Mock<ICollectionRepository> _collectionRepository = new();
     private readonly Mock<ISpecialRepository> _specialRepository = new();
 
     public void Dispose() => _media.Dispose();
@@ -45,7 +45,7 @@ public sealed class VideoPlaylistManagerTests : IDisposable
     {
         return new(
             new MovieQueries(_media),
-            _collectionRepository.Object,
+            new CollectionQueries(_media),
             _specialRepository.Object,
             new TvShowQueries(_media)
         );
@@ -58,6 +58,19 @@ public sealed class VideoPlaylistManagerTests : IDisposable
         foreach (UserData data in movie.VideoFiles.SelectMany(file => file.UserData))
             Own(data, "movie");
         _media.Seed(context => context.Add(movie));
+    }
+
+    private void SeedCollection(Collection collection)
+    {
+        Ulid libraryId = SeedLibrary();
+        collection.LibraryId = libraryId;
+        foreach (
+            UserData data in collection
+                .CollectionMovies.SelectMany(link => link.Movie.VideoFiles)
+                .SelectMany(file => file.UserData)
+        )
+            Own(data, "collection");
+        _media.Seed(context => context.Add(collection));
     }
 
     private void SeedShow(Tv tv)
@@ -425,13 +438,11 @@ public sealed class VideoPlaylistManagerTests : IDisposable
         collection.CollectionMovies.Add(new() { Collection = collection, Movie = movieA });
         collection.CollectionMovies.Add(new() { Collection = collection, Movie = movieB });
 
-        _collectionRepository
-            .Setup(r => r.GetCollectionPlaylistAsync(It.IsAny<Guid>(), 500, "en", "US", default))
-            .ReturnsAsync(collection);
+        SeedCollection(collection);
         VideoPlaylistManager manager = CreateManager();
 
         (_, List<VideoPlaylistResponseDto> playlist) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "collection",
             "500",
             null,
@@ -465,13 +476,11 @@ public sealed class VideoPlaylistManagerTests : IDisposable
         collection.CollectionMovies.Add(new() { Collection = collection, Movie = noFile });
         collection.CollectionMovies.Add(new() { Collection = collection, Movie = playableSecond });
 
-        _collectionRepository
-            .Setup(r => r.GetCollectionPlaylistAsync(It.IsAny<Guid>(), 900, "en", "US", default))
-            .ReturnsAsync(collection);
+        SeedCollection(collection);
         VideoPlaylistManager manager = CreateManager();
 
         (_, List<VideoPlaylistResponseDto> playlist) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "collection",
             "900",
             null,
@@ -496,13 +505,11 @@ public sealed class VideoPlaylistManagerTests : IDisposable
         collection.CollectionMovies.Add(new() { Collection = collection, Movie = older });
         collection.CollectionMovies.Add(new() { Collection = collection, Movie = newer });
 
-        _collectionRepository
-            .Setup(r => r.GetCollectionPlaylistAsync(It.IsAny<Guid>(), 501, "en", "US", default))
-            .ReturnsAsync(collection);
+        SeedCollection(collection);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, _) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "collection",
             "501",
             itemId: 999,

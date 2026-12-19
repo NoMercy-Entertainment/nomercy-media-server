@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Grids;
@@ -36,7 +37,7 @@ public class OverviewGridPageTests
         List<string> today =
         [
             .. (
-                await new CollectionRepository(Database).GetCollectionsListAsync(
+                await new CollectionQueries(Database).GetCollectionsListAsync(
                     BudgetDatabase.Caller,
                     "en",
                     "US",

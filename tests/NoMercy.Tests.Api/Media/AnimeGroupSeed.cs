@@ -113,6 +113,34 @@ internal sealed class AnimeGroupSeed
         return this;
     }
 
+    /// <summary>A collection of movies already added with Movie, visible to the user.</summary>
+    public AnimeGroupSeed Collection(int id, string title, string titleSort, params int[] movies)
+    {
+        _rows.Add(
+            new Collection
+            {
+                Id = id,
+                Title = title,
+                TitleSort = titleSort,
+                LibraryId = _library,
+            }
+        );
+        _rows.AddRange(
+            movies.Select(movie => new CollectionMovie { CollectionId = id, MovieId = movie })
+        );
+        return this;
+    }
+
+    public AnimeGroupSeed Genre(int id, string name, int[] shows, int[]? movies = null)
+    {
+        _rows.Add(new Genre { Id = id, Name = name });
+        _rows.AddRange(shows.Select(tv => new GenreTv { GenreId = id, TvId = tv }));
+        _rows.AddRange(
+            (movies ?? []).Select(movie => new GenreMovie { GenreId = id, MovieId = movie })
+        );
+        return this;
+    }
+
     public AnimeGroupSeed Theme(int id, string name, int[] shows, int[]? movies = null)
     {
         _rows.Add(new AnimeTheme { Id = id, Name = name });

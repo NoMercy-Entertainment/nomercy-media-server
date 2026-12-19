@@ -102,6 +102,8 @@ public class AdminRouteNonAdminRefusalTests : IClassFixture<NoMercyApiFactory>
         HttpResponseMessage response = await owner.PostAsync("/api/v1/dashboard/libraries", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        await CreatedLibraryCleanup.RemoveAsync(await response.Content.ReadAsStringAsync());
     }
 
     /// <summary>An unknown user id: past the gate to the lookup, and nothing changes.</summary>

@@ -19,7 +19,7 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Queries.Anime;
-using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Queries.Genres;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -45,7 +45,7 @@ public class DetailLetterCarouselTests
         },
     };
 
-    // The same four titles as Movies and Shows, as playable rows in a library the user can see.
+    // Four titles as playable rows in a library the user can see.
     private static AnimeGroupSeed Titles() =>
         new AnimeGroupSeed(UserId)
             .Movie(1, "Akira")
@@ -53,59 +53,18 @@ public class DetailLetterCarouselTests
             .Show(3, "Bleach")
             .Show(4, "Ao Ashi");
 
-    private static readonly List<HomeMovieCardDto> Movies =
-    [
-        new()
-        {
-            Id = 1,
-            Title = "Akira",
-            TitleSort = "akira",
-        },
-        new()
-        {
-            Id = 2,
-            Title = "9 Souls",
-            TitleSort = "9 souls",
-        },
-    ];
-
-    private static readonly List<HomeTvCardDto> Shows =
-    [
-        new()
-        {
-            Id = 3,
-            Title = "Bleach",
-            TitleSort = "bleach",
-        },
-        new()
-        {
-            Id = 4,
-            Title = "Ao Ashi",
-            TitleSort = "ao ashi",
-        },
-    ];
-
     private static readonly string[] AllTitleSorts = ["9 souls", "akira", "ao ashi", "bleach"];
 
     private delegate Task<IActionResult> Detail(string? version);
 
     private static Detail Genre()
     {
-        Mock<IGenreRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetGenreCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync((new GenreDetailDto(), Movies, Shows));
-        GenresController controller = new(repository.Object) { ControllerContext = SignedIn };
+        GenresController controller = new(
+            new GenreCatalogQueries(Titles().Genre(16, "Action", [3, 4], [1, 2]).Build())
+        )
+        {
+            ControllerContext = SignedIn,
+        };
         return version => controller.Genre(16, new() { Version = version });
     }
 

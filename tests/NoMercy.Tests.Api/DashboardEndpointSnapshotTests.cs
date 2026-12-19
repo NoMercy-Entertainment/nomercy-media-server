@@ -12,6 +12,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using NoMercy.Tests.Api.Dashboard;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 
@@ -314,6 +315,8 @@ public class DashboardEndpointSnapshotTests : IClassFixture<NoMercyApiFactory>
 
         JsonDocument json = JsonDocument.Parse(body);
         AssertJsonHasProperty(json.RootElement, "status");
+
+        await CreatedLibraryCleanup.RemoveAsync(body);
     }
 
     [Fact]

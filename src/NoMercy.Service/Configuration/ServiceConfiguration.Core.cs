@@ -93,7 +93,6 @@ using NoMercy.Setup.Server;
 using NoMercy.Storage;
 using NoMercyQueue.Extensions;
 using Serilog.Events;
-using CollectionRepository = NoMercy.Data.Repositories.CollectionRepository;
 using DatabaseActivity = NoMercy.Database.Activity;
 using LibraryRepository = NoMercy.Data.Repositories.LibraryRepository;
 using MediaProcessingCollectionRepository = NoMercy.MediaProcessing.Collections.CollectionRepository;
@@ -563,13 +562,11 @@ public static partial class ServiceConfiguration
             MediaProcessing.Intake.IntakeSettings
         >();
         services.AddScoped<FilesystemRepository>();
-        services.AddScoped<CollectionRepository>();
         services.AddScoped<MediaProcessingCollectionRepository>();
         services.AddScoped<
             MediaProcessing.Collections.ICollectionRepository,
             MediaProcessingCollectionRepository
         >();
-        services.AddScoped<GenreRepository>();
         services.AddScoped<MediaProcessingMovieRepository>();
         services.AddScoped<
             MediaProcessing.Movies.IMovieRepository,
@@ -587,7 +584,6 @@ public static partial class ServiceConfiguration
         services.AddScoped<RecommendationRepository>();
 
         // Read-side interface registrations (Data.Repositories)
-        services.AddScoped<Data.Repositories.ICollectionRepository, CollectionRepository>();
         services.AddScoped<ILibraryFolderGuard, LibraryFolderGuard>();
         services.AddScoped<
             NoMercy.Data.Visualizers.IVisualizerRepository,
@@ -596,7 +592,6 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeThemeQueries>();
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeDemographicQueries>();
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeSeasonQueries>();
-        services.AddScoped<IGenreRepository, GenreRepository>();
         services.AddScoped<IHomeRepository, HomeRepository>();
         services.AddScoped<Data.Repositories.ILibraryRepository, LibraryRepository>();
         services.AddScoped<IMusicRepository, MusicRepository>();
@@ -607,7 +602,11 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.TvShows.TvShowQueries>();
         services.AddScoped<NoMercy.Database.Queries.TvShows.TvShowEdits>();
         services.AddScoped<NoMercy.Data.Services.TitleRemoval>();
-        services.AddScoped<NoMercy.Data.Services.TitleImports>();
+        services.AddScoped<NoMercy.Database.Queries.Collections.CollectionQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Collections.CollectionEdits>();
+        services.AddScoped<NoMercy.Database.Queries.Genres.GenreCatalogQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Music.MusicGenreQueries>();
+        services.AddScoped<NoMercy.Data.Services.MusicGenreCards>();
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxQueries>();
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxEdits>();
         services.AddScoped<NoMercy.Data.Services.InboxAssigner>();

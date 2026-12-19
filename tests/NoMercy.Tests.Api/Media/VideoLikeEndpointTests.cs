@@ -147,15 +147,14 @@ public sealed class VideoLikeEndpointTests
     [Fact]
     public async Task Collection_like_publishes_the_event()
     {
-        Mock<ICollectionRepository> repository = new();
-        repository
-            .Setup(value => value.LikeAsync(13, Owner, true, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new(new Collection { Id = 13, Title = "Made Up Saga" });
 
         VideoItemLikedEvent liked = await Published(bus =>
             Wire(
                     new CollectionsController(
-                        repository.Object,
+                        new(media),
+                        new(media),
+                        new(media),
                         null!,
                         null!,
                         null!,

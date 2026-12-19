@@ -21,6 +21,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Playlists;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
@@ -43,7 +44,7 @@ public class LibrariesGoldenTests
     /// <summary>The made-up data both today's routes and the Rune pages read.</summary>
     internal sealed record Fakes(
         Mock<ILibraryRepository> Libraries,
-        Mock<ICollectionRepository> Collections,
+        CollectionQueries Collections,
         Mock<ISpecialRepository> Specials,
         Mock<IHomeRepository> Home,
         UserPlaylistQueries Playlists
@@ -190,20 +191,6 @@ public class LibrariesGoldenTests
             )
             .ReturnsAsync(shows);
 
-        Mock<ICollectionRepository> collections = new();
-        collections
-            .Setup(r =>
-                r.GetCollectionItemCardsAsync(
-                    Caller,
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([]);
-
         Mock<ISpecialRepository> specials = new();
         specials
             .Setup(r =>
@@ -253,7 +240,13 @@ public class LibrariesGoldenTests
             )
         );
 
-        return new(libraries, collections, specials, home, new UserPlaylistQueries(media));
+        return new(
+            libraries,
+            new CollectionQueries(media),
+            specials,
+            home,
+            new UserPlaylistQueries(media)
+        );
     }
 
     /// <summary>The made-up caller on a screen, as the engine reads it from a request.</summary>
@@ -289,7 +282,7 @@ public class LibrariesGoldenTests
     ) =>
         new(
             fakes.Libraries.Object,
-            fakes.Collections.Object,
+            fakes.Collections,
             fakes.Specials.Object,
             fakes.Home.Object,
             fakes.Playlists,

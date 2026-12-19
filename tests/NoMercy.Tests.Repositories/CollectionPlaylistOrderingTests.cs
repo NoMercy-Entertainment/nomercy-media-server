@@ -16,6 +16,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -124,7 +125,7 @@ public class CollectionPlaylistOrderingTests : IDisposable
         );
         await seedContext.SaveChangesAsync();
 
-        CollectionRepository repository = new(_factory);
+        CollectionQueries repository = new(_factory);
 
         Collection? result = await repository.GetCollectionPlaylistAsync(
             userId,

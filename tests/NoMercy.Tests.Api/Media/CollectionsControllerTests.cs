@@ -127,7 +127,7 @@ public class CollectionsControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task DeleteCollection_ReturnsOk_WhenModerator()
     {
-        // Uses a non-existent id: CollectionRepository.DeleteAsync is a no-op
+        // Uses a non-existent id: TitleRemoval.DeleteCollectionAsync is a no-op
         // delete-if-present, always returning 200, so this proves the
         // Moderator tier still reaches the repository without disturbing any
         // seeded collection other tests in this class depend on.

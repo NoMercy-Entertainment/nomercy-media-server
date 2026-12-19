@@ -9,23 +9,26 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
 [Trait("Category", "Characterization")]
-public class GenreRepositoryTests : IDisposable
+public class GenreCatalogQueriesTests : IDisposable
 {
-    private readonly MediaContext _context;
-    private readonly GenreRepository _repository;
+    private readonly SqliteConnection _connection;
+    private readonly GenreCatalogQueries _repository;
 
-    public GenreRepositoryTests()
+    public GenreCatalogQueriesTests()
     {
-        _context = TestMediaContextFactory.CreateSeededContext();
-        _repository = new(_context);
+        (IDbContextFactory<MediaContext> factory, _connection) =
+            TestMediaContextFactory.CreateSeededFactory();
+        _repository = new(factory);
     }
 
     [Fact]
@@ -121,7 +124,6 @@ public class GenreRepositoryTests : IDisposable
 
     public void Dispose()
     {
-        _context.Database.EnsureDeleted();
-        _context.Dispose();
+        _connection.Dispose();
     }
 }

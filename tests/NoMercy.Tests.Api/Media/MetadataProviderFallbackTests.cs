@@ -16,8 +16,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.People;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Providers.TMDB.Client;
@@ -155,25 +157,29 @@ public class MetadataProviderFallbackTests(NoMercyApiFactory factory)
                 )
             )
             .ReturnsAsync((TmdbCollectionAppends?)null);
-        Mock<ICollectionRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetCollectionAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<int>(),
-                    It.IsAny<string?>(),
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new Collection { Id = UnknownId, Title = "Stored Collection" });
+        Ulid libraryId = Ulid.NewUlid();
+        InMemoryMedia media = new(
+            new Library
+            {
+                Id = libraryId,
+                Title = "Films",
+                Type = "movie",
+            },
+            new LibraryUser(libraryId, TestAuthHandler.DefaultUserId),
+            new Collection
+            {
+                Id = UnknownId,
+                LibraryId = libraryId,
+                Title = "Stored Collection",
+            }
+        );
 
         HttpResponseMessage response = await ClientWith(services =>
             {
                 services.RemoveAll<ICollectionMetadataProvider>();
                 services.AddSingleton(provider.Object);
-                services.RemoveAll<ICollectionRepository>();
-                services.AddSingleton(repository.Object);
+                services.RemoveAll<CollectionQueries>();
+                services.AddSingleton(new CollectionQueries(media));
             })
             .GetAsync($"/api/v1/collection/{UnknownId}");
 

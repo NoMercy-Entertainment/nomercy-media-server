@@ -19,6 +19,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Information;
@@ -176,8 +177,7 @@ internal static class Program
         [
             new("genres        GetGenresWithCountsAsync", async () =>
             {
-                await using MediaContext c = factory.CreateDbContext();
-                return await new GenreRepository(c).GetGenresWithCountsAsync(
+                return await new GenreCatalogQueries(factory).GetGenresWithCountsAsync(
                     userId,
                     language,
                     21,

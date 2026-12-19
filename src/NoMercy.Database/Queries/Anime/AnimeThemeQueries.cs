@@ -39,7 +39,7 @@ public sealed class AnimeThemeQueries(IDbContextFactory<MediaContext> contextFac
         CancellationToken ct = default
     )
     {
-        // Two steps on purpose: mirrors GenreRepository.GetGenresWithCountsAsync —
+        // Two steps on purpose: mirrors GenreCatalogQueries.GetGenresWithCountsAsync —
         // page the themes first, then aggregate their counts with grouped queries.
         // Do not fold this back into a single projection (SQLite APPLY restriction).
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
@@ -260,7 +260,7 @@ public sealed class AnimeThemeQueries(IDbContextFactory<MediaContext> contextFac
         CancellationToken ct = default
     )
     {
-        // Mirrors GenreRepository.GetGenreCardsAsync's exact shape.
+        // Mirrors GenreCatalogQueries.GetGenreCardsAsync's exact shape.
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         AnimeThemeDetailDto? themeDetail = await context
             .AnimeThemes.AsNoTracking()

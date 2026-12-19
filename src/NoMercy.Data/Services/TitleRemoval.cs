@@ -31,6 +31,21 @@ public sealed class TitleRemoval(IDbContextFactory<MediaContext> contextFactory)
             ct
         );
 
+    public Task<IReadOnlyList<RemovedTitle>> DeleteCollectionAsync(
+        int id,
+        CancellationToken ct = default
+    ) =>
+        RemovedTitle.DeleteAsync(
+            contextFactory,
+            context =>
+                context
+                    .CollectionLibrary.Where(row => row.CollectionId == id)
+                    .Select(row => new RemovedTitle(row.Collection.Title, row.LibraryId)),
+            id,
+            MediaSubtreeDelete.CollectionAsync,
+            ct
+        );
+
     public Task<IReadOnlyList<RemovedTitle>> DeleteShowAsync(
         int id,
         CancellationToken ct = default

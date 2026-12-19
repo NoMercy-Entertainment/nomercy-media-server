@@ -15,10 +15,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Devices;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Languages;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
@@ -182,12 +185,12 @@ public class QueryOutputTests : IDisposable
 
     #endregion
 
-    #region GenreRepository
+    #region GenreCatalogQueries
 
     [Fact]
-    public async Task GenreRepository_GetGenres_GeneratesExpectedSql()
+    public async Task GenreCatalogQueries_GetGenres_GeneratesExpectedSql()
     {
-        GenreRepository repository = new(_context);
+        GenreCatalogQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetGenres(SeedConstants.UserId, "en", 10, 0);
@@ -203,9 +206,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task GenreRepository_GetGenreAsync_GeneratesExpectedSql()
+    public async Task GenreCatalogQueries_GetGenreAsync_GeneratesExpectedSql()
     {
-        GenreRepository repository = new(_context);
+        GenreCatalogQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetGenreAsync(SeedConstants.UserId, 18, "en", "US", 10, 0);
@@ -219,9 +222,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task GenreRepository_GetGenresWithCountsAsync_GeneratesProjectionSql()
+    public async Task GenreCatalogQueries_GetGenresWithCountsAsync_GeneratesProjectionSql()
     {
-        GenreRepository repository = new(_context);
+        GenreCatalogQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetGenresWithCountsAsync(SeedConstants.UserId, "en", 10, 0);
@@ -235,9 +238,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task GenreRepository_GetMusicGenresAsync_GeneratesExpectedSql()
+    public async Task MusicGenreQueries_GetMusicGenresAsync_GeneratesExpectedSql()
     {
-        GenreRepository repository = new(_context);
+        MusicGenreQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMusicGenresAsync(SeedConstants.UserId);
@@ -248,9 +251,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task GenreRepository_GetPaginatedMusicGenresAsync_GeneratesExpectedSql()
+    public async Task MusicGenreQueries_GetPaginatedMusicGenresAsync_GeneratesExpectedSql()
     {
-        GenreRepository repository = new(_context);
+        MusicGenreQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetPaginatedMusicGenresAsync(SeedConstants.UserId, "R", 10, 0);
@@ -262,9 +265,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task GenreRepository_GetMusicGenreAsync_GeneratesExpectedSql()
+    public async Task MusicGenreQueries_GetMusicGenreAsync_GeneratesExpectedSql()
     {
-        GenreRepository repository = new(_context);
+        MusicGenreQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMusicGenreAsync(SeedConstants.UserId, Guid.NewGuid());
@@ -612,12 +615,12 @@ public class QueryOutputTests : IDisposable
 
     #endregion
 
-    #region CollectionRepository
+    #region CollectionQueries
 
     [Fact]
-    public async Task CollectionRepository_GetCollectionsAsync_GeneratesExpectedSql()
+    public async Task CollectionQueries_GetCollectionsAsync_GeneratesExpectedSql()
     {
-        CollectionRepository repository = new(_homeFactory);
+        CollectionQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetCollectionsAsync(SeedConstants.UserId, "en", 10, 0);
@@ -631,9 +634,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task CollectionRepository_GetCollectionsListAsync_GeneratesProjectionSql()
+    public async Task CollectionQueries_GetCollectionsListAsync_GeneratesProjectionSql()
     {
-        CollectionRepository repository = new(_homeFactory);
+        CollectionQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetCollectionsListAsync(SeedConstants.UserId, "en", "US", 10, 0);
@@ -647,9 +650,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task CollectionRepository_GetCollectionAsync_GeneratesExpectedSql()
+    public async Task CollectionQueries_GetCollectionAsync_GeneratesExpectedSql()
     {
-        CollectionRepository repository = new(_homeFactory);
+        CollectionQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetCollectionAsync(SeedConstants.UserId, 1, "en", "US");
@@ -661,9 +664,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task CollectionRepository_GetCollectionItems_GeneratesExpectedSql()
+    public async Task CollectionQueries_GetCollectionItems_GeneratesExpectedSql()
     {
-        CollectionRepository repository = new(_homeFactory);
+        CollectionQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetCollectionItems(SeedConstants.UserId, "en", "US", 10);
@@ -677,9 +680,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task CollectionRepository_GetAvailableCollectionAsync_GeneratesExpectedSql()
+    public async Task CollectionQueries_GetAvailableCollectionAsync_GeneratesExpectedSql()
     {
-        CollectionRepository repository = new(_homeFactory);
+        CollectionQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetAvailableCollectionAsync(SeedConstants.UserId, 1);
@@ -693,9 +696,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task CollectionRepository_GetCollectionPlaylistAsync_GeneratesExpectedSql()
+    public async Task CollectionQueries_GetCollectionPlaylistAsync_GeneratesExpectedSql()
     {
-        CollectionRepository repository = new(_homeFactory);
+        CollectionQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetCollectionPlaylistAsync(SeedConstants.UserId, 1, "en", "US");
@@ -977,9 +980,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task GenreRepository_GetMusicGenresAsync_UsesExistsNotCount()
+    public async Task MusicGenreQueries_GetMusicGenresAsync_UsesExistsNotCount()
     {
-        GenreRepository repository = new(_context);
+        MusicGenreQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMusicGenresAsync(SeedConstants.UserId);
