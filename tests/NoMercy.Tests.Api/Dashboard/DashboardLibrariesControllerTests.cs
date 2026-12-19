@@ -150,6 +150,8 @@ public class DashboardLibrariesControllerTests : IClassFixture<NoMercyApiFactory
             .Should()
             .BeTrue("create-library response must return the created library in 'data'");
         data.ValueKind.Should().Be(JsonValueKind.Object);
+
+        await CreatedLibraryCleanup.RemoveAsync(body);
     }
 
     [Fact]
@@ -163,12 +165,15 @@ public class DashboardLibrariesControllerTests : IClassFixture<NoMercyApiFactory
         HttpResponseMessage response = await _authed.PostAsync("/api/v1/dashboard/libraries", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        string body = await response.Content.ReadAsStringAsync();
+        using JsonDocument doc = JsonDocument.Parse(body);
         doc.RootElement.GetProperty("data")
             .GetProperty("title")
             .GetString()
             .Should()
             .Be($"Library {countBefore + 1}");
+
+        await CreatedLibraryCleanup.RemoveAsync(body);
     }
 
     [Fact]
