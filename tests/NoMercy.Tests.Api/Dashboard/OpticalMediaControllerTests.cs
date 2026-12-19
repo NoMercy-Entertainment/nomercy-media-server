@@ -554,6 +554,68 @@ public class OpticalMediaControllerTests : IClassFixture<NoMercyApiFactory>
         discIdentity.ValueKind.Should().BeOneOf(JsonValueKind.Null, JsonValueKind.String);
     }
 
+    // ── Drive state over REST (what /realtime clients use in place of RipperHub.GetDriveState) ──
+
+    [Fact]
+    public async Task GetDriveContents_DriveWithoutDisc_AnswersTheRipperHubDriveStateFields()
+    {
+        Mock<IDriveMonitor> driveMonitorMock = new();
+        driveMonitorMock.Setup(m => m.GetDrives()).Returns([MakeDrive(@"D:\", hasDisc: false)]);
+        Mock<IDiscSource> discSourceMock = new();
+
+        HttpClient client = BuildProbeClient(driveMonitorMock, discSourceMock);
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/dashboard/optical/D%3A%5C");
+        string body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, body);
+
+        JsonElement root = JsonDocument.Parse(body).RootElement;
+        root.GetProperty("label").GetString().Should().Be("TEST DISC");
+        root.GetProperty("open").GetBoolean().Should().BeTrue();
+        root.GetProperty("has_disc").GetBoolean().Should().BeFalse();
+        root.GetProperty("disc_type").GetString().Should().Be("bluray");
+    }
+
+    [Fact]
+    public async Task GetDriveContents_DriveWithDisc_AnswersWithTheProbedDisc()
+    {
+        DiscTitle title = MakeTitle(0, TimeSpan.FromSeconds(3600));
+        DiscInfo discInfo = new(OpticalDiscType.BluRay, "PROBED", [title], null, title.Duration);
+
+        Mock<IDriveMonitor> driveMonitorMock = new();
+        driveMonitorMock.Setup(m => m.GetDrives()).Returns([MakeDrive(@"D:\")]);
+        Mock<IDiscSource> discSourceMock = new();
+        discSourceMock.Setup(s => s.Type).Returns(OpticalDiscType.BluRay);
+        discSourceMock
+            .Setup(s => s.ProbeAsync(It.IsAny<DiscDrive>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(discInfo);
+
+        HttpClient client = BuildProbeClient(driveMonitorMock, discSourceMock);
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/dashboard/optical/D%3A%5C");
+        string body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, body);
+
+        JsonElement root = JsonDocument.Parse(body).RootElement;
+        root.GetProperty("has_disc").GetBoolean().Should().BeTrue();
+        root.GetProperty("open").GetBoolean().Should().BeFalse();
+        root.GetProperty("label").GetString().Should().Be("PROBED");
+        root.GetProperty("disc").GetProperty("titles").GetArrayLength().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GetDriveContents_UnknownDrive_Returns404()
+    {
+        Mock<IDriveMonitor> driveMonitorMock = new();
+        driveMonitorMock.Setup(m => m.GetDrives()).Returns([]);
+
+        HttpClient client = BuildProbeClient(driveMonitorMock, new Mock<IDiscSource>());
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/dashboard/optical/D%3A%5C");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     // ── Disc identity DI registration — both readers actually resolve ──────
     // The above ProbeDisc test would pass whether the Blu-ray reader is
     // registered or not (it degrades to null either way), so it can't catch
