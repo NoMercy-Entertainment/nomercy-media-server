@@ -24,6 +24,8 @@ using NoMercy.Data.Requests;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Encoder;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -41,7 +43,7 @@ public class LibraryCreateWithBodyTests
     private sealed class Harness
     {
         public Mock<ILibraryRepository> Libraries { get; } = new();
-        public Mock<IFolderRepository> Folders { get; } = new();
+        public InMemoryMedia Media { get; }
         public Mock<IJobDispatcher> Jobs { get; } = new();
         public List<string> Calls { get; } = [];
         public Library? Created { get; private set; }
@@ -68,36 +70,24 @@ public class LibraryCreateWithBodyTests
                 )
                 .Returns(Task.CompletedTask);
 
-            Folder stored = new();
-            Folders
-                .SetupSequence(repository =>
-                    repository.GetFolderByDriverAndPathAsync(
-                        Driver.SystemLocalDriverId,
-                        "D:/Media/Shows"
-                    )
-                )
-                .ReturnsAsync((Folder?)null)
-                .ReturnsAsync(stored);
-            Folders
-                .Setup(repository => repository.AddFolderAsync(It.IsAny<Folder>()))
-                .Callback<Folder>(folder =>
-                {
-                    stored.Id = folder.Id;
-                    stored.Path = folder.Path;
-                    stored.DriverId = folder.DriverId;
-                    Calls.Add("folder");
-                })
-                .ReturnsAsync(1);
+            Media = InMemoryMedia.WithLocalDriver();
             Jobs.Setup(dispatcher => dispatcher.DispatchJob<LibraryScanJob>(It.IsAny<Ulid>()))
-                .Callback<Ulid>(_ => Calls.Add("scan"));
+                .Callback<Ulid>(_ =>
+                {
+                    using MediaContext context = Media.CreateDbContext();
+                    if (context.Folders.Any(folder => folder.Path == "D:/Media/Shows"))
+                        Calls.Add("folder");
+                    Calls.Add("scan");
+                });
 
-            InMemoryMedia media = InMemoryMedia.WithLocalDriver();
+            InMemoryMedia media = Media;
 
             Controller = new(
                 Libraries.Object,
                 Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
-                Mock.Of<IEncodingPresetRepository>(),
-                Folders.Object,
+                new EncodingPresetQueries(media),
+                new FolderQueries(media),
+                new FolderEdits(media),
                 Jobs.Object,
                 new NoMercy.Database.Queries.Languages.LanguageQueries(
                     Mock.Of<IDbContextFactory<MediaContext>>()
@@ -168,13 +158,8 @@ public class LibraryCreateWithBodyTests
         harness.Calls.Should().Equal("library", "folder", "scan");
         Ulid createdId = harness.Created!.Id;
         harness.Created.Type.Should().Be("tv");
-        harness.Folders.Verify(
-            repository =>
-                repository.AddFolderLibraryAsync(
-                    It.Is<FolderLibrary>(link => link.LibraryId == createdId)
-                ),
-            Times.Once
-        );
+        using MediaContext context = harness.Media.CreateDbContext();
+        context.FolderLibrary.Count(link => link.LibraryId == createdId).Should().Be(1);
     }
 
     [Fact]

@@ -40,6 +40,8 @@ public class MovedRepositoriesTests
         "DeviceStateRepository",
         "UserDataRepository",
         "UserPlaylistRepository",
+        "EncodingPresetRepository",
+        "FolderRepository",
     ];
 
     [Fact]

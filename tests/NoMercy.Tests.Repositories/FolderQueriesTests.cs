@@ -12,33 +12,35 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.DTOs;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
 [Trait("Category", "Characterization")]
-public class FolderRepositoryTests : IDisposable
+public class FolderQueriesTests : IDisposable
 {
     private readonly MediaContext _context;
+    private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly FolderRepository _repository;
+    private readonly FolderQueries _queries;
+    private readonly FolderEdits _edits;
 
-    public FolderRepositoryTests()
+    public FolderQueriesTests()
     {
-        _context = TestMediaContextFactory.CreateSeededContext();
-        _repository = new(_context);
-        _connection = new("Data Source=:memory:");
+        (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
+        _context = _factory.CreateDbContext();
+        _queries = new(_factory);
+        _edits = new(_factory);
     }
 
     [Fact]
     public async Task GetFolderByIdAsync_ReturnsFolderWithDriver()
     {
-        Folder? result = await _repository.GetFolderByIdAsync(SeedConstants.MovieFolderId);
+        Folder? result = await _queries.GetFolderByIdAsync(SeedConstants.MovieFolderId);
 
         result.Should().NotBeNull();
         result!.Path.Should().Be("/media/movies");
@@ -48,7 +50,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFolderByIdAsync_ReturnsFolderWithLibraries()
     {
-        Folder? result = await _repository.GetFolderByIdAsync(SeedConstants.MovieFolderId);
+        Folder? result = await _queries.GetFolderByIdAsync(SeedConstants.MovieFolderId);
 
         result.Should().NotBeNull();
         result!.FolderLibraries.Should().NotBeEmpty();
@@ -57,7 +59,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFolderByIdAsync_ReturnsNull_WhenIdDoesNotExist()
     {
-        Folder? result = await _repository.GetFolderByIdAsync(Ulid.NewUlid());
+        Folder? result = await _queries.GetFolderByIdAsync(Ulid.NewUlid());
 
         result.Should().BeNull();
     }
@@ -65,7 +67,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFolderByPathAsync_ReturnsFolderByPath()
     {
-        Folder? result = await _repository.GetFolderByPathAsync("/media/movies");
+        Folder? result = await _queries.GetFolderByPathAsync("/media/movies");
 
         result.Should().NotBeNull();
         result!.Path.Should().Be("/media/movies");
@@ -74,7 +76,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFolderByPathAsync_ReturnsNull_WhenPathDoesNotExist()
     {
-        Folder? result = await _repository.GetFolderByPathAsync("/nonexistent/path");
+        Folder? result = await _queries.GetFolderByPathAsync("/nonexistent/path");
 
         result.Should().BeNull();
     }
@@ -82,7 +84,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFolderByDriverAndPathAsync_ReturnsFolderByComposite()
     {
-        Folder? result = await _repository.GetFolderByDriverAndPathAsync(
+        Folder? result = await _queries.GetFolderByDriverAndPathAsync(
             Driver.SystemLocalDriverId,
             "/media/movies"
         );
@@ -117,7 +119,7 @@ public class FolderRepositoryTests : IDisposable
         );
         await _context.SaveChangesAsync();
 
-        Folder? result = await _repository.GetFolderByDriverAndPathAsync(
+        Folder? result = await _queries.GetFolderByDriverAndPathAsync(
             otherDriverId,
             "/media/movies"
         );
@@ -125,7 +127,7 @@ public class FolderRepositoryTests : IDisposable
         result.Should().NotBeNull();
         result!.DriverId.Should().Be(otherDriverId);
 
-        Folder? wrongDriver = await _repository.GetFolderByDriverAndPathAsync(
+        Folder? wrongDriver = await _queries.GetFolderByDriverAndPathAsync(
             Driver.SystemLocalDriverId,
             "/media/movies"
         );
@@ -133,14 +135,11 @@ public class FolderRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFoldersByLibraryIdAsync_WithDtos_ReturnsFolders()
+    public async Task GetFoldersByIdsAsync_ReturnsTheNamedFolders()
     {
-        FolderLibraryDto[] dtos = new[]
-        {
-            new FolderLibraryDto { FolderId = SeedConstants.MovieFolderId },
-        };
+        Ulid[] folderIds = [SeedConstants.MovieFolderId];
 
-        List<Folder> result = await _repository.GetFoldersByLibraryIdAsync(dtos);
+        List<Folder> result = await _queries.GetFoldersByIdsAsync(folderIds);
 
         result.Should().NotBeEmpty();
         result.Should().Contain(f => f.Id == SeedConstants.MovieFolderId);
@@ -149,7 +148,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFoldersByLibraryIdAsync_WithUlid_ReturnsFoldersByLibrary()
     {
-        List<Folder> result = await _repository.GetFoldersByLibraryIdAsync(
+        List<Folder> result = await _queries.GetFoldersByLibraryIdAsync(
             SeedConstants.MovieLibraryId
         );
 
@@ -172,7 +171,7 @@ public class FolderRepositoryTests : IDisposable
         _context.FolderLibrary.Add(new(folder2Id, SeedConstants.MovieLibraryId));
         await _context.SaveChangesAsync();
 
-        List<Folder> result = await _repository.GetFoldersByLibraryIdAsync(
+        List<Folder> result = await _queries.GetFoldersByLibraryIdAsync(
             SeedConstants.MovieLibraryId
         );
 
@@ -182,7 +181,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFolderById_ReturnsFolderWithoutRelations()
     {
-        Folder? result = await _repository.GetFolderById(SeedConstants.MovieFolderId);
+        Folder? result = await _queries.GetFolderById(SeedConstants.MovieFolderId);
 
         result.Should().NotBeNull();
         result!.Id.Should().Be(SeedConstants.MovieFolderId);
@@ -191,7 +190,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetFolderByPath_ReturnsFolderWithoutRelations()
     {
-        Folder? result = await _repository.GetFolderByPath("/media/movies");
+        Folder? result = await _queries.GetFolderByPath("/media/movies");
 
         result.Should().NotBeNull();
         result!.Path.Should().Be("/media/movies");
@@ -208,9 +207,9 @@ public class FolderRepositoryTests : IDisposable
             DriverId = Driver.SystemLocalDriverId,
         };
 
-        await _repository.AddFolderAsync(folder);
+        await _edits.AddFolderAsync(folder);
 
-        Folder? result = await _repository.GetFolderById(newFolderId);
+        Folder? result = await _queries.GetFolderById(newFolderId);
         result.Should().NotBeNull();
     }
 
@@ -225,7 +224,7 @@ public class FolderRepositoryTests : IDisposable
             DriverId = Driver.SystemLocalDriverId,
         };
 
-        await _repository.AddFolderAsync(update);
+        await _edits.AddFolderAsync(update);
 
         List<Folder> allFolders = await _context.Folders.ToListAsync();
         allFolders.Should().NotContain(f => f.Id != existingFolderId && f.Path == "/media/movies");
@@ -246,7 +245,7 @@ public class FolderRepositoryTests : IDisposable
         await _context.SaveChangesAsync();
 
         FolderLibrary fl = new(folderId, SeedConstants.MovieLibraryId);
-        await _repository.AddFolderLibraryAsync(fl);
+        await _edits.AddFolderLibraryAsync(fl);
 
         FolderLibrary? result = await _context.FolderLibrary.FirstOrDefaultAsync(x =>
             x.FolderId == folderId && x.LibraryId == SeedConstants.MovieLibraryId
@@ -280,7 +279,7 @@ public class FolderRepositoryTests : IDisposable
             new FolderLibrary(folder1Id, SeedConstants.MovieLibraryId),
             new FolderLibrary(folder2Id, SeedConstants.MovieLibraryId),
         };
-        await _repository.AddFolderLibraryAsync(fls);
+        await _edits.AddFolderLibraryAsync(fls);
 
         List<FolderLibrary> results = await _context
             .FolderLibrary.Where(x =>
@@ -297,12 +296,31 @@ public class FolderRepositoryTests : IDisposable
         Folder folder = await _context.Folders.FirstAsync(f => f.Id == SeedConstants.MovieFolderId);
         folder.Path = "/updated/path";
 
-        await _repository.UpdateFolderAsync(folder);
+        await _edits.UpdateFolderAsync(folder);
 
-        Folder? updated = await _context.Folders.FirstOrDefaultAsync(f =>
+        await using MediaContext fresh = _factory.CreateDbContext();
+        Folder? updated = await fresh.Folders.FirstOrDefaultAsync(f =>
             f.Id == SeedConstants.MovieFolderId
         );
         updated!.Path.Should().Be("/updated/path");
+    }
+
+    [Fact]
+    public async Task UpdateFolderAsync_FolderLoadedByQueries_PersistsDriverAndPath()
+    {
+        Folder folder = (await _queries.GetFolderByIdAsync(SeedConstants.MovieFolderId))!;
+        folder.Path = "/reassigned/path";
+        folder.DriverId = Driver.SystemLocalDriverId;
+
+        await _edits.UpdateFolderAsync(folder);
+
+        await using MediaContext fresh = _factory.CreateDbContext();
+        Folder? updated = await fresh
+            .Folders.Include(f => f.FolderLibraries)
+            .FirstOrDefaultAsync(f => f.Id == SeedConstants.MovieFolderId);
+        updated!.Path.Should().Be("/reassigned/path");
+        updated.DriverId.Should().Be(Driver.SystemLocalDriverId);
+        updated.FolderLibraries.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -318,7 +336,7 @@ public class FolderRepositoryTests : IDisposable
         _context.Folders.Add(folder);
         await _context.SaveChangesAsync();
 
-        await _repository.DeleteFolderAsync(folder);
+        await _edits.DeleteFolderAsync(folder);
 
         Folder? result = await _context.Folders.FirstOrDefaultAsync(f => f.Id == folderId);
         result.Should().BeNull();
@@ -336,13 +354,13 @@ public class FolderRepositoryTests : IDisposable
         try
         {
             await using MediaContext deleteContext = factory.CreateDbContext();
-            FolderRepository isolatedRepository = new(deleteContext);
+            FolderEdits isolatedEdits = new(factory);
 
             Folder folder = await deleteContext.Folders.FirstAsync(f =>
                 f.Id == SeedConstants.MovieFolderId
             );
 
-            Func<Task> act = async () => await isolatedRepository.DeleteFolderAsync(folder);
+            Func<Task> act = async () => await isolatedEdits.DeleteFolderAsync(folder);
 
             await act.Should().NotThrowAsync();
 
@@ -367,10 +385,10 @@ public class FolderRepositoryTests : IDisposable
         // throws HandleConceptualNulls in the change tracker before any SQL runs —
         // which a DB-level PRAGMA foreign_keys=OFF cannot prevent. The set-based
         // delete must survive a folder loaded with its dependents.
-        Folder folder = (await _repository.GetFolderByIdAsync(SeedConstants.MovieFolderId))!;
+        Folder folder = (await _queries.GetFolderByIdAsync(SeedConstants.MovieFolderId))!;
         folder.FolderLibraries.Should().NotBeEmpty();
 
-        Func<Task> act = async () => await _repository.DeleteFolderAsync(folder);
+        Func<Task> act = async () => await _edits.DeleteFolderAsync(folder);
         await act.Should().NotThrowAsync();
 
         Folder? deleted = await _context.Folders.FirstOrDefaultAsync(f =>
@@ -387,7 +405,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetAllFoldersAsync_ReturnsAllFolders()
     {
-        List<Folder> result = await _repository.GetAllFoldersAsync();
+        List<Folder> result = await _queries.GetAllFoldersAsync();
 
         result.Should().NotBeEmpty();
         result.Should().Contain(f => f.Path == "/media/movies");
@@ -396,7 +414,7 @@ public class FolderRepositoryTests : IDisposable
     [Fact]
     public async Task GetStorageFoldersAsync_LoadsLinkedLibraryTypes()
     {
-        List<Folder> result = await _repository.GetStorageFoldersAsync();
+        List<Folder> result = await _queries.GetStorageFoldersAsync();
 
         Folder folder = result.Single(f => f.Path == "/media/movies");
         folder.FolderLibraries.Should().NotBeEmpty();
@@ -414,7 +432,7 @@ public class FolderRepositoryTests : IDisposable
         Folder folder = await AddFolderAsync("/sync/shared", SeedConstants.MovieLibraryId);
 
         FolderLibrary[] newFls = [new(folder.Id, SeedConstants.TvLibraryId)];
-        await _repository.SyncFolderLibraryAsync(newFls, [folder]);
+        await _edits.SyncFolderLibraryAsync(newFls, [folder]);
 
         (await LinkedAsync(folder.Id, SeedConstants.MovieLibraryId))
             .Should()
@@ -434,7 +452,7 @@ public class FolderRepositoryTests : IDisposable
             new(folder.Id, SeedConstants.TvLibraryId),
             new(Ulid.NewUlid(), SeedConstants.TvLibraryId),
         ];
-        Func<Task> sync = () => _repository.SyncFolderLibraryAsync(newFls, [folder]);
+        Func<Task> sync = () => _edits.SyncFolderLibraryAsync(newFls, [folder]);
 
         await sync.Should()
             .ThrowAsync<Exception>("the second link names a folder that is not there");

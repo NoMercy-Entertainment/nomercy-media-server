@@ -10,17 +10,17 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Profiles;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Data.Services;
 
 /// <summary>
 /// Lets <see cref="INamePresetResolver"/> walk a preset's parent chain through the
-/// repository, one lookup per ancestor. The resolver is synchronous, so this blocks
-/// on the async repository calls; the chain is short.
+/// preset queries, one lookup per ancestor. The resolver is synchronous, so this blocks
+/// on the async calls; the chain is short.
 /// </summary>
-public sealed class RepositoryNamePresetLookup(IEncodingPresetRepository repository)
-    : INamePresetLookup
+public sealed class PresetQueriesNameLookup(EncodingPresetQueries repository) : INamePresetLookup
 {
     public PresetResolveRequest? FindByName(string name)
     {

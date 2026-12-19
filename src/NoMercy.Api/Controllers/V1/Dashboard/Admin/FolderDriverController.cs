@@ -18,6 +18,7 @@ using NoMercy.Api.Services;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Storage;
 using NoMercy.Storage;
 using NoMercy.Storage.Validation;
@@ -30,7 +31,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Route("api/v{version:apiVersion}/dashboard/folders", Order = 10)]
 public class FolderDriverController(
-    IFolderRepository folderRepository,
+    FolderQueries folderQueries,
+    FolderEdits folderEdits,
     DriverQueries driverQueries,
     IStorageFactory storageFactory,
     ILibraryFolderGuard libraryFolderGuard
@@ -57,7 +59,7 @@ public class FolderDriverController(
     [Route("{id:ulid}/driver")]
     public async Task<IActionResult> GetDriver(Ulid id)
     {
-        Folder? folder = await folderRepository.GetFolderByIdAsync(id);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(id);
         if (folder is null)
             return NotFoundResponse("Folder not found");
 
@@ -91,7 +93,7 @@ public class FolderDriverController(
         if (!Ulid.TryParse(request.DriverId, out Ulid driverId))
             return BadRequestResponse("driver_id is not a valid ULID.");
 
-        Folder? folder = await folderRepository.GetFolderByIdAsync(id);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(id);
         if (folder is null)
             return NotFoundResponse("Folder not found");
 
@@ -110,7 +112,7 @@ public class FolderDriverController(
         if (request.Path is not null)
             folder.Path = request.Path;
 
-        await folderRepository.UpdateFolderAsync(folder);
+        await folderEdits.UpdateFolderAsync(folder);
 
         storageFactory.Invalidate(id);
 

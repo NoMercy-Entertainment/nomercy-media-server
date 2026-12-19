@@ -22,6 +22,8 @@ using NoMercy.Data.Requests;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Encoder;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Shows;
@@ -49,24 +51,30 @@ public class LibraryFolderGuardEndpointTests
         DriverId = Driver.SystemLocalDriverId,
     };
 
-    private static LibrariesController BuildController(Mock<IFolderRepository> folderRepository)
+    private static LibrariesController BuildController(InMemoryMedia media)
     {
         Mock<ILibraryRepository> libraryRepository = new();
         libraryRepository
             .Setup(repository => repository.GetLibraryByIdAsync(Library.Id))
             .ReturnsAsync(Library);
 
-        folderRepository
-            .Setup(repository => repository.GetFolderByIdAsync(ExistingFolder.Id))
-            .ReturnsAsync(ExistingFolder);
-
-        InMemoryMedia media = InMemoryMedia.WithLocalDriver();
+        media.Seed(context =>
+            context.Folders.Add(
+                new()
+                {
+                    Id = ExistingFolder.Id,
+                    Path = ExistingFolder.Path,
+                    DriverId = ExistingFolder.DriverId,
+                }
+            )
+        );
 
         return new(
             libraryRepository.Object,
             Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
-            Mock.Of<IEncodingPresetRepository>(),
-            folderRepository.Object,
+            new EncodingPresetQueries(media),
+            new FolderQueries(media),
+            new FolderEdits(media),
             Mock.Of<IJobDispatcher>(),
             new NoMercy.Database.Queries.Languages.LanguageQueries(
                 Mock.Of<IDbContextFactory<MediaContext>>()
@@ -92,8 +100,8 @@ public class LibraryFolderGuardEndpointTests
     [InlineData("/")]
     public async Task AddFolder_DriveRootOnLocalDriver_Answers400AndStoresNothing(string path)
     {
-        Mock<IFolderRepository> folderRepository = new();
-        LibrariesController controller = BuildController(folderRepository);
+        InMemoryMedia media = InMemoryMedia.WithLocalDriver();
+        LibrariesController controller = BuildController(media);
 
         IActionResult response = await controller.AddFolder(
             Library.Id,
@@ -101,17 +109,15 @@ public class LibraryFolderGuardEndpointTests
         );
 
         response.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(400);
-        folderRepository.Verify(
-            repository => repository.AddFolderAsync(It.IsAny<Folder>()),
-            Times.Never
-        );
+        using MediaContext context = media.CreateDbContext();
+        context.Folders.Select(folder => folder.Path).Should().Equal(ExistingFolder.Path);
     }
 
     [Fact]
     public async Task UpdateFolder_ChangedToDriveRoot_Answers400AndKeepsThePath()
     {
-        Mock<IFolderRepository> folderRepository = new();
-        LibrariesController controller = BuildController(folderRepository);
+        InMemoryMedia media = InMemoryMedia.WithLocalDriver();
+        LibrariesController controller = BuildController(media);
 
         IActionResult response = await controller.UpdateFolder(
             Library.Id,
@@ -120,10 +126,10 @@ public class LibraryFolderGuardEndpointTests
         );
 
         response.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(400);
-        ExistingFolder.Path.Should().Be("D:/Media/Films");
-        folderRepository.Verify(
-            repository => repository.UpdateFolderAsync(It.IsAny<Folder>()),
-            Times.Never
-        );
+        using MediaContext context = media.CreateDbContext();
+        context
+            .Folders.Single(folder => folder.Id == ExistingFolder.Id)
+            .Path.Should()
+            .Be("D:/Media/Films");
     }
 }

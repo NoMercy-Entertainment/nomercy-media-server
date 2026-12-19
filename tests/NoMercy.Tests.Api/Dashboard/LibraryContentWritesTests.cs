@@ -31,7 +31,9 @@ public sealed class LibraryContentWritesTests
     private LibraryContentWrites Writes() =>
         new(
             _libraries.Object,
-            Mock.Of<IFolderRepository>(),
+            new NoMercy.Database.Queries.Libraries.FolderQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             _dispatcher.Object,
             Mock.Of<IFilenameParserPipeline>(),
             Mock.Of<IActivityLogger>(),

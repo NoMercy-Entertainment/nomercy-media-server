@@ -16,6 +16,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Devices;
 using NoMercy.Database.Queries.Languages;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -788,12 +789,12 @@ public class QueryOutputTests : IDisposable
 
     #endregion
 
-    #region FolderRepository
+    #region FolderQueries
 
     [Fact]
-    public async Task FolderRepository_GetFolderByIdAsync_GeneratesExpectedSql()
+    public async Task FolderQueries_GetFolderByIdAsync_GeneratesExpectedSql()
     {
-        FolderRepository repository = new(_context);
+        FolderQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetFolderByIdAsync(SeedConstants.MovieFolderId);
@@ -805,9 +806,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task FolderRepository_GetFolderByPathAsync_GeneratesExpectedSql()
+    public async Task FolderQueries_GetFolderByPathAsync_GeneratesExpectedSql()
     {
-        FolderRepository repository = new(_context);
+        FolderQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetFolderByPathAsync("/media/movies");
@@ -818,9 +819,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task FolderRepository_GetFoldersByLibraryIdAsync_GeneratesExpectedSql()
+    public async Task FolderQueries_GetFoldersByLibraryIdAsync_GeneratesExpectedSql()
     {
-        FolderRepository repository = new(_context);
+        FolderQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetFoldersByLibraryIdAsync(SeedConstants.MovieLibraryId);
@@ -832,9 +833,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task FolderRepository_GetFolderById_GeneratesExpectedSql()
+    public async Task FolderQueries_GetFolderById_GeneratesExpectedSql()
     {
-        FolderRepository repository = new(_context);
+        FolderQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetFolderById(SeedConstants.MovieFolderId);
@@ -845,9 +846,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task FolderRepository_GetFolderByPath_GeneratesExpectedSql()
+    public async Task FolderQueries_GetFolderByPath_GeneratesExpectedSql()
     {
-        FolderRepository repository = new(_context);
+        FolderQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetFolderByPath("/media/movies");

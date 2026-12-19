@@ -14,13 +14,14 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Services;
@@ -63,10 +64,7 @@ public class EncoderProfileImportGuardTests
 
     private static EncoderProfileService MakeService(HttpStatusCode? fetchStatus, string? fetchBody)
     {
-        Mock<IEncodingPresetRepository> repository = new();
-        repository
-            .Setup(r => r.CreateAsync(It.IsAny<EncodingPreset>()))
-            .ReturnsAsync((EncodingPreset preset) => preset);
+        InMemoryMedia media = new();
 
         Mock<IActivityLogger> activityLogger = new();
 
@@ -77,7 +75,8 @@ public class EncoderProfileImportGuardTests
             .Returns(() => new(handler));
 
         return new(
-            repository.Object,
+            new EncodingPresetQueries(media),
+            new EncodingPresetEdits(media),
             activityLogger.Object,
             httpClientFactory.Object,
             MakeContext(),

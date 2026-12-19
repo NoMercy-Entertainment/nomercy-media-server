@@ -11,111 +11,66 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using NoMercy.Data.DTOs;
-using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Libraries;
 
-public class FolderRepository(MediaContext context) : IFolderRepository
+/// <summary>Writes to the library folders and their links to libraries.</summary>
+public sealed class FolderEdits(IDbContextFactory<MediaContext> contextFactory)
 {
-    public async Task<Folder?> GetFolderByIdAsync(Ulid folderId)
+    public async Task<int> AddFolderAsync(Folder folder)
     {
-        return await context
-            .Folders.Where(folder => folder.Id == folderId)
-            .Include(folder => folder.Driver)
-            .Include(folder => folder.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Library)
-            .FirstOrDefaultAsync();
-    }
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
 
-    public Task<Folder?> GetFolderByPathAsync(string requestPath)
-    {
-        string path = NormalizeSeparators(requestPath);
-        return context.Folders.FirstOrDefaultAsync(folder => folder.Path == path);
-    }
-
-    // Folder.Path stores forward slashes, so a Windows lookup path must match that form.
-    private static string NormalizeSeparators(string path) => path.Replace('\\', '/');
-
-    /// <summary>
-    /// Composite (DriverId, Path) lookup — matches the real unique index. Use
-    /// this instead of <see cref="GetFolderByPathAsync"/> whenever the caller
-    /// already knows which driver they want; same sub-path on two different
-    /// drivers is legitimate (e.g. NFS+S3 mirrors).
-    /// </summary>
-    public Task<Folder?> GetFolderByDriverAndPathAsync(Ulid driverId, string requestPath)
-    {
-        string path = NormalizeSeparators(requestPath);
-        return context.Folders.FirstOrDefaultAsync(f => f.DriverId == driverId && f.Path == path);
-    }
-
-    public Task<List<Folder>> GetFoldersByLibraryIdAsync(FolderLibraryDto[] folderLibraries)
-    {
-        return context
-            .Folders.Where(folder => folderLibraries.Select(f => f.FolderId).Contains(folder.Id))
-            .ToListAsync();
-    }
-
-    public Task<List<Folder>> GetFoldersByLibraryIdAsync(Ulid libraryId)
-    {
-        return context
-            .FolderLibrary.Where(fl => fl.LibraryId == libraryId)
-            .Select(fl => fl.Folder)
-            .ToListAsync();
-    }
-
-    public Task<Folder?> GetFolderById(Ulid folderId)
-    {
-        return context.Folders.Where(folder => folder.Id == folderId).FirstOrDefaultAsync();
-    }
-
-    public Task<Folder?> GetFolderByPath(string path)
-    {
-        string normalized = NormalizeSeparators(path);
-        return context.Folders.FirstOrDefaultAsync(folder => folder.Path == normalized);
-    }
-
-    public Task<int> AddFolderAsync(Folder folder)
-    {
         // Match the real unique index (DriverId, Path). Matching on Path
         // alone made FlexLabs emit ON CONFLICT (Path), which doesn't hit the
         // composite unique → the insert proceeded and tripped the actual
         // UNIQUE on (DriverId, Path), surfacing as a 500 to operators trying
         // to attach an already-known folder to a different library.
-        return context
+        return await context
             .Folders.Upsert(folder)
             .On(f => new { f.DriverId, f.Path })
             .WhenMatched((existing, incoming) => new() { Path = incoming.Path })
             .RunAsync();
     }
 
-    public Task<int> AddFolderLibraryAsync(FolderLibrary folderLibrary)
+    public async Task<int> AddFolderLibraryAsync(FolderLibrary folderLibrary)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .FolderLibrary.Upsert(folderLibrary)
             .On(fl => new { fl.LibraryId, fl.FolderId })
             .WhenMatched((fls, fli) => new() { LibraryId = fli.LibraryId, FolderId = fli.FolderId })
             .RunAsync();
     }
 
-    public Task<int> AddFolderLibraryAsync(FolderLibrary[] folderLibraries)
+    public async Task<int> AddFolderLibraryAsync(FolderLibrary[] folderLibraries)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await UpsertLinks(context, folderLibraries);
+    }
+
+    private static Task<int> UpsertLinks(MediaContext context, FolderLibrary[] folderLibraries) =>
+        context
             .FolderLibrary.UpsertRange(folderLibraries)
             .On(fl => new { fl.LibraryId, fl.FolderId })
             .WhenMatched((fls, fli) => new() { LibraryId = fli.LibraryId, FolderId = fli.FolderId })
             .RunAsync();
-    }
 
-    public Task<int> UpdateFolderAsync(Folder folder)
+    public async Task<int> UpdateFolderAsync(Folder folder)
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
         context.Folders.Update(folder);
-        return context.SaveChangesAsync();
+        return await context.SaveChangesAsync();
     }
 
     public async Task<int> DeleteFolderAsync(Folder folder)
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
         // The SQLite schema uses DeleteBehavior.Restrict, so a folder's required
         // FK dependents must be deleted before the folder itself. Do it set-based
         // with ExecuteDelete rather than a tracked Remove: GetFolderByIdAsync loads
@@ -137,20 +92,6 @@ public class FolderRepository(MediaContext context) : IFolderRepository
         return await context.Folders.Where(f => f.Id == folder.Id).ExecuteDeleteAsync();
     }
 
-    public Task<List<Folder>> GetAllFoldersAsync(CancellationToken ct = default)
-    {
-        return context.Folders.AsNoTracking().ToListAsync(ct);
-    }
-
-    public Task<List<Folder>> GetStorageFoldersAsync(CancellationToken ct = default)
-    {
-        return context
-            .Folders.Include(folder => folder.FolderLibraries)
-                .ThenInclude(link => link.Library)
-            .AsNoTracking()
-            .ToListAsync(ct);
-    }
-
     /// <summary>
     /// Replaces the edited library's links to <paramref name="folders"/>.
     /// <para>
@@ -169,6 +110,8 @@ public class FolderRepository(MediaContext context) : IFolderRepository
         List<Folder> folders
     )
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
         List<Ulid> libraryIds = [.. folderLibraries.Select(link => link.LibraryId).Distinct()];
         List<Ulid> folderIds = [.. folders.Select(folder => folder.Id)];
 
@@ -181,7 +124,7 @@ public class FolderRepository(MediaContext context) : IFolderRepository
             )
             .ExecuteDeleteAsync();
 
-        int added = await AddFolderLibraryAsync(folderLibraries);
+        int added = await UpsertLinks(context, folderLibraries);
 
         await transaction.CommitAsync();
 

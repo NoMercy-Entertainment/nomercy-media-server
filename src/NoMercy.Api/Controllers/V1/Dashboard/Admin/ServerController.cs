@@ -31,6 +31,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Images;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Settings;
 using NoMercy.Events;
 using NoMercy.Events.Library;
@@ -86,7 +87,7 @@ public partial class ServerController(
     IStorageDriver storageDriver,
     IStorageFactory storageFactory,
     ILibraryRepository libraryRepository,
-    IFolderRepository folderRepository,
+    FolderQueries folderQueries,
     ImageQueries imageRepository,
     IAuthTokenStore authTokenStore,
     IAudioFingerprinter audioFingerprinter,
@@ -673,7 +674,7 @@ public partial class ServerController(
 
     private async Task<List<StorageDto>> ComputeStorageUsageAsync()
     {
-        List<Folder> folders = await folderRepository.GetStorageFoldersAsync();
+        List<Folder> folders = await folderQueries.GetStorageFoldersAsync();
         List<StorageDto> storage = [];
 
         foreach (Folder folder in folders.Where(folder => folder.FolderLibraries.Count > 0))

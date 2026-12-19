@@ -499,7 +499,6 @@ public static partial class ServiceConfiguration
             NoMercy.MediaProcessing.Libraries.ILibraryRepository,
             MediaProcessingLibraryRepository
         >();
-        services.AddScoped<FolderRepository>();
         services.AddScoped<MediaProcessingFileRepository>();
         services.AddScoped<IFileRepository, MediaProcessingFileRepository>();
         services.AddScoped<IFileManager, FileManager>();
@@ -593,12 +592,10 @@ public static partial class ServiceConfiguration
         // Read-side interface registrations (Data.Repositories)
         services.AddScoped<Data.Repositories.ICollectionRepository, CollectionRepository>();
         services.AddScoped<ILibraryFolderGuard, LibraryFolderGuard>();
-        services.AddScoped<IEncodingPresetRepository, EncodingPresetRepository>();
         services.AddScoped<
             NoMercy.Data.Visualizers.IVisualizerRepository,
             NoMercy.Data.Visualizers.VisualizerRepository
         >();
-        services.AddScoped<IFolderRepository, FolderRepository>();
         services.AddScoped<IAnimeThemeRepository, AnimeThemeRepository>();
         services.AddScoped<IAnimeDemographicRepository, AnimeDemographicRepository>();
         services.AddScoped<IAnimeSeasonRepository, AnimeSeasonRepository>();
@@ -671,6 +668,10 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Encoder.IncompleteEncodeEdits>();
         services.AddScoped<NoMercy.Database.Queries.Encoder.EncodingHistoryQueries>();
         services.AddScoped<NoMercy.Database.Queries.Encoder.EncodingHistoryEdits>();
+        services.AddScoped<NoMercy.Database.Queries.Encoder.EncodingPresetQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Encoder.EncodingPresetEdits>();
+        services.AddScoped<NoMercy.Database.Queries.Libraries.FolderQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Libraries.FolderEdits>();
         services.AddScoped<NoMercy.Database.Queries.Settings.ServerConfigurationQueries>();
         services.AddScoped<NoMercy.Database.Queries.Settings.ServerConfigurationEdits>();
         services.AddScoped<NoMercy.Database.Queries.People.PersonQueries>();

@@ -12,10 +12,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Admin;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Monitoring;
 using NoMercy.Storage;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Controllers;
@@ -56,10 +57,7 @@ public class StorageControllerTests
         folder.FolderLibraries.Add(
             new(folder.Id, library.Id) { Folder = folder, Library = library }
         );
-        Mock<IFolderRepository> folders = new();
-        folders
-            .Setup(repository => repository.GetStorageFoldersAsync(default))
-            .ReturnsAsync([folder]);
+        InMemoryMedia media = new(folder);
         Mock<IStorage> storage = new();
         storage
             .Setup(source =>
@@ -93,7 +91,7 @@ public class StorageControllerTests
             storageDriver: null!,
             storageFactory: factory.Object,
             libraryRepository: null!,
-            folderRepository: folders.Object,
+            folderQueries: new FolderQueries(media),
             imageRepository: null!,
             authTokenStore: null!,
             audioFingerprinter: null!,

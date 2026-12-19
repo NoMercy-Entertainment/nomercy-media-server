@@ -22,9 +22,13 @@ using NoMercy.Data.Activity;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Encoder;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Shows;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using IDefaultEncodingPresetLinker = NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
@@ -45,26 +49,36 @@ public class LibraryMoveResponseTests
     {
         Id = Ulid.NewUlid(),
         Path = "/library/movies",
-        DriverId = Ulid.NewUlid(),
+        DriverId = Driver.SystemLocalDriverId,
     };
 
     private static LibrariesController BuildController(MoveToLibraryFolderResult result)
     {
-        Mock<IFolderRepository> folderRepository = new();
-        folderRepository
-            .Setup(repository => repository.GetFolderByIdAsync(TargetFolder.Id))
-            .ReturnsAsync(TargetFolder);
+        InMemoryMedia media = InMemoryMedia.WithLocalDriver();
+        media.Seed(context =>
+            context.Folders.Add(
+                new()
+                {
+                    Id = TargetFolder.Id,
+                    Path = TargetFolder.Path,
+                    DriverId = TargetFolder.DriverId,
+                }
+            )
+        );
 
         Mock<IFileManager> fileManager = new();
         fileManager
-            .Setup(manager => manager.MoveToLibraryFolder(ItemId, TargetFolder))
+            .Setup(manager =>
+                manager.MoveToLibraryFolder(ItemId, It.Is<Folder>(f => f.Id == TargetFolder.Id))
+            )
             .ReturnsAsync(result);
 
         return new(
             Mock.Of<ILibraryRepository>(),
             Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
-            Mock.Of<IEncodingPresetRepository>(),
-            folderRepository.Object,
+            new EncodingPresetQueries(media),
+            new FolderQueries(media),
+            new FolderEdits(media),
             Mock.Of<IJobDispatcher>(),
             new NoMercy.Database.Queries.Languages.LanguageQueries(
                 Mock.Of<IDbContextFactory<MediaContext>>()

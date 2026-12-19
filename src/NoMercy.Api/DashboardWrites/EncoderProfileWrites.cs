@@ -11,9 +11,9 @@
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Profiles;
 using NoMercy.Pages.Dashboard.Actions;
 
@@ -21,24 +21,28 @@ namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The encoding profile writes the dashboard runs; the old profile routes call the same code.</summary>
 public sealed class EncoderProfileWrites(
-    IEncodingPresetRepository repository,
+    EncodingPresetQueries presetQueries,
+    EncodingPresetEdits presetEdits,
     MediaContext mediaContext
 ) : IEncoderProfileWrites
 {
     public async Task<WriteResult<bool>> Delete(Ulid id, CancellationToken ct)
     {
-        (EncodingPreset? row, WriteResult<bool>? refusal) = await Open(id, "Built-in presets cannot be deleted.");
+        (EncodingPreset? row, WriteResult<bool>? refusal) = await Open(
+            id,
+            "Built-in presets cannot be deleted."
+        );
 
         if (row is null)
             return refusal!;
 
-        if (await repository.HasChildrenAsync(id, ct))
+        if (await presetQueries.HasChildrenAsync(id, ct))
             return Refused(
                 WriteStatus.BadRequest,
                 "Preset has children that inherit from it; reparent or delete them first."
             );
 
-        await repository.DeleteAsync(id);
+        await presetEdits.DeleteAsync(id);
         return WriteResult<bool>.Done(true, "Profile removed");
     }
 
@@ -50,7 +54,10 @@ public sealed class EncoderProfileWrites(
         CancellationToken ct
     )
     {
-        (EncodingPreset? row, WriteResult<bool>? refusal) = await Open(id, "Built-in presets are read-only.");
+        (EncodingPreset? row, WriteResult<bool>? refusal) = await Open(
+            id,
+            "Built-in presets are read-only."
+        );
 
         if (row is null)
             return refusal!;
@@ -61,14 +68,19 @@ public sealed class EncoderProfileWrites(
 
         string profileJson = SparseJson(row, incoming).ToString(Formatting.None);
 
-        await repository.UpdateAsync(id, preset => Apply(preset, profileJson, name, incoming, author, tags));
+        await presetEdits.UpdateAsync(id, preset =>
+            Apply(preset, profileJson, name, incoming, author, tags)
+        );
         return WriteResult<bool>.Done(true, "Profile saved");
     }
 
     // The preset a user may change, or the refusal that says why not.
-    private async Task<(EncodingPreset? Row, WriteResult<bool>? Refusal)> Open(Ulid id, string builtInMessage)
+    private async Task<(EncodingPreset? Row, WriteResult<bool>? Refusal)> Open(
+        Ulid id,
+        string builtInMessage
+    )
     {
-        EncodingPreset? row = await repository.GetByIdAsync(id);
+        EncodingPreset? row = await presetQueries.GetByIdAsync(id);
 
         return row switch
         {
@@ -83,18 +95,25 @@ public sealed class EncoderProfileWrites(
         if (!row.ParentPresetId.HasValue)
             return JObject.FromObject(incoming);
 
-        EncodingProfile resolvedParent = PresetResolver.Resolve(row.ParentPresetId.Value, new DbPresetLookup(mediaContext));
+        EncodingProfile resolvedParent = PresetResolver.Resolve(
+            row.ParentPresetId.Value,
+            new DbPresetLookup(mediaContext)
+        );
         return ProfileDiffer.Diff(incoming, resolvedParent);
     }
 
     private async Task<bool> NameTaken(string name, Ulid id)
     {
-        EncodingPreset? sameName = await repository.GetByNameAsync(name);
+        EncodingPreset? sameName = await presetQueries.GetByNameAsync(name);
         return sameName is not null && sameName.Id != id;
     }
 
     private static string? TrimmedName(EncodingProfile incoming) =>
-        string.IsNullOrWhiteSpace(incoming.Name) switch { true => null, false => incoming.Name.Trim() };
+        string.IsNullOrWhiteSpace(incoming.Name) switch
+        {
+            true => null,
+            false => incoming.Name.Trim(),
+        };
 
     private static void Apply(
         EncodingPreset preset,

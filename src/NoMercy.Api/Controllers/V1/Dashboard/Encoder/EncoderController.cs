@@ -16,8 +16,9 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Codecs.Definitions;
 
@@ -29,7 +30,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard/encoderprofiles", Order = 10)]
 public class EncoderController(
-    IEncodingPresetRepository encodingPresetRepository,
+    EncodingPresetQueries presetQueries,
+    EncodingPresetEdits presetEdits,
     CodecRegistry codecRegistry
 ) : BaseController
 {
@@ -37,7 +39,8 @@ public class EncoderController(
     [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Index()
     {
-        List<EncodingPreset> encodingPresets = await encodingPresetRepository.ListAsync(
+        List<EncodingPreset> encodingPresets = EncodingPresetListing.Page(
+            await presetQueries.Matching(null),
             pageSize: int.MaxValue
         );
 
@@ -75,7 +78,7 @@ public class EncoderController(
     {
         try
         {
-            bool removed = await encodingPresetRepository.DeleteAsync(id);
+            bool removed = await presetEdits.DeleteAsync(id);
             if (!removed)
                 return NotFoundResponse("Encoder profile not found");
 

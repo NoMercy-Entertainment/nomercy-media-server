@@ -46,8 +46,15 @@ public class LibraryRescanDispatchTests
         return new(
             libraryRepository.Object,
             Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
-            Mock.Of<IEncodingPresetRepository>(),
-            Mock.Of<IFolderRepository>(),
+            new NoMercy.Database.Queries.Encoder.EncodingPresetQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderEdits(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             jobDispatcher.Object,
             new NoMercy.Database.Queries.Languages.LanguageQueries(
                 Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
@@ -176,8 +183,15 @@ public class LibraryRescanDispatchTests
         LibrariesController controller = new(
             libraryRepository.Object,
             Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
-            Mock.Of<IEncodingPresetRepository>(),
-            Mock.Of<IFolderRepository>(),
+            new NoMercy.Database.Queries.Encoder.EncodingPresetQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderEdits(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             Mock.Of<IJobDispatcher>(),
             new NoMercy.Database.Queries.Languages.LanguageQueries(
                 Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
@@ -226,8 +240,15 @@ public class LibraryRescanDispatchTests
         LibrariesController controller = new(
             libraryRepository.Object,
             Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
-            Mock.Of<IEncodingPresetRepository>(),
-            Mock.Of<IFolderRepository>(),
+            new NoMercy.Database.Queries.Encoder.EncodingPresetQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderEdits(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             Mock.Of<IJobDispatcher>(),
             new NoMercy.Database.Queries.Languages.LanguageQueries(
                 Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
@@ -295,8 +316,15 @@ public class LibraryRescanDispatchTests
         LibrariesController controller = new(
             libraryRepository.Object,
             Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
-            Mock.Of<IEncodingPresetRepository>(),
-            Mock.Of<IFolderRepository>(),
+            new NoMercy.Database.Queries.Encoder.EncodingPresetQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            new NoMercy.Database.Queries.Libraries.FolderEdits(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             jobDispatcher.Object,
             new NoMercy.Database.Queries.Languages.LanguageQueries(
                 Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()

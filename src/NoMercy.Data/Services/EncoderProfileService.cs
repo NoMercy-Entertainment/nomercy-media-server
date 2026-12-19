@@ -12,10 +12,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
 
@@ -27,7 +27,8 @@ namespace NoMercy.Data.Services;
 /// validation, persistence, and activity logging.
 /// </summary>
 public class EncoderProfileService(
-    IEncodingPresetRepository presetRepository,
+    EncodingPresetQueries presetQueries,
+    EncodingPresetEdits presetEdits,
     IActivityLogger activityLogger,
     IHttpClientFactory httpClientFactory,
     MediaContext mediaContext,
@@ -75,7 +76,7 @@ public class EncoderProfileService(
             };
         }
 
-        EncodingPreset? existing = await presetRepository.GetByNameAsync(name);
+        EncodingPreset? existing = await presetQueries.GetByNameAsync(name);
         if (existing is not null)
             return new()
             {
@@ -94,7 +95,7 @@ public class EncoderProfileService(
             IsBuiltIn = false,
         };
 
-        EncodingPreset saved = await presetRepository.CreateAsync(preset);
+        EncodingPreset saved = await presetEdits.CreateAsync(preset);
 
         await TryLogConfigAsync(
             userId,
@@ -369,7 +370,7 @@ public class EncoderProfileService(
         // --- 4. Unique name, the same rule CreateAsync applies ----------------
         if (!string.IsNullOrWhiteSpace(profile.Name))
         {
-            EncodingPreset? existing = await presetRepository.GetByNameAsync(profile.Name);
+            EncodingPreset? existing = await presetQueries.GetByNameAsync(profile.Name);
             if (existing is not null)
                 return new()
                 {
@@ -392,7 +393,7 @@ public class EncoderProfileService(
             IsBuiltIn = false,
         };
 
-        EncodingPreset saved = await presetRepository.CreateAsync(preset);
+        EncodingPreset saved = await presetEdits.CreateAsync(preset);
 
         await TryLogConfigAsync(
             userId,

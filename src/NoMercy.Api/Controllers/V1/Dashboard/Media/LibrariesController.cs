@@ -30,7 +30,9 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Database.Queries.Languages;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Files;
@@ -54,8 +56,9 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 public class LibrariesController(
     ILibraryRepository libraryRepository,
     ILibraryWrites libraryWrites,
-    IEncodingPresetRepository encodingPresetRepository,
-    IFolderRepository folderRepository,
+    EncodingPresetQueries presetQueries,
+    FolderQueries folderQueries,
+    FolderEdits folderEdits,
     IJobDispatcher jobDispatcher,
     LanguageQueries languageQueries,
     IDbContextFactory<MediaContext> mediaContextFactory,
@@ -145,7 +148,7 @@ public class LibrariesController(
 
         if (request.EncodePresetId.HasValue)
         {
-            EncodingPreset? encodingPreset = await encodingPresetRepository.GetByIdAsync(
+            EncodingPreset? encodingPreset = await presetQueries.GetByIdAsync(
                 request.EncodePresetId.Value
             );
             if (encodingPreset is null)
@@ -284,7 +287,9 @@ public class LibrariesController(
         List<Folder> folders;
         try
         {
-            folders = await folderRepository.GetFoldersByLibraryIdAsync(request.FolderLibrary);
+            folders = await folderQueries.GetFoldersByIdsAsync([
+                .. request.FolderLibrary.Select(f => f.FolderId),
+            ]);
             FolderLibrary[] folderLibraries = folders
                 .Select(folder => new FolderLibrary
                 {
@@ -293,7 +298,7 @@ public class LibrariesController(
                 })
                 .ToArray();
 
-            await folderRepository.SyncFolderLibraryAsync(folderLibraries, folders);
+            await folderEdits.SyncFolderLibraryAsync(folderLibraries, folders);
         }
         catch (Exception e)
         {
@@ -313,9 +318,7 @@ public class LibrariesController(
 
                 foreach (FolderPresetDto profile in folder.Folder.EncoderProfiles)
                 {
-                    EncodingPreset? encodingPreset = await encodingPresetRepository.GetByIdAsync(
-                        profile.Id
-                    );
+                    EncodingPreset? encodingPreset = await presetQueries.GetByIdAsync(profile.Id);
                     if (encodingPreset is null)
                         continue;
 
@@ -749,7 +752,7 @@ public class LibrariesController(
         [FromBody] FolderRequest request
     )
     {
-        Folder? folder = await folderRepository.GetFolderByIdAsync(folderId);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(folderId);
 
         if (folder is null)
             return NotFoundResponse("Folder not found");
@@ -764,7 +767,7 @@ public class LibrariesController(
         try
         {
             folder.Path = request.Path;
-            await folderRepository.UpdateFolderAsync(folder);
+            await folderEdits.UpdateFolderAsync(folder);
 
             // Update the middleware directly so it can serve files from the new path immediately
             servedFolders.Remove(folder.Id);
@@ -819,7 +822,7 @@ public class LibrariesController(
         [FromBody] ProfilesRequest request
     )
     {
-        Folder? folder = await folderRepository.GetFolderByIdAsync(folderId);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(folderId);
 
         if (folder is null)
             return NotFoundResponse("Folder not found");
@@ -860,9 +863,7 @@ public class LibrariesController(
         Ulid encoderProfileId
     )
     {
-        EncodingPreset? encodingPreset = await encodingPresetRepository.GetByIdAsync(
-            encoderProfileId
-        );
+        EncodingPreset? encodingPreset = await presetQueries.GetByIdAsync(encoderProfileId);
 
         if (encodingPreset is null)
             return NotFoundResponse("Encoder profile not found");
@@ -942,7 +943,8 @@ public class LibrariesController(
     private LibraryFormWrites FormWrites =>
         new(
             libraryRepository,
-            folderRepository,
+            folderQueries,
+            folderEdits,
             jobDispatcher,
             mediaContextFactory,
             activityLogger,

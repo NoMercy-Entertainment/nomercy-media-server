@@ -14,8 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Encoder.Bundle;
 using NoMercy.Storage;
 
@@ -28,7 +28,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 [Route("api/v{version:apiVersion}/dashboard/encoder")]
 public class EncoderBundleController(
     IBundleGarbageCollector bundleGarbageCollector,
-    IFolderRepository folderRepository,
+    FolderQueries folderQueries,
     IStorageFactory storageFactory
 ) : BaseController
 {
@@ -42,7 +42,7 @@ public class EncoderBundleController(
     [HttpGet("bundle-orphans")]
     public async Task<IActionResult> BundleOrphans(CancellationToken ct)
     {
-        List<Folder> folders = await folderRepository.GetAllFoldersAsync(ct);
+        List<Folder> folders = await folderQueries.GetAllFoldersAsync(ct);
 
         List<BundleOrphan> allOrphans = [];
         foreach (Folder folder in folders)

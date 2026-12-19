@@ -16,6 +16,7 @@ using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.MediaProcessing.Intake;
@@ -30,7 +31,7 @@ namespace NoMercy.Api.DashboardWrites;
 /// <summary>The manual add-content write; the dashboard and the old add-files route both run it.</summary>
 public sealed class LibraryContentWrites(
     ILibraryRepository libraryRepository,
-    IFolderRepository folderRepository,
+    FolderQueries folderQueries,
     IJobDispatcher jobDispatcher,
     IFilenameParserPipeline filenameParser,
     IActivityLogger activityLogger,
@@ -93,7 +94,7 @@ public sealed class LibraryContentWrites(
     // A remote folder or source holds driver-relative paths; GetFullPath would prepend the working directory.
     private async Task<ContentSource> SourceOf(NewContent content)
     {
-        Folder? folder = await folderRepository.GetFolderByIdAsync(content.FolderId);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(content.FolderId);
         bool remoteFolder =
             folder?.Driver is not null
             && !string.Equals(folder.Driver.Type, "local", StringComparison.OrdinalIgnoreCase);

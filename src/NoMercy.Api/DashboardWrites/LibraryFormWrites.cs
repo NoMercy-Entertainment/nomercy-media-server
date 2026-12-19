@@ -11,15 +11,16 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NoMercy.Api.Middleware;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
-using NoMercy.Api.Middleware;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
@@ -33,7 +34,8 @@ namespace NoMercy.Api.DashboardWrites;
 /// <summary>The library form writes the dashboard runs; the old libraries routes call the same steps.</summary>
 public sealed class LibraryFormWrites(
     ILibraryRepository libraryRepository,
-    IFolderRepository folderRepository,
+    FolderQueries folderQueries,
+    FolderEdits folderEdits,
     IJobDispatcher jobDispatcher,
     IDbContextFactory<MediaContext> mediaContextFactory,
     IActivityLogger activityLogger,
@@ -59,7 +61,11 @@ public sealed class LibraryFormWrites(
         public WriteResult<T> To<T>() => WriteResult<T>.Refused(Status, Message, Error);
     }
 
-    public async Task<WriteResult<Library>> Create(NewLibrary request, Guid userId, CancellationToken ct)
+    public async Task<WriteResult<Library>> Create(
+        NewLibrary request,
+        Guid userId,
+        CancellationToken ct
+    )
     {
         string? type = TypeOf(request.Type);
 
@@ -97,7 +103,11 @@ public sealed class LibraryFormWrites(
         bool attachedFolder = false;
         foreach (NewFolder folder in request.Folders)
         {
-            (FolderLibrary? link, Refusal? refused) = await Attach(library, folder, dispatchScan: false);
+            (FolderLibrary? link, Refusal? refused) = await Attach(
+                library,
+                folder,
+                dispatchScan: false
+            );
 
             if (refused is not null)
                 return refused.To<Library>();
@@ -155,7 +165,12 @@ public sealed class LibraryFormWrites(
                 Ulid.Empty,
                 configKey: $"library.{library.Id}",
                 oldValue: null,
-                newValue: new { id = library.Id.ToString(), name = library.Title, type = library.Type }
+                newValue: new
+                {
+                    id = library.Id.ToString(),
+                    name = library.Title,
+                    type = library.Type,
+                }
             );
         }
         catch (Exception ex)
@@ -164,7 +179,11 @@ public sealed class LibraryFormWrites(
         }
     }
 
-    public async Task<WriteResult<FolderLibrary>> AddFolder(Ulid libraryId, NewFolder folder, CancellationToken ct)
+    public async Task<WriteResult<FolderLibrary>> AddFolder(
+        Ulid libraryId,
+        NewFolder folder,
+        CancellationToken ct
+    )
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(libraryId);
 
@@ -176,30 +195,47 @@ public sealed class LibraryFormWrites(
         if (refused is not null)
             return refused.To<FolderLibrary>();
 
-        return WriteResult<FolderLibrary>.Done(link!, "Successfully added folder to {0} library.", library.Title);
+        return WriteResult<FolderLibrary>.Done(
+            link!,
+            "Successfully added folder to {0} library.",
+            library.Title
+        );
     }
 
-    public async Task<WriteResult<string>> RemoveFolder(Ulid libraryId, Ulid folderId, CancellationToken ct)
+    public async Task<WriteResult<string>> RemoveFolder(
+        Ulid libraryId,
+        Ulid folderId,
+        CancellationToken ct
+    )
     {
-        Folder? folder = await folderRepository.GetFolderByIdAsync(folderId);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(folderId);
 
         if (folder is null)
             return NoFolder();
 
         try
         {
-            await folderRepository.DeleteFolderAsync(folder);
+            await folderEdits.DeleteFolderAsync(folder);
 
             // Remove the folder from the middleware immediately
             servedFolders.Remove(folder.Id);
             await userCache.RefreshFolderIdsAsync(mediaContextFactory);
             await eventBus.PublishAsync(new FolderPathRemovedEvent { RequestPath = folder.Id });
 
-            return WriteResult<string>.Done(folder.Path, "Successfully deleted folder {0}.", folder.Path);
+            return WriteResult<string>.Done(
+                folder.Path,
+                "Successfully deleted folder {0}.",
+                folder.Path
+            );
         }
         catch (Exception ex)
         {
-            logger.LogError("[DeleteFolder] folder={FolderId} library={Id} failed: {Ex}", folderId, libraryId, ex);
+            logger.LogError(
+                "[DeleteFolder] folder={FolderId} library={Id} failed: {Ex}",
+                folderId,
+                libraryId,
+                ex
+            );
             return WriteResult<string>.Refused(
                 WriteStatus.Failed,
                 "Something went wrong deleting the library folder",
@@ -210,7 +246,7 @@ public sealed class LibraryFormWrites(
 
     public async Task<WriteResult<string>> Move(int itemId, Ulid folderId, CancellationToken ct)
     {
-        Folder? folder = await folderRepository.GetFolderByIdAsync(folderId);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(folderId);
 
         if (folder is null)
             return NoFolder();
@@ -229,7 +265,11 @@ public sealed class LibraryFormWrites(
         }
         catch (Exception ex)
         {
-            return WriteResult<string>.Refused(WriteStatus.Failed, "Something went wrong moving the item", ex);
+            return WriteResult<string>.Refused(
+                WriteStatus.Failed,
+                "Something went wrong moving the item",
+                ex
+            );
         }
     }
 
@@ -248,7 +288,11 @@ public sealed class LibraryFormWrites(
                 WriteStatus.Failed,
                 "The files were moved but the library records could not be updated"
             ),
-            _ => WriteResult<string>.Done(itemId.ToString(), "Successfully moved item {0}.", itemId.ToString()),
+            _ => WriteResult<string>.Done(
+                itemId.ToString(),
+                "Successfully moved item {0}.",
+                itemId.ToString()
+            ),
         };
 
     private static string? TypeOf(string? type) =>
@@ -264,9 +308,15 @@ public sealed class LibraryFormWrites(
     private async Task<Refusal?> CheckFolder(NewFolder folder)
     {
         if (folder.DriverId == default)
-            return new(WriteStatus.BadRequest, "driver_id is required. Every folder must have a driver.");
+            return new(
+                WriteStatus.BadRequest,
+                "driver_id is required. Every folder must have a driver."
+            );
 
-        LibraryFolderVerdict verdict = await libraryFolderGuard.CheckAsync(folder.DriverId, folder.Path);
+        LibraryFolderVerdict verdict = await libraryFolderGuard.CheckAsync(
+            folder.DriverId,
+            folder.Path
+        );
 
         return verdict.Allowed switch
         {
@@ -290,7 +340,10 @@ public sealed class LibraryFormWrites(
         if (refused is not null)
             return (null, refused);
 
-        (Folder? folder, bool isNewFolder, bool failed) = await ResolveOrCreate(library.Id, request);
+        (Folder? folder, bool isNewFolder, bool failed) = await ResolveOrCreate(
+            library.Id,
+            request
+        );
 
         if (failed)
             return (null, new(WriteStatus.Failed, "Something went wrong adding the folder"));
@@ -299,7 +352,7 @@ public sealed class LibraryFormWrites(
             return (null, new(WriteStatus.NotFound, "Folder not found"));
 
         FolderLibrary link = new() { LibraryId = library.Id, FolderId = folder.Id };
-        await folderRepository.AddFolderLibraryAsync(link);
+        await folderEdits.AddFolderLibraryAsync(link);
 
         if (isNewFolder)
             await Prepare(library, folder, dispatchScan);
@@ -327,13 +380,21 @@ public sealed class LibraryFormWrites(
         NewFolder request
     )
     {
-        Folder? existing = await folderRepository.GetFolderByDriverAndPathAsync(request.DriverId, request.Path);
+        Folder? existing = await folderQueries.GetFolderByDriverAndPathAsync(
+            request.DriverId,
+            request.Path
+        );
         bool isNewFolder = existing is null;
 
         try
         {
-            await folderRepository.AddFolderAsync(
-                new() { Id = Ulid.NewUlid(), Path = request.Path, DriverId = request.DriverId }
+            await folderEdits.AddFolderAsync(
+                new()
+                {
+                    Id = Ulid.NewUlid(),
+                    Path = request.Path,
+                    DriverId = request.DriverId,
+                }
             );
         }
         catch (Exception ex)
@@ -349,7 +410,10 @@ public sealed class LibraryFormWrites(
         }
 
         // The lookup stays on the same driver so equal sub-paths on two drivers do not cross-link.
-        Folder? found = await folderRepository.GetFolderByDriverAndPathAsync(request.DriverId, request.Path);
+        Folder? found = await folderQueries.GetFolderByDriverAndPathAsync(
+            request.DriverId,
+            request.Path
+        );
         return (found, isNewFolder, Failed: false);
     }
 
@@ -359,7 +423,12 @@ public sealed class LibraryFormWrites(
         await userCache.RefreshFolderIdsAsync(mediaContextFactory);
 
         await eventBus.PublishAsync(
-            new FolderPathAddedEvent { RequestPath = folder.Id, DriverId = folder.DriverId, SubPath = folder.Path }
+            new FolderPathAddedEvent
+            {
+                RequestPath = folder.Id,
+                DriverId = folder.DriverId,
+                SubPath = folder.Path,
+            }
         );
     }
 }

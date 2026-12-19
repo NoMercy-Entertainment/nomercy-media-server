@@ -20,19 +20,20 @@ using Microsoft.Net.Http.Headers;
 using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Encoder;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Profiles;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Controllers;
 
 /// <summary>
 /// Drives <see cref="EncoderProfilesController"/> directly against a real
-/// <see cref="EncodingPresetRepository"/> over an isolated in-memory SQLite
+/// <see cref="EncodingPresetQueries"/> over an isolated in-memory SQLite
 /// database, so each test sees exactly the presets it created.
 /// </summary>
 [Trait("Category", "Unit")]
@@ -42,10 +43,11 @@ public class EncoderProfilesControllerTests
 
     private sealed class Harness : IDisposable
     {
-        private readonly SqliteConnection _connection;
+        private readonly InMemoryMedia _media = new();
 
         public MediaContext Context { get; }
-        public EncodingPresetRepository Repository { get; }
+        public EncodingPresetQueries Queries { get; }
+        public EncodingPresetEdits Edits { get; }
         public EncoderProfilesController Controller { get; }
 
         /// <param name="remoteProfileJson">
@@ -53,16 +55,9 @@ public class EncoderProfilesControllerTests
         /// </param>
         public Harness(string? remoteProfileJson = null)
         {
-            _connection = new("DataSource=:memory:");
-            _connection.Open();
-
-            DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-                .UseSqlite(_connection)
-                .Options;
-            Context = new(options);
-            Context.Database.EnsureCreated();
-
-            Repository = new(Context);
+            Context = _media.CreateDbContext();
+            Queries = new(_media);
+            Edits = new(_media);
 
             Mock<IHttpClientFactory> httpClientFactory = new();
             httpClientFactory
@@ -70,7 +65,8 @@ public class EncoderProfilesControllerTests
                 .Returns(() => new(new StubHttpMessageHandler(remoteProfileJson ?? string.Empty)));
 
             EncoderProfileService service = new(
-                Repository,
+                Queries,
+                Edits,
                 Mock.Of<IActivityLogger>(),
                 httpClientFactory.Object,
                 Context,
@@ -91,9 +87,10 @@ public class EncoderProfilesControllerTests
                 Mock.Of<IProfileValidator>(),
                 Mock.Of<IProfileSignatureVerifier>(),
                 Context,
-                Repository,
+                Queries,
+                Edits,
                 service,
-                new NoMercy.Api.DashboardWrites.EncoderProfileWrites(Repository, Context)
+                new NoMercy.Api.DashboardWrites.EncoderProfileWrites(Queries, Edits, Context)
             )
             {
                 ControllerContext = new() { HttpContext = httpContext },
@@ -103,7 +100,7 @@ public class EncoderProfilesControllerTests
         public void Dispose()
         {
             Context.Dispose();
-            _connection.Dispose();
+            _media.Dispose();
         }
     }
 
@@ -151,9 +148,9 @@ public class EncoderProfilesControllerTests
     public async Task Index_WithTagFilter_ReportsTheFilteredTotal()
     {
         using Harness harness = new();
-        await harness.Repository.CreateAsync(Preset("Anime", tags: "x"));
-        await harness.Repository.CreateAsync(Preset("Archive"));
-        await harness.Repository.CreateAsync(Preset("Mobile"));
+        await harness.Edits.CreateAsync(Preset("Anime", tags: "x"));
+        await harness.Edits.CreateAsync(Preset("Archive"));
+        await harness.Edits.CreateAsync(Preset("Mobile"));
 
         IActionResult response = await harness.Controller.Index(
             pageSize: 100,
@@ -175,9 +172,9 @@ public class EncoderProfilesControllerTests
     public async Task Index_WithoutTagFilter_StillReportsEveryProfile()
     {
         using Harness harness = new();
-        await harness.Repository.CreateAsync(Preset("Anime", tags: "x"));
-        await harness.Repository.CreateAsync(Preset("Archive"));
-        await harness.Repository.CreateAsync(Preset("Mobile"));
+        await harness.Edits.CreateAsync(Preset("Anime", tags: "x"));
+        await harness.Edits.CreateAsync(Preset("Archive"));
+        await harness.Edits.CreateAsync(Preset("Mobile"));
 
         IActionResult response = await harness.Controller.Index(pageSize: 2, pageIndex: 0);
 
@@ -195,9 +192,7 @@ public class EncoderProfilesControllerTests
     public async Task Export_PresetNameWithQuotesSlashesAndUnicode_DownloadsWithASafeFilename()
     {
         using Harness harness = new();
-        EncodingPreset preset = await harness.Repository.CreateAsync(
-            Preset("He said \"hi\" / ünïcode")
-        );
+        EncodingPreset preset = await harness.Edits.CreateAsync(Preset("He said \"hi\" / ünïcode"));
 
         IActionResult response = await harness.Controller.Export(preset.Id.ToString());
 
@@ -214,7 +209,7 @@ public class EncoderProfilesControllerTests
     public async Task Export_PresetNameWithOnlyUnsafeCharacters_FallsBackToThePresetId()
     {
         using Harness harness = new();
-        EncodingPreset preset = await harness.Repository.CreateAsync(Preset("\"/\\\""));
+        EncodingPreset preset = await harness.Edits.CreateAsync(Preset("\"/\\\""));
 
         IActionResult response = await harness.Controller.Export(preset.Id.ToString());
 
@@ -248,7 +243,7 @@ public class EncoderProfilesControllerTests
             .BeOfType<ProblemDetails>()
             .Which.Detail.Should()
             .Contain("Imported");
-        (await harness.Repository.GetTotalCountAsync())
+        (await harness.Queries.GetTotalCountAsync())
             .Should()
             .Be(1, "the duplicate import must not store a second preset");
     }
@@ -257,7 +252,7 @@ public class EncoderProfilesControllerTests
     public async Task Import_FromUrl_RefusesANameThatAlreadyExists()
     {
         using Harness harness = new(remoteProfileJson: ValidProfileJson);
-        await harness.Repository.CreateAsync(Preset("Imported"));
+        await harness.Edits.CreateAsync(Preset("Imported"));
 
         IActionResult response = await harness.Controller.Import(
             new(ProfileJson: null, Url: "https://example.com/profile.json"),
@@ -269,7 +264,7 @@ public class EncoderProfilesControllerTests
             .BeAssignableTo<ObjectResult>()
             .Which.StatusCode.Should()
             .Be(StatusCodes.Status409Conflict, "a URL import follows the same unique-name rule");
-        (await harness.Repository.GetTotalCountAsync()).Should().Be(1);
+        (await harness.Queries.GetTotalCountAsync()).Should().Be(1);
     }
 
     // -------------------------------------------------------------------------
@@ -289,7 +284,7 @@ public class EncoderProfilesControllerTests
     public async Task Update_StoresNameDescriptionAuthorAndTags_AndGetReturnsThem()
     {
         using Harness harness = new();
-        EncodingPreset preset = await harness.Repository.CreateAsync(Preset("Old name"));
+        EncodingPreset preset = await harness.Edits.CreateAsync(Preset("Old name"));
 
         IActionResult put = await harness.Controller.Update(
             preset.Id,
@@ -310,8 +305,8 @@ public class EncoderProfilesControllerTests
     public async Task Update_RenameToAnExistingName_Conflicts()
     {
         using Harness harness = new();
-        await harness.Repository.CreateAsync(Preset("Taken"));
-        EncodingPreset preset = await harness.Repository.CreateAsync(Preset("Mine"));
+        await harness.Edits.CreateAsync(Preset("Taken"));
+        EncodingPreset preset = await harness.Edits.CreateAsync(Preset("Mine"));
 
         IActionResult put = await harness.Controller.Update(preset.Id, ProfileNamed("Taken"));
 

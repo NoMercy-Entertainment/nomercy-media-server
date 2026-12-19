@@ -16,13 +16,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using Newtonsoft.Json;
-using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.DashboardWrites;
+using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
 using NoMercy.Pages.Dashboard.Actions;
@@ -49,13 +49,19 @@ public class EncoderProfilesController(
     IProfileValidator profileValidator,
     IProfileSignatureVerifier signatureVerifier,
     MediaContext mediaContext,
-    IEncodingPresetRepository presetRepository,
+    EncodingPresetQueries presetQueries,
+    EncodingPresetEdits presetEdits,
     EncoderProfileService encoderProfileService,
     IEncoderProfileWrites profileWrites
 ) : BaseController
 {
-    private readonly EncoderProfileAdds profileAdds =
-        new(encoderProfileService, presetRepository, signatureVerifier, profileValidator);
+    private readonly EncoderProfileAdds profileAdds = new(
+        encoderProfileService,
+        presetQueries,
+        presetEdits,
+        signatureVerifier,
+        profileValidator
+    );
 
     private static readonly HashSet<char> UnsafeFileNameChars =
     [
@@ -85,8 +91,12 @@ public class EncoderProfilesController(
         if (pageIndex < 0)
             pageIndex = 0;
 
-        List<EncodingPreset> presets = await presetRepository.ListAsync(pageSize, pageIndex, tag);
-        int total = await presetRepository.GetTotalCountAsync(tag);
+        List<EncodingPreset> presets = EncodingPresetListing.Page(
+            await presetQueries.Matching(tag),
+            pageSize,
+            pageIndex
+        );
+        int total = await presetQueries.GetTotalCountAsync(tag);
 
         return Ok(
             new
@@ -109,7 +119,7 @@ public class EncoderProfilesController(
     [HttpGet("{id:ulid}")]
     public async Task<IActionResult> Get(Ulid id)
     {
-        EncodingPreset? preset = await presetRepository.GetByIdAsync(id);
+        EncodingPreset? preset = await presetQueries.GetByIdAsync(id);
         if (preset is null)
             return NotFoundResponse("Preset not found.");
 
@@ -187,7 +197,7 @@ public class EncoderProfilesController(
     [HttpGet("tags")]
     public async Task<IActionResult> Tags()
     {
-        IReadOnlyList<string> tags = await presetRepository.GetAllTagsAsync();
+        IReadOnlyList<string> tags = await presetQueries.GetAllTagsAsync();
         return Ok(new { data = tags });
     }
 
@@ -208,14 +218,14 @@ public class EncoderProfilesController(
         if (!Ulid.TryParse(id, out Ulid presetId))
             return BadRequestResponse("Invalid profile id");
 
-        EncodingPreset? leaf = await presetRepository.GetByIdAsync(presetId);
+        EncodingPreset? leaf = await presetQueries.GetByIdAsync(presetId);
         if (leaf is null)
             return NotFoundResponse("Profile not found");
 
         string? parentName = null;
         if (leaf.ParentPresetId is Ulid parentId)
         {
-            EncodingPreset? parent = await presetRepository.GetByIdAsync(parentId);
+            EncodingPreset? parent = await presetQueries.GetByIdAsync(parentId);
             parentName = parent?.Name;
         }
 
@@ -225,7 +235,7 @@ public class EncoderProfilesController(
         {
             EncodingProfile resolved = presetResolver.Resolve(
                 resolveRequest,
-                new RepositoryNamePresetLookup(presetRepository)
+                new PresetQueriesNameLookup(presetQueries)
             );
             return Ok(resolved);
         }
@@ -312,7 +322,13 @@ public class EncoderProfilesController(
         [FromQuery] string? tags = null
     )
     {
-        WriteResult<bool> result = await profileWrites.Update(id, incoming, author, tags, CancellationToken.None);
+        WriteResult<bool> result = await profileWrites.Update(
+            id,
+            incoming,
+            author,
+            tags,
+            CancellationToken.None
+        );
 
         return result.IsDone switch
         {
@@ -330,7 +346,12 @@ public class EncoderProfilesController(
     [HttpPost("{parentId:ulid}/clone")]
     public async Task<IActionResult> Clone(Ulid parentId, [FromBody] CloneRequest request)
     {
-        WriteResult<Ulid> result = await profileAdds.Clone(parentId, request.Name, request.Description, HttpContext.RequestAborted);
+        WriteResult<Ulid> result = await profileAdds.Clone(
+            parentId,
+            request.Name,
+            request.Description,
+            HttpContext.RequestAborted
+        );
         if (result.Status == WriteStatus.NotFound)
             return NotFoundResponse(result.Message);
         if (!result.IsDone)
@@ -396,7 +417,7 @@ public class EncoderProfilesController(
         if (!Ulid.TryParse(id, out Ulid presetId))
             return BadRequestResponse("Invalid profile id");
 
-        EncodingPreset? preset = await presetRepository.GetByIdAsync(presetId);
+        EncodingPreset? preset = await presetQueries.GetByIdAsync(presetId);
         if (preset is null)
             return NotFoundResponse("Profile not found");
 

@@ -27,6 +27,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Encoder.Subtitles;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.NmSystem.Domain;
@@ -51,7 +52,7 @@ public partial class SubtitlesController(
     VideoPlaylistManager videoPlaylistManager,
     VideoFileQueries videoFileRepository,
     IFileRepository fileRepository,
-    IFolderRepository folderRepository,
+    FolderQueries folderQueries,
     IOpenSubtitlesAdapter openSubtitlesAdapter,
     IStorageFactory storageFactory,
     ILogger<SubtitlesController> logger
@@ -540,7 +541,7 @@ public partial class SubtitlesController(
         if (!Ulid.TryParse(file.Share, out Ulid folderId))
             return null;
 
-        Folder? folder = await folderRepository.GetFolderByIdAsync(folderId);
+        Folder? folder = await folderQueries.GetFolderByIdAsync(folderId);
         if (folder is null)
             return null;
 

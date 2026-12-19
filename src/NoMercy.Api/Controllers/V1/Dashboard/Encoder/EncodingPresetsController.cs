@@ -15,8 +15,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
 using NoMercy.NmSystem.Networking;
@@ -30,7 +31,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard/encoding/presets")]
 public class EncodingPresetsController(
-    IEncodingPresetRepository presetRepository,
+    EncodingPresetQueries presetQueries,
+    EncodingPresetEdits presetEdits,
     INamePresetResolver presetResolver,
     IProfileValidator profileValidator,
     IHttpClientFactory httpClientFactory
@@ -49,8 +51,12 @@ public class EncodingPresetsController(
         if (pageIndex < 0)
             pageIndex = 0;
 
-        List<EncodingPreset> presets = await presetRepository.ListAsync(pageSize, pageIndex, tag);
-        int total = await presetRepository.GetTotalCountAsync(tag);
+        List<EncodingPreset> presets = EncodingPresetListing.Page(
+            await presetQueries.Matching(tag),
+            pageSize,
+            pageIndex
+        );
+        int total = await presetQueries.GetTotalCountAsync(tag);
 
         return Ok(
             new
@@ -75,7 +81,7 @@ public class EncodingPresetsController(
         if (!Ulid.TryParse(id, out Ulid presetId))
             return BadRequestResponse("Invalid preset id");
 
-        EncodingPreset? preset = await presetRepository.GetByIdAsync(presetId);
+        EncodingPreset? preset = await presetQueries.GetByIdAsync(presetId);
         if (preset is null)
             return NotFoundResponse("Preset not found");
 
@@ -92,7 +98,7 @@ public class EncodingPresetsController(
         if (string.IsNullOrWhiteSpace(request.ProfileJson))
             return BadRequestResponse("profile_json is required");
 
-        EncodingPreset? existing = await presetRepository.GetByNameAsync(request.Name);
+        EncodingPreset? existing = await presetQueries.GetByNameAsync(request.Name);
         if (existing is not null)
             return ConflictResponse($"A preset named '{request.Name}' already exists");
 
@@ -107,7 +113,7 @@ public class EncodingPresetsController(
             IsBuiltIn = false,
         };
 
-        EncodingPreset saved = await presetRepository.CreateAsync(preset);
+        EncodingPreset saved = await presetEdits.CreateAsync(preset);
         return Ok(saved);
     }
 
@@ -122,7 +128,7 @@ public class EncodingPresetsController(
         // Guard: load the row first so we can return a structured 422 for
         // built-in presets instead of the generic ConflictResponse the repo
         // would otherwise produce via InvalidOperationException.
-        EncodingPreset? existing = await presetRepository.GetByIdAsync(presetId);
+        EncodingPreset? existing = await presetQueries.GetByIdAsync(presetId);
         if (existing is null)
             return NotFoundResponse("Preset not found");
 
@@ -142,7 +148,7 @@ public class EncodingPresetsController(
 
         try
         {
-            EncodingPreset? updated = await presetRepository.UpdateAsync(presetId, preset =>
+            EncodingPreset? updated = await presetEdits.UpdateAsync(presetId, preset =>
             {
                 if (request.Name is not null)
                     preset.Name = request.Name;
@@ -174,7 +180,7 @@ public class EncodingPresetsController(
     [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> ListAllTags()
     {
-        IReadOnlyList<string> tags = await presetRepository.GetAllTagsAsync();
+        IReadOnlyList<string> tags = await presetQueries.GetAllTagsAsync();
         return Ok(new { data = tags });
     }
 
@@ -186,7 +192,7 @@ public class EncodingPresetsController(
         if (!Ulid.TryParse(id, out Ulid presetId))
             return BadRequestResponse("Invalid preset id");
 
-        EncodingPreset? source = await presetRepository.GetByIdAsync(presetId);
+        EncodingPreset? source = await presetQueries.GetByIdAsync(presetId);
         if (source is null)
             return NotFoundResponse("Preset not found");
 
@@ -196,7 +202,7 @@ public class EncodingPresetsController(
             false => request.Name,
         };
 
-        if (await presetRepository.GetByNameAsync(name) is not null)
+        if (await presetQueries.GetByNameAsync(name) is not null)
             return ConflictResponse($"A preset named '{name}' already exists");
 
         EncodingPreset clone = new()
@@ -213,7 +219,7 @@ public class EncodingPresetsController(
             IsBuiltIn = false,
         };
 
-        EncodingPreset saved = await presetRepository.CreateAsync(clone);
+        EncodingPreset saved = await presetEdits.CreateAsync(clone);
         return Ok(saved);
     }
 
@@ -221,7 +227,7 @@ public class EncodingPresetsController(
     {
         string candidate = $"{sourceName} (copy)";
         int suffix = 1;
-        while (await presetRepository.GetByNameAsync(candidate) is not null)
+        while (await presetQueries.GetByNameAsync(candidate) is not null)
         {
             suffix++;
             candidate = $"{sourceName} (copy {suffix})";
@@ -237,7 +243,7 @@ public class EncodingPresetsController(
         if (!Ulid.TryParse(id, out Ulid presetId))
             return BadRequestResponse("Invalid preset id");
 
-        EncodingPreset? leaf = await presetRepository.GetByIdAsync(presetId);
+        EncodingPreset? leaf = await presetQueries.GetByIdAsync(presetId);
         if (leaf is null)
             return NotFoundResponse("Preset not found");
 
@@ -248,7 +254,7 @@ public class EncodingPresetsController(
         {
             EncodingProfile resolved = presetResolver.Resolve(
                 request,
-                new RepositoryNamePresetLookup(presetRepository)
+                new PresetQueriesNameLookup(presetQueries)
             );
             return Ok(resolved);
         }
@@ -266,7 +272,7 @@ public class EncodingPresetsController(
         if (!Ulid.TryParse(id, out Ulid presetId))
             return BadRequestResponse("Invalid preset id");
 
-        EncodingPreset? preset = await presetRepository.GetByIdAsync(presetId);
+        EncodingPreset? preset = await presetQueries.GetByIdAsync(presetId);
         if (preset is null)
             return NotFoundResponse("Preset not found");
 
@@ -296,7 +302,7 @@ public class EncodingPresetsController(
         // silently overwrite an existing preset.
         string finalName = import.Name;
         int suffix = 1;
-        while (await presetRepository.GetByNameAsync(finalName) is not null)
+        while (await presetQueries.GetByNameAsync(finalName) is not null)
         {
             finalName = $"{import.Name} (imported {suffix++})";
         }
@@ -311,7 +317,7 @@ public class EncodingPresetsController(
             IsBuiltIn = false,
         };
 
-        EncodingPreset saved = await presetRepository.CreateAsync(preset);
+        EncodingPreset saved = await presetEdits.CreateAsync(preset);
         return Ok(saved);
     }
 
@@ -370,7 +376,7 @@ public class EncodingPresetsController(
         if (parentId is null)
             return null;
 
-        EncodingPreset? parent = await presetRepository.GetByIdAsync(parentId.Value);
+        EncodingPreset? parent = await presetQueries.GetByIdAsync(parentId.Value);
         return parent?.Name;
     }
 
@@ -511,7 +517,7 @@ public class EncodingPresetsController(
 
         try
         {
-            bool removed = await presetRepository.DeleteAsync(presetId);
+            bool removed = await presetEdits.DeleteAsync(presetId);
             if (!removed)
                 return NotFoundResponse("Preset not found");
 

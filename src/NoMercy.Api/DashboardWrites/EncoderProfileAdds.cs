@@ -10,9 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
 using NoMercy.Pages.Dashboard.Actions;
@@ -22,14 +22,19 @@ namespace NoMercy.Api.DashboardWrites;
 /// <summary>Creates, clones, imports and validates encoding profiles; the old profile routes call the same code.</summary>
 public sealed class EncoderProfileAdds(
     EncoderProfileService service,
-    IEncodingPresetRepository presets,
+    EncodingPresetQueries presetQueries,
+    EncodingPresetEdits presetEdits,
     IProfileSignatureVerifier verifier,
     IProfileValidator validator
 ) : IEncoderProfileAdds
 {
     public const string ProfileJsonMissing = "profile_json is required";
 
-    public async Task<WriteResult<Ulid>> Create(NewEncoderProfile profile, Guid userId, CancellationToken ct)
+    public async Task<WriteResult<Ulid>> Create(
+        NewEncoderProfile profile,
+        Guid userId,
+        CancellationToken ct
+    )
     {
         EncoderProfileService.CreateResult result = await service.CreateAsync(
             profile.Name,
@@ -48,9 +53,14 @@ public sealed class EncoderProfileAdds(
         };
     }
 
-    public async Task<WriteResult<Ulid>> Clone(Ulid parentId, string? name, string? description, CancellationToken ct)
+    public async Task<WriteResult<Ulid>> Clone(
+        Ulid parentId,
+        string? name,
+        string? description,
+        CancellationToken ct
+    )
     {
-        EncodingPreset? parent = await presets.GetByIdAsync(parentId);
+        EncodingPreset? parent = await presetQueries.GetByIdAsync(parentId);
         if (parent is null)
             return WriteResult<Ulid>.Refused(WriteStatus.NotFound, "Parent preset not found.");
         if (string.IsNullOrWhiteSpace(name))
@@ -66,7 +76,7 @@ public sealed class EncoderProfileAdds(
             IsBuiltIn = false,
             Source = "db",
         };
-        await presets.CreateAsync(clone);
+        await presetEdits.CreateAsync(clone);
         return WriteResult<Ulid>.Done(clone.Id, "Profile cloned");
     }
 
@@ -100,7 +110,10 @@ public sealed class EncoderProfileAdds(
     public ValidationEnvelope Validate(string? profileJson)
     {
         if (string.IsNullOrWhiteSpace(profileJson))
-            return Problem(ProfileJsonMissing, "Supply the full profile JSON in the profile_json field.");
+            return Problem(
+                ProfileJsonMissing,
+                "Supply the full profile JSON in the profile_json field."
+            );
 
         EncodingProfile? profile;
         try
@@ -109,7 +122,10 @@ public sealed class EncoderProfileAdds(
         }
         catch (JsonException ex)
         {
-            return Problem($"Profile JSON is malformed: {ex.Message}", "Fix the JSON syntax error and resubmit.");
+            return Problem(
+                $"Profile JSON is malformed: {ex.Message}",
+                "Fix the JSON syntax error and resubmit."
+            );
         }
 
         return profile switch
@@ -124,12 +140,25 @@ public sealed class EncoderProfileAdds(
 
     private static ValidationEnvelope Problem(string message, string hint) =>
         ValidationEnvelope.FromRules([
-            new(EncoderRuleId.ProfileNameMissing, EncoderRuleSeverity.Error, "profile_json", message, hint),
+            new(
+                EncoderRuleId.ProfileNameMissing,
+                EncoderRuleSeverity.Error,
+                "profile_json",
+                message,
+                hint
+            ),
         ]);
 
     private static string FirstProblem(ValidationEnvelope envelope) =>
         envelope.Errors.FirstOrDefault()?.Message ?? "The profile is not valid";
 
     private static WriteResult<Ulid> Refused(bool conflict, string message) =>
-        WriteResult<Ulid>.Refused(conflict switch { true => WriteStatus.Conflict, false => WriteStatus.BadRequest }, message);
+        WriteResult<Ulid>.Refused(
+            conflict switch
+            {
+                true => WriteStatus.Conflict,
+                false => WriteStatus.BadRequest,
+            },
+            message
+        );
 }
