@@ -20,6 +20,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
@@ -37,16 +38,27 @@ public sealed class VideoPlaylistManagerTests : IDisposable
 {
     private readonly InMemoryMedia _media = new();
     private readonly Guid _userId = Guid.NewGuid();
-    private readonly Mock<ISpecialRepository> _specialRepository = new();
 
     public void Dispose() => _media.Dispose();
+
+    private void SeedSpecial(Special special)
+    {
+        IEnumerable<UserData> progress = special
+            .Items.SelectMany(item =>
+                (item.Movie?.VideoFiles ?? []).Concat(item.Episode?.VideoFiles ?? [])
+            )
+            .SelectMany(file => file.UserData);
+        foreach (UserData data in progress)
+            Own(data, "specials");
+        _media.Seed(context => context.Add(special));
+    }
 
     private VideoPlaylistManager CreateManager()
     {
         return new(
             new MovieQueries(_media),
             new CollectionQueries(_media),
-            _specialRepository.Object,
+            new SpecialCatalogQueries(_media),
             new TvShowQueries(_media)
         );
     }
@@ -550,9 +562,7 @@ public sealed class VideoPlaylistManagerTests : IDisposable
         };
         special.Items.Add(specialItem);
 
-        _specialRepository
-            .Setup(r => r.GetSpecialPlaylistAsync(It.IsAny<Guid>(), specialId, "en", "US", default))
-            .ReturnsAsync(special);
+        SeedSpecial(special);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, List<VideoPlaylistResponseDto> playlist) =
@@ -587,9 +597,7 @@ public sealed class VideoPlaylistManagerTests : IDisposable
         };
         special.Items.Add(specialItem);
 
-        _specialRepository
-            .Setup(r => r.GetSpecialPlaylistAsync(It.IsAny<Guid>(), specialId, "en", "US", default))
-            .ReturnsAsync(special);
+        SeedSpecial(special);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, List<VideoPlaylistResponseDto> playlist) =
@@ -647,13 +655,11 @@ public sealed class VideoPlaylistManagerTests : IDisposable
             }
         );
 
-        _specialRepository
-            .Setup(r => r.GetSpecialPlaylistAsync(It.IsAny<Guid>(), specialId, "en", "US", default))
-            .ReturnsAsync(special);
+        SeedSpecial(special);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, _) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "specials",
             specialId.ToString(),
             itemId: 999,
@@ -694,9 +700,7 @@ public sealed class VideoPlaylistManagerTests : IDisposable
             }
         );
 
-        _specialRepository
-            .Setup(r => r.GetSpecialPlaylistAsync(It.IsAny<Guid>(), specialId, "en", "US", default))
-            .ReturnsAsync(special);
+        SeedSpecial(special);
         VideoPlaylistManager manager = CreateManager();
 
         (_, List<VideoPlaylistResponseDto> playlist) = await manager.GetPlaylist(

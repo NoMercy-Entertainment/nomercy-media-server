@@ -27,6 +27,7 @@ using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Images;
@@ -251,7 +252,7 @@ public class LolomoPageTests
             new(
                 repository.Object,
                 new CollectionQueries(new InMemoryMedia()),
-                Mock.Of<ISpecialRepository>(),
+                new SpecialCatalogQueries(new InMemoryMedia()),
                 Mock.Of<IHomeRepository>(),
                 new UserPlaylistQueries(new InMemoryMedia()),
                 LibrariesGoldenTests.Client()
@@ -275,33 +276,13 @@ public class LolomoPageTests
 
     private static Page Specials()
     {
-        Mock<ISpecialRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetSpecialCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([
-                new()
-                {
-                    Id = Ulid.NewUlid(),
-                    Title = "Akira Extras",
-                    TitleSort = "akira extras",
-                },
-                new()
-                {
-                    Id = Ulid.NewUlid(),
-                    Title = "Bleach Extras",
-                    TitleSort = "bleach extras",
-                },
-            ]);
+        InMemoryMedia media = new([
+            .. PlayableSpecialSeed.Rows("Akira Extras", 7101),
+            .. PlayableSpecialSeed.Rows("Bleach Extras", 7102),
+        ]);
         SpecialController controller = new(
-            repository.Object,
+            new(media),
+            new(media),
             Mock.Of<IJobDispatcher>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
             NullLogger<SpecialController>.Instance

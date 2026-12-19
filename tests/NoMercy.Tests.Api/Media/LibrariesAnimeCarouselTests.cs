@@ -23,6 +23,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
 
@@ -42,7 +43,7 @@ public class LibrariesAnimeCarouselTests : IDisposable
         DefaultValue = DefaultValue.Empty,
     };
     private readonly Mock<IHomeRepository> _home = new() { DefaultValue = DefaultValue.Empty };
-    private readonly Mock<ISpecialRepository> _specials = new();
+    private readonly InMemoryMedia _specialMedia;
     private readonly InMemoryMedia _playlistMedia = new();
     private static readonly Guid UserId = Guid.NewGuid();
     private readonly List<InMemoryMedia> _anime = [];
@@ -54,6 +55,7 @@ public class LibrariesAnimeCarouselTests : IDisposable
             media.Dispose();
         _app.Dispose();
         _playlistMedia.Dispose();
+        _specialMedia.Dispose();
     }
 
     public LibrariesAnimeCarouselTests()
@@ -106,27 +108,8 @@ public class LibrariesAnimeCarouselTests : IDisposable
                     EpisodesWithVideo = 1,
                 },
             ]);
-        _specials
-            .Setup(r =>
-                r.GetSpecialItemCardsAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            // One special, so a section row has content after the anime rows.
-            .ReturnsAsync([
-                new SpecialCardDto
-                {
-                    Id = Ulid.NewUlid(),
-                    Title = "Special",
-                    NumberOfItems = 1,
-                    HaveMovies = 1,
-                },
-            ]);
+        // One special, so a section row has content after the anime rows.
+        _specialMedia = new(PlayableSpecialSeed.Rows("Special", 7001));
         _home
             .Setup(r =>
                 r.GetFavoritesAsync(
@@ -161,7 +144,7 @@ public class LibrariesAnimeCarouselTests : IDisposable
             new(
                 _libraries.Object,
                 new CollectionQueries(_playlistMedia),
-                _specials.Object,
+                new SpecialCatalogQueries(_specialMedia),
                 _home.Object,
                 new UserPlaylistQueries(_playlistMedia),
                 LibrariesGoldenTests.Client()

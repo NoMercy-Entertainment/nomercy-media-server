@@ -21,6 +21,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Encoder;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Jobs;
@@ -213,45 +214,49 @@ public sealed class DashboardRowWritesTests
     public async Task SetOrder_Special_ReordersOnlyThatSpecial()
     {
         Special special = new() { Id = Ulid.NewUlid(), Title = "Extras" };
-        Mock<ISpecialRepository> repository = new();
-        repository.Setup(value => value.GetAllSpecialsSortableAsync(Any)).ReturnsAsync([special]);
+        Special other = new()
+        {
+            Id = Ulid.NewUlid(),
+            Title = "Other",
+            Order = 8,
+        };
+        InMemoryMedia media = new(special, other);
 
-        bool found = await new SpecialWrites(repository.Object, Mock.Of<IJobDispatcher>()).SetOrder(
-            special.Id,
-            3,
-            CancellationToken.None
-        );
+        bool found = await SpecialWritesOver(media).SetOrder(special.Id, 3, CancellationToken.None);
 
         found.Should().BeTrue();
-        repository.Verify(
-            value =>
-                value.ReorderSpecialsAsync(
-                    It.Is<List<SpecialOrder>>(orders =>
-                        orders.SequenceEqual(new[] { new SpecialOrder(special.Id, 3) })
-                    ),
-                    Any
-                ),
-            Times.Once
-        );
+        OrderOf(media, special.Id).Should().Be(3);
+        OrderOf(media, other.Id).Should().Be(8);
+    }
+
+    private static SpecialWrites SpecialWritesOver(InMemoryMedia media)
+    {
+        SpecialEdits edits = new(media);
+        return new(new(media), edits, new(edits), Mock.Of<IJobDispatcher>());
+    }
+
+    private static int OrderOf(InMemoryMedia media, Ulid id)
+    {
+        using MediaContext context = media.CreateDbContext();
+        return context.Specials.Single(special => special.Id == id).Order;
     }
 
     [Fact]
     public async Task SetOrder_UnknownSpecial_ReordersNothing()
     {
-        Mock<ISpecialRepository> repository = new();
-        repository.Setup(value => value.GetAllSpecialsSortableAsync(Any)).ReturnsAsync([]);
+        Special existing = new()
+        {
+            Id = Ulid.NewUlid(),
+            Title = "Extras",
+            Order = 8,
+        };
+        InMemoryMedia media = new(existing);
 
-        bool found = await new SpecialWrites(repository.Object, Mock.Of<IJobDispatcher>()).SetOrder(
-            Ulid.NewUlid(),
-            3,
-            CancellationToken.None
-        );
+        bool found = await SpecialWritesOver(media)
+            .SetOrder(Ulid.NewUlid(), 3, CancellationToken.None);
 
         found.Should().BeFalse();
-        repository.Verify(
-            value => value.ReorderSpecialsAsync(It.IsAny<List<SpecialOrder>>(), Any),
-            Times.Never
-        );
+        OrderOf(media, existing.Id).Should().Be(8);
     }
 
     private static User Member(bool owner = false, bool manage = false) =>

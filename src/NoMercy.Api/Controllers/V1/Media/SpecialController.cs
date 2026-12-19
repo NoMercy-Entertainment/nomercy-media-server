@@ -18,10 +18,9 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
-using NoMercy.Data.DTOs.Specials;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs;
@@ -36,7 +35,8 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/specials")]
 public class SpecialController(
-    ISpecialRepository specialRepository,
+    SpecialCatalogQueries specialQueries,
+    SpecialEdits specialEdits,
     IJobDispatcher jobDispatcher,
     IEventBus eventBus,
     ILogger<SpecialController> logger
@@ -53,7 +53,7 @@ public class SpecialController(
         string language = Language();
         string country = Country();
 
-        List<SpecialCardDto> specials = await specialRepository.GetSpecialCardsAsync(
+        List<SpecialCardDto> specials = await specialQueries.GetSpecialCardsAsync(
             userId,
             language,
             request.Take,
@@ -103,7 +103,7 @@ public class SpecialController(
 
         string country = Country();
 
-        SpecialDetailDto? detail = await specialRepository.GetSpecialDetailAsync(userId, id, ct);
+        SpecialDetailDto? detail = await specialQueries.GetSpecialDetailAsync(userId, id, ct);
 
         if (detail is null)
             return NotFoundResponse("Special not found");
@@ -117,7 +117,7 @@ public class SpecialController(
             .Select(item => item.TvId)
             .Distinct();
 
-        SpecialItemProjections projections = await specialRepository.GetSpecialItemProjectionsAsync(
+        SpecialItemProjections projections = await specialQueries.GetSpecialItemProjectionsAsync(
             userId,
             movieIds,
             tvIds,
@@ -140,7 +140,7 @@ public class SpecialController(
     {
         Guid userId = User.UserId();
 
-        Special? special = await specialRepository.GetSpecialAvailableAsync(userId, id);
+        Special? special = await specialQueries.GetSpecialAvailableAsync(userId, id);
 
         bool hasFiles =
             special is not null
@@ -172,7 +172,7 @@ public class SpecialController(
         string language = Language();
         string country = Country();
 
-        Special? special = await specialRepository.GetSpecialPlaylistAsync(
+        Special? special = await specialQueries.GetSpecialPlaylistAsync(
             userId,
             id,
             language,
@@ -227,7 +227,7 @@ public class SpecialController(
     {
         Guid userId = User.UserId();
 
-        Special? special = await specialRepository.LikeSpecialAsync(id, userId, request.Value, ct);
+        Special? special = await specialEdits.LikeSpecialAsync(id, userId, request.Value, ct);
 
         if (special is null)
             return NotFoundResponse("Special not found");
@@ -271,7 +271,7 @@ public class SpecialController(
     {
         Guid userId = User.UserId();
 
-        bool success = await specialRepository.AddToWatchListAsync(id, userId, request.Add, ct);
+        bool success = await specialEdits.AddToWatchListAsync(id, userId, request.Add, ct);
 
         if (!success)
             return UnprocessableEntityResponse("Special not found or has no playable item");
@@ -298,7 +298,7 @@ public class SpecialController(
     {
         Guid userId = User.UserId();
 
-        Special? special = await specialRepository.GetSpecialWithTvAsync(userId, id, ct);
+        Special? special = await specialQueries.GetSpecialWithTvAsync(userId, id, ct);
 
         if (special is null)
             return UnprocessableEntityResponse("Special not found");

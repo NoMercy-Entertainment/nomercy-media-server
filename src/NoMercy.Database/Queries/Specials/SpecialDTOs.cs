@@ -9,7 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.DTOs.Specials;
+namespace NoMercy.Database.Queries.Specials;
+
+/// <summary>The movies and shows of a set of special items, read together.</summary>
+public record SpecialItemProjections(
+    List<SpecialMovieProjection> Movies,
+    List<SpecialTvProjection> Tvs
+);
 
 public class SpecialCardDto
 {

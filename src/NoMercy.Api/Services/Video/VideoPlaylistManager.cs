@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.DTOs.Media;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
 
@@ -25,19 +25,19 @@ public class VideoPlaylistManager
     private readonly MovieQueries _movieQueries;
     private readonly TvShowQueries _tvShowQueries;
     private readonly CollectionQueries _collectionRepository;
-    private readonly ISpecialRepository _specialRepository;
+    private readonly SpecialCatalogQueries _specialQueries;
 
     public VideoPlaylistManager(
         MovieQueries movieQueries,
         CollectionQueries collectionRepository,
-        ISpecialRepository specialRepository,
+        SpecialCatalogQueries specialQueries,
         TvShowQueries tvShowQueries
     )
     {
         _movieQueries = movieQueries;
         _tvShowQueries = tvShowQueries;
         _collectionRepository = collectionRepository;
-        _specialRepository = specialRepository;
+        _specialQueries = specialQueries;
     }
 
     public async Task<(
@@ -85,7 +85,7 @@ public class VideoPlaylistManager
         List<VideoPlaylistResponseDto> playlist
     )> GetSpecialItems(Guid userId, dynamic listId, int? itemId, string language, string country)
     {
-        Special? special = await _specialRepository.GetSpecialPlaylistAsync(
+        Special? special = await _specialQueries.GetSpecialPlaylistAsync(
             userId,
             Ulid.Parse(listId),
             language,

@@ -22,6 +22,7 @@ using NoMercy.Database.Queries.Languages;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Music;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
@@ -716,12 +717,12 @@ public class QueryOutputTests : IDisposable
 
     #endregion
 
-    #region SpecialRepository
+    #region SpecialCatalogQueries
 
     [Fact]
-    public async Task SpecialRepository_GetSpecialsAsync_GeneratesExpectedSql()
+    public async Task SpecialCatalogQueries_GetSpecialsAsync_GeneratesExpectedSql()
     {
-        SpecialRepository repository = new(_context, _homeFactory);
+        SpecialCatalogQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetSpecialsAsync(SeedConstants.UserId, "en", 10, 0);
@@ -734,13 +735,12 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public void SpecialRepository_GetSpecialAsync_GeneratesExpectedSql()
+    public async Task SpecialCatalogQueries_GetSpecialAsync_GeneratesExpectedSql()
     {
-        SpecialRepository repository = new(_context, _homeFactory);
+        SpecialCatalogQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
-        // GetSpecialAsync uses Task.FromResult wrapping a synchronous query
-        repository.GetSpecialAsync(SeedConstants.UserId, Ulid.NewUlid());
+        await repository.GetSpecialAsync(SeedConstants.UserId, Ulid.NewUlid());
 
         Assert.NotEmpty(_interceptor.CapturedSql);
         string sql = string.Join(" ", _interceptor.CapturedSql);
@@ -748,9 +748,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task SpecialRepository_GetSpecialItems_GeneratesExpectedSql()
+    public async Task SpecialCatalogQueries_GetSpecialItems_GeneratesExpectedSql()
     {
-        SpecialRepository repository = new(_context, _homeFactory);
+        SpecialCatalogQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetSpecialItems(SeedConstants.UserId, "en", "US", 10);
@@ -763,9 +763,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task SpecialRepository_GetSpecialPlaylistAsync_GeneratesExpectedSql()
+    public async Task SpecialCatalogQueries_GetSpecialPlaylistAsync_GeneratesExpectedSql()
     {
-        SpecialRepository repository = new(_context, _homeFactory);
+        SpecialCatalogQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetSpecialPlaylistAsync(SeedConstants.UserId, Ulid.NewUlid(), "en", "US");

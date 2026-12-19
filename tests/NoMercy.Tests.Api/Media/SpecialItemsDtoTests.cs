@@ -18,6 +18,7 @@ using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;

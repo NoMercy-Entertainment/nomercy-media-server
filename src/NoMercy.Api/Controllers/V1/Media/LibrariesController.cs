@@ -23,6 +23,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Settings;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 

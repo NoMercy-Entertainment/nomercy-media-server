@@ -12,7 +12,6 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models;
@@ -21,6 +20,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 
 namespace NoMercy.Tests.Repositories;
@@ -259,8 +259,7 @@ public class MediaAvailabilityGateTests : IDisposable
     {
         await SeedAsync();
         await SeedCardShapesAsync();
-        await using MediaContext context = new(_options);
-        SpecialRepository repository = new(context, new Factory(_options));
+        SpecialCatalogQueries repository = new(new Factory(_options));
 
         List<SpecialCardDto> cards = await repository.GetSpecialCardsAsync(UserId, "en", 2, 0);
         List<SpecialCardDto> itemCards = await repository.GetSpecialItemCardsAsync(

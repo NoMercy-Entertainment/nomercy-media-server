@@ -20,10 +20,11 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Requests;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Dashboard.Actions;
@@ -36,13 +37,20 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
 [Route("api/v{version:apiVersion}/dashboard/specials", Order = 11)]
-public class SpecialsController(ISpecialRepository specialRepository, IJobDispatcher jobDispatcher)
-    : BaseController
+public class SpecialsController(
+    SpecialCatalogQueries specialQueries,
+    SpecialEdits specialEdits,
+    SpecialChanges specialChanges,
+    IJobDispatcher jobDispatcher
+) : BaseController
 {
+    private SpecialWrites Writes() =>
+        new(specialQueries, specialEdits, specialChanges, jobDispatcher);
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        List<Special> specials = await specialRepository.GetAllSpecialsAdminAsync();
+        List<Special> specials = await specialQueries.GetAllSpecialsAdminAsync();
 
         return Ok(
             new SpecialsResponseDto
@@ -55,7 +63,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [HttpPost]
     public async Task<IActionResult> Store()
     {
-        WriteResult<Special> result = await new SpecialWrites(specialRepository, jobDispatcher)
+        WriteResult<Special> result = await Writes()
             .Create(User.UserId(), HttpContext.RequestAborted);
 
         if (!result.IsDone)
@@ -76,7 +84,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [Route("{id:ulid}")]
     public async Task<IActionResult> Show(Ulid id)
     {
-        Special? special = await specialRepository.GetSpecialByIdAsync(id);
+        Special? special = await specialQueries.GetSpecialByIdAsync(id);
 
         if (special is null)
             return NotFoundResponse("Special not found");
@@ -96,10 +104,16 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [Route("{id:ulid}")]
     public async Task<IActionResult> Update(Ulid id, [FromBody] SpecialUpdateRequest request)
     {
-        WriteResult<string> result = await new SpecialWrites(specialRepository, jobDispatcher)
+        WriteResult<string> result = await Writes()
             .Update(
                 id,
-                new SpecialEdit(request.Title, request.Overview, request.Poster, request.Backdrop, request.Logo),
+                new SpecialEdit(
+                    request.Title,
+                    request.Overview,
+                    request.Poster,
+                    request.Backdrop,
+                    request.Logo
+                ),
                 HttpContext.RequestAborted
             );
 
@@ -122,7 +136,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     {
         try
         {
-            Special? special = await specialRepository.DeleteSpecialAsync(id);
+            Special? special = await specialChanges.DeleteAsync(id);
 
             if (special is null)
                 return NotFoundResponse("Special not found");
@@ -146,7 +160,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [Route("sort")]
     public async Task<IActionResult> Sort([FromBody] LibrarySortRequest request)
     {
-        List<Special> specials = await specialRepository.GetAllSpecialsSortableAsync();
+        List<Special> specials = await specialQueries.GetAllSpecialsSortableAsync();
 
         if (specials.Count == 0)
             return NotFoundResponse("No specials exist");
@@ -157,7 +171,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
                 .Libraries.Select(item => new SpecialOrder(item.Id, item.Order))
                 .ToList();
 
-            await specialRepository.ReorderSpecialsAsync(orders);
+            await specialChanges.ReorderAsync(orders);
 
             return Ok(
                 new StatusResponseDto<string>
@@ -178,7 +192,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [Route("rescan")]
     public async Task<IActionResult> RescanAll()
     {
-        List<Special> specialsList = await specialRepository.GetAllSpecialsForRescanAsync();
+        List<Special> specialsList = await specialQueries.GetAllSpecialsForRescanAsync();
 
         if (specialsList.Count == 0)
             return NotFoundResponse("No specials exist");
@@ -212,7 +226,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [Route("{id:ulid}/rescan")]
     public async Task<IActionResult> Rescan(Ulid id)
     {
-        Special? special = await specialRepository.GetSpecialForRescanAsync(id);
+        Special? special = await specialQueries.GetSpecialForRescanAsync(id);
 
         if (special is null)
             return NotFoundResponse("Special not found");
@@ -242,7 +256,7 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [Route("{id:ulid}/items")]
     public async Task<IActionResult> GetItems(Ulid id)
     {
-        List<SpecialItem> items = await specialRepository.GetSpecialItemsAdminAsync(id);
+        List<SpecialItem> items = await specialQueries.GetSpecialItemsAdminAsync(id);
 
         List<SpecialItemResponseDto> result = items
             .Select(si =>
@@ -298,19 +312,23 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
         [FromBody] SpecialItemsUpdateRequest request
     )
     {
-        WriteResult<bool> result = await new SpecialWrites(specialRepository, jobDispatcher)
+        WriteResult<bool> result = await Writes()
             .ReplaceItems(
                 id,
-                [.. request.Items.Select(item => new SpecialItemChange(item.MediaType, item.MediaId, item.Order))],
+                [
+                    .. request.Items.Select(item => new SpecialItemChange(
+                        item.MediaType,
+                        item.MediaId,
+                        item.Order
+                    )),
+                ],
                 HttpContext.RequestAborted
             );
 
         if (!result.IsDone)
             return RefusedResponse(result);
 
-        return Ok(
-            new StatusResponseDto<string> { Status = "ok", Message = result.Message }
-        );
+        return Ok(new StatusResponseDto<string> { Status = "ok", Message = result.Message });
     }
 
     [HttpGet]
@@ -320,8 +338,8 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
         if (string.IsNullOrWhiteSpace(q) || q.Length < 2)
             return Ok(Array.Empty<SpecialSearchResultDto>());
 
-        Task<List<Movie>> moviesTask = specialRepository.SearchMoviesAsync(q, take: 25, ct);
-        Task<List<Episode>> episodesTask = specialRepository.SearchEpisodesAsync(q, take: 25, ct);
+        Task<List<Movie>> moviesTask = specialQueries.SearchMoviesAsync(q, take: 25, ct);
+        Task<List<Episode>> episodesTask = specialQueries.SearchEpisodesAsync(q, take: 25, ct);
 
         await Task.WhenAll(moviesTask, episodesTask);
 

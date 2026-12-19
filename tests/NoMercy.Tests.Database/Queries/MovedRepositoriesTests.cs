@@ -50,6 +50,7 @@ public class MovedRepositoriesTests
         "TvShowRepository",
         "CollectionRepository",
         "GenreRepository",
+        "SpecialRepository",
         "TitleImports",
     ];
 

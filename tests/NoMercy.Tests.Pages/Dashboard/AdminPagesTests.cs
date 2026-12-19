@@ -20,6 +20,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Devices;
 using NoMercy.Database.Queries.Inbox;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Users;
 using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Events;
@@ -354,10 +355,7 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task Specials_Manager_ListsTheSpecialsOfTheOldEndpointInItsOrder()
     {
-        List<Special> old = await new SpecialRepository(
-            Database.CreateDbContext(),
-            Database
-        ).GetAllSpecialsAdminAsync();
+        List<Special> old = await new SpecialCatalogQueries(Database).GetAllSpecialsAdminAsync();
 
         NMDataTable? table = await Specials(MediaPermissionKeys.SpecialsManage).Specials(null);
 

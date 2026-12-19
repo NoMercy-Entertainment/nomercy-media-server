@@ -10,22 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.DTOs.Specials;
-using NoMercy.Database;
-using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
-using NoMercy.Database.Models.Users;
-using NoMercy.Events;
-using NoMercy.Events.Media;
-using NoMercy.MediaProcessing.Images;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Specials;
 
-public class SpecialRepository(MediaContext context, IDbContextFactory<MediaContext> contextFactory)
-    : ISpecialRepository
+/// <summary>What the special routes and pages read: cards, detail, playlist, and the admin lists.</summary>
+public sealed class SpecialCatalogQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<List<Special>> GetSpecialsAsync(
         Guid userId,
@@ -35,27 +28,11 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         CancellationToken ct = default
     )
     {
-        List<Special> specials = await context
-            .Specials.AsNoTracking()
-            .AsSplitQuery()
-            .Include(special => special.Items)
-                .ThenInclude(item => item.Movie)
-                    .ThenInclude(m => m!.VideoFiles.Where(v => v.Folder != null))
-            .Include(special => special.Items)
-                .ThenInclude(item => item.Episode)
-                    .ThenInclude(e => e!.VideoFiles.Where(v => v.Folder != null))
-            .Include(special => special.Items)
-                .ThenInclude(item => item.Movie)
-                    .ThenInclude(m =>
-                        m!
-                            .CertificationMovies.Where(c => c.Certification.Iso31661 == "US")
-                            .OrderBy(c => c.CertificationId)
-                            .Take(1)
-                    )
-                        .ThenInclude(c => c.Certification)
-            .OrderBy(special => special.Order)
-            .ThenBy(special => special.TitleSort)
-            .ThenBy(special => special.Id)
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        IQueryable<Special> all = context.Specials.AsNoTracking().AsSplitQuery();
+        List<Special> specials = await InShelfOrder(
+                WithMovieCertification(WithPlayableFiles(all), "US")
+            )
             .Skip(page * take)
             .Take(take)
             .ToListAsync(ct);
@@ -63,7 +40,7 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         return specials;
     }
 
-    public Task<List<SpecialCardDto>> GetSpecialCardsAsync(
+    public async Task<List<SpecialCardDto>> GetSpecialCardsAsync(
         Guid userId,
         string language,
         int take,
@@ -71,52 +48,8 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         CancellationToken ct = default
     )
     {
-        return context
-            .Specials.AsNoTracking()
-            .AsSingleQuery()
-            .Where(special =>
-                special.Items.Any(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
-                )
-            )
-            .OrderBy(special => special.Order)
-            .ThenBy(special => special.TitleSort)
-            .ThenBy(special => special.Id)
-            .Skip(page * take)
-            .Take(take)
-            .Select(special => new SpecialCardDto
-            {
-                Id = special.Id,
-                Title = special.Title.OrEmpty(),
-                TitleSort = special.TitleSort ?? special.Title.OrEmpty(),
-                Overview = special.Overview,
-                Poster = special.Poster,
-                Backdrop = special.Backdrop,
-                Logo = special.Logo,
-                ColorPalette = special._colorPalette,
-                CreatedAt = special.CreatedAt,
-                NumberOfItems = special.Items.Count,
-                HaveMovies = special.Items.Count(i =>
-                    i.Movie != null && i.Movie.VideoFiles.Any(v => v.Folder != null)
-                ),
-                HaveEpisodes = special.Items.Count(i =>
-                    i.Episode != null && i.Episode.VideoFiles.Any(v => v.Folder != null)
-                ),
-                CertificationRating = special
-                    .Items.Where(i => i.Movie != null)
-                    .SelectMany(i => i.Movie!.CertificationMovies)
-                    .Where(cm => cm.Certification.Iso31661 == "US")
-                    .Select(cm => cm.Certification.Rating)
-                    .FirstOrDefault(),
-                CertificationCountry = special
-                    .Items.Where(i => i.Movie != null)
-                    .SelectMany(i => i.Movie!.CertificationMovies)
-                    .Where(cm => cm.Certification.Iso31661 == "US")
-                    .Select(cm => cm.Certification.Iso31661)
-                    .FirstOrDefault(),
-            })
-            .ToListAsync(ct);
+        // The plain cards read the US certification, the same as the item cards with country US.
+        return await GetSpecialItemCardsAsync(userId, language, "US", take, page, ct);
     }
 
     public async Task<List<SpecialCardDto>> GetSpecialItemCardsAsync(
@@ -130,18 +63,7 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
     {
         // Callers run this next to other queries, so it owns its context.
         await using MediaContext db = await contextFactory.CreateDbContextAsync(ct);
-        return await db
-            .Specials.AsNoTracking()
-            .AsSingleQuery()
-            .Where(special =>
-                special.Items.Any(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
-                )
-            )
-            .OrderBy(special => special.Order)
-            .ThenBy(special => special.TitleSort)
-            .ThenBy(special => special.Id)
+        return await InShelfOrder(PlayableSpecials(db))
             .Skip(page * take)
             .Take(take)
             .Select(special => new SpecialCardDto
@@ -182,13 +104,14 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
             .ToListAsync(ct);
     }
 
-    public Task<SpecialDetailDto?> GetSpecialDetailAsync(
+    public async Task<SpecialDetailDto?> GetSpecialDetailAsync(
         Guid userId,
         Ulid id,
         CancellationToken ct = default
     )
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        return await context
             .Specials.AsNoTracking()
             .AsSplitQuery()
             .Where(special => special.Id == id)
@@ -757,26 +680,8 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         CancellationToken ct = default
     )
     {
-        return await context
-            .Specials.AsNoTracking()
-            .AsSplitQuery()
-            .Where(special => special.Id == id)
-            .Include(special => special.Items.OrderBy(specialItem => specialItem.Order))
-                .ThenInclude(specialItem => specialItem.Movie)
-                    .ThenInclude(movie => movie!.VideoFiles)
-                        .ThenInclude(file =>
-                            file.UserData.Where(userData => userData.UserId.Equals(userId))
-                        )
-            .Include(special => special.Items.OrderBy(specialItem => specialItem.Order))
-                .ThenInclude(specialItem => specialItem.Episode)
-                    .ThenInclude(movie => movie!.VideoFiles)
-                        .ThenInclude(file =>
-                            file.UserData.Where(userData => userData.UserId.Equals(userId))
-                        )
-            .Include(special =>
-                special.SpecialUser.Where(specialUser => specialUser.UserId.Equals(userId))
-            )
-            .FirstOrDefaultAsync(ct);
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        return await WithFilesAndUser(OneSpecial(context, id), userId).FirstOrDefaultAsync(ct);
     }
 
     public async Task<Special?> GetSpecialWithTvAsync(
@@ -785,30 +690,34 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         CancellationToken ct = default
     )
     {
-        return await context
-            .Specials.AsNoTracking()
-            .AsSplitQuery()
-            .Where(special => special.Id == id)
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        IQueryable<Special> withShow = OneSpecial(context, id)
+            .Include(special => special.Items.OrderBy(specialItem => specialItem.Order))
+                .ThenInclude(specialItem => specialItem.Episode)
+                    .ThenInclude(episode => episode!.Tv);
+
+        return await WithFilesAndUser(withShow, userId).FirstOrDefaultAsync(ct);
+    }
+
+    private static IQueryable<Special> OneSpecial(MediaContext context, Ulid id) =>
+        context.Specials.AsNoTracking().AsSplitQuery().Where(special => special.Id == id);
+
+    // The movie files and the episode files, each with this user's play data, and the user's row.
+    private static IQueryable<Special> WithFilesAndUser(IQueryable<Special> query, Guid userId) =>
+        query
             .Include(special => special.Items.OrderBy(specialItem => specialItem.Order))
                 .ThenInclude(specialItem => specialItem.Movie)
                     .ThenInclude(movie => movie!.VideoFiles)
                         .ThenInclude(file =>
-                            file.UserData.Where(userData => userData.UserId.Equals(userId))
+                            file.UserData.Where(data => data.UserId.Equals(userId))
                         )
             .Include(special => special.Items.OrderBy(specialItem => specialItem.Order))
                 .ThenInclude(specialItem => specialItem.Episode)
-                    .ThenInclude(episode => episode!.Tv)
-            .Include(special => special.Items.OrderBy(specialItem => specialItem.Order))
-                .ThenInclude(specialItem => specialItem.Episode)
-                    .ThenInclude(movie => movie!.VideoFiles)
+                    .ThenInclude(episode => episode!.VideoFiles)
                         .ThenInclude(file =>
-                            file.UserData.Where(userData => userData.UserId.Equals(userId))
+                            file.UserData.Where(data => data.UserId.Equals(userId))
                         )
-            .Include(special =>
-                special.SpecialUser.Where(specialUser => specialUser.UserId.Equals(userId))
-            )
-            .FirstOrDefaultAsync(ct);
-    }
+            .Include(special => special.SpecialUser.Where(row => row.UserId.Equals(userId)));
 
     private static readonly Func<
         MediaContext,
@@ -831,10 +740,13 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
                 .FirstOrDefault()
     );
 
-    public Task<Special?> GetSpecialAvailableAsync(Guid userId, Ulid id) =>
-        GetSpecialAvailableQuery(context, userId, id);
+    public async Task<Special?> GetSpecialAvailableAsync(Guid userId, Ulid id)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+        return await GetSpecialAvailableQuery(context, userId, id);
+    }
 
-    public Task<List<Special>> GetSpecialItems(
+    public async Task<List<Special>> GetSpecialItems(
         Guid userId,
         string? language,
         string country,
@@ -843,17 +755,53 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         CancellationToken ct = default
     )
     {
-        return context
+        await using MediaContext db = await contextFactory.CreateDbContextAsync(ct);
+        IQueryable<Special> specials = db
             .Specials.AsNoTracking()
             .AsSplitQuery()
             .Include(special => special.SpecialUser.Where(su => su.UserId == userId))
-            .Include(special => special.WatchListItems.Where(w => w.UserId == userId))
+            .Include(special => special.WatchListItems.Where(w => w.UserId == userId));
+
+        return await InShelfOrder(WithMovieCertification(WithPlayableFiles(specials), country))
+            .Skip(page * take)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+
+    // The movie files and episode files that sit in a library folder.
+    private static IQueryable<Special> WithPlayableFiles(IQueryable<Special> query) =>
+        query
             .Include(special => special.Items)
                 .ThenInclude(item => item.Movie)
                     .ThenInclude(m => m!.VideoFiles.Where(v => v.Folder != null))
             .Include(special => special.Items)
                 .ThenInclude(item => item.Episode)
-                    .ThenInclude(e => e!.VideoFiles.Where(v => v.Folder != null))
+                    .ThenInclude(e => e!.VideoFiles.Where(v => v.Folder != null));
+
+    // A special that holds at least one movie or episode with a file in a library folder.
+    private static IQueryable<Special> PlayableSpecials(MediaContext context) =>
+        context
+            .Specials.AsNoTracking()
+            .AsSingleQuery()
+            .Where(special =>
+                special.Items.Any(item =>
+                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
+                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
+                )
+            );
+
+    private static IQueryable<Special> InShelfOrder(IQueryable<Special> query) =>
+        query
+            .OrderBy(special => special.Order)
+            .ThenBy(special => special.TitleSort)
+            .ThenBy(special => special.Id);
+
+    // The first US or local certification of each movie.
+    private static IQueryable<Special> WithMovieCertification(
+        IQueryable<Special> query,
+        string country
+    ) =>
+        query
             .Include(special => special.Items)
                 .ThenInclude(item => item.Movie)
                     .ThenInclude(m =>
@@ -865,16 +813,9 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
                             .OrderBy(c => c.CertificationId)
                             .Take(1)
                     )
-                        .ThenInclude(c => c.Certification)
-            .OrderBy(special => special.Order)
-            .ThenBy(special => special.TitleSort)
-            .ThenBy(special => special.Id)
-            .Skip(page * take)
-            .Take(take)
-            .ToListAsync(ct);
-    }
+                        .ThenInclude(c => c.Certification);
 
-    public Task<Special?> GetSpecialPlaylistAsync(
+    public async Task<Special?> GetSpecialPlaylistAsync(
         Guid userId,
         Ulid id,
         string language,
@@ -882,7 +823,8 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         CancellationToken ct = default
     )
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        return await context
             .Specials.AsNoTracking()
             .AsSplitQuery()
             .Where(special => special.Id == id)
@@ -978,65 +920,6 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task<bool> AddToWatchListAsync(
-        Ulid specialId,
-        Guid userId,
-        bool add = true,
-        CancellationToken ct = default
-    )
-    {
-        Special? special = await context
-            .Specials.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == specialId, ct);
-
-        if (special is null)
-            return false;
-
-        if (add)
-        {
-            // The first item by Order may never have been imported; only an item
-            // with a file on disk can carry the entry.
-            SpecialItem? firstPlayableItem = await context
-                .SpecialItems.Where(si => si.SpecialId == specialId)
-                .Where(si =>
-                    (si.Movie != null && si.Movie.VideoFiles.Any(vf => vf.Folder != null))
-                    || (si.Episode != null && si.Episode.VideoFiles.Any(vf => vf.Folder != null))
-                )
-                .Include(si => si.Movie)
-                    .ThenInclude(m => m!.VideoFiles)
-                .Include(si => si.Episode)
-                    .ThenInclude(e => e!.VideoFiles)
-                .OrderBy(si => si.Order)
-                .FirstOrDefaultAsync(ct);
-
-            VideoFile? videoFile = firstPlayableItem?.Movie?.VideoFiles.Newest(vf =>
-                vf.Folder != null
-            ) ?? firstPlayableItem?.Episode?.VideoFiles.Newest(vf => vf.Folder != null);
-
-            if (videoFile is null)
-                return false;
-
-            bool listed = await context.WatchListItems.AnyAsync(
-                w => w.UserId == userId && w.SpecialId == specialId,
-                ct
-            );
-
-            if (!listed)
-            {
-                context.WatchListItems.Add(new() { UserId = userId, SpecialId = specialId });
-                await context.SaveChangesAsync(ct);
-            }
-        }
-        else
-        {
-            await context
-                .WatchListItems.Where(w => w.UserId == userId && w.SpecialId == specialId)
-                .ExecuteDeleteAsync(ct);
-        }
-
-        return true;
-    }
-
     public async Task<SpecialItemProjections> GetSpecialItemProjectionsAsync(
         Guid userId,
         IEnumerable<int> movieIds,
@@ -1070,154 +953,19 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         return new(moviesTask.Result, tvsTask.Result);
     }
 
-    public async Task<Special?> LikeSpecialAsync(
-        Ulid id,
-        Guid userId,
-        bool like,
-        CancellationToken ct = default
-    )
-    {
-        Special? special = await context
-            .Specials.AsNoTracking()
-            .FirstOrDefaultAsync(special => special.Id == id, ct);
-
-        if (special is null)
-            return null;
-
-        if (like)
-        {
-            await context
-                .SpecialUser.Upsert(new(special.Id, userId))
-                .On(specialUser => new { specialUser.SpecialId, specialUser.UserId })
-                .WhenMatched(specialUser =>
-                    new() { SpecialId = specialUser.SpecialId, UserId = specialUser.UserId }
-                )
-                .RunAsync(ct);
-        }
-        else
-        {
-            SpecialUser? specialUser = await context
-                .SpecialUser.Where(specialUser =>
-                    specialUser.SpecialId == special.Id && specialUser.UserId.Equals(userId)
-                )
-                .FirstOrDefaultAsync(ct);
-
-            if (specialUser is not null)
-                context.SpecialUser.Remove(specialUser);
-
-            await context.SaveChangesAsync(ct);
-        }
-
-        return special;
-    }
-
     public async Task<List<Special>> GetAllSpecialsAdminAsync(CancellationToken ct = default)
     {
         await using MediaContext ctx = await contextFactory.CreateDbContextAsync(ct);
-        return await ctx
+        return await InShelfOrder(ctx.Specials.AsNoTracking()).ToListAsync(ct);
+    }
+
+    public async Task<Special?> GetSpecialByIdAsync(Ulid id, CancellationToken ct = default)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        return await context
             .Specials.AsNoTracking()
-            .OrderBy(special => special.Order)
-            .ThenBy(special => special.TitleSort)
-            .ThenBy(special => special.Id)
-            .ToListAsync(ct);
-    }
-
-    public async Task<Special> CreateSpecialAsync(Guid userId, CancellationToken ct = default)
-    {
-        await using MediaContext ctx = await contextFactory.CreateDbContextAsync(ct);
-        int count = await ctx.Specials.CountAsync(ct);
-
-        Special special = new() { Id = Ulid.NewUlid(), Title = $"special {count}" };
-
-        await ctx
-            .Specials.Upsert(special)
-            .On(s => new { s.Id })
-            .WhenMatched((existing, incoming) => new() { Id = incoming.Id, Title = incoming.Title })
-            .RunAsync();
-
-        await ctx
-            .SpecialUser.Upsert(new() { SpecialId = special.Id, UserId = userId })
-            .On(su => new { su.SpecialId, su.UserId })
-            .WhenMatched(
-                (existing, incoming) =>
-                    new() { SpecialId = incoming.SpecialId, UserId = incoming.UserId }
-            )
-            .RunAsync(ct);
-
-        return special;
-    }
-
-    public Task<Special?> GetSpecialByIdAsync(Ulid id, CancellationToken ct = default)
-    {
-        return context.Specials.Where(special => special.Id == id).FirstOrDefaultAsync(ct);
-    }
-
-    public async Task<Special?> UpdateSpecialAsync(
-        Ulid id,
-        string? title,
-        string? overview,
-        string? poster,
-        string? backdrop,
-        string? logo,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext ctx = await contextFactory.CreateDbContextAsync(ct);
-        Special? special = await ctx.Specials.Where(s => s.Id == id).FirstOrDefaultAsync(ct);
-
-        if (special is null)
-            return null;
-
-        if (
-            (poster is not null && special.Poster != poster)
-            || (backdrop is not null && special.Backdrop != backdrop)
-            || (logo is not null && special.Logo != logo)
-        )
-        {
-            special._colorPalette = await MovieDbImageManager.MultiColorPalette([
-                new("poster", poster),
-                new("backdrop", backdrop),
-                new("logo", logo),
-            ]);
-        }
-
-        if (title is not null)
-            special.Title = title;
-
-        if (overview is not null)
-            special.Overview = overview;
-
-        if (poster is not null)
-            special.Poster = poster;
-
-        if (backdrop is not null)
-            special.Backdrop = backdrop;
-
-        if (logo is not null)
-            special.Logo = logo;
-
-        await ctx.SaveChangesAsync(ct);
-        AnnounceChanged(id);
-
-        return special;
-    }
-
-    private static void AnnounceChanged(Ulid specialId) =>
-        EventBusProvider.Announce(new SpecialChangedEvent { SpecialId = specialId.ToString() });
-
-    public async Task<Special?> DeleteSpecialAsync(Ulid id, CancellationToken ct = default)
-    {
-        await using MediaContext ctx = await contextFactory.CreateDbContextAsync(ct);
-        Special? special = await ctx.Specials.FindAsync([id], ct);
-
-        if (special is null)
-            return null;
-
-        ctx.Specials.Remove(special);
-        await ctx.SaveChangesAsync(ct);
-        AnnounceChanged(id);
-
-        return special;
+            .Where(special => special.Id == id)
+            .FirstOrDefaultAsync(ct);
     }
 
     public async Task<List<Special>> GetAllSpecialsSortableAsync(CancellationToken ct = default)
@@ -1226,36 +974,10 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         return await ctx.Specials.AsNoTracking().ToListAsync(ct);
     }
 
-    public async Task ReorderSpecialsAsync(
-        List<SpecialOrder> orders,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext ctx = await contextFactory.CreateDbContextAsync(ct);
-        List<Special> specials = await ctx.Specials.ToListAsync(ct);
-
-        foreach (SpecialOrder order in orders)
-        {
-            Special? special = specials.FirstOrDefault(s => s.Id == order.Id);
-            if (special is null)
-                continue;
-
-            special.Order = order.Order;
-        }
-
-        await ctx.SaveChangesAsync(ct);
-        foreach (SpecialOrder order in orders)
-            AnnounceChanged(order.Id);
-    }
-
     public async Task<List<Special>> GetAllSpecialsForRescanAsync(CancellationToken ct = default)
     {
         await using MediaContext ctx = await contextFactory.CreateDbContextAsync(ct);
-        return await SpecialsWithRescanTargets(ctx)
-            .OrderBy(special => special.Order)
-            .ThenBy(special => special.TitleSort)
-            .ThenBy(special => special.Id)
-            .ToListAsync(ct);
+        return await InShelfOrder(SpecialsWithRescanTargets(ctx)).ToListAsync(ct);
     }
 
     public async Task<Special?> GetSpecialForRescanAsync(Ulid id, CancellationToken ct = default)
@@ -1295,49 +1017,6 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
                 .ThenInclude(e => e!.VideoFiles)
             .OrderBy(si => si.Order)
             .ToListAsync(ct);
-    }
-
-    public async Task<bool> ReplaceSpecialItemsAsync(
-        Ulid id,
-        List<SpecialItemReplacement> items,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext ctx = await contextFactory.CreateDbContextAsync(ct);
-        Special? special = await ctx.Specials.Where(s => s.Id == id).FirstOrDefaultAsync(ct);
-
-        if (special is null)
-            return false;
-
-        List<SpecialItem> existing = await ctx
-            .SpecialItems.Where(si => si.SpecialId == id)
-            .ToListAsync(ct);
-
-        ctx.SpecialItems.RemoveRange(existing);
-
-        List<SpecialItem> newItems = items
-            .Select(item => new SpecialItem
-            {
-                SpecialId = id,
-                Order = item.Order,
-                MovieId = item.MediaType switch
-                {
-                    "movie" => item.MediaId,
-                    _ => null,
-                },
-                EpisodeId = item.MediaType switch
-                {
-                    "episode" => item.MediaId,
-                    _ => null,
-                },
-            })
-            .ToList();
-
-        await ctx.SpecialItems.AddRangeAsync(newItems, ct);
-        await ctx.SaveChangesAsync(ct);
-        AnnounceChanged(id);
-
-        return true;
     }
 
     public async Task<List<Movie>> SearchMoviesAsync(

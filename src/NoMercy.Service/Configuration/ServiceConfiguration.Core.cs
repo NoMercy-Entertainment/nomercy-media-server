@@ -580,7 +580,6 @@ public static partial class ServiceConfiguration
         services.AddScoped<IEpisodeRepository, MediaProcessingEpisodeRepository>();
         services.AddScoped<MediaProcessingPersonRepository>();
         services.AddScoped<IPersonRepository, MediaProcessingPersonRepository>();
-        services.AddScoped<SpecialRepository>();
         services.AddScoped<RecommendationRepository>();
 
         // Read-side interface registrations (Data.Repositories)
@@ -596,7 +595,9 @@ public static partial class ServiceConfiguration
         services.AddScoped<Data.Repositories.ILibraryRepository, LibraryRepository>();
         services.AddScoped<IMusicRepository, MusicRepository>();
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
-        services.AddScoped<ISpecialRepository, SpecialRepository>();
+        services.AddScoped<NoMercy.Database.Queries.Specials.SpecialCatalogQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Specials.SpecialEdits>();
+        services.AddScoped<NoMercy.Data.Services.SpecialChanges>();
         services.AddScoped<NoMercy.Database.Queries.Movies.MovieQueries>();
         services.AddScoped<NoMercy.Database.Queries.Movies.MovieEdits>();
         services.AddScoped<NoMercy.Database.Queries.TvShows.TvShowQueries>();

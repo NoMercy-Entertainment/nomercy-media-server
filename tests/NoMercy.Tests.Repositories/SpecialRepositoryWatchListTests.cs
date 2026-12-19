@@ -11,9 +11,9 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -35,19 +35,16 @@ public class SpecialRepositoryWatchListTests : IDisposable
 
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly MediaContext _context;
-    private readonly SpecialRepository _repository;
+    private readonly SpecialEdits _repository;
 
     public SpecialRepositoryWatchListTests()
     {
         (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
-        _context = _factory.CreateDbContext();
-        _repository = new(_context, _factory);
+        _repository = new(_factory);
     }
 
     public void Dispose()
     {
-        _context.Dispose();
         _connection.Dispose();
         GC.SuppressFinalize(this);
     }

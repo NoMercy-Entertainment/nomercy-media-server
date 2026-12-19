@@ -15,6 +15,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Overview;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Rune;
@@ -57,11 +58,10 @@ public class OverviewGridPageTests
     [Fact]
     public async Task Specials_HoldsTheSpecialsOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         List<string> today =
         [
             .. (
-                await new SpecialRepository(context, Database).GetSpecialCardsAsync(
+                await new SpecialCatalogQueries(Database).GetSpecialCardsAsync(
                     BudgetDatabase.Caller,
                     "en",
                     1000,

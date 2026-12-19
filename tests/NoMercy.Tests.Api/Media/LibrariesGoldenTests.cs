@@ -23,6 +23,7 @@ using NoMercy.Database.Models.Playlists;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Tests.Database.Queries;
@@ -45,7 +46,7 @@ public class LibrariesGoldenTests
     internal sealed record Fakes(
         Mock<ILibraryRepository> Libraries,
         CollectionQueries Collections,
-        Mock<ISpecialRepository> Specials,
+        SpecialCatalogQueries Specials,
         Mock<IHomeRepository> Home,
         UserPlaylistQueries Playlists
     );
@@ -191,19 +192,7 @@ public class LibrariesGoldenTests
             )
             .ReturnsAsync(shows);
 
-        Mock<ISpecialRepository> specials = new();
-        specials
-            .Setup(r =>
-                r.GetSpecialItemCardsAsync(
-                    Caller,
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<int>(),
-                    It.IsAny<int>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([]);
+        SpecialCatalogQueries specials = new(new InMemoryMedia());
 
         Mock<IHomeRepository> home = new();
         home.Setup(r =>
@@ -283,7 +272,7 @@ public class LibrariesGoldenTests
         new(
             fakes.Libraries.Object,
             fakes.Collections,
-            fakes.Specials.Object,
+            fakes.Specials,
             fakes.Home.Object,
             fakes.Playlists,
             client ?? Client()

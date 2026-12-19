@@ -12,9 +12,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Media;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
 
@@ -65,21 +66,30 @@ public class SpecialsRescanDispatchTests
         Mock<IJobDispatcher> jobDispatcher
     )
     {
-        Mock<ISpecialRepository> specialRepository = new();
-        specialRepository
-            .Setup(repository =>
-                repository.GetAllSpecialsForRescanAsync(It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(specials);
-        specialRepository
-            .Setup(repository =>
-                repository.GetSpecialForRescanAsync(It.IsAny<Ulid>(), It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(
-                (Ulid id, CancellationToken _) => specials.FirstOrDefault(s => s.Id == id)
-            );
+        // A graph insert rejects two instances with one key, so each movie, show and
+        // episode is stored once and the items point at it by id.
+        List<SpecialItem> items = [.. specials.SelectMany(special => special.Items)];
+        List<object> rows = [.. specials];
+        rows.AddRange(
+            items.Where(i => i.Movie != null).Select(i => i.Movie!).DistinctBy(m => m.Id)
+        );
+        rows.AddRange(
+            items.Where(i => i.Episode != null).Select(i => i.Episode!).DistinctBy(e => e.Id)
+        );
+        rows.AddRange(
+            items.Where(i => i.Episode?.Tv != null).Select(i => i.Episode!.Tv).DistinctBy(t => t.Id)
+        );
+        foreach (SpecialItem item in items)
+        {
+            item.Movie = null;
+            if (item.Episode is not null)
+                item.Episode.Tv = null!;
+            item.Episode = null;
+        }
+        InMemoryMedia media = new([.. rows]);
+        SpecialEdits edits = new(media);
 
-        return new(specialRepository.Object, jobDispatcher.Object);
+        return new(new(media), edits, new(edits), jobDispatcher.Object);
     }
 
     [Fact]

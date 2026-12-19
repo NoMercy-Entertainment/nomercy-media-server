@@ -17,6 +17,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Extensions;
 
@@ -47,7 +48,7 @@ public sealed record LibraryTitles(List<MovieCardDto> Movies, List<TvCardDto> Sh
 public class LibraryPagesService(
     ILibraryRepository libraryRepository,
     CollectionQueries collectionQueries,
-    ISpecialRepository specialRepository,
+    SpecialCatalogQueries specialQueries,
     IHomeRepository homeRepository,
     UserPlaylistQueries userPlaylistQueries,
     NoMercy.Rune.ClientInfo client
@@ -98,7 +99,7 @@ public class LibraryPagesService(
             0,
             ct
         );
-        Task<List<SpecialCardDto>> specialsTask = specialRepository.GetSpecialItemCardsAsync(
+        Task<List<SpecialCardDto>> specialsTask = specialQueries.GetSpecialItemCardsAsync(
             userId,
             language,
             country,

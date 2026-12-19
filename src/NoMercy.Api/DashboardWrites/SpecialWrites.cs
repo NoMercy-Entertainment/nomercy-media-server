@@ -9,8 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs;
@@ -21,7 +22,9 @@ namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The special writes the dashboard runs, over the same repository and rescan helper as the old routes.</summary>
 public sealed class SpecialWrites(
-    ISpecialRepository specialRepository,
+    SpecialCatalogQueries specialQueries,
+    SpecialEdits specialEdits,
+    SpecialChanges specialChanges,
     IJobDispatcher jobDispatcher
 ) : ISpecialWrites
 {
@@ -29,7 +32,7 @@ public sealed class SpecialWrites(
     {
         try
         {
-            Special special = await specialRepository.CreateSpecialAsync(userId);
+            Special special = await specialEdits.CreateSpecialAsync(userId, ct);
             return WriteResult<Special>.Done(special, "Successfully created a new special.");
         }
         catch (Exception ex)
@@ -42,11 +45,15 @@ public sealed class SpecialWrites(
         }
     }
 
-    public async Task<WriteResult<string>> Update(Ulid specialId, SpecialEdit edit, CancellationToken ct)
+    public async Task<WriteResult<string>> Update(
+        Ulid specialId,
+        SpecialEdit edit,
+        CancellationToken ct
+    )
     {
         try
         {
-            Special? special = await specialRepository.UpdateSpecialAsync(
+            Special? special = await specialChanges.UpdateAsync(
                 specialId,
                 edit.Title,
                 edit.Overview,
@@ -84,33 +91,40 @@ public sealed class SpecialWrites(
     {
         List<SpecialItemReplacement> replacements =
         [
-            .. items.Select(item => new SpecialItemReplacement(item.MediaType, item.MediaId, item.Order)),
+            .. items.Select(item => new SpecialItemReplacement(
+                item.MediaType,
+                item.MediaId,
+                item.Order
+            )),
         ];
 
-        return await specialRepository.ReplaceSpecialItemsAsync(specialId, replacements, ct) switch
+        return await specialChanges.ReplaceItemsAsync(specialId, replacements, ct) switch
         {
             true => WriteResult<bool>.Done(true, "Successfully updated special items."),
-            false => WriteResult<bool>.Refused(WriteStatus.NotFound, $"Special {specialId} does not exist."),
+            false => WriteResult<bool>.Refused(
+                WriteStatus.NotFound,
+                $"Special {specialId} does not exist."
+            ),
         };
     }
 
     public async Task<bool> Delete(Ulid specialId, CancellationToken ct) =>
-        await specialRepository.DeleteSpecialAsync(specialId) is not null;
+        await specialChanges.DeleteAsync(specialId, ct) is not null;
 
     public async Task<bool> SetOrder(Ulid specialId, int order, CancellationToken ct)
     {
-        List<Special> specials = await specialRepository.GetAllSpecialsSortableAsync(ct);
+        List<Special> specials = await specialQueries.GetAllSpecialsSortableAsync(ct);
 
         if (specials.All(special => special.Id != specialId))
             return false;
 
-        await specialRepository.ReorderSpecialsAsync([new(specialId, order)], ct);
+        await specialChanges.ReorderAsync([new(specialId, order)], ct);
         return true;
     }
 
     public async Task<bool> Rescan(Ulid specialId, CancellationToken ct)
     {
-        Special? special = await specialRepository.GetSpecialForRescanAsync(specialId);
+        Special? special = await specialQueries.GetSpecialForRescanAsync(specialId);
 
         if (special is null)
             return false;

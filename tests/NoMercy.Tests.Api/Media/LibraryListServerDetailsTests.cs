@@ -23,6 +23,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
@@ -129,7 +130,7 @@ public class LibraryListServerDetailsTests
                 new(
                     libraries.Object,
                     new CollectionQueries(new InMemoryMedia()),
-                    Mock.Of<ISpecialRepository>(),
+                    new SpecialCatalogQueries(new InMemoryMedia()),
                     Mock.Of<IHomeRepository>(),
                     new UserPlaylistQueries(new InMemoryMedia()),
                     LibrariesGoldenTests.Client()

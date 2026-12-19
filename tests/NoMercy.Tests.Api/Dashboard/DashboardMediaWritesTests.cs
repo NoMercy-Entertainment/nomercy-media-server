@@ -14,10 +14,13 @@ using Moq;
 using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.Security;
 using NoMercy.Data.Repositories;
+using NoMercy.Database;
 using NoMercy.Database.Models.Security;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dashboard;
@@ -27,7 +30,10 @@ public sealed class DashboardMediaWritesTests
 {
     private static readonly CancellationToken Any = It.IsAny<CancellationToken>();
 
-    private static SecurityWrites Security(Mock<IAbuseGuard> guard, Mock<IAbuseGuardSettings>? settings = null) =>
+    private static SecurityWrites Security(
+        Mock<IAbuseGuard> guard,
+        Mock<IAbuseGuardSettings>? settings = null
+    ) =>
         new(
             guard.Object,
             (settings ?? new Mock<IAbuseGuardSettings>()).Object,
@@ -39,7 +45,8 @@ public sealed class DashboardMediaWritesTests
     {
         Mock<IAbuseGuard> guard = new();
 
-        WriteResult<IpBan> result = await Security(guard).Ban("not-an-address", null, 30, CancellationToken.None);
+        WriteResult<IpBan> result = await Security(guard)
+            .Ban("not-an-address", null, 30, CancellationToken.None);
 
         result.Status.Should().Be(WriteStatus.BadRequest);
         result.Message.Should().Be("Not a valid IP address.");
@@ -50,7 +57,8 @@ public sealed class DashboardMediaWritesTests
     {
         Mock<IAbuseGuard> guard = new();
 
-        WriteResult<IpBan> result = await Security(guard).Ban("10.0.0.5", null, 30, CancellationToken.None);
+        WriteResult<IpBan> result = await Security(guard)
+            .Ban("10.0.0.5", null, 30, CancellationToken.None);
 
         result.Message.Should().Be("Refusing to ban an address on your own network.");
         guard.Verify(
@@ -73,11 +81,18 @@ public sealed class DashboardMediaWritesTests
         IpBan ban = new() { Address = "192.0.2.44" };
         guard
             .Setup(value =>
-                value.BanAsync(It.IsAny<System.Net.IPAddress>(), "Manual", TimeSpan.FromMinutes(60), true, Any)
+                value.BanAsync(
+                    It.IsAny<System.Net.IPAddress>(),
+                    "Manual",
+                    TimeSpan.FromMinutes(60),
+                    true,
+                    Any
+                )
             )
             .ReturnsAsync(ban);
 
-        WriteResult<IpBan> result = await Security(guard).Ban("192.0.2.44", null, 0, CancellationToken.None);
+        WriteResult<IpBan> result = await Security(guard)
+            .Ban("192.0.2.44", null, 0, CancellationToken.None);
 
         result.Data.Should().BeSameAs(ban);
     }
@@ -88,7 +103,8 @@ public sealed class DashboardMediaWritesTests
         Mock<IAbuseGuard> guard = new();
         guard.Setup(value => value.UnbanAsync("192.0.2.44", Any)).ReturnsAsync(false);
 
-        WriteResult<string> result = await Security(guard).Unban("192.0.2.44", CancellationToken.None);
+        WriteResult<string> result = await Security(guard)
+            .Unban("192.0.2.44", CancellationToken.None);
 
         result.Status.Should().Be(WriteStatus.NotFound);
         result.Message.Should().Be("No ban found for that address.");
@@ -103,7 +119,10 @@ public sealed class DashboardMediaWritesTests
             .UpdateSettings(new(null, 0, null, null, null, null), CancellationToken.None);
 
         result.Status.Should().Be(WriteStatus.BadRequest);
-        settings.Verify(value => value.SetAsync(It.IsAny<string>(), It.IsAny<string>(), Any), Times.Never);
+        settings.Verify(
+            value => value.SetAsync(It.IsAny<string>(), It.IsAny<string>(), Any),
+            Times.Never
+        );
     }
 
     [Fact]
@@ -115,15 +134,20 @@ public sealed class DashboardMediaWritesTests
         await Security(new Mock<IAbuseGuard>(), settings)
             .UpdateSettings(new(false, null, null, null, null, null), CancellationToken.None);
 
-        settings.Verify(value => value.SetAsync(AbuseGuardSettings.EnabledKey, "False", Any), Times.Once);
-        settings.Verify(value => value.SetAsync(AbuseGuardSettings.MaxScoreKey, It.IsAny<string>(), Any), Times.Never);
+        settings.Verify(
+            value => value.SetAsync(AbuseGuardSettings.EnabledKey, "False", Any),
+            Times.Once
+        );
+        settings.Verify(
+            value => value.SetAsync(AbuseGuardSettings.MaxScoreKey, It.IsAny<string>(), Any),
+            Times.Never
+        );
     }
 
     [Fact]
     public async Task Update_UnknownSpecial_IsNotFoundWithTheOldMessage()
     {
-        Mock<ISpecialRepository> repository = new();
-        SpecialWrites writes = new(repository.Object, new Mock<IJobDispatcher>().Object);
+        SpecialWrites writes = SpecialWritesOver(new InMemoryMedia());
 
         WriteResult<string> result = await writes.Update(
             Ulid.NewUlid(),
@@ -139,11 +163,9 @@ public sealed class DashboardMediaWritesTests
     public async Task Update_KnownSpecial_AnswersTheTitleForTheOldMessage()
     {
         Ulid id = Ulid.NewUlid();
-        Mock<ISpecialRepository> repository = new();
-        repository
-            .Setup(value => value.UpdateSpecialAsync(id, "Alpha", null, null, null, null, Any))
-            .ReturnsAsync(new Special { Id = id, Title = "Alpha" });
-        SpecialWrites writes = new(repository.Object, new Mock<IJobDispatcher>().Object);
+        SpecialWrites writes = SpecialWritesOver(
+            new InMemoryMedia(new Special { Id = id, Title = "Old" })
+        );
 
         WriteResult<string> result = await writes.Update(
             id,
@@ -159,13 +181,13 @@ public sealed class DashboardMediaWritesTests
     public async Task ReplaceItems_UnknownSpecial_IsNotFoundNamingTheId()
     {
         Ulid id = Ulid.NewUlid();
-        Mock<ISpecialRepository> repository = new();
-        repository
-            .Setup(value => value.ReplaceSpecialItemsAsync(id, It.IsAny<List<SpecialItemReplacement>>(), Any))
-            .ReturnsAsync(false);
-        SpecialWrites writes = new(repository.Object, new Mock<IJobDispatcher>().Object);
+        SpecialWrites writes = SpecialWritesOver(new InMemoryMedia());
 
-        WriteResult<bool> result = await writes.ReplaceItems(id, [new("movie", 603, 1)], CancellationToken.None);
+        WriteResult<bool> result = await writes.ReplaceItems(
+            id,
+            [new("movie", 603, 1)],
+            CancellationToken.None
+        );
 
         result.Message.Should().Be($"Special {id} does not exist.");
     }
@@ -174,13 +196,8 @@ public sealed class DashboardMediaWritesTests
     public async Task ReplaceItems_KnownSpecial_PassesTheTitlesInGivenOrder()
     {
         Ulid id = Ulid.NewUlid();
-        List<SpecialItemReplacement>? seen = null;
-        Mock<ISpecialRepository> repository = new();
-        repository
-            .Setup(value => value.ReplaceSpecialItemsAsync(id, It.IsAny<List<SpecialItemReplacement>>(), Any))
-            .Callback<Ulid, List<SpecialItemReplacement>, CancellationToken>((_, items, _) => seen = items)
-            .ReturnsAsync(true);
-        SpecialWrites writes = new(repository.Object, new Mock<IJobDispatcher>().Object);
+        InMemoryMedia media = new(new Special { Id = id, Title = "Extras" });
+        SpecialWrites writes = SpecialWritesOver(media);
 
         WriteResult<bool> result = await writes.ReplaceItems(
             id,
@@ -189,6 +206,20 @@ public sealed class DashboardMediaWritesTests
         );
 
         result.Message.Should().Be("Successfully updated special items.");
-        seen!.Select(item => item.MediaId).Should().Equal(603, 1396);
+        using MediaContext context = media.CreateDbContext();
+        List<SpecialItem> stored = context
+            .SpecialItems.Where(item => item.SpecialId == id)
+            .OrderBy(item => item.Order)
+            .ToList();
+        stored
+            .Select(item => (item.MovieId, item.EpisodeId))
+            .Should()
+            .Equal((603, (int?)null), ((int?)null, 1396));
+    }
+
+    private static SpecialWrites SpecialWritesOver(InMemoryMedia media)
+    {
+        SpecialEdits edits = new(media);
+        return new(new(media), edits, new(edits), new Mock<IJobDispatcher>().Object);
     }
 }

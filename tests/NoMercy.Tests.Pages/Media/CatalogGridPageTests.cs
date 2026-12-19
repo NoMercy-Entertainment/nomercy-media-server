@@ -11,7 +11,6 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
@@ -20,6 +19,7 @@ using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Grids;
@@ -259,8 +259,7 @@ public class CatalogGridPageTests
     [Fact]
     public async Task Special_HoldsTheItemsOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
-        SpecialRepository repository = new(context, Database);
+        SpecialCatalogQueries repository = new(Database);
         SpecialDetailDto? detail = await repository.GetSpecialDetailAsync(
             Caller,
             GridPageCatalog.SpecialId

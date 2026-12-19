@@ -15,6 +15,7 @@ using NoMercy.Data.DTOs.Specials;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 

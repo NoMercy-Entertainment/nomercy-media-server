@@ -174,15 +174,15 @@ public sealed class VideoLikeEndpointTests
     public async Task Special_like_publishes_the_event()
     {
         Ulid id = Ulid.NewUlid();
-        Mock<ISpecialRepository> repository = new();
-        repository
-            .Setup(value => value.LikeSpecialAsync(id, Owner, true, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new NoMercy.Database.Models.TvShows.Special { Title = "Special" });
+        InMemoryMedia media = new(
+            new NoMercy.Database.Models.TvShows.Special { Id = id, Title = "Special" }
+        );
 
         VideoItemLikedEvent liked = await Published(bus =>
             Wire(
                     new SpecialController(
-                        repository.Object,
+                        new(media),
+                        new(media),
                         null!,
                         bus,
                         NullLogger<SpecialController>.Instance
