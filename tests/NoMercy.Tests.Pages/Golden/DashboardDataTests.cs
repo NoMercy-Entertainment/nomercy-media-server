@@ -43,6 +43,11 @@ public sealed class DashboardDataTests
         GoldenPages.Of<ReclaimPageController>("dashboard", Database),
         GoldenPages.Of<UsersPageController>("dashboard", Database),
         GoldenPages.Of<InboxPageController>("dashboard", Database),
+        GoldenPages.Of<InboxDetailPageController>(
+            "dashboard",
+            Database,
+            arguments: ("id", Ulid.Parse("01JZ00000000000000000000E1"))
+        ),
         GoldenPages.Of<NoMercy.Pages.Dashboard.Admin.LibrariesPageController>(
             "dashboard",
             Database

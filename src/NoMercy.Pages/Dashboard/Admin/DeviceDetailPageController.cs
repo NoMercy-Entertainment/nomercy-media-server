@@ -47,22 +47,19 @@ public class DeviceDetailPageController(
     [UpdateOn(When.PageLoad), UpdateOn<DeviceData>]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public Task<NMDataTable?> Device(Ulid deviceId) =>
-        OnRoute(deviceId).ActionTableOf(
-            MediaPermissionKeys.DevicesManage,
-            () => OneOf(deviceId),
-            DeviceTable.Columns(online),
-            row => row.Id,
-            null,
-            DeviceTable.ByName,
-            Remove
-        );
+        OnRoute(deviceId)
+            .ActionTableOf(
+                MediaPermissionKeys.DevicesManage,
+                () => OneOf(deviceId),
+                DeviceTable.Columns(online),
+                row => row.Id,
+                null,
+                DeviceTable.ByName,
+                Remove
+            );
 
-    private async Task<IEnumerable<DeviceRow>> OneOf(Ulid deviceId) =>
-        await queries.Device(deviceId, Aborted) switch
-        {
-            { } row => [row],
-            _ => [],
-        };
+    private Task<IEnumerable<DeviceRow>> OneOf(Ulid deviceId) =>
+        OneOrNone(queries.Device(deviceId, Aborted));
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]

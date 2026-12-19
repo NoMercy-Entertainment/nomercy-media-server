@@ -31,6 +31,7 @@ public sealed class PageRouteListTests
         "/anime/themes/{id}",
         "/collection",
         "/collection/{id}",
+        "/collection/{id}/watch",
         "/dashboard",
         "/dashboard/activity",
         "/dashboard/backups",
@@ -45,6 +46,7 @@ public sealed class PageRouteListTests
         "/dashboard/encoding-history",
         "/dashboard/hardware",
         "/dashboard/inbox",
+        "/dashboard/inbox/{id}",
         "/dashboard/incomplete-encodes",
         "/dashboard/intake",
         "/dashboard/jobs",
@@ -84,6 +86,7 @@ public sealed class PageRouteListTests
         "/lists",
         "/lists/{id}",
         "/movie/{id}",
+        "/movie/{id}/watch",
         "/music/albums/letter/{letter}",
         "/music/albums/{id}",
         "/music/artists/letter/{letter}",
@@ -105,8 +108,9 @@ public sealed class PageRouteListTests
         "/search/{id}",
         "/specials",
         "/specials/{id}",
+        "/specials/{id}/watch",
         "/tv/{id}",
-        "/{type}/{id}/watch",
+        "/tv/{id}/watch",
     ];
 
     [Fact]

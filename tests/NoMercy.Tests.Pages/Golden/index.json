@@ -130,6 +130,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/dashboard/inbox/{id}",
+    "file": "pages/dashboard/pages.dashboard.inbox.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
     "route": "pages/dashboard/incomplete-encodes",
     "file": "pages/dashboard/pages.dashboard.incomplete-encodes.desktop.json",
     "screen": "Desktop"
@@ -505,7 +510,7 @@
     "screen": "Desktop"
   },
   {
-    "route": "pages/{type}/{id}/watch",
+    "route": "pages/{type:regex(^(movie|tv|collection|specials)$)}/{id}/watch",
     "file": "pages/media/pages.type.id.watch.desktop.json",
     "screen": "Desktop"
   }

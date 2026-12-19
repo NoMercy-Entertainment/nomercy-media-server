@@ -49,6 +49,15 @@ public abstract class DashboardPage : MediaPage
             false => null,
         };
 
+    /// <summary>The one row a detail page shows, or no rows when the thing does not exist.</summary>
+    protected static async Task<IEnumerable<T>> OneOrNone<T>(Task<T?> read)
+        where T : class =>
+        await read switch
+        {
+            { } row => [row],
+            _ => [],
+        };
+
     /// <summary>A two-column table of named values, or null when the caller lacks <paramref name="right"/>.</summary>
     protected Task<NMDataTable?> FactsOf(
         string right,

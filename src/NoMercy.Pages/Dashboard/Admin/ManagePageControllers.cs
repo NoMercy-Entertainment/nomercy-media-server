@@ -137,7 +137,7 @@ public class InboxPageController(
     public const string Dismiss = "dismiss";
     public const string Assign = "assign";
 
-    private static readonly TableSort Newest = new() { Key = "created_at", Descending = true };
+    internal static readonly TableSort Newest = new() { Key = "created_at", Descending = true };
 
     protected override string RowPrefix => "inbox_";
 
@@ -176,7 +176,7 @@ public class InboxPageController(
         );
     }
 
-    private static readonly IReadOnlyList<Column<InboxRow>> Columns =
+    internal static readonly IReadOnlyList<Column<InboxRow>> Columns =
     [
         new("source", "Source", ColumnKind.Text, row => row.SourcePath),
         new("type", "Type", ColumnKind.Text, row => row.DetectedType),

@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
+using NoMercy.Database.Models.Libraries;
 
 namespace NoMercy.Database.Queries.Dashboard;
 
@@ -23,6 +25,15 @@ public sealed record LibraryFolderRow(Ulid Id, string Path, string Driver);
 
 /// <summary>A folder with the library that reads it, for a form that picks a folder from every library.</summary>
 public sealed record FolderChoiceRow(Ulid Id, string Path, string Library);
+
+/// <summary>One title the scan proposed for an inbox item.</summary>
+public sealed record InboxCandidateRow(
+    string Provider,
+    string ExternalId,
+    string Title,
+    int? Year,
+    double Score
+);
 
 /// <summary>The rows of the pages that show one user, one device or one library.</summary>
 public sealed class AdminDetailQueries(IDbContextFactory<MediaContext> contextFactory)
@@ -81,6 +92,46 @@ public sealed class AdminDetailQueries(IDbContextFactory<MediaContext> contextFa
         ];
     }
 
+    /// <summary>One inbox item as the inbox list shows it, or null when none has that id.</summary>
+    public async Task<InboxRow?> InboxItem(Ulid itemId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await AdminQueries
+            .InboxRows(context.InboxItems.AsNoTracking().Where(item => item.Id == itemId))
+            .FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>The titles the scan proposed for one inbox item; none when the item does not exist.</summary>
+    public async Task<List<InboxCandidateRow>> InboxCandidates(Ulid itemId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        // The candidates are stored as one text column, so they are read as the model reads them.
+        string? json = await context
+            .InboxItems.AsNoTracking()
+            .Where(item => item.Id == itemId)
+            .Select(item => item.CandidatesJson)
+            .FirstOrDefaultAsync(ct);
+
+        return json switch
+        {
+            null => [],
+            _ =>
+            [
+                .. (JsonConvert.DeserializeObject<CandidateMatch[]>(json) ?? []).Select(
+                    candidate => new InboxCandidateRow(
+                        candidate.Provider,
+                        candidate.ExternalId,
+                        candidate.Title,
+                        candidate.Year,
+                        candidate.Score
+                    )
+                ),
+            ],
+        };
+    }
+
     public async Task<DeviceRow?> Device(Ulid deviceId, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
@@ -109,7 +160,11 @@ public sealed class AdminDetailQueries(IDbContextFactory<MediaContext> contextFa
             .FolderLibrary.AsNoTracking()
             .OrderBy(link => link.Library.Title)
             .ThenBy(link => link.Folder.Path)
-            .Select(link => new FolderChoiceRow(link.Folder.Id, link.Folder.Path, link.Library.Title))
+            .Select(link => new FolderChoiceRow(
+                link.Folder.Id,
+                link.Folder.Path,
+                link.Library.Title
+            ))
             .ToListAsync(ct);
     }
 

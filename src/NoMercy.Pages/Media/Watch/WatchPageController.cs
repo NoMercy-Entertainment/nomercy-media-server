@@ -23,7 +23,7 @@ namespace NoMercy.Pages.Media.Watch;
 
 /// <summary>The watch page of a title: one player host that carries the player setup (SPEC 12.2, 12.3).</summary>
 [Tags("Media Watch")]
-[Page("pages/{type}/{id}/watch")]
+[Page("pages/{type:regex(^(movie|tv|collection|specials)$)}/{id}/watch")]
 public class WatchPageController(
     SegmentQueries segments,
     ProgressQueries progress,

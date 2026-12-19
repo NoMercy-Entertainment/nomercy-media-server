@@ -65,7 +65,13 @@ public sealed record LibraryRow(
     DateTime? UpdatedAt
 );
 
-public sealed record SpecialRow(Ulid Id, string Title, int Order, string? Creator, DateTime CreatedAt);
+public sealed record SpecialRow(
+    Ulid Id,
+    string Title,
+    int Order,
+    string? Creator,
+    DateTime CreatedAt
+);
 
 /// <summary>The rows of the dashboard tables that list what an owner manages, newest or in the order the old page showed.</summary>
 public sealed class AdminQueries(IDbContextFactory<MediaContext> contextFactory)
@@ -75,7 +81,9 @@ public sealed class AdminQueries(IDbContextFactory<MediaContext> contextFactory)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await Rows(context.Devices.AsNoTracking().Where(device => device.Fingerprint != null))
+        return await Rows(
+                context.Devices.AsNoTracking().Where(device => device.Fingerprint != null)
+            )
             .ToListAsync(ct);
     }
 
@@ -130,22 +138,27 @@ public sealed class AdminQueries(IDbContextFactory<MediaContext> contextFactory)
         if (!string.IsNullOrWhiteSpace(status))
             items = items.Where(item => item.Status == status);
 
-        return await items
-            .OrderByDescending(item => item.CreatedAt)
-            .ThenByDescending(item => item.Id)
-            .Take(limit)
-            .Select(item => new InboxRow(
-                item.Id,
-                item.SourcePath,
-                item.DetectedType,
-                item.Confidence,
-                item.Status,
-                item.Error,
-                item.CreatedAt,
-                item.UpdatedAt
-            ))
+        return await InboxRows(
+                items
+                    .OrderByDescending(item => item.CreatedAt)
+                    .ThenByDescending(item => item.Id)
+                    .Take(limit)
+            )
             .ToListAsync(ct);
     }
+
+    /// <summary>The inbox list columns of the items, for the list and for the page of one item.</summary>
+    internal static IQueryable<InboxRow> InboxRows(IQueryable<InboxItem> items) =>
+        items.Select(item => new InboxRow(
+            item.Id,
+            item.SourcePath,
+            item.DetectedType,
+            item.Confidence,
+            item.Status,
+            item.Error,
+            item.CreatedAt,
+            item.UpdatedAt
+        ));
 
     /// <summary>Whether setup is done: the server holds a library, a folder and an encoding preset.</summary>
     public async Task<bool> HasCompletedSetup(CancellationToken ct)

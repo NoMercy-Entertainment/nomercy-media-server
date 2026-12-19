@@ -227,6 +227,7 @@
     "/anime/themes/{id}",
     "/collection",
     "/collection/{id}",
+    "/collection/{id}/watch",
     "/dashboard",
     "/dashboard/activity",
     "/dashboard/backups",
@@ -241,6 +242,7 @@
     "/dashboard/encoding-history",
     "/dashboard/hardware",
     "/dashboard/inbox",
+    "/dashboard/inbox/{id}",
     "/dashboard/incomplete-encodes",
     "/dashboard/intake",
     "/dashboard/jobs",
@@ -280,6 +282,7 @@
     "/lists",
     "/lists/{id}",
     "/movie/{id}",
+    "/movie/{id}/watch",
     "/music/albums/letter/{letter}",
     "/music/albums/{id}",
     "/music/artists/letter/{letter}",
@@ -301,8 +304,9 @@
     "/search/{id}",
     "/specials",
     "/specials/{id}",
+    "/specials/{id}/watch",
     "/tv/{id}",
-    "/{type}/{id}/watch"
+    "/tv/{id}/watch"
   ],
   "components": [
     "NMNavbar",
@@ -313,5 +317,5 @@
     "Plugin",
     "OpticalDrive"
   ],
-  "version": "c87ffafcc614378b"
+  "version": "25402f539e458655"
 }

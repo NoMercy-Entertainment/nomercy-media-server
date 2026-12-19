@@ -1,0 +1,137 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "inbox",
+    "<id-1>"
+  ],
+  "title": {
+    "key": "Inbox item"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "inbox",
+        "<id-1>",
+        "Item"
+      ],
+      "link": "/pages/dashboard/inbox/<id-1>/Item",
+      "update": [
+        {
+          "when": "changed",
+          "data": "InboxItem"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "source",
+                "label": "Source",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "confidence",
+                "label": "Confidence",
+                "kind": "text"
+              },
+              {
+                "key": "status",
+                "label": "Status",
+                "kind": "state"
+              },
+              {
+                "key": "error",
+                "label": "Error",
+                "kind": "text"
+              },
+              {
+                "key": "created_at",
+                "label": "Found",
+                "kind": "time"
+              },
+              {
+                "key": "updated_at",
+                "label": "Updated",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "sortBy": "created_at",
+            "sortDescending": true,
+            "id": "/pages/dashboard/inbox/<id-1>/Item#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "inbox",
+        "<id-1>",
+        "Candidates"
+      ],
+      "link": "/pages/dashboard/inbox/<id-1>/Candidates",
+      "update": [
+        {
+          "when": "changed",
+          "data": "InboxItem"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "title",
+                "label": "Title",
+                "kind": "text"
+              },
+              {
+                "key": "year",
+                "label": "Year",
+                "kind": "number"
+              },
+              {
+                "key": "provider",
+                "label": "Provider",
+                "kind": "text"
+              },
+              {
+                "key": "external_id",
+                "label": "Provider id",
+                "kind": "text"
+              },
+              {
+                "key": "score",
+                "label": "Match",
+                "kind": "number"
+              }
+            ],
+            "rows": [],
+            "sortBy": "score",
+            "sortDescending": true,
+            "id": "/pages/dashboard/inbox/<id-1>/Candidates#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}
