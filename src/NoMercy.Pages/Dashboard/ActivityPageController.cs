@@ -32,12 +32,21 @@ namespace NoMercy.Pages.Dashboard;
 [Page("pages/dashboard/activity", Title = "Activity")]
 public class ActivityPageController(ActivityFeedReader feed, ActivityQueries queries) : MediaPage
 {
-    // The kit line has no tablet case yet: a tablet keeps the app's own activity list.
+    // A page draws its slots in this order: the note about the list, its filters, then the list.
+
+    /// <summary>The button that opens the side panel about this list; quiet, as the list is the page's task.</summary>
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
-    public Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter) =>
-        feed.Read(ClientInfo.Account, filter, Aborted);
+    public NMButton AboutButton() =>
+        new NMButton()
+            .WithLabel(AboutLabel)
+            .WithVariant(ButtonVariant.Secondary)
+            .WithOn(
+                Triggers.Press,
+                DrawerActions.Open(
+                    DrawerActions.IdOf<ActivityPageController>(nameof(About), AboutName)
+                )
+            );
 
     /// <summary>The owner's user, device and category filters; nobody else gets any, as they name other people.</summary>
     [Slot]
@@ -77,18 +86,12 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
         ];
     }
 
-    /// <summary>The button that opens the side panel about this list.</summary>
+    // The kit line has no tablet case yet: a tablet keeps the app's own activity list.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    public NMButton AboutButton() =>
-        new NMButton()
-            .WithLabel(AboutLabel)
-            .WithOn(
-                Triggers.Press,
-                DrawerActions.Open(
-                    DrawerActions.IdOf<ActivityPageController>(nameof(About), AboutName)
-                )
-            );
+    [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
+    public Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter) =>
+        feed.Read(ClientInfo.Account, filter, Aborted);
 
     /// <summary>A side panel that says whose rows this list shows, which differs for the owner and a moderator.</summary>
     [Slot]

@@ -13,104 +13,24 @@
         "pages",
         "dashboard",
         "activity",
-        "Feed"
+        "AboutButton"
       ],
-      "link": "/pages/dashboard/activity/Feed",
-      "update": [
-        {
-          "when": "pageLoad"
-        },
-        {
-          "when": "changed",
-          "data": "ActivityLog"
-        }
-      ],
+      "link": "/pages/dashboard/activity/AboutButton",
       "components": [
         {
-          "component": "NMActivityItem",
+          "component": "NMButton",
           "props": {
-            "category": "Library",
-            "details": "{\"library\":\"Films\",\"items\":12,\"duration_seconds\":90}",
-            "kind": "library.scan_completed",
-            "success": true,
-            "time": "2026-12-10T19:07:00Z",
-            "id": "/pages/dashboard/activity/Feed#activity_2"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Library",
-            "details": "{\"library\":\"Films\"}",
-            "kind": "library.scan_started",
-            "success": true,
-            "time": "2026-12-10T19:06:00Z",
-            "id": "/pages/dashboard/activity/Feed#activity_1"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"media_type\":\"audio\",\"list_type\":\"radio\",\"list_id\":\"radio-1\",\"first_track\":\"Track Three\"}",
-            "deviceName": "Living Room",
-            "kind": "music.radio_started",
-            "success": true,
-            "time": "2026-12-10T19:05:00Z",
-            "userName": "Other Person",
-            "id": "/pages/dashboard/activity/Feed#activity_7"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"media_type\":\"audio\",\"list_type\":\"playlist\",\"list_id\":\"playlist-1\",\"first_track\":\"Track Two\"}",
-            "deviceName": "Phone",
-            "kind": "music.playlist_started",
-            "success": true,
-            "time": "2026-12-10T19:04:00Z",
-            "userName": "Made Up",
-            "id": "/pages/dashboard/activity/Feed#activity_5"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"media_type\":\"audio\",\"list_type\":\"album\",\"list_id\":\"album-1\",\"first_track\":\"Track One\"}",
-            "deviceName": "Phone",
-            "kind": "music.album_started",
-            "success": true,
-            "time": "2026-12-10T19:03:00Z",
-            "userName": "Made Up",
-            "id": "/pages/dashboard/activity/Feed#activity_4"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"method\":\"transcode\",\"reason\":\"video codec not supported by the device\"}",
-            "deviceName": "Living Room",
-            "kind": "playback.stream_started",
-            "success": true,
-            "time": "2026-12-10T19:02:00Z",
-            "userName": "Other Person",
-            "id": "/pages/dashboard/activity/Feed#activity_6"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"method\":\"direct_play\",\"reason\":null}",
-            "deviceName": "Phone",
-            "kind": "playback.stream_started",
-            "success": true,
-            "time": "2026-12-10T19:01:00Z",
-            "userName": "Made Up",
-            "id": "/pages/dashboard/activity/Feed#activity_3"
+            "variant": "secondary",
+            "default": {
+              "key": "About this list"
+            },
+            "id": "/pages/dashboard/activity/AboutButton#NMButton",
+            "on": {
+              "press": {
+                "kind": "openDrawer",
+                "target": "/pages/dashboard/activity/About#about"
+              }
+            }
           }
         }
       ]
@@ -226,23 +146,104 @@
         "pages",
         "dashboard",
         "activity",
-        "AboutButton"
+        "Feed"
       ],
-      "link": "/pages/dashboard/activity/AboutButton",
+      "link": "/pages/dashboard/activity/Feed",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "ActivityLog"
+        }
+      ],
       "components": [
         {
-          "component": "NMButton",
+          "component": "NMActivityItem",
           "props": {
-            "default": {
-              "key": "About this list"
-            },
-            "id": "/pages/dashboard/activity/AboutButton#NMButton",
-            "on": {
-              "press": {
-                "kind": "openDrawer",
-                "target": "/pages/dashboard/activity/About#about"
-              }
-            }
+            "category": "Library",
+            "details": "{\"library\":\"Films\",\"items\":12,\"duration_seconds\":90}",
+            "kind": "library.scan_completed",
+            "success": true,
+            "time": "2026-12-10T19:07:00Z",
+            "id": "/pages/dashboard/activity/Feed#activity_2"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Library",
+            "details": "{\"library\":\"Films\"}",
+            "kind": "library.scan_started",
+            "success": true,
+            "time": "2026-12-10T19:06:00Z",
+            "id": "/pages/dashboard/activity/Feed#activity_1"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"radio\",\"list_id\":\"radio-1\",\"first_track\":\"Track Three\"}",
+            "deviceName": "Living Room",
+            "kind": "music.radio_started",
+            "success": true,
+            "time": "2026-12-10T19:05:00Z",
+            "userName": "Other Person",
+            "id": "/pages/dashboard/activity/Feed#activity_7"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"playlist\",\"list_id\":\"playlist-1\",\"first_track\":\"Track Two\"}",
+            "deviceName": "Phone",
+            "kind": "music.playlist_started",
+            "success": true,
+            "time": "2026-12-10T19:04:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/activity/Feed#activity_5"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"album\",\"list_id\":\"album-1\",\"first_track\":\"Track One\"}",
+            "deviceName": "Phone",
+            "kind": "music.album_started",
+            "success": true,
+            "time": "2026-12-10T19:03:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/activity/Feed#activity_4"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"method\":\"transcode\",\"reason\":\"video codec not supported by the device\"}",
+            "deviceName": "Living Room",
+            "kind": "playback.stream_started",
+            "success": true,
+            "time": "2026-12-10T19:02:00Z",
+            "userName": "Other Person",
+            "id": "/pages/dashboard/activity/Feed#activity_6"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"method\":\"direct_play\",\"reason\":null}",
+            "deviceName": "Phone",
+            "kind": "playback.stream_started",
+            "success": true,
+            "time": "2026-12-10T19:01:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/activity/Feed#activity_3"
           }
         }
       ]

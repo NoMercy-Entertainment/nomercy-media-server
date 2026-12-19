@@ -264,6 +264,12 @@ public class ActivityPageTests : IDisposable
         press.Target.Should().Be("/pages/dashboard/activity/About#about");
     }
 
+    [Fact]
+    public void AboutButton_IsQuiet_TheListIsThePageTask()
+    {
+        Page(owner: true).AboutButton().Variant.Should().Be("secondary");
+    }
+
     private async Task<List<NMActivityItem>> Feed(
         bool owner,
         ActivityFeedRequest? filter,
