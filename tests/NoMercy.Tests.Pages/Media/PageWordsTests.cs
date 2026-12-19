@@ -34,6 +34,8 @@ public class PageWordsTests
         "Your music is in Music",
         "This server has music libraries only. Open Music to start listening.",
         "Continue watching",
+        "Remove from continue watching",
+        "Are you sure you want to remove this from continue watching?",
         "Latest in {library}",
         "See all",
         "Show All",
@@ -141,13 +143,7 @@ public class PageWordsTests
         Speak("nl");
         PageController page = LibrariesPageSlotTests.OneLibraryIn(Screen.Phone, "nl");
 
-        Same(
-            ByHand([
-                .. LibraryWords,
-                .. RowWords,
-            ]),
-            (await page.Translations()).Texts
-        );
+        Same(ByHand([.. LibraryWords, .. RowWords]), (await page.Translations()).Texts);
     }
 
     [Fact]

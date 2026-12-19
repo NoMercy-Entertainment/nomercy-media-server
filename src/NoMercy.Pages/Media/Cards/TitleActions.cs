@@ -36,6 +36,13 @@ public static class TitleActions
     public const string EditTitle = "Edit on TMDB";
     public const string DeleteConfirm = "Delete this title?";
 
+    public const string RemoveContinueTitle = "Remove from continue watching";
+    public const string RemoveContinueConfirm =
+        "Are you sure you want to remove this from continue watching?";
+
+    /// <summary>The route that hides a title from the viewer's continue-watching row, as today's home calls it.</summary>
+    public const string ContinueRoute = "/userData/continue";
+
     private const string YoutubeSite = "YouTube";
 
     /// <summary>Opens the player on what the viewer continues; shows as not available while no file can play.</summary>
@@ -151,6 +158,20 @@ public static class TitleActions
 
     private static Uri Path(Uri link, string leaf) =>
         new($"{link.OriginalString}/{leaf}", UriKind.Relative);
+
+    /// <summary>The card menu item of a continue-watching card: a DELETE with the title's kind and id.</summary>
+    public static UiAction RemoveFromContinue(string kind, string id) =>
+        UiActions
+            .Request(
+                "remove-continue",
+                HttpMethod.Delete,
+                new Uri(ContinueRoute, UriKind.Relative),
+                new Dictionary<string, string> { ["id"] = id, ["type"] = kind }
+            )
+            .WithTitle(RemoveContinueTitle)
+            .WithIcon("trash")
+            .Destructive()
+            .WithConfirm(RemoveContinueConfirm);
 
     public static UiAction Like(Uri link, bool isLiked) =>
         Write("like", link, "value", true)

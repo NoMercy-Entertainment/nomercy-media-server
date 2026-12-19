@@ -83,6 +83,16 @@ internal static class PageDatabases
             new(BudgetDatabase.SongsId, MusicOnly)
         );
         context.MovieUser.Add(new(11, Liker));
+        context.UserData.Add(
+            new()
+            {
+                UserId = Liker,
+                MovieId = 11,
+                VideoFileId = context.VideoFiles.Local.First(file => file.MovieId == 11).Id,
+                Time = 600,
+                Type = "movie",
+            }
+        );
     }
 
     private static void SeedLibraries(MediaContext context)
@@ -130,11 +140,7 @@ internal static class PageDatabases
                 (user ?? BudgetDatabase.Caller).ToString(),
                 manager switch
                 {
-                    true =>
-                    [
-                        MediaPermissionKeys.LibraryManage,
-                        .. rights,
-                    ],
+                    true => [MediaPermissionKeys.LibraryManage, .. rights],
                     false => new HashSet<string>(rights),
                 }
             ),

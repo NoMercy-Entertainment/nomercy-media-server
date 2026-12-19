@@ -187,6 +187,26 @@ public class HomePageSlotTests
     }
 
     [Fact]
+    public async Task ContinueWatching_WithAPlay_GivesTheCardAMenuToRemoveIt()
+    {
+        NMCarousel row = await PageFor(Screen.Phone, PageDatabases.Liker).ContinueWatching();
+
+        NMCard card = Assert.IsType<NMCard>(Assert.Single(row.Items).Props);
+        UiAction remove = Assert.Single(card.Menu!);
+        Assert.Equal("remove-continue", remove.Id);
+        Assert.Equal(TitleActions.RemoveContinueTitle, remove.Title?.Key);
+        Assert.True(remove.IsDestructive);
+        Assert.Equal("request", remove.Action.Kind);
+        Assert.Equal("DELETE", remove.Action.Method);
+        Assert.Equal("/userData/continue", remove.Action.Target);
+        Assert.Equal(
+            JObject.FromObject(new { id = "11", type = "movie" }).ToString(),
+            JObject.FromObject(remove.Action.Body!).ToString()
+        );
+        Assert.Equal(TitleActions.RemoveContinueConfirm, remove.Action.Confirm?.Key);
+    }
+
+    [Fact]
     public async Task Genres_WithATitle_IsOneRowWithItsCard()
     {
         IEnumerable<NMCarousel> rows = await PageFor(Screen.Phone).Genres();

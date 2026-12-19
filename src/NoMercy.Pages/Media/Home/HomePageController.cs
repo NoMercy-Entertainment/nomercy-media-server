@@ -144,12 +144,22 @@ public class HomePageController(
     // Empty for a new user. The slot is there all the same.
     // A TV leaves the row out while it is empty; its title must be in the words all the same.
     [Slot("continue")]
-    [Words("Continue watching")]
+    [Words(
+        "Continue watching",
+        TitleActions.RemoveContinueTitle,
+        TitleActions.RemoveContinueConfirm
+    )]
     [UpdateOn(When.PageLoad), UpdateOn<UserData>]
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
             .WithTitle("Continue watching")
-            .WithItems((await Load()).ContinueWatching.Select(KitCards.Card));
+            .WithItems(
+                (await Load()).ContinueWatching.Select(card =>
+                    KitCards
+                        .Card(card)
+                        .WithMenu(TitleActions.RemoveFromContinue(card.Kind, card.Id))
+                )
+            );
 
     // Desktop only: the phone and TV clients lay their library rows out themselves.
     [Slot]
