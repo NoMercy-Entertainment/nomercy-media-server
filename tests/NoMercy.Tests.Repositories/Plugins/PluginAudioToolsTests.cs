@@ -730,6 +730,47 @@ public class PluginAudioToolsTests : IDisposable
     }
 
     [Fact]
+    public async Task RunFilterGraph_AServerStopDuringPause_IsACancellation_NotATimeout()
+    {
+        BackgroundPause pause = new();
+        using CancellationTokenSource host = new();
+        _runner
+            .Setup(runner =>
+                runner.RunAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string[]>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<Action<int>?>()
+                )
+            )
+            .Returns(async () =>
+            {
+                pause.Pause();
+                await host.CancelAsync();
+                await BackgroundWork.WaitWhilePausedAsync();
+                return new ProcessResult(0, string.Empty, string.Empty, TimeSpan.Zero);
+            });
+
+        Func<Task> runInAJob = async () =>
+        {
+            BackgroundWork.MarkFlow(pause, host.Token);
+            await CreateTools()
+                .RunFilterGraphAsync(
+                    PluginAudioInput.Track(_trackId.ToString()),
+                    new PluginFilterGraph("volume=1", Complex: false),
+                    null,
+                    null
+                );
+        };
+
+        await runInAJob.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
     public async Task RunFilterGraph_PausedWhileFfmpegRuns_HoldsItsProcessAndItsTimeLimit()
     {
         BackgroundPause pause = new();

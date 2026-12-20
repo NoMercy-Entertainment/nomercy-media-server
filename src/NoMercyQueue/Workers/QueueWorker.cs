@@ -762,7 +762,10 @@ public class QueueWorker(
                     return job;
                 }
                 catch (Exception ex)
-                    when (IsTransientSqliteError(ex) && attempt < MaxTransientRetries)
+                    when (ex is not OperationCanceledException
+                        && IsTransientSqliteError(ex)
+                        && attempt < MaxTransientRetries
+                    )
                 {
                     int delay = TransientRetryBaseMs + Random.Shared.Next(TransientRetryJitterMs);
 

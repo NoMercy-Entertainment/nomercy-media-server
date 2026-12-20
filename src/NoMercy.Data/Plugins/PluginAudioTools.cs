@@ -1033,7 +1033,8 @@ public sealed class PluginAudioTools(
             // reported back as success.
             return new ProcessResult(0, string.Empty, string.Empty, TimeSpan.Zero);
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException)
+            when (!ct.IsCancellationRequested && BackgroundWork.Current is not { IsCutShort: true })
         {
             // The caller that passed endRun knows why it ended the run and
             // says so itself; calling that a timeout would send the owner

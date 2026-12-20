@@ -341,7 +341,7 @@ public class ProcessRunner(ILogger<ProcessRunner> logger, ProcessThrottle? throt
         using CancellationTokenRegistration hostStop =
             background?.HostStopping.Register(() =>
             {
-                if (!background.Pause.IsPaused)
+                if (!background.Pause.IsPaused || process.HasExited)
                     return;
                 background.CutShort();
                 stopCts.Cancel();

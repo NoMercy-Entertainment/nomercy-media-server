@@ -41,6 +41,13 @@ public record EncodingResult(
     EncodingMetrics? Metrics
 )
 {
+    /// <summary>A result without an error is an encode that was stopped; by the host, it is no failure.</summary>
+    public void ThrowIfHostStopped(CancellationToken hostStopping)
+    {
+        if (this is { Success: false, Error: null, EnrichedError: null })
+            hostStopping.ThrowIfCancellationRequested();
+    }
+
     /// <summary>
     /// Terminal state of the job: <c>success</c>, <c>failed</c>, or
     /// <c>cancelled</c>. The dashboard maps these to green / red / grey

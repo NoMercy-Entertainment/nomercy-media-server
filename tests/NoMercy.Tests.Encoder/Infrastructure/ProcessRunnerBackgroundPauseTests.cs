@@ -216,7 +216,8 @@ public class ProcessRunnerBackgroundPauseTests
                 $"a frozen process cannot react to a polite stop, waited {took.TotalSeconds}s"
             );
         await run.ContinueWith(task => task.IsCanceled.Should().BeTrue());
-        work?.IsCutShort.Should()
+        (work is { IsCutShort: true })
+            .Should()
             .Be(stopTheHost, "the queue keeps a job whose process the host stop ended");
     }
 }

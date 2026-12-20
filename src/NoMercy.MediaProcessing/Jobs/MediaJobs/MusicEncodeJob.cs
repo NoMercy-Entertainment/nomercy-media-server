@@ -30,6 +30,7 @@ using NoMercy.MediaProcessing.MusicGenres;
 using NoMercy.MediaProcessing.Recordings;
 using NoMercy.NmSystem;
 using NoMercy.NmSystem.Dto;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Storage;
 using NoMercy.Storage.Validation;
 using NoMercyQueue;
@@ -214,7 +215,7 @@ public class MusicEncodeJob : AbstractMusicEncoderJob, IJobStorageInjector
                     );
                 }
             }
-            catch (Exception e)
+            catch (Exception e) when (BackgroundWork.Current is not { IsCutShort: true })
             {
                 Log.LogError(e, "Music encode task failed");
 
