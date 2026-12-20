@@ -382,7 +382,7 @@
                   "kind": "album",
                   "link": "/music/albums/<Sunrise>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks",
                     "values": {
                       "count": 3
                     }
@@ -398,7 +398,7 @@
                   "kind": "album",
                   "link": "/music/albums/<Moonlight>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks_one",
                     "values": {
                       "count": 1
                     }
@@ -443,7 +443,7 @@
                   "kind": "album",
                   "link": "/music/albums/<Crossroads>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks",
                     "values": {
                       "count": 2
                     }
@@ -488,7 +488,7 @@
                   "kind": "album",
                   "link": "/music/albums/<Moonlight>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks_one",
                     "values": {
                       "count": 1
                     }

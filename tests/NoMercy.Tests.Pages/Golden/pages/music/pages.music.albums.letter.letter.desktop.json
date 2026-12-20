@@ -36,7 +36,7 @@
                   "kind": "album",
                   "link": "/music/albums/<Sunrise>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks",
                     "values": {
                       "count": 3
                     }

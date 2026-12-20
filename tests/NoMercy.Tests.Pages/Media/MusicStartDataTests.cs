@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using NoMercy.Api.Components;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Music;
@@ -198,15 +199,16 @@ public class MusicStartDataTests
     )
     {
         ClientInfo client = PageDatabases.Client(Screen.Desktop);
-        ServiceCollection services = new();
-        services.AddSingleton(
-            new ClientInfo(
-                client.Account,
-                new(Screen.Desktop, Input.Pointer, abilities ?? []),
-                client.Language,
-                client.Country
-            )
+        ClientInfo shown = new(
+            client.Account,
+            new(Screen.Desktop, Input.Pointer, abilities ?? []),
+            client.Language,
+            client.Country
         );
+        ServiceCollection services = new();
+        services.AddSingleton(shown);
+        services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(shown));
+        services.AddSingleton<IPageTexts, ServerTexts>();
 
         return new(new MusicQueries(database))
         {
@@ -279,6 +281,33 @@ public class MusicStartDataTests
     }
 
     [Fact]
+    public async Task FavoriteRows_NameTheirTitleByKey()
+    {
+        MusicStartPageController page = Page(Database);
+
+        Assert.Equal("music.favorite_artists", (await page.FavoriteArtists()).Title?.Key);
+        Assert.Equal("music.favorite_albums", (await page.FavoriteAlbums()).Title?.Key);
+    }
+
+    // Dutch viewer: the server answers its own words for every key the page sends, the track-count lines in both numbers.
+    [Fact]
+    public async Task Translations_InDutch_HoldTheFavoriteTitlesAndTheTrackCountLines()
+    {
+        PageWordsTests.Speak("nl");
+
+        Translations answer = await Page(Database).Translations();
+
+        Assert.Equal("Favoriete Artiesten", answer.Texts["music.favorite_artists"]);
+        Assert.Equal("Favoriete Albums", answer.Texts["music.favorite_albums"]);
+        Assert.Equal("Album • {count} nummers", answer.Texts["music.album_tracks"]);
+        Assert.Equal("Album • {count} nummer", answer.Texts["music.album_tracks_one"]);
+        Assert.Equal("Artiest • {count} nummers", answer.Texts["music.artist_tracks"]);
+        Assert.Equal("Artiest • {count} nummer", answer.Texts["music.artist_tracks_one"]);
+        Assert.Equal("Afspeellijst • {count} nummers", answer.Texts["music.playlist_tracks"]);
+        Assert.Equal("Afspeellijst • {count} nummer", answer.Texts["music.playlist_tracks_one"]);
+    }
+
+    [Fact]
     public async Task FavoriteAlbums_IsTheAlbumsTheCallerLiked_NotThoseOfAnotherUser()
     {
         NMCarousel row = await Page(Database).FavoriteAlbums();
@@ -315,9 +344,11 @@ public class MusicStartDataTests
         Assert.Equal(["Moonlight", "Sunrise"], Sorted(Titles(row)));
         Assert.Equal("/music/albums/letter/_", row.MoreLink);
         Assert.Equal(
-            ["Album • {count} tracks"],
-            row.Items.Select(item => Assert.IsType<NMMusicCard>(item.Props).Subtitle!.Key)
-                .Distinct()
+            ["music.album_tracks", "music.album_tracks_one"],
+            Sorted(
+                row.Items.Select(item => Assert.IsType<NMMusicCard>(item.Props).Subtitle!.Key)
+                    .Distinct()
+            )
         );
     }
 
@@ -330,7 +361,10 @@ public class MusicStartDataTests
         NMGroupCard[] cards = [.. row.Items.Select(item => Assert.IsType<NMGroupCard>(item.Props))];
         Assert.Equal(["blues", "rock"], Sorted(cards.Select(card => card.Title!.Key)));
         Assert.Equal(
-            [("blues", 1), ("rock", 2)],
+            [
+                ("blues", 1),
+                ("rock", 2),
+            ],
             cards
                 .OrderBy(card => card.Title!.Key)
                 .Select(card => (card.Title!.Key, card.NumberOfItems))

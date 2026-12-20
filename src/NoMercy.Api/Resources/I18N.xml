@@ -1155,6 +1155,46 @@
     <Value lang="nl">Meest beluisterde afspeellijst</Value>
   </Entry>
   <Entry>
+    <Key>music.favorite_artists</Key>
+    <Value lang="en">Favorite Artists</Value>
+    <Value lang="nl">Favoriete Artiesten</Value>
+  </Entry>
+  <Entry>
+    <Key>music.favorite_albums</Key>
+    <Value lang="en">Favorite Albums</Value>
+    <Value lang="nl">Favoriete Albums</Value>
+  </Entry>
+  <Entry>
+    <Key>music.album_tracks</Key>
+    <Value lang="en">Album • {count} tracks</Value>
+    <Value lang="nl">Album • {count} nummers</Value>
+  </Entry>
+  <Entry>
+    <Key>music.album_tracks_one</Key>
+    <Value lang="en">Album • {count} track</Value>
+    <Value lang="nl">Album • {count} nummer</Value>
+  </Entry>
+  <Entry>
+    <Key>music.artist_tracks</Key>
+    <Value lang="en">Artist • {count} tracks</Value>
+    <Value lang="nl">Artiest • {count} nummers</Value>
+  </Entry>
+  <Entry>
+    <Key>music.artist_tracks_one</Key>
+    <Value lang="en">Artist • {count} track</Value>
+    <Value lang="nl">Artiest • {count} nummer</Value>
+  </Entry>
+  <Entry>
+    <Key>music.playlist_tracks</Key>
+    <Value lang="en">Playlist • {count} tracks</Value>
+    <Value lang="nl">Afspeellijst • {count} nummers</Value>
+  </Entry>
+  <Entry>
+    <Key>music.playlist_tracks_one</Key>
+    <Value lang="en">Playlist • {count} track</Value>
+    <Value lang="nl">Afspeellijst • {count} nummer</Value>
+  </Entry>
+  <Entry>
     <Key>music.recently_played</Key>
     <Value lang="en">Recently Played</Value>
     <Value lang="nl">Recent afgespeeld</Value>

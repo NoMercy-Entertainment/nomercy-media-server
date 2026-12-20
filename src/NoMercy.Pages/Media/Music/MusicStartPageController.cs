@@ -76,22 +76,22 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     [Slot]
     [UpdateOn<MusicLike>]
-    [Words("Favorite Artists")]
+    [Words(FavoriteArtistsTitle)]
     public async Task<NMCarousel> FavoriteArtists() =>
         Row(
             "favorite-artists",
-            "Favorite Artists",
+            FavoriteArtistsTitle,
             null,
             await queries.FavoriteArtists(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
 
     [Slot]
     [UpdateOn<MusicLike>]
-    [Words("Favorite Albums")]
+    [Words(FavoriteAlbumsTitle)]
     public async Task<NMCarousel> FavoriteAlbums() =>
         Row(
             "favorite-albums",
-            "Favorite Albums",
+            FavoriteAlbumsTitle,
             null,
             await queries.FavoriteAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
@@ -146,6 +146,8 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     private const string GenresTitle = "library.base.genres";
     private const string RecentlyPlayedTitle = "music.recently_played";
+    private const string FavoriteArtistsTitle = "music.favorite_artists";
+    private const string FavoriteAlbumsTitle = "music.favorite_albums";
     private const string MostListenedArtistTitle = "components.cards.most_listened_artist";
     private const string MostListenedAlbumTitle = "components.cards.most_listened_album";
     private const string MostListenedPlaylistTitle = "components.cards.most_listened_playlist";
@@ -217,22 +219,36 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover);
 
     /// <summary>The second line of a music card: its kind and how many tracks it holds (kit music-card).</summary>
-    public const string ArtistTracks = "Artist • {count} tracks";
-    public const string AlbumTracks = "Album • {count} tracks";
-    public const string PlaylistTracks = "Playlist • {count} tracks";
+    /// <remarks>Each kind has its own key for one track: the server picks the number, so no language needs plural rules.</remarks>
+    public const string ArtistTracks = "music.artist_tracks";
+    public const string ArtistTracksOne = "music.artist_tracks_one";
+    public const string AlbumTracks = "music.album_tracks";
+    public const string AlbumTracksOne = "music.album_tracks_one";
+    public const string PlaylistTracks = "music.playlist_tracks";
+    public const string PlaylistTracksOne = "music.playlist_tracks_one";
 
     private static Text TracksLine(MusicCardRow row)
     {
         object values = new { count = row.TrackCount };
-        return row.Kind switch
+        return (row.Kind, row.TrackCount) switch
         {
-            MusicKind.Artist => new Text(ArtistTracks, values),
-            MusicKind.Playlist => new Text(PlaylistTracks, values),
+            (MusicKind.Artist, 1) => new Text(ArtistTracksOne, values),
+            (MusicKind.Artist, _) => new Text(ArtistTracks, values),
+            (MusicKind.Playlist, 1) => new Text(PlaylistTracksOne, values),
+            (MusicKind.Playlist, _) => new Text(PlaylistTracks, values),
+            (_, 1) => new Text(AlbumTracksOne, values),
             _ => new Text(AlbumTracks, values),
         };
     }
 
-    [Words(ArtistTracks, AlbumTracks, PlaylistTracks)]
+    [Words(
+        ArtistTracks,
+        ArtistTracksOne,
+        AlbumTracks,
+        AlbumTracksOne,
+        PlaylistTracks,
+        PlaylistTracksOne
+    )]
     internal static NMMusicCard Card(MusicCardRow row)
     {
         NMMusicCard card = new NMMusicCard()

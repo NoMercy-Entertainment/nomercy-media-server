@@ -30,7 +30,7 @@
                   "kind": "playlist",
                   "link": "/music/playlists/<RoadMix>",
                   "subtitle": {
-                    "key": "Playlist • {count} tracks",
+                    "key": "music.playlist_tracks",
                     "values": {
                       "count": 3
                     }

@@ -72,7 +72,7 @@ public class PageWordsTests
     // The words a row of the kit can show. The one-library page now has them too: its TV rows are kit rows.
     private static readonly string[] RowWords = ["See all", "Show All"];
 
-    private static void Speak(string language)
+    internal static void Speak(string language)
     {
         Localizer localizer = new();
         localizer.LoadXML(typeof(ServerTexts).Assembly, "Resources.I18N.xml", language);
@@ -143,7 +143,13 @@ public class PageWordsTests
         Speak("nl");
         PageController page = LibrariesPageSlotTests.OneLibraryIn(Screen.Phone, "nl");
 
-        Same(ByHand([.. LibraryWords, .. RowWords]), (await page.Translations()).Texts);
+        Same(
+            ByHand([
+                .. LibraryWords,
+                .. RowWords,
+            ]),
+            (await page.Translations()).Texts
+        );
     }
 
     [Fact]

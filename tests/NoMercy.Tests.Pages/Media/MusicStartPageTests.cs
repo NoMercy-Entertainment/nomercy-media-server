@@ -74,6 +74,24 @@ public class MusicStartPageTests
         Assert.Equal("/images/music/made-up.jpg", MusicStartPageController.Card(row).Cover);
     }
 
+    // The line names its word by key, with the count, and the singular has its own key: "1 tracks" is wrong in every language.
+    [Theory]
+    [InlineData(MusicKind.Album, 3, "music.album_tracks")]
+    [InlineData(MusicKind.Album, 1, "music.album_tracks_one")]
+    [InlineData(MusicKind.Artist, 26, "music.artist_tracks")]
+    [InlineData(MusicKind.Artist, 1, "music.artist_tracks_one")]
+    [InlineData(MusicKind.Playlist, 0, "music.playlist_tracks")]
+    [InlineData(MusicKind.Playlist, 1, "music.playlist_tracks_one")]
+    public void ACard_TracksLine_NamesItsWordByKeyAndCount(MusicKind kind, int count, string key)
+    {
+        MusicCardRow row = new(kind, "made-up-id", "Made-up", null, null, null, count);
+
+        Text line = MusicStartPageController.Card(row).Subtitle!;
+
+        Assert.Equal(key, line.Key);
+        Assert.Equal(count, (int)Newtonsoft.Json.Linq.JToken.FromObject(line.Values!)["count"]!);
+    }
+
     [Fact]
     public void ACard_WithoutACover_SendsNone()
     {

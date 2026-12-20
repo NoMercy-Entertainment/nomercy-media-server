@@ -91,7 +91,7 @@
                   "kind": "playlist",
                   "link": "/music/playlists/<id-1>",
                   "subtitle": {
-                    "key": "Playlist • {count} tracks",
+                    "key": "music.playlist_tracks_one",
                     "values": {
                       "count": 1
                     }
@@ -106,7 +106,7 @@
                   "kind": "playlist",
                   "link": "/music/playlists/<id-2>",
                   "subtitle": {
-                    "key": "Playlist • {count} tracks",
+                    "key": "music.playlist_tracks_one",
                     "values": {
                       "count": 1
                     }
@@ -170,7 +170,7 @@
                   "kind": "album",
                   "link": "/music/albums/<id-3>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks_one",
                     "values": {
                       "count": 1
                     }
@@ -186,7 +186,7 @@
                   "kind": "album",
                   "link": "/music/albums/<id-4>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks_one",
                     "values": {
                       "count": 1
                     }
@@ -202,7 +202,7 @@
                   "kind": "album",
                   "link": "/music/albums/<id-5>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks_one",
                     "values": {
                       "count": 1
                     }
@@ -218,7 +218,7 @@
                   "kind": "album",
                   "link": "/music/albums/<id-6>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks_one",
                     "values": {
                       "count": 1
                     }
@@ -234,7 +234,7 @@
                   "kind": "album",
                   "link": "/music/albums/<id-7>",
                   "subtitle": {
-                    "key": "Album • {count} tracks",
+                    "key": "music.album_tracks_one",
                     "values": {
                       "count": 1
                     }

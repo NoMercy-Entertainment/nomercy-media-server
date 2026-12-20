@@ -38,7 +38,11 @@ public class SearchPageController(TitleSearchQueries search, MusicSearchQueries 
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Artists", MusicStartPageController.ArtistTracks)]
+    [Words(
+        "Artists",
+        MusicStartPageController.ArtistTracks,
+        MusicStartPageController.ArtistTracksOne
+    )]
     public async Task<NMCarousel?> Artists(string id) =>
         MusicSearchCards.Row(
             "search-artists",
@@ -49,7 +53,7 @@ public class SearchPageController(TitleSearchQueries search, MusicSearchQueries 
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Albums", MusicStartPageController.AlbumTracks)]
+    [Words("Albums", MusicStartPageController.AlbumTracks, MusicStartPageController.AlbumTracksOne)]
     public async Task<NMCarousel?> Albums(string id) =>
         MusicSearchCards.Row(
             "search-albums",
