@@ -1,5 +1,9 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Moq;
 using NoMercy.Plugin.Samples.Dashboard;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Testing;
 using Xunit;
 
 namespace NoMercy.Tests.Api.NmComponents;
@@ -98,7 +102,7 @@ public class DashboardSamplePluginTests
     {
         // Every visible string is a key. A literal here would be text no viewer
         // could ever see translated, which is the whole point of the bundle.
-        string[] keys = ["title", "empty", "play"];
+        string[] keys = ["title", "empty", "play", "send"];
 
         foreach (PluginComponent component in await AllComponents(PluginSurface.Web))
         {
@@ -118,5 +122,57 @@ public class DashboardSamplePluginTests
     public void NamesItsNavEntryByKeyToo()
     {
         Assert.Equal("title", Plugin.NavEntries[0].Label);
+    }
+
+    // The message proof: one button sends the "ping" method over the hub (plugin.send on /realtime).
+    [Fact]
+    public async Task OffersOneButtonThatSendsPingOverTheHub()
+    {
+        PluginComponent send = (await AllComponents(PluginSurface.Web)).Single(component =>
+            component.Id == "send"
+        );
+
+        Assert.Equal("NMButton", send.Component);
+        Assert.Equal(PluginActionType.CallPlugin, send.Action!.Type);
+        Assert.Equal("ping", send.Action.Payload["method"]);
+        Assert.Equal(PluginActionTransport.Hub, send.Action.Payload["transport"]);
+    }
+
+    [Fact]
+    public async Task Ping_AnswersTheCallerWhatItSent()
+    {
+        Func<PluginCaller, JsonNode?, CancellationToken, Task<object?>>? handler = null;
+        Mock<IPluginHubContext> hub = new();
+        hub.Setup(h =>
+                h.Handle(
+                    "ping",
+                    It.IsAny<Func<PluginCaller, JsonNode?, CancellationToken, Task<object?>>>()
+                )
+            )
+            .Callback<string, Func<PluginCaller, JsonNode?, CancellationToken, Task<object?>>>(
+                (_, registered) => handler = registered
+            );
+        using DashboardSamplePlugin plugin = new();
+
+        plugin.Initialize(new FakePluginContext("dashboard") { Hub = hub.Object });
+
+        Assert.NotNull(handler);
+        object? answer = await handler!(
+            PluginTestCaller.Any,
+            JsonNode.Parse("""{"text":"hello"}"""),
+            CancellationToken.None
+        );
+        Assert.Equal("""{"reply":"pong: hello"}""", JsonSerializer.Serialize(answer));
+    }
+
+    [Fact]
+    public void Manifest_DeclaresTheHubItsPingNeeds()
+    {
+        string manifest = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json"));
+
+        Assert.True(
+            JsonNode.Parse(manifest)!["capabilities"]!["ws"]!.GetValue<bool>(),
+            "the router refuses a plugin message when the manifest does not declare ws"
+        );
     }
 }

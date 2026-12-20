@@ -5,6 +5,9 @@
   "description": "Reference plugin: a screen built from components, per surface, with its own translations",
   "assembly": "NoMercy.Plugin.Samples.Dashboard.dll",
   "autoEnabled": true,
+  "capabilities": {
+    "ws": true
+  },
   "translations": {
     "source": "en",
     "locales": ["en", "nl"],

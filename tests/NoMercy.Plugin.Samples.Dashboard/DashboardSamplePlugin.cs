@@ -77,7 +77,19 @@ public class DashboardSamplePlugin : IUiPlugin
             },
         ];
 
-    public void Initialize(IPluginContext context) { }
+    /// <summary>The method a client sends over the hub, and the type of the reply it gets back.</summary>
+    public const string PingMethod = "ping";
+
+    // The reply reaches only the caller, as a PluginMessage of type "ping".
+    // The hub refuses the plugin unless plugin.json declares capabilities.ws.
+    public void Initialize(IPluginContext context)
+    {
+        context.Hub.Handle(PingMethod, (_, payload, _) =>
+            Task.FromResult<object?>(
+                new { reply = $"pong: {payload?["text"]?.GetValue<string>()}" }
+            )
+        );
+    }
 
     public void Dispose()
     {
@@ -147,6 +159,18 @@ public class DashboardSamplePlugin : IUiPlugin
                     // which is what lets the same tree work wherever it is
                     // mounted and survive being moved to another kind.
                     Action = PluginNavigation.To("/details/42"),
+                },
+                new()
+                {
+                    Id = "send",
+                    Component = "NMButton",
+                    Props = new() { ["ariaLabel"] = "send" },
+                    // Over the hub, not REST: the reply is a message back to this caller.
+                    Action = PluginActionIntent.CallPlugin(
+                        PingMethod,
+                        new { text = "hello" },
+                        PluginActionTransport.Hub
+                    ),
                 },
             ],
         };
