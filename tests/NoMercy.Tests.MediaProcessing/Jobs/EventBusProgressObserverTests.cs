@@ -249,6 +249,73 @@ public class EventBusProgressObserverTests
     }
 
     [Fact]
+    public void OnProgress_WithJobProgress_ReportsTheEncodeDetailsBesideThePercent()
+    {
+        IEventBus? previous = GetCurrentInstance();
+        try
+        {
+            SetInstance(null);
+            RecordingJobProgress jobProgress = new();
+            EventBusProgressObserver observer = new(
+                jobId: 1,
+                title: "Test Movie",
+                videoStreams: ["h264 1080p"],
+                audioStreams: ["aac 2ch"],
+                subtitleStreams: ["srt"],
+                hasGpu: true,
+                isHdr: true,
+                backdrop: "/back.jpg",
+                jobProgress: jobProgress
+            );
+
+            observer.OnProgress(
+                new(
+                    "test-id",
+                    40.0,
+                    TimeSpan.FromSeconds(30),
+                    TimeSpan.FromSeconds(45),
+                    24.5,
+                    1.5,
+                    null,
+                    null,
+                    Bitrate: "4000kbits/s",
+                    CurrentTimeSeconds: 120,
+                    DurationSeconds: 300
+                )
+            );
+
+            jobProgress
+                .Encodes.Should()
+                .ContainSingle()
+                .Which.Should()
+                .BeEquivalentTo(
+                    new NoMercyQueue.Core.Progress.JobEncode(
+                        "Test Movie",
+                        1.5,
+                        24.5,
+                        "4000kbits/s",
+                        45,
+                        30,
+                        120,
+                        300,
+                        1,
+                        1,
+                        ["h264 1080p"],
+                        ["aac 2ch"],
+                        ["srt"],
+                        true,
+                        true,
+                        "/back.jpg"
+                    )
+                );
+        }
+        finally
+        {
+            SetInstance(previous);
+        }
+    }
+
+    [Fact]
     public void OnProgress_WithJobProgress_ReportsThePercentEvenWithoutAnEventBus()
     {
         IEventBus? previous = GetCurrentInstance();

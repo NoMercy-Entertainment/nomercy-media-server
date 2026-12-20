@@ -9,26 +9,17 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Imports
-// ---------------------------------------------------------------------------------------------------------------------
-
 using Microsoft.Extensions.Logging;
-using NoMercy.Database;
 using NoMercy.Encoder.Analysis;
-using NoMercy.Events;
 using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.MediaProcessing.Libraries;
 using NoMercy.Storage;
-using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Code
-// ---------------------------------------------------------------------------------------------------------------------
+/// <summary>Scans a library for items it does not know yet.</summary>
 [Serializable]
-public class LibraryScanJob : AbstractMediaJob
+public class LibraryScanJob : AbstractLibraryScanJob
 {
     public LibraryScanJob() { }
 
@@ -39,49 +30,8 @@ public class LibraryScanJob : AbstractMediaJob
         IMediaAnalyzer mediaAnalyzer,
         IFilenameParserPipeline filenameParser
     )
-        : base(storageFactory, storageDriver, loggerFactory)
-    {
-        _mediaAnalyzer = mediaAnalyzer;
-        _filenameParser = filenameParser;
-    }
+        : base(storageFactory, storageDriver, loggerFactory, mediaAnalyzer, filenameParser) { }
 
-    // Private field, not a [JsonIgnore] public property — SerializationHelper.Populate
-    // (Newtonsoft) only re-hydrates public members, so this survives the queue's
-    // rebuild-then-populate cycle (see QueueWorker.ExecuteWithTransientRetry) untouched.
-    private readonly IMediaAnalyzer _mediaAnalyzer = null!;
-    private readonly IFilenameParserPipeline _filenameParser = null!;
-
-    // Null scans every folder; payloads queued before this property existed read back as null.
-    public Ulid? FolderId { get; set; }
-
-    public override string QueueName => "library";
-    public override int Priority => 10;
-
-    public override async Task Handle()
-    {
-        await using MediaContext context = new();
-        JobDispatcher jobDispatcher = new();
-
-        IEventBus? eventBus = EventBusProvider.IsConfigured switch
-        {
-            true => EventBusProvider.Current,
-            false => null,
-        };
-
-        LibraryRepository libraryRepository = new(context, StorageDriver);
-        LibraryManager libraryManager = new(
-            libraryRepository,
-            jobDispatcher,
-            context,
-            StorageDriver,
-            StorageFactory,
-            _mediaAnalyzer,
-            _filenameParser,
-            LoggerFactory.CreateLogger<LibraryManager>(),
-            eventBus,
-            PluginMediaSources
-        );
-
-        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, Progress);
-    }
+    protected override Task Scan(LibraryManager libraryManager) =>
+        libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, Progress);
 }

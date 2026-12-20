@@ -193,6 +193,26 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
         );
     }
 
+    private JobEncode EncodeDetails(EncodingProgress progress) =>
+        new(
+            _title,
+            progress.CurrentSpeed ?? 0,
+            progress.CurrentFps ?? 0,
+            progress.Bitrate,
+            progress.EstimatedRemaining?.TotalSeconds,
+            progress.Elapsed.TotalSeconds,
+            progress.CurrentTimeSeconds,
+            progress.DurationSeconds,
+            (_span?.BundleIndex ?? 0) + 1,
+            _span?.BundleCount ?? 1,
+            _videoStreams,
+            _audioStreams,
+            _subtitleStreams,
+            _hasGpu,
+            _isHdr,
+            _backdrop
+        );
+
     public void OnProgress(EncodingProgress progress)
     {
         // ffmpeg reports on its own cadence; the stage heartbeat would only
@@ -218,7 +238,7 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
 
         _reachedPercent = Math.Max(_reachedPercent, progress.PercentComplete);
         double jobProgress = _span?.Overall(_reachedPercent) ?? progress.PercentComplete;
-        _jobProgress?.Report(jobProgress);
+        _jobProgress?.ReportEncode(jobProgress, EncodeDetails(progress), EncodeActivityMessage());
 
         if (!EventBusProvider.IsConfigured)
             return;

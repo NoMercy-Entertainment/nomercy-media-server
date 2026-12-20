@@ -18,5 +18,6 @@ public sealed record JobProgress(
     JobState State,
     double? Percent,
     string? Message,
-    JobStep? Step = null
+    JobStep? Step = null,
+    JobEncode? Encode = null
 );

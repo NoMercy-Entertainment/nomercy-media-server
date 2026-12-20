@@ -14,12 +14,21 @@ using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Tests.MediaProcessing.Jobs;
 
-/// <summary>Keeps every percent a job reports, in report order.</summary>
+/// <summary>Keeps every percent a job reports, in report order, and the encode details that came with it.</summary>
 internal sealed class RecordingJobProgress : IJobProgress
 {
     private readonly ConcurrentQueue<double> _percents = new();
+    private readonly ConcurrentQueue<JobEncode> _encodes = new();
 
     public IReadOnlyList<double> Percents => _percents.ToList();
 
+    public IReadOnlyList<JobEncode> Encodes => _encodes.ToList();
+
     public void Report(double percent, string? message = null) => _percents.Enqueue(percent);
+
+    public void ReportEncode(double percent, JobEncode encode, string? message = null)
+    {
+        _percents.Enqueue(percent);
+        _encodes.Enqueue(encode);
+    }
 }

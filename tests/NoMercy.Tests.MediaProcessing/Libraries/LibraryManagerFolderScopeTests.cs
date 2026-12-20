@@ -191,6 +191,16 @@ public sealed class LibraryManagerFolderScopeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_rescan_reports_each_finished_folder_as_a_share_of_all_folders()
+    {
+        RecordingJobProgress progress = new();
+
+        await BuildManager().ProcessLibrary(_library.Id, progress: progress);
+
+        progress.Percents.Should().BeEquivalentTo([50.0, 100.0]);
+    }
+
+    [Fact]
     public async Task A_new_items_scan_reports_each_finished_folder_as_a_share_of_all_folders()
     {
         RecordingJobProgress progress = new();

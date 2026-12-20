@@ -52,6 +52,60 @@ public sealed class JobProgressRealtimeTests
     }
 
     [Fact]
+    public async Task An_encode_report_carries_the_encode_details_in_camel_case()
+    {
+        RecordingPublisher publisher = new();
+        JobProgressPump pump = new(
+            new JobProgressChannel(new()),
+            publisher,
+            new VersionStore(new()),
+            NullLogger<JobProgressPump>.Instance,
+            []
+        );
+
+        await pump.SendAsync(
+            new(
+                7,
+                "encode",
+                JobState.Running,
+                40,
+                null,
+                Encode: new JobEncode(
+                    "Movie",
+                    1.5,
+                    24.5,
+                    "4000kbits/s",
+                    45,
+                    30,
+                    120,
+                    300,
+                    2,
+                    3,
+                    ["h264 1080p"],
+                    ["aac 2ch"],
+                    ["srt"],
+                    true,
+                    false,
+                    "/back.jpg"
+                )
+            )
+        );
+
+        publisher
+            .Messages.Single()
+            .Payload!.ToString(Newtonsoft.Json.Formatting.None)
+            .Should()
+            .Be(
+                "{\"jobId\":7,\"kind\":\"encode\",\"state\":\"running\",\"percent\":40.0,"
+                    + "\"encode\":{\"title\":\"Movie\",\"speed\":1.5,\"fps\":24.5,\"bitrate\":\"4000kbits/s\","
+                    + "\"etaSeconds\":45.0,\"elapsedSeconds\":30.0,\"currentTimeSeconds\":120.0,\"durationSeconds\":300.0,"
+                    + "\"bundleIndex\":2,\"bundleCount\":3,\"videoStreams\":[\"h264 1080p\"],"
+                    + "\"audioStreams\":[\"aac 2ch\"],\"subtitleStreams\":[\"srt\"],\"hasGpu\":true,\"isHdr\":false,"
+                    + "\"backdrop\":\"/back.jpg\"}}"
+            );
+    }
+
+    [Fact]
     public async Task A_step_report_also_carries_done_of_total_as_raw_numbers()
     {
         RecordingPublisher publisher = new();

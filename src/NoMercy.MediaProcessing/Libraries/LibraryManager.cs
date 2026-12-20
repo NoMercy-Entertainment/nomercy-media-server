@@ -80,88 +80,165 @@ public class LibraryManager(
             Interlocked.Increment(ref _importsQueued);
     }
 
-    public async Task ProcessLibrary(Ulid id, Ulid? folderId = null)
+    public async Task ProcessLibrary(Ulid id, Ulid? folderId = null, IJobProgress? progress = null)
+    {
+        int? itemsFound = await ScanFolders(id, folderId, progress, _ =>
+            Task.FromResult<FolderScan>(RescanFolder)
+        );
+
+        if (itemsFound is not null)
+            logger.LogInformation("Scanning done");
+    }
+
+    private Task<int> RescanFolder(Folder folder, int depth, ConcurrentBag<Folder> scanned)
+    {
+        logger.LogInformation("Scanning {Path}", folder.Path);
+        return ScanFolderOfType(
+            folder,
+            audio: async () =>
+            {
+                int audioCount = await ScanAudioFolder(folder, depth);
+                if (audioCount > 0)
+                    scanned.Add(folder);
+                return audioCount;
+            },
+            video: () => ScanVideoFolder(folder, depth)
+        );
+    }
+
+    private Task<int> ScanNewItems(
+        Folder folder,
+        int depth,
+        HashSet<string> existing,
+        ConcurrentBag<Folder> scanned
+    )
+    {
+        logger.LogInformation("Scanning for new items in {Path}", folder.Path);
+        return ScanFolderOfType(
+            folder,
+            audio: () => ScanNewAudioFolder(folder, depth, existing, scanned),
+            video: () => ScanNewVideoFolder(folder, depth, existing)
+        );
+    }
+
+    private delegate Task<int> FolderScan(
+        Folder folder,
+        int depth,
+        ConcurrentBag<Folder> scannedMusicFolders
+    );
+
+    // Runs the scan the library's media type calls for; a type with no scan finds nothing.
+    private async Task<int> ScanFolderOfType(
+        Folder folder,
+        Func<Task<int>> audio,
+        Func<Task<int>> video
+    )
+    {
+        switch (_library!.Type)
+        {
+            case MediaTypes.MusicMediaType:
+                return await audio();
+            case MediaTypes.AnimeMediaType:
+            case MediaTypes.TvMediaType:
+            case MediaTypes.MovieMediaType:
+                return await video();
+            default:
+                return 0;
+        }
+    }
+
+    // The scan shared by a rescan and a new-items scan: the events around it, the folders in
+    // parallel, the finished folders reported as a share of all of them. Null: nothing to scan.
+    private async Task<int?> ScanFolders(
+        Ulid id,
+        Ulid? folderId,
+        IJobProgress? progress,
+        Func<Library, Task<FolderScan>> prepareScan
+    )
     {
         _library = await libraryRepository.GetLibraryWithFolders(id);
         if (_library is null)
-            return;
+            return null;
 
-        List<Folder>? scanTargets = SelectScanTargets(_library, folderId);
-        if (scanTargets is null)
-            return;
+        // The whole Folder (DriverId + Path), so a remote folder scans its own backend.
+        List<Folder>? targets = SelectScanTargets(_library, folderId);
+        if (targets is null)
+            return null;
 
         Stopwatch stopwatch = Stopwatch.StartNew();
-        int itemsFound = 0;
         _importsQueued = 0;
+        IEventBus? bus = CurrentBus();
+        await PublishScanStarted(bus);
 
-        IEventBus? bus = eventBus
-            ?? (
-                EventBusProvider.IsConfigured switch
-                {
-                    true => EventBusProvider.Current,
-                    false => null,
-                }
-            );
-
-        if (bus is not null)
-        {
-            await bus.PublishAsync(
-                new LibraryScanStartedEvent
-                {
-                    LibraryId = _library.Id,
-                    LibraryName = _library.Title,
-                }
-            );
-        }
-
-        // Pass the whole Folder (DriverId + Path) so the scan can hit the
-        // right backend (NFS / S3 / WebDAV / local). Flattening to a bare
-        // string path was making every scan run against the local injected
-        // driver — remote folders returned 0 results silently.
-        List<Folder> targets = scanTargets;
-
-        int depth = GetDepth();
+        FolderScan scan = await prepareScan(_library);
         ConcurrentBag<Folder> scannedMusicFolders = [];
-
-        await Parallel.ForEachAsync(targets, SystemParallelism.Options, async (folder, ct) =>
-        {
-            await BackgroundWork.WaitWhilePausedAsync(ct);
-            logger.LogInformation("Scanning {Path}", folder.Path);
-            switch (_library.Type)
-            {
-                case MediaTypes.MusicMediaType:
-                    int audioCount = await ScanAudioFolder(folder, depth);
-                    Interlocked.Add(ref itemsFound, audioCount);
-                    if (audioCount > 0)
-                        scannedMusicFolders.Add(folder);
-                    break;
-                case MediaTypes.AnimeMediaType:
-                case MediaTypes.TvMediaType:
-                case MediaTypes.MovieMediaType:
-                    int videoCount = await ScanVideoFolder(folder, depth);
-                    Interlocked.Add(ref itemsFound, videoCount);
-                    break;
-            }
-        });
+        int itemsFound = await ScanTargets(targets, scan, scannedMusicFolders, progress);
 
         await PruneMissingTracks(scannedMusicFolders);
         await PublishImportsQueued(bus);
         stopwatch.Stop();
+        await PublishScanCompleted(bus, itemsFound, stopwatch.Elapsed);
 
-        if (bus is not null)
+        return itemsFound;
+    }
+
+    private IEventBus? CurrentBus() =>
+        eventBus
+        ?? (
+            EventBusProvider.IsConfigured switch
+            {
+                true => EventBusProvider.Current,
+                false => null,
+            }
+        );
+
+    private async Task<int> ScanTargets(
+        List<Folder> targets,
+        FolderScan scan,
+        ConcurrentBag<Folder> scannedMusicFolders,
+        IJobProgress? progress
+    )
+    {
+        int itemsFound = 0;
+        int foldersDone = 0;
+        int depth = GetDepth();
+
+        await Parallel.ForEachAsync(targets, SystemParallelism.Options, async (folder, ct) =>
         {
+            await BackgroundWork.WaitWhilePausedAsync(ct);
+            Interlocked.Add(ref itemsFound, await scan(folder, depth, scannedMusicFolders));
+
+            int done = Interlocked.Increment(ref foldersDone);
+            progress?.Report(100.0 * done / targets.Count);
+        });
+
+        return itemsFound;
+    }
+
+    private async Task PublishScanStarted(IEventBus? bus)
+    {
+        if (bus is not null)
+            await bus.PublishAsync(
+                new LibraryScanStartedEvent
+                {
+                    LibraryId = _library!.Id,
+                    LibraryName = _library.Title,
+                }
+            );
+    }
+
+    private async Task PublishScanCompleted(IEventBus? bus, int itemsFound, TimeSpan duration)
+    {
+        if (bus is not null)
             await bus.PublishAsync(
                 new LibraryScanCompletedEvent
                 {
-                    LibraryId = _library.Id,
+                    LibraryId = _library!.Id,
                     LibraryName = _library.Title,
                     ItemsFound = itemsFound,
-                    Duration = stopwatch.Elapsed,
+                    Duration = duration,
                 }
             );
-        }
-
-        logger.LogInformation("Scanning done");
     }
 
     // A null folderId means every folder; an id outside the library scans nothing, never everything.
@@ -237,96 +314,20 @@ public class LibraryManager(
         IJobProgress? progress = null
     )
     {
-        _library = await libraryRepository.GetLibraryWithFolders(id);
-        if (_library is null)
-            return;
-
-        List<Folder>? scanTargets = SelectScanTargets(_library, folderId);
-        if (scanTargets is null)
-            return;
-
-        Stopwatch stopwatch = Stopwatch.StartNew();
-        int itemsFound = 0;
-        _importsQueued = 0;
-
-        IEventBus? bus = eventBus
-            ?? (
-                EventBusProvider.IsConfigured switch
-                {
-                    true => EventBusProvider.Current,
-                    false => null,
-                }
-            );
-
-        if (bus is not null)
+        int? itemsFound = await ScanFolders(id, folderId, progress, async library =>
         {
-            await bus.PublishAsync(
-                new LibraryScanStartedEvent
-                {
-                    LibraryId = _library.Id,
-                    LibraryName = _library.Title,
-                }
+            HashSet<string> existing = await libraryRepository.GetExistingFolderNamesAsync(
+                id,
+                library.Type
             );
-        }
-
-        HashSet<string> existingFolders = await libraryRepository.GetExistingFolderNamesAsync(
-            id,
-            _library.Type
-        );
-
-        // See comment in ProcessLibrary — pass the Folder so the scan
-        // resolves the right driver per folder.
-        List<Folder> targets = scanTargets;
-
-        int depth = GetDepth();
-        ConcurrentBag<Folder> scannedMusicFolders = [];
-        int foldersDone = 0;
-
-        await Parallel.ForEachAsync(targets, SystemParallelism.Options, async (folder, ct) =>
-        {
-            await BackgroundWork.WaitWhilePausedAsync(ct);
-            logger.LogInformation("Scanning for new items in {Path}", folder.Path);
-            switch (_library.Type)
-            {
-                case MediaTypes.MusicMediaType:
-                    int audioCount = await ScanNewAudioFolder(
-                        folder,
-                        depth,
-                        existingFolders,
-                        scannedMusicFolders
-                    );
-                    Interlocked.Add(ref itemsFound, audioCount);
-                    break;
-                case MediaTypes.AnimeMediaType:
-                case MediaTypes.TvMediaType:
-                case MediaTypes.MovieMediaType:
-                    int videoCount = await ScanNewVideoFolder(folder, depth, existingFolders);
-                    Interlocked.Add(ref itemsFound, videoCount);
-                    break;
-            }
-
-            int done = Interlocked.Increment(ref foldersDone);
-            progress?.Report(100.0 * done / targets.Count);
+            return (folder, depth, scanned) => ScanNewItems(folder, depth, existing, scanned);
         });
 
-        await PruneMissingTracks(scannedMusicFolders);
-        await PublishImportsQueued(bus);
-        stopwatch.Stop();
-
-        if (bus is not null)
-        {
-            await bus.PublishAsync(
-                new LibraryScanCompletedEvent
-                {
-                    LibraryId = _library.Id,
-                    LibraryName = _library.Title,
-                    ItemsFound = itemsFound,
-                    Duration = stopwatch.Elapsed,
-                }
+        if (itemsFound is not null)
+            logger.LogInformation(
+                "Scan for new items done — {ItemsFound} new items found",
+                itemsFound
             );
-        }
-
-        logger.LogInformation("Scan for new items done — {ItemsFound} new items found", itemsFound);
     }
 
     // The IStorage facade's GetFullPath joins the configured backend root:
@@ -354,11 +355,13 @@ public class LibraryManager(
             return false;
 
         List<MediaFolderExtend> children = [.. folder.SubFolders ?? []];
-        return children.Count == 0
-            ? holdsAudio(folder)
-            : children.Any(child =>
+        return (children.Count == 0) switch
+        {
+            true => holdsAudio(folder),
+            false => children.Any(child =>
                 !existingAlbumPaths.Contains(TailKey(child.Path, depth + 1)) && holdsAudio(child)
-            );
+            ),
+        };
     }
 
     private bool HoldsAudio(IStorageDriver driver, MediaFolderExtend folder)

@@ -23,6 +23,9 @@ public sealed class JobProgressHandle : IJobProgress
 
     public void Report(double percent, string? message = null) => _target?.Report(percent, message);
 
+    public void ReportEncode(double percent, JobEncode encode, string? message = null) =>
+        _target?.ReportEncode(percent, encode, message);
+
     /// <summary>Reports <paramref name="done"/> of <paramref name="total"/> items as a percent. An empty total reports nothing.</summary>
     public void ReportStep(int done, int total, string? message = null) =>
         _target?.ReportStep(done, total, message);
