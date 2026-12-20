@@ -13,6 +13,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Hubs;
 using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Realtime;
+using NoMercy.Service.Realtime;
 
 namespace NoMercy.Service.Extensions;
 
@@ -25,8 +27,12 @@ public static class LiveTranscodeHubServiceExtensions
         // Replace the NoOp transport registered by AddNoMercyEncoder with the real
         // SignalR-backed implementation. Uses Replace (not TryAdd) so the Api-layer
         // transport wins over the encoder's TryAddSingleton default.
+        // Every message also goes to the session's /realtime room.
         services.Replace(
-            ServiceDescriptor.Singleton<ILiveSessionTransport, SignalRLiveSessionTransport>()
+            ServiceDescriptor.Singleton<ILiveSessionTransport>(provider => new LiveTranscodeRealtime(
+                ActivatorUtilities.CreateInstance<SignalRLiveSessionTransport>(provider),
+                provider.GetRequiredService<IRealtimePublisher>()
+            ))
         );
 
         return services;
