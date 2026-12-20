@@ -61,6 +61,16 @@
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<GuestSpot>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
+                    {
                       "id": "like",
                       "title": {
                         "key": "components.buttons.favorite"
@@ -112,6 +122,16 @@
                   "link": "/music/tracks/<FirstSong>",
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~2",
                   "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
                     {
                       "id": "like",
                       "title": {
@@ -165,6 +185,16 @@
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~3",
                   "actions": [
                     {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<SecondSong>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
+                    {
                       "id": "like",
                       "title": {
                         "key": "components.buttons.favorite"
@@ -216,6 +246,16 @@
                   "link": "/music/tracks/<DiscTwoOpener>",
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~4",
                   "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<DiscTwoOpener>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
                     {
                       "id": "like",
                       "title": {

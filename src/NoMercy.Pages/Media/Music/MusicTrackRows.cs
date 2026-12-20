@@ -25,10 +25,25 @@ public static class MusicTrackRows
         lines.Count switch
         {
             0 => null,
-            _ => new NMContainer().WithId(id).WithItems(lines.Select(Row)),
+            _ => new NMContainer().WithId(id).WithItems(lines.Select(line => Row(line, id))),
         };
 
-    public static NMTrackRow Row(MusicTrackLine line)
+    /// <summary>The id of the action that starts the player on a track of a list; the client's music player runs it.</summary>
+    public const string PlayId = "music.track.play";
+
+    private const string ListField = "list";
+
+    // Hours, minutes and seconds as the store keeps them, or minutes and seconds alone.
+    private static readonly string[] LengthFormats =
+    [
+        @"h\:mm\:ss",
+        @"h\:mm\:ss\.FFFFFFF",
+        @"m\:ss",
+        @"m\:ss\.FFFFFFF",
+    ];
+
+    /// <summary>One track row. Its play action names the track and the container of the list it sits in.</summary>
+    public static NMTrackRow Row(MusicTrackLine line, string listId)
     {
         Uri link = new($"/music/tracks/{line.Id}", UriKind.Relative);
         NMTrackRow row = new NMTrackRow()
@@ -36,24 +51,50 @@ public static class MusicTrackRows
             .WithNumber(line.Number)
             .WithDisc(line.Disc)
             .WithName(line.Name)
-            .WithArtists([.. line.Artists.Select(artist => new TrackRowArtist(artist.Id, artist.Name, $"/music/artists/{artist.Id}"))])
+            .WithArtists([
+                .. line.Artists.Select(artist => new TrackRowArtist(
+                    artist.Id,
+                    artist.Name,
+                    $"/music/artists/{artist.Id}"
+                )),
+            ])
             .WithFavorite(line.Favorite)
             .WithLink(link.OriginalString)
-            .WithActions(TitleActions.Like(link, line.Favorite));
+            .WithActions(Play(line.Id, listId), TitleActions.Like(link, line.Favorite));
 
         if (Seconds(line.Duration) is { } seconds)
             row = row.WithDuration(seconds);
         if (MusicStartPageController.Served(line.Cover) is { } cover)
             row = row.WithCover(cover);
         if (line.Album is { } album)
-            row = row.WithAlbum(new TrackRowAlbum(album.Id, album.Name, $"/music/albums/{album.Id}"));
+            row = row.WithAlbum(
+                new TrackRowAlbum(album.Id, album.Name, $"/music/albums/{album.Id}")
+            );
 
         return row;
     }
 
-    // The store keeps "00:03:00"; the kit takes seconds. A track without a length has none.
+    // The app's own kind of action: the client starts its music player on the track, with the rows of the list.
+    private static UiAction Play(Guid trackId, string listId) =>
+        new()
+        {
+            Id = PlayId,
+            Action = new()
+            {
+                Kind = PlayId,
+                Target = trackId.ToString(),
+                Body = new Dictionary<string, string> { [ListField] = listId },
+            },
+        };
+
+    // The store keeps "00:03:00" or "04:12"; the kit takes seconds. A track without a readable length has none.
     internal static double? Seconds(string duration) =>
-        TimeSpan.TryParse(duration, CultureInfo.InvariantCulture, out TimeSpan length) switch
+        TimeSpan.TryParseExact(
+            duration,
+            LengthFormats,
+            CultureInfo.InvariantCulture,
+            out TimeSpan length
+        ) switch
         {
             true => length.TotalSeconds,
             false => null,

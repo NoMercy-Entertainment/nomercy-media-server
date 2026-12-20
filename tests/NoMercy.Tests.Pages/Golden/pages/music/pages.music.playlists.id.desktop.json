@@ -85,6 +85,16 @@
                   "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<DiscTwoOpener>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
+                    {
                       "id": "like",
                       "title": {
                         "key": "components.buttons.favorite"
@@ -137,6 +147,16 @@
                   "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow~2",
                   "actions": [
                     {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
+                    {
                       "id": "like",
                       "title": {
                         "key": "components.buttons.favorite"
@@ -188,6 +208,16 @@
                   "link": "/music/tracks/<SecondSong>",
                   "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow~3",
                   "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<SecondSong>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
                     {
                       "id": "like",
                       "title": {

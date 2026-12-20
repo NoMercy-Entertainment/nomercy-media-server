@@ -50,6 +50,16 @@
                   "id": "/pages/music/tracks/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "list": "tracks"
+                        }
+                      }
+                    },
+                    {
                       "id": "like",
                       "title": {
                         "key": "components.buttons.favorite"
