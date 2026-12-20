@@ -137,8 +137,24 @@ public class MediaAnalyzerVideoDurationTests
         info.Duration.TotalSeconds.Should().Be(3188);
     }
 
-    [Fact]
-    public async Task AnalyzeAsync_SkipsTheTailProbe_WhenTheStreamCarriesItsDuration()
+    // ffprobe cannot seek to the tail of a playlist: it reads every segment of the film.
+    public static TheoryData<string, double> ProbesThatNeedNoTail =>
+        new()
+        {
+            { Probe(", \"duration\": \"3117.000000\""), 3117 },
+            {
+                Probe(string.Empty)
+                    .Replace("\"format\": {", "\"format\": { \"format_name\": \"hls\","),
+                3188
+            },
+        };
+
+    [Theory]
+    [MemberData(nameof(ProbesThatNeedNoTail))]
+    public async Task AnalyzeAsync_SkipsTheTailProbe_WhenTheLengthIsKnown(
+        string probe,
+        double videoSeconds
+    )
     {
         Mock<IProcessRunner> runner = new();
         runner
@@ -150,14 +166,7 @@ public class MediaAnalyzerVideoDurationTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                new ProcessResult(
-                    0,
-                    Probe(", \"duration\": \"3117.000000\""),
-                    string.Empty,
-                    TimeSpan.Zero
-                )
-            );
+            .ReturnsAsync(new ProcessResult(0, probe, string.Empty, TimeSpan.Zero));
         MediaAnalyzer analyzer = new(runner.Object, LocalStorage(), Options());
 
         MediaInfo info = await analyzer.AnalyzeAsync("/media/episode.mkv");
@@ -172,6 +181,6 @@ public class MediaAnalyzerVideoDurationTests
                 ),
             Times.Once
         );
-        info.VideoDuration.Should().Be(TimeSpan.FromSeconds(3117));
+        info.EncodedVideoDuration.Should().Be(TimeSpan.FromSeconds(videoSeconds));
     }
 }
