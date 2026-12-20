@@ -90,7 +90,8 @@
                         "kind": "music.track.play",
                         "target": "<DiscTwoOpener>",
                         "body": {
-                          "list": "tracks"
+                          "type": "playlist",
+                          "listId": "<RoadMix>"
                         }
                       }
                     },
@@ -152,7 +153,8 @@
                         "kind": "music.track.play",
                         "target": "<FirstSong>",
                         "body": {
-                          "list": "tracks"
+                          "type": "playlist",
+                          "listId": "<RoadMix>"
                         }
                       }
                     },
@@ -214,7 +216,8 @@
                         "kind": "music.track.play",
                         "target": "<SecondSong>",
                         "body": {
-                          "list": "tracks"
+                          "type": "playlist",
+                          "listId": "<RoadMix>"
                         }
                       }
                     },

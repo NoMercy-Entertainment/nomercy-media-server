@@ -37,11 +37,12 @@ public class MusicPlaylistManager
         {
             // For type="track", the track ID is in the listId parameter (second param)
             // Call format: StartPlaybackCommand("track", trackId, null/empty)
-            "track" => await GetSingleTrack(userId, listId, country),
-            "playlist" => await GetPlaylistTracks(userId, listId, trackId, country),
-            "album" => await GetAlbumTracks(userId, listId, trackId, country),
-            "artist" => await GetArtistTracks(userId, listId, trackId, country),
-            "genre" => await GetGenreTracks(userId, listId, trackId, country),
+            MusicListTypes.Track => await GetSingleTrack(userId, listId, country),
+            MusicListTypes.Playlist => await GetPlaylistTracks(userId, listId, trackId, country),
+            MusicListTypes.Album => await GetAlbumTracks(userId, listId, trackId, country),
+            MusicListTypes.Artist => await GetArtistTracks(userId, listId, trackId, country),
+            MusicListTypes.Genre => await GetGenreTracks(userId, listId, trackId, country),
+            MusicListTypes.Favorites => await GetFavoriteTracks(userId, trackId, country),
             _ => throw new ArgumentException($"Invalid playlist type: '{type}'", nameof(type)),
         };
     }
@@ -143,6 +144,27 @@ public class MusicPlaylistManager
 
         PlaylistTrackDto item = playlist.FirstOrDefault(p => p.Id == trackId)
             ?? throw new("Artist track not found");
+        return (item, playlist.QueueAfter(track => track.Id == trackId));
+    }
+
+    // The list is the caller's own likes, in the order of the favourites page: by name.
+    private async Task<(PlaylistTrackDto, List<PlaylistTrackDto>)> GetFavoriteTracks(
+        Guid userId,
+        Guid trackId,
+        string country
+    )
+    {
+        List<TrackUser> favorites = await _musicRepository.GetFavoriteTracks(userId);
+
+        List<PlaylistTrackDto> playlist = favorites
+            .Select(x => new PlaylistTrackDto(x.Track, country) { Favorite = true })
+            .DistinctBy(x => x.Id)
+            .OrderBy(x => x.Name, StringComparer.Ordinal)
+            .ThenBy(x => x.Id)
+            .ToList();
+
+        PlaylistTrackDto item = playlist.FirstOrDefault(p => p.Id == trackId)
+            ?? throw new("Favorite track not found");
         return (item, playlist.QueueAfter(track => track.Id == trackId));
     }
 

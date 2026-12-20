@@ -55,7 +55,8 @@
                         "kind": "music.track.play",
                         "target": "<FirstSong>",
                         "body": {
-                          "list": "tracks"
+                          "type": "favorites",
+                          "listId": "<id-1>"
                         }
                       }
                     },

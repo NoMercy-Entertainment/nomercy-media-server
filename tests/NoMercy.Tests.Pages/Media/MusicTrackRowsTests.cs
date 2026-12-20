@@ -1,4 +1,5 @@
 using Newtonsoft.Json.Linq;
+using NoMercy.Api.Services.Music;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Music;
@@ -19,7 +20,10 @@ public class MusicTrackRowsTests
     {
         Guid id = Guid.NewGuid();
 
-        NMTrackRow row = MusicTrackRows.Row(Line(id, "00:03:00"), "tracks");
+        NMTrackRow row = MusicTrackRows.Row(
+            Line(id, "00:03:00"),
+            MusicTrackList.Album(Guid.NewGuid())
+        );
 
         Assert.Equal(
             ["like", "music.track.play"],
@@ -31,40 +35,59 @@ public class MusicTrackRowsTests
     public void Row_AnyTrack_PlayNamesTheTrackAndTheListItSitsIn()
     {
         Guid id = Guid.NewGuid();
+        Guid albumId = Guid.NewGuid();
 
-        NMTrackRow row = MusicTrackRows.Row(Line(id, "00:03:00"), "tracks");
+        NMTrackRow row = MusicTrackRows.Row(Line(id, "00:03:00"), MusicTrackList.Album(albumId));
 
         UiAction play = row.Actions!.Single(action => action.Id == "music.track.play");
+        JObject body = JObject.FromObject(play.Action.Body!);
         Assert.Equal(
-            ("music.track.play", id.ToString(), "tracks"),
+            ("music.track.play", id.ToString(), "album", albumId.ToString()),
             (
                 play.Action.Kind,
                 play.Action.Target,
-                JObject.FromObject(play.Action.Body!)["list"]?.Value<string>()
+                body["type"]?.Value<string>(),
+                body["listId"]?.Value<string>()
             )
         );
     }
 
     [Fact]
-    public void List_TwoTracks_EveryRowPlaysOnTheListOfTheContainer()
+    public void List_TwoTracks_EveryRowPlaysOnTheListOfThePage()
     {
+        Guid artistId = Guid.NewGuid();
         NMContainer list = MusicTrackRows.List(
-            "album-tracks",
+            "tracks",
+            MusicTrackList.Artist(artistId),
             [Line(Guid.NewGuid(), "00:03:00"), Line(Guid.NewGuid(), "00:04:00")]
         )!;
 
         string[] lists =
         [
             .. list.Items.Select(item =>
-                JObject.FromObject(
+            {
+                JObject body = JObject.FromObject(
                     ((NMTrackRow)item.Props)
                         .Actions!.Single(action => action.Id == "music.track.play")
                         .Action.Body!
-                )["list"]!.Value<string>()!
-            ),
+                );
+
+                return $"{body["type"]}:{body["listId"]}";
+            }),
         ];
 
-        Assert.Equal(["album-tracks", "album-tracks"], lists);
+        Assert.Equal([$"artist:{artistId}", $"artist:{artistId}"], lists);
+    }
+
+    [Theory]
+    [InlineData(MusicTrackList.AlbumType)]
+    [InlineData(MusicTrackList.ArtistType)]
+    [InlineData(MusicTrackList.PlaylistType)]
+    [InlineData(MusicTrackList.GenreType)]
+    [InlineData(MusicTrackList.FavoritesType)]
+    public void ListType_OfAPage_IsOneTheMusicHubStartsPlaybackOn(string type)
+    {
+        Assert.Contains(type, MusicListTypes.Accepted);
     }
 
     [Theory]

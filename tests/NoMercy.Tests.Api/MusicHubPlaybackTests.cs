@@ -58,4 +58,32 @@ public class MusicHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             _rig.Unregister(device);
         }
     }
+
+    [Fact]
+    public async Task StartPlaybackCommand_Favorites_StartsALikedTrackOfTheCaller()
+    {
+        Client device = _rig.Register("/musicHub", $"web-{Guid.NewGuid()}");
+        List<ActivityRecordedEvent> rows = [];
+        using IDisposable subscription = _rig.RecordActivity(rows);
+        using IServiceScope scope = _factory.Services.CreateScope();
+        MusicHub hub = scope.ServiceProvider.GetRequiredService<MusicHub>();
+        hub.Context = _rig.CallerContext(_rig.ConnectionOf(device));
+
+        try
+        {
+            HubCommandResult result = await hub.StartPlaybackCommand(
+                "favorites",
+                TestAuthHandler.DefaultUserId,
+                NoMercyApiFactory.TrackId1
+            );
+
+            result.Ok.Should().BeTrue();
+            rows.Count(row => _rig.IsStartedBy(row, device)).Should().Be(1);
+        }
+        finally
+        {
+            _rig.EndMusicSession();
+            _rig.Unregister(device);
+        }
+    }
 }

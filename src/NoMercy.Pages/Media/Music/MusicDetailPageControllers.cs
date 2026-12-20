@@ -45,19 +45,23 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
             _ => MusicHeads.From(row),
         };
 
-    protected static async Task<NMContainer?> TracksOf(Task<List<MusicTrackLine>> lines) =>
-        MusicTrackRows.List("tracks", await lines);
+    protected static async Task<NMContainer?> TracksOf(
+        MusicTrackList source,
+        Task<List<MusicTrackLine>> lines
+    ) => MusicTrackRows.List("tracks", source, await lines);
 }
 
 /// <summary>A detail page with one track list that follows the likes and the libraries.</summary>
 public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailPage(queries)
 {
+    protected abstract MusicTrackList ListOf(Guid id);
+
     protected abstract Task<List<MusicTrackLine>> Lines(Guid id);
 
     [Slot]
     [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
-    public Task<NMContainer?> Tracks(string id) => TracksOf(Lines(IdOf(id)));
+    public Task<NMContainer?> Tracks(string id) => TracksOf(ListOf(IdOf(id)), Lines(IdOf(id)));
 }
 
 /// <summary>An album or artist page: the kit info head, then the tracks.</summary>
@@ -84,6 +88,8 @@ public class AlbumPageController(MusicDetailQueries queries) : MusicInfoPage(que
     protected override Task<MusicInfoRow?> InfoRow(Guid id) =>
         Queries.AlbumInfo(UserId, id, Aborted);
 
+    protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Album(id);
+
     protected override Task<List<MusicTrackLine>> Lines(Guid id) =>
         Queries.AlbumTracks(UserId, id, Aborted);
 }
@@ -102,6 +108,8 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicInfoPage(qu
 
     protected override Task<MusicInfoRow?> InfoRow(Guid id) =>
         Queries.ArtistInfo(UserId, id, Aborted);
+
+    protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Artist(id);
 
     protected override Task<List<MusicTrackLine>> Lines(Guid id) =>
         Queries.ArtistTracks(UserId, id, Aborted);
@@ -152,7 +160,10 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicDetailPag
     [UpdateOn<Playlist>]
     [UpdateOn<MusicLike>]
     public Task<NMContainer?> Tracks(string id) =>
-        TracksOf(Queries.PlaylistTracks(UserId, IdOf(id), Aborted));
+        TracksOf(
+            MusicTrackList.Playlist(IdOf(id)),
+            Queries.PlaylistTracks(UserId, IdOf(id), Aborted)
+        );
 }
 
 /// <summary>The tracks the user likes as a Rune page, beside today's GET /music/tracks.</summary>
@@ -162,7 +173,8 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
 {
     [Slot]
     [UpdateOn<MusicLike>]
-    public Task<NMContainer?> Tracks() => TracksOf(Queries.LikedTracks(UserId, Aborted));
+    public Task<NMContainer?> Tracks() =>
+        TracksOf(MusicTrackList.Favorites(UserId), Queries.LikedTracks(UserId, Aborted));
 }
 
 /// <summary>One genre as a Rune page, beside today's GET /music/genres/{id}: its head, then its tracks.</summary>
@@ -175,6 +187,8 @@ public class GenrePageController(MusicDetailQueries queries) : MusicTracksPage(q
     [UpdateOn<MusicLike>]
     public async Task<NMHomeCard?> Head(string id) =>
         HeadOf(await Queries.GenreHead(UserId, IdOf(id), Aborted));
+
+    protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Genre(id);
 
     protected override Task<List<MusicTrackLine>> Lines(Guid id) =>
         Queries.GenreTracks(UserId, id, Aborted);

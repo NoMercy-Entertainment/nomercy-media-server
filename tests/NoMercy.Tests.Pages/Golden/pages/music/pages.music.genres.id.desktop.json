@@ -61,7 +61,8 @@
                         "kind": "music.track.play",
                         "target": "<FirstSong>",
                         "body": {
-                          "list": "tracks"
+                          "type": "genre",
+                          "listId": "<Rock>"
                         }
                       }
                     },
@@ -123,7 +124,8 @@
                         "kind": "music.track.play",
                         "target": "<SecondSong>",
                         "body": {
-                          "list": "tracks"
+                          "type": "genre",
+                          "listId": "<Rock>"
                         }
                       }
                     },
@@ -185,7 +187,8 @@
                         "kind": "music.track.play",
                         "target": "<DiscTwoOpener>",
                         "body": {
-                          "list": "tracks"
+                          "type": "genre",
+                          "listId": "<Rock>"
                         }
                       }
                     },

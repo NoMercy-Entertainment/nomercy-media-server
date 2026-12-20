@@ -87,10 +87,7 @@ public sealed partial class MusicPlaybackCommands
     {
         if (
             string.IsNullOrWhiteSpace(type)
-            || !new[] { "track", "playlist", "album", "artist", "genre" }.Contains(
-                type.Trim(),
-                StringComparer.OrdinalIgnoreCase
-            )
+            || !MusicListTypes.Accepted.Contains(type.Trim(), StringComparer.OrdinalIgnoreCase)
             || !listId.HasValue
             || listId.Value == Guid.Empty
             || !trackId.HasValue
