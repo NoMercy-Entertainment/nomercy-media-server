@@ -262,8 +262,7 @@ public class AutoEncodeSubscriber(
                 if (!string.IsNullOrEmpty(bestSource.Folder) && IsAlreadyEncoded(bestSource))
                     continue;
 
-                string filePath =
-                    bestSource.HostFolder.TrimEnd('/') + "/" + bestSource.Filename.TrimStart('/');
+                string filePath = SourcePath(bestSource, folder);
                 VideoEncodeJob job = new()
                 {
                     LibraryId = evt.LibraryId,
@@ -272,7 +271,7 @@ public class AutoEncodeSubscriber(
                     InputFile = filePath,
                     PresetId = library.EncodePresetId.Value,
                 };
-                Submit(job, bestSource.HostFolder.TrimEnd('/') + "/" + bestSource.Filename);
+                Submit(job, filePath);
                 dispatched++;
             }
 
@@ -323,6 +322,23 @@ public class AutoEncodeSubscriber(
                     .FirstOrDefault()
             )
             .Where(pair => pair.File is not null && pair.Folder is not null);
+    }
+
+    // The path the encoder reads. HostFolder lost its leading slash on a rooted
+    // (Linux) folder, and the encoder resolves a path without one against its
+    // own working directory, so the slash goes back when the folder is rooted.
+    internal static string SourcePath(VideoFile file, Folder folder)
+    {
+        string host = file.HostFolder.Replace('\\', '/').TrimEnd('/');
+        string root = folder.Path.Replace('\\', '/');
+
+        string directory = (root.StartsWith('/') && !host.StartsWith('/')) switch
+        {
+            true => "/" + host,
+            false => host,
+        };
+
+        return directory + "/" + file.Filename.TrimStart('/');
     }
 
     // The scanner stores HostFolder scope-relative, without a leading slash

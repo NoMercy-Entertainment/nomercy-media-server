@@ -243,6 +243,34 @@ public class AutoEncodeDedupTests
         picked.Should().ContainSingle().Which.Folder.Id.Should().Be(movies.Id);
     }
 
+    [Theory]
+    [InlineData(
+        "/srv/media/Movies",
+        "srv/media/Movies/Sintel (2010)",
+        "/srv/media/Movies/Sintel (2010)/Sintel (2010).mp4"
+    )]
+    [InlineData(
+        "/srv/media/Movies",
+        "/srv/media/Movies/Sintel (2010)",
+        "/srv/media/Movies/Sintel (2010)/Sintel (2010).mp4"
+    )]
+    [InlineData(
+        "M:/Movies",
+        "M:/Movies/Sintel (2010)",
+        "M:/Movies/Sintel (2010)/Sintel (2010).mp4"
+    )]
+    public void SourcePath_GivenAScopeRelativeHostFolder_IsTheAbsolutePathOfTheFile(
+        string folderPath,
+        string hostFolder,
+        string expected
+    )
+    {
+        Folder folder = Folder(Ulid.NewUlid(), folderPath, LocalDriverId);
+        VideoFile file = Video(hostFolder, "/Sintel (2010).mp4");
+
+        AutoEncodeSubscriber.SourcePath(file, folder).Should().Be(expected);
+    }
+
     [Fact]
     public void Three_source_drivers_picks_the_one_with_lowest_preference()
     {
