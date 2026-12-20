@@ -12,10 +12,10 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
 
 namespace NoMercy.Tests.Repositories;
 

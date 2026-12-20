@@ -13,12 +13,13 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Api.Services;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Home;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Domain;
 using Xunit;
 

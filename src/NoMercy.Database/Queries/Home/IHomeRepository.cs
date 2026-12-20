@@ -17,7 +17,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Titles;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Home;
 
 public record HomeParallelData(
     HashSet<UserData> ContinueWatching,

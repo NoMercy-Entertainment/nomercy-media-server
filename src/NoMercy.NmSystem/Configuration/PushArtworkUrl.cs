@@ -9,9 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.NmSystem.Configuration;
-
-namespace NoMercy.Notifications.Push;
+namespace NoMercy.NmSystem.Configuration;
 
 /// <summary>
 /// Turns a TMDB-style relative image path (e.g. "/abc123.jpg", as stored on

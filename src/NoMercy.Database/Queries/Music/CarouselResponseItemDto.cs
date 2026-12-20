@@ -10,12 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.Repositories;
-using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.NmSystem.Extensions;
 
-namespace NoMercy.Data.DTOs;
+namespace NoMercy.Database.Queries.Music;
 
 public record CarouselResponseItemDto
 {

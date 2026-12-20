@@ -15,7 +15,6 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
@@ -23,6 +22,8 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Home;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -920,15 +921,6 @@ public class HomeService(
         };
     }
 
-    /// <summary>A finished last episode has nothing after it, so it leaves Continue Watching.</summary>
-    internal static bool KeepsInContinueWatching(UserData item) =>
-        item.Tv?.Episodes.LastOrDefault()?.VideoFiles.Newest()?.Id != item.VideoFileId
-        || !WatchedRules.IsFinished(
-            isMovie: false,
-            item.Time ?? 0,
-            item.VideoFile.Duration?.ToSeconds() ?? 0
-        );
-
     /// <summary>
     /// What the Rune home page shows. Library rows load only for a client that draws them.
     /// </summary>
@@ -1016,6 +1008,15 @@ public class HomeService(
             .Where(c => !string.IsNullOrWhiteSpace(c.Title))
             .Randomize()
             .FirstOrDefault();
+
+    /// <summary>A finished last episode has nothing after it, so it leaves Continue Watching.</summary>
+    internal static bool KeepsInContinueWatching(UserData item) =>
+        item.Tv?.Episodes.LastOrDefault()?.VideoFiles.Newest()?.Id != item.VideoFileId
+        || !WatchedRules.IsFinished(
+            isMovie: false,
+            item.Time ?? 0,
+            item.VideoFile.Duration?.ToSeconds() ?? 0
+        );
 
     // Helper records for intermediate data
     private record GenreSourceData(

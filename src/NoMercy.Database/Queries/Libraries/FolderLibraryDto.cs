@@ -12,7 +12,7 @@
 using Newtonsoft.Json;
 using NoMercy.Database.Models.Libraries;
 
-namespace NoMercy.Data.DTOs;
+namespace NoMercy.Database.Queries.Libraries;
 
 public class FolderLibraryDto
 {

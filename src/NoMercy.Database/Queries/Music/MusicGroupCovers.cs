@@ -9,13 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Shared;
-using NoMercy.Providers.FanArt.Client;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Music;
 
 /// <summary>
 /// Picks the album covers a music group card shows for a group with no image
@@ -139,7 +137,7 @@ public static class MusicGroupCovers
 
     // The artwork store answers whether a cover file is on this server.
     private static Task<bool> StoredOnServer(string cover) =>
-        FanArtImageClient.IsStored(Path.GetFileName(cover));
+        MusicCoverPresence.IsStored(Path.GetFileName(cover));
 
     // A cover counts only with its palette and its file on the server: older
     // importers wrote a cover name with a palette but never stored the file.

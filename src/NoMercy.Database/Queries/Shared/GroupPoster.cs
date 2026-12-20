@@ -10,12 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Database;
 using NoMercy.Database.Queries.Anime;
-using NoMercy.Database.Queries.Shared;
-using NoMercy.Notifications.Push;
+using NoMercy.NmSystem.Configuration;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Shared;
 
 /// <summary>
 /// A poster on a group card: its path, the one color the card draws with

@@ -16,11 +16,13 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Genres;
+using NoMercy.Database.Queries.Home;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Information;
 

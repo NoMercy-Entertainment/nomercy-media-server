@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;

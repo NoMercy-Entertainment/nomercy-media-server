@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Shared;
 
 namespace NoMercy.Api.DTOs.Media.Components;
 

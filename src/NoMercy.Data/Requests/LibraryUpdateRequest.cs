@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.DTOs;
+using NoMercy.Database.Queries.Libraries;
 
 namespace NoMercy.Data.Requests;
 

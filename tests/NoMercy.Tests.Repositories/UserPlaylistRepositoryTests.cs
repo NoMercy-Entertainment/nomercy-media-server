@@ -11,11 +11,11 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Playlists;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Tests.Repositories.Infrastructure;
 

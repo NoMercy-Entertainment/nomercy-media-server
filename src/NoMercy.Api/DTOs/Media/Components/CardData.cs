@@ -11,7 +11,6 @@
 
 using Newtonsoft.Json;
 using NoMercy.Data.DTOs.Specials;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Common;
@@ -20,6 +19,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Collections;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
@@ -254,7 +254,11 @@ public record CardData
             ApplyEpisode(item.Tv!, nextEpisode);
             Duration = nextEpisode.VideoFiles.Newest()?.Duration?.ToSeconds();
             ProgressPercent = 0;
-            RemainingMinutes = Duration is > 0 ? Duration.Value / 60 : null;
+            RemainingMinutes = Duration switch
+            {
+                > 0 => Duration.Value / 60,
+                _ => null,
+            };
             return;
         }
 

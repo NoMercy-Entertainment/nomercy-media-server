@@ -11,7 +11,7 @@
 
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Libraries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media.Components;

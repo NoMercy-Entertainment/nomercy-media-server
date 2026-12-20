@@ -9,7 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Shared;
+
+namespace NoMercy.Database.Queries.Music;
 
 public class MusicStartPageData
 {

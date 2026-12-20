@@ -19,6 +19,7 @@ using NoMercy.Api.Middleware;
 using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Networking.Certificate;
 using NoMercy.Networking.Connectivity;
 using NoMercy.NmSystem.Configuration;
@@ -57,6 +58,7 @@ public static class ApplicationConfiguration
         CacheController.Initialize(storage);
         TmdbImageClient.Initialize(storage);
         NoMercyImageClient.Initialize(storage);
+        MusicCoverPresence.Initialize(storage);
         FanArtImageClient.Initialize(storage);
         CoverArtCoverArtClient.Initialize(storage);
 

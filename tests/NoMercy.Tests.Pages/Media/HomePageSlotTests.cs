@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json.Linq;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Queries.Continue;
 using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
@@ -261,7 +260,10 @@ public class HomePageSlotTests
             );
 
             Assert.Equal(
-                [(MediaTypes.TvMediaType, show!.Id), (MediaTypes.MovieMediaType, film!.Id)],
+                [
+                    (MediaTypes.TvMediaType, show!.Id),
+                    (MediaTypes.MovieMediaType, film!.Id),
+                ],
                 picks.Select(pick => (pick.Kind, pick.Id))
             );
         }

@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
-using CarouselResponseItemDtoRepository = NoMercy.Data.DTOs.CarouselResponseItemDto;
+using CarouselResponseItemDtoRepository = NoMercy.Database.Queries.Music.CarouselResponseItemDto;
 
 namespace NoMercy.Api.DTOs.Media.Components;
 

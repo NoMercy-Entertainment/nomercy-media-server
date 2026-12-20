@@ -11,13 +11,13 @@
 
 using Newtonsoft.Json;
 using NoMercy.Api.DTOs.Common;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.DTOs.Media;

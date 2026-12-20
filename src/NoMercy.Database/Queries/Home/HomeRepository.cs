@@ -11,8 +11,6 @@
 
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Extensions;
-using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
@@ -24,7 +22,7 @@ using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Home;
 
 public class GenreHomeDto
 {

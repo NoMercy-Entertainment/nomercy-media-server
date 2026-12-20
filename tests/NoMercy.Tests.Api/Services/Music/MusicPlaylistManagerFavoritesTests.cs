@@ -12,8 +12,8 @@
 using Moq;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Api.Services.Music;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Services.Music;

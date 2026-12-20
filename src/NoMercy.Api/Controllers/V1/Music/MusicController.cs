@@ -19,8 +19,8 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Testing;
 

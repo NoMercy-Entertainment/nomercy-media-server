@@ -11,11 +11,11 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Tests.Repositories.Infrastructure;
 
@@ -374,7 +374,10 @@ public class MusicSearchDbFilterTests : IDisposable
             .UseSqlite($"DataSource={dbName};Mode=Memory;Cache=Shared", o =>
                 o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
-            .AddInterceptors([interceptor, new SqliteNormalizeSearchInterceptor()])
+            .AddInterceptors([
+                interceptor,
+                new SqliteNormalizeSearchInterceptor(),
+            ])
             .Options;
 
         using (TestMediaContext initContext = new(options))

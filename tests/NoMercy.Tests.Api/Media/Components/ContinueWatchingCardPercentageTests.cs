@@ -11,9 +11,9 @@
 
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Libraries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media.Components;

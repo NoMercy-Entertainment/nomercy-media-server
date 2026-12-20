@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.NmSystem.Configuration;
-using NoMercy.Notifications.Push;
 using Xunit;
 
 namespace NoMercy.Tests.Notifications.Push;

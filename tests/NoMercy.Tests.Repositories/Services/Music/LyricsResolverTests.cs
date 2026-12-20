@@ -12,9 +12,9 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.Music;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Providers.Abstractions;
 using NoMercy.Providers.Lyrics;
 

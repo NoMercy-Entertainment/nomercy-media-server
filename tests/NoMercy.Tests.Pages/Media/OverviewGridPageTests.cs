@@ -11,9 +11,9 @@
 
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Media;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Collections;
+using NoMercy.Database.Queries.Home;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Specials;
 using NoMercy.Kit.Own;

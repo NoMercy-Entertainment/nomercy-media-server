@@ -11,9 +11,9 @@
 
 using Newtonsoft.Json;
 using NoMercy.Api.DTOs.Media;
-using NoMercy.Data.DTOs;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Libraries;
 
 namespace NoMercy.Api.DTOs.Dashboard;
@@ -144,21 +144,9 @@ public record LibrariesResponseItemDto
                 DriverId = folderLibrary.Folder.DriverId,
                 DriverName = folderLibrary.Folder.Driver?.Name ?? string.Empty,
                 State = FolderStateOf(folderLibrary.Folder, availability),
-                EncoderProfiles = PresetsOf(folderLibrary.Folder),
+                EncoderProfiles = FolderDto.PresetsOf(folderLibrary.Folder),
             },
         };
-
-    // See FolderDto: no Container column on the preset row.
-    private static Data.DTOs.Encoder.FolderPresetDto[] PresetsOf(Folder folder) =>
-        folder
-            .EncodingPresetFolders.Where(link => link.Preset is not null)
-            .Select(link => new Data.DTOs.Encoder.FolderPresetDto
-            {
-                Id = link.Preset!.Id,
-                Name = link.Preset!.Name,
-                Container = string.Empty,
-            })
-            .ToArray();
 
     // Without an availability check every folder reads as ok.
     private static string FolderStateOf(Folder folder, ILibraryFolderAvailability? availability) =>

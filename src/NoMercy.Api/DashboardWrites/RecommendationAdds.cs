@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
@@ -19,13 +19,19 @@ using NoMercy.Pages.Dashboard.Actions;
 namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>Queues the import of a recommended title, as the old movie and show add routes do.</summary>
-public sealed class RecommendationAdds(ILibraryRepository libraries, IJobDispatcher jobs) : IRecommendationAdds
+public sealed class RecommendationAdds(ILibraryRepository libraries, IJobDispatcher jobs)
+    : IRecommendationAdds
 {
     public const string LibraryMissing = "Library not found";
     public const string NoLibraryOfKind = "No library found for this kind of title";
     public const string BadType = "Type must be 'movie', 'tv', or 'anime'";
 
-    public async Task<WriteResult<string>> Add(string type, int id, Ulid? libraryId, CancellationToken ct)
+    public async Task<WriteResult<string>> Add(
+        string type,
+        int id,
+        Ulid? libraryId,
+        CancellationToken ct
+    )
     {
         if (type is not (MediaTypes.MovieMediaType or MediaTypes.TvMediaType or "anime"))
             return WriteResult<string>.Refused(WriteStatus.BadRequest, BadType);
@@ -50,13 +56,24 @@ public sealed class RecommendationAdds(ILibraryRepository libraries, IJobDispatc
         };
 
     private static string? KindOf(string type) =>
-        (type == MediaTypes.MovieMediaType) switch { true => null, false => MediaTypes.TvMediaType };
+        (type == MediaTypes.MovieMediaType) switch
+        {
+            true => null,
+            false => MediaTypes.TvMediaType,
+        };
 
     private void Queue(string type, int id, Ulid libraryId)
     {
         if (type == MediaTypes.MovieMediaType)
             jobs.DispatchJob<MovieImportJob>(id, libraryId);
         else
-            jobs.DispatchJob(new ShowImportJob { Id = id, LibraryId = libraryId, AddedBy = LibraryLinkOrigin.Manual });
+            jobs.DispatchJob(
+                new ShowImportJob
+                {
+                    Id = id,
+                    LibraryId = libraryId,
+                    AddedBy = LibraryLinkOrigin.Manual,
+                }
+            );
     }
 }

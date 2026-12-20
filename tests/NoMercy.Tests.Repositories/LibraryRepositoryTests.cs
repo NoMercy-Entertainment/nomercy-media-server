@@ -12,14 +12,13 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Api.DTOs.Dashboard;
-using NoMercy.Data.DTOs;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Tests.Repositories.Infrastructure;
 

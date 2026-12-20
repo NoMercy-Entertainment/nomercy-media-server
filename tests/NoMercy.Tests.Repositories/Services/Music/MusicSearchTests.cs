@@ -11,8 +11,8 @@
 
 using FluentAssertions;
 using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.Music;
+using NoMercy.Database.Queries.Music;
 
 namespace NoMercy.Tests.Repositories.Services.Music;
 

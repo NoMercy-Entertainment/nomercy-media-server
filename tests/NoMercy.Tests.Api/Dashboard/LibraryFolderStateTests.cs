@@ -12,8 +12,8 @@
 using FluentAssertions;
 using Moq;
 using NoMercy.Api.DTOs.Dashboard;
-using NoMercy.Data.DTOs;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Libraries;
 using NoMercy.Storage;
 using Xunit;

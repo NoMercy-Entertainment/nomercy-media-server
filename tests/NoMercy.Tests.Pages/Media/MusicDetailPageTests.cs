@@ -1,5 +1,4 @@
 using Newtonsoft.Json.Linq;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Music;
@@ -202,7 +201,13 @@ public class MusicDetailPageTests
         NMGrid? grid = await Page(new GenresPageController(Queries)).Grid();
 
         Assert.Equal(today, GridPageDatabases.Ids(grid));
-        Assert.Equal([Lower(MusicDetailDatabases.Blues), Lower(MusicDetailDatabases.Rock)], today);
+        Assert.Equal(
+            [
+                Lower(MusicDetailDatabases.Blues),
+                Lower(MusicDetailDatabases.Rock),
+            ],
+            today
+        );
     }
 
     [Fact]

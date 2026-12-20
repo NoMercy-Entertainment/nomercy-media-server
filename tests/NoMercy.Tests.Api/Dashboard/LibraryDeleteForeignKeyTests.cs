@@ -11,11 +11,11 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Domain;
 using Xunit;
 

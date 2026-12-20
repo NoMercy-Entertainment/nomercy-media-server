@@ -41,7 +41,7 @@ using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Storage.Validation;
-using FolderPresetDto = NoMercy.Data.DTOs.Encoder.FolderPresetDto;
+using FolderPresetDto = NoMercy.Database.Queries.Encoder.FolderPresetDto;
 using IDefaultEncodingPresetLinker = NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
 using ILibraryFolderAvailability = NoMercy.MediaProcessing.Libraries.ILibraryFolderAvailability;

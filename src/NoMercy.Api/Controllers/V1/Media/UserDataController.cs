@@ -16,8 +16,8 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Home;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Events;
 using NoMercy.Events.Library;
@@ -151,7 +151,7 @@ public class UserDataController(
     public async Task<IActionResult> GetWatchHistory([FromQuery] FavoriteRequest body)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthenticatedResponse("You do not have permission to view watch history");
 
         if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))
@@ -173,7 +173,7 @@ public class UserDataController(
     public async Task<IActionResult> MarkSeen(FavoriteRequest body)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.HistoryWrite))
             return UnauthenticatedResponse("You do not have permission to mark items as seen");
 
         if (!TryParseFavoriteIds(body, out int? intId, out _) || intId is null)
@@ -197,7 +197,7 @@ public class UserDataController(
     public async Task<IActionResult> ClearSeen(FavoriteRequest body)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.HistoryWrite))
             return UnauthenticatedResponse("You do not have permission to mark items as unseen");
 
         if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))

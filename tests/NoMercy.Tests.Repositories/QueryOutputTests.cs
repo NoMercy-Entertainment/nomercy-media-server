@@ -12,12 +12,12 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Devices;
 using NoMercy.Database.Queries.Genres;
+using NoMercy.Database.Queries.Home;
 using NoMercy.Database.Queries.Languages;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Movies;

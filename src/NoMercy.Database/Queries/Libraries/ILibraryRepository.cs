@@ -10,15 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using System.Linq.Expressions;
-using NoMercy.Data.DTOs;
-using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Titles;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Libraries;
 
 public interface ILibraryRepository
 {

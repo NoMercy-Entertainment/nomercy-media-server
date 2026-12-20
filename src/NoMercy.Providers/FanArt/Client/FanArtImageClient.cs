@@ -11,6 +11,7 @@
 
 using System.Drawing;
 using ImageMagick;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Information;
 using NoMercy.Providers.CoverArt.Models;
 using NoMercy.Providers.Helpers;
@@ -48,11 +49,7 @@ public class FanArtImageClient : FanArtBaseClient
         return Get<CoverArtCovers>("release/" + Id, queryParams, priority);
     }
 
-    public static Task<bool> IsStored(string fileName) =>
-        Storage.ExistsAsync(
-            Path.Combine(AppFiles.MusicImagesPath, fileName),
-            CancellationToken.None
-        );
+    public static Task<bool> IsStored(string fileName) => MusicCoverPresence.IsStored(fileName);
 
     public static async Task<MagickImage?> Download(
         Uri url,

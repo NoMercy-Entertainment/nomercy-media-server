@@ -24,11 +24,11 @@ using NoMercy.Api.Services.Music;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.Data.Activity;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Devices;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -537,7 +537,11 @@ public class MusicHubActiveDeviceDisconnectTests : IClassFixture<NoMercyApiFacto
             DeviceId = tvDeviceId,
             PlayState = true, // actively playing when the TV vanished
             CurrentItem = currentTrack,
-            Playlist = [MakeTrack(), MakeTrack()],
+            Playlist =
+            [
+                MakeTrack(),
+                MakeTrack(),
+            ],
             CurrentList = new("/music/albums/test", UriKind.Relative),
         };
         stateManager.UpdateState(userId, state);

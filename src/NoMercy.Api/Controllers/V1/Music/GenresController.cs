@@ -17,10 +17,10 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Music;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Music;

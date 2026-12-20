@@ -15,9 +15,10 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.Services;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Home;
+using NoMercy.Database.Queries.Libraries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;

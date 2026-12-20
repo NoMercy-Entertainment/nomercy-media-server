@@ -18,10 +18,11 @@ using Newtonsoft.Json;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 

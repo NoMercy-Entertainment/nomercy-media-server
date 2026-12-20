@@ -10,10 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.DTOs.Music;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Music;

@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Music;
 
 namespace NoMercy.Database.Queries.Libraries;
 
@@ -24,5 +26,25 @@ public static class LibraryAccess
         where T : class, IHasLibrary
     {
         return query.Where(entity => entity.Library.LibraryUsers.Any(u => u.UserId == userId));
+    }
+
+    /// <summary>Filters libraries to only those the user has access to.</summary>
+    public static IQueryable<Library> ForUser(this IQueryable<Library> query, Guid userId)
+    {
+        return query.Where(library => library.LibraryUsers.Any(u => u.UserId == userId));
+    }
+
+    /// <summary>Artists in the user's libraries; Artist has a nullable LibraryId, so its own overload.</summary>
+    public static IQueryable<Artist> ForUser(this IQueryable<Artist> query, Guid userId)
+    {
+        return query.Where(artist => artist.Library.LibraryUsers.Any(u => u.UserId == userId));
+    }
+
+    /// <summary>Filters tracks to only those linked to a library the user has access to.</summary>
+    public static IQueryable<Track> ForUser(this IQueryable<Track> query, Guid userId)
+    {
+        return query.Where(track =>
+            track.LibraryTrack.Any(link => link.Library.LibraryUsers.Any(u => u.UserId == userId))
+        );
     }
 }

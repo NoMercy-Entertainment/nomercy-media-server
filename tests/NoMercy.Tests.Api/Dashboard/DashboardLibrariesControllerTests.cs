@@ -13,10 +13,10 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 

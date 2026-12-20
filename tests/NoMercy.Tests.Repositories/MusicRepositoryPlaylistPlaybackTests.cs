@@ -12,12 +12,12 @@
 using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Tests.Repositories.Infrastructure;
 using Xunit.Abstractions;
 
@@ -1274,7 +1274,10 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
             new ArtistTrack(artist.Id, trackA.Id),
             new ArtistTrack(artist.Id, trackB.Id),
         ]);
-        _context.MusicGenreTrack.AddRange([new(genre.Id, trackA.Id), new(genre.Id, trackB.Id)]);
+        _context.MusicGenreTrack.AddRange([
+            new(genre.Id, trackA.Id),
+            new(genre.Id, trackB.Id),
+        ]);
         _context.TrackUser.Add(new() { TrackId = trackB.Id, UserId = SeedConstants.UserId });
         _context.SaveChanges();
 
@@ -1694,7 +1697,10 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         _context.Albums.AddRange([albumOne, albumTwo]);
         _context.SaveChanges();
 
-        _context.AlbumMusicGenre.AddRange([new(albumOne.Id, genre.Id), new(albumTwo.Id, genre.Id)]);
+        _context.AlbumMusicGenre.AddRange([
+            new(albumOne.Id, genre.Id),
+            new(albumTwo.Id, genre.Id),
+        ]);
         _context.Translations.Add(
             new()
             {

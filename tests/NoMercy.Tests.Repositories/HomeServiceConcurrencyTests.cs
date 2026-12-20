@@ -12,8 +12,9 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Api.Services;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Home;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;

@@ -18,6 +18,7 @@ using NoMercy.Events.Media;
 using NoMercy.Events.Playback;
 using NoMercy.Events.Plugins;
 using NoMercy.NmSystem.Auth;
+using NoMercy.NmSystem.Configuration;
 
 namespace NoMercy.Notifications.Push;
 

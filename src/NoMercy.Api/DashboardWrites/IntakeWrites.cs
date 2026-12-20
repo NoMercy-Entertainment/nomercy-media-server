@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Intake;
 using NoMercy.Pages.Dashboard.Actions;

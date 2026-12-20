@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -15,9 +15,9 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.Music;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Music;
@@ -95,13 +95,23 @@ public class TracksController : BaseController
         await _eventBus.PublishAsync(
             new LibraryRefreshedEvent
             {
-                QueryKey = ["music", "album", track.AlbumTrack.FirstOrDefault()?.Album.Id],
+                QueryKey =
+                [
+                    "music",
+                    "album",
+                    track.AlbumTrack.FirstOrDefault()?.Album.Id,
+                ],
             }
         );
         await _eventBus.PublishAsync(
             new LibraryRefreshedEvent
             {
-                QueryKey = ["music", "artist", track.ArtistTrack.FirstOrDefault()?.Artist.Id],
+                QueryKey =
+                [
+                    "music",
+                    "artist",
+                    track.ArtistTrack.FirstOrDefault()?.Artist.Id,
+                ],
             }
         );
         await _eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["music", "tracks"] });

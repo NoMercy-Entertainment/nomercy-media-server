@@ -11,10 +11,10 @@
 
 using Newtonsoft.Json;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.DTOs.Music;

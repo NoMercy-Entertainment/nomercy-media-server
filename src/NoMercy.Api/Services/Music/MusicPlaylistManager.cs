@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.DTOs.Music;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Services.Music;

@@ -52,6 +52,19 @@ public class MovedRepositoriesTests
         "GenreRepository",
         "SpecialRepository",
         "TitleImports",
+        "QueryableExtensions",
+        "GroupPoster",
+        "MusicGroupCovers",
+        "HomeRepository",
+        "LibraryRepository",
+        "MusicRepository",
+        "CarouselResponseItemDto",
+        "FolderDto",
+        "FolderLibraryDto",
+        "FolderStates",
+        "TrackHostFolderDto",
+        "FolderPresetDto",
+        "FolderPresetParamsDto",
     ];
 
     [Fact]

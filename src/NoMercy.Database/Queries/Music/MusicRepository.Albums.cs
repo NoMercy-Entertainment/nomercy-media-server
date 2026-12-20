@@ -10,12 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Extensions;
-using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Libraries;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Music;
 
 public partial class MusicRepository
 {

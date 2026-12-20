@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Diagnostics;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Music;
 
 namespace NoMercy.Service.Workers;
 

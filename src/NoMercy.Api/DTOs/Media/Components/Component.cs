@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.DTOs.Music;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Music;
 
 namespace NoMercy.Api.DTOs.Media.Components;
 

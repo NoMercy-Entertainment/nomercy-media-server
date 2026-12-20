@@ -18,10 +18,11 @@ using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.DTOs.Specials;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Collections;
+using NoMercy.Database.Queries.Home;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Settings;
 using NoMercy.Database.Queries.Specials;
@@ -235,7 +236,11 @@ public class LibrariesAnimeCarouselTests : IDisposable
     )
     {
         foreach (
-            IActionResult result in new[] { await Controller().Tv(), await Controller().Mobile() }
+            IActionResult result in new[]
+            {
+                await Controller().Tv(),
+                await Controller().Mobile(),
+            }
         )
         {
             JToken carousel = Carousel(Data(result), id);

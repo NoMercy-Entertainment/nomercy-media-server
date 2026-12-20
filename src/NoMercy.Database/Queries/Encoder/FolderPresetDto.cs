@@ -11,7 +11,7 @@
 
 using Newtonsoft.Json;
 
-namespace NoMercy.Data.DTOs.Encoder;
+namespace NoMercy.Database.Queries.Encoder;
 
 /// <summary>
 /// One entry of <see cref="FolderDto.EncoderProfiles"/> — the wire shape a

@@ -11,7 +11,6 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
@@ -19,6 +18,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -205,7 +205,15 @@ public class AnimeGroupItemPostersTests : IDisposable
 
         // CreatedAt is filled by the database on insert (the moment a title is
         // added), so EF never writes it; set the added dates afterwards.
-        foreach ((int id, int month) in new[] { (1, 2), (3, 4), (4, 1), (5, 1) })
+        foreach (
+            (int id, int month) in new[]
+            {
+                (1, 2),
+                (3, 4),
+                (4, 1),
+                (5, 1),
+            }
+        )
             await context
                 .Tvs.Where(tv => tv.Id == id)
                 .ExecuteUpdateAsync(set => set.SetProperty(tv => tv.CreatedAt, Added(month)));

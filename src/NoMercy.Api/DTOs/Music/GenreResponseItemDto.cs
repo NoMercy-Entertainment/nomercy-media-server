@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.DTOs.Music;

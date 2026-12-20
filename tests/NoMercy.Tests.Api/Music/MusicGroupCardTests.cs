@@ -18,11 +18,11 @@ using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Music;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Music;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
 using MusicGenresController = NoMercy.Api.Controllers.V1.Music.GenresController;
@@ -89,7 +89,11 @@ public class MusicGroupCardTests
             Name = "rock",
             TrackCount = 12,
             Link = new($"/music/genres/{RockId}", UriKind.Relative),
-            ItemPosters = [Cover("/a.jpg"), Cover("/b.jpg")],
+            ItemPosters =
+            [
+                Cover("/a.jpg"),
+                Cover("/b.jpg"),
+            ],
         };
 
     private static PlaylistCardDto Mix() =>
@@ -119,7 +123,15 @@ public class MusicGroupCardTests
         repository
             .Setup(r => r.GetMusicStartPageAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(
-                new MusicStartPageData { LatestGenres = [Rock()], Playlists = [Mix(), Covered()] }
+                new MusicStartPageData
+                {
+                    LatestGenres = [Rock()],
+                    Playlists =
+                    [
+                        Mix(),
+                        Covered(),
+                    ],
+                }
             );
         MusicController controller = new(repository.Object) { ControllerContext = SignedIn };
 
@@ -193,7 +205,10 @@ public class MusicGroupCardTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync([Mix(), Covered()]);
+            .ReturnsAsync([
+                Mix(),
+                Covered(),
+            ]);
         MusicController controller = new(repository.Object) { ControllerContext = SignedIn };
 
         IActionResult result = await controller.Playlists(new());

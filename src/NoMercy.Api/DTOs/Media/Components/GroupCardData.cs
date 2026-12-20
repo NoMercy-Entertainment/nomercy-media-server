@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.DTOs.Media.Components;

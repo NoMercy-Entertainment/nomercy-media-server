@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.DTOs;
+namespace NoMercy.Database.Queries.Libraries;
 
 /// <summary>The values of <see cref="FolderDto.State"/> that clients read.</summary>
 public static class FolderStates

@@ -13,20 +13,17 @@ using System.Linq.Expressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using NoMercy.Data.DTOs;
-using NoMercy.Data.Extensions;
-using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
-using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Home;
 using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Libraries;
 
 // Lightweight DTOs for library card display - only what's needed for NmCardDto
 public class MovieCardDto

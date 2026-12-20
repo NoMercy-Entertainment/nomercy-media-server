@@ -9,11 +9,40 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.DTOs;
+using Microsoft.EntityFrameworkCore;
 
-/// <summary>
-/// One music track's host folder, owning album and library folder, as tracked for a
-/// library. Used to find every folder that needs a re-run of the track matcher, and
-/// the library folder that re-run stores under.
-/// </summary>
-public record TrackHostFolderDto(string HostFolder, Guid AlbumId, Ulid FolderId);
+namespace NoMercy.Database.Queries.Music;
+
+public partial class MusicRepository(IDbContextFactory<MediaContext> contextFactory)
+    : IMusicRepository
+{
+    private static readonly string[] AlphaLetters =
+    [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+    ];
+}

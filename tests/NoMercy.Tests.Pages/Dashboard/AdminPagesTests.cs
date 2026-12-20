@@ -12,7 +12,6 @@
 using FluentAssertions;
 using Moq;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
@@ -20,6 +19,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Devices;
 using NoMercy.Database.Queries.Inbox;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Users;
 using NoMercy.Encoder.LiveTranscode;

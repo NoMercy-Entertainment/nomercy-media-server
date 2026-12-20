@@ -10,10 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.DTOs.Encoder;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Encoder;
 
-namespace NoMercy.Data.DTOs;
+namespace NoMercy.Database.Queries.Libraries;
 
 public class FolderDto
 {
@@ -43,20 +43,22 @@ public class FolderDto
         Path = folder.Path;
         DriverId = folder.DriverId;
         DriverName = folder.Driver?.Name ?? string.Empty;
-        EncoderProfiles =
-        [
-            .. folder
-                .EncodingPresetFolders.Where(link => link.Preset is not null)
-                .Select(link => new FolderPresetDto
-                {
-                    Id = link.Preset!.Id,
-                    Name = link.Preset!.Name,
-                    // The preset row carries no Container column (that was a V1-only
-                    // concept resolved from ProfileJson at encode time) — resolving it
-                    // here would mean deserializing ProfileJson per folder per request,
-                    // which isn't cheap enough to justify for a field clients never read.
-                    Container = string.Empty,
-                }),
-        ];
+        EncoderProfiles = PresetsOf(folder);
     }
+
+    /// <summary>The encoder presets linked to a folder, in the shape both folder listings send.</summary>
+    public static FolderPresetDto[] PresetsOf(Folder folder) =>
+        folder
+            .EncodingPresetFolders.Where(link => link.Preset is not null)
+            .Select(link => new FolderPresetDto
+            {
+                Id = link.Preset!.Id,
+                Name = link.Preset!.Name,
+                // The preset row carries no Container column (that was a V1-only
+                // concept resolved from ProfileJson at encode time) — resolving it
+                // here would mean deserializing ProfileJson per folder per request,
+                // which isn't cheap enough to justify for a field clients never read.
+                Container = string.Empty,
+            })
+            .ToArray();
 }
