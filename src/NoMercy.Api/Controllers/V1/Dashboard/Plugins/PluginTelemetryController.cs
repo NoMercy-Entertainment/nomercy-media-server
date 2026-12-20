@@ -16,7 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.PluginSdk.Telemetry;
+using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 
@@ -33,7 +33,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Route("api/v{version:apiVersion}/dashboard/plugins/telemetry", Order = 10)]
-public class PluginTelemetryController : BaseController
+public class PluginTelemetryController(IPluginHostSettings hostSettings) : BaseController
 {
     [HttpGet]
     public IActionResult Index() =>
@@ -42,11 +42,11 @@ public class PluginTelemetryController : BaseController
     [HttpPut]
     public IActionResult Update([FromBody] PluginTelemetryDto choice)
     {
-        new PluginTelemetryOptions(choice.ShareCounters).Save();
+        hostSettings.SetShareTelemetryCounters(choice.ShareCounters);
 
         return Ok(new DataResponseDto<PluginTelemetryDto> { Data = Describe() });
     }
 
-    private static PluginTelemetryDto Describe() =>
-        new() { ShareCounters = PluginTelemetryOptions.Load().ShareCounters };
+    private PluginTelemetryDto Describe() =>
+        new() { ShareCounters = hostSettings.ShareTelemetryCounters() };
 }

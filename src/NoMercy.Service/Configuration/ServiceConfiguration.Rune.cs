@@ -215,6 +215,10 @@ public static partial class ServiceConfiguration
             NoMercy.Api.DashboardWrites.PluginUserDataWrites
         >();
         services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginHostSettings,
+            NoMercy.Api.DashboardWrites.PluginHostSettings
+        >();
+        services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IPluginOfflineWrites,
             NoMercy.Api.DashboardWrites.PluginOfflineWrites
         >();

@@ -51,9 +51,13 @@ public class PluginController(
     IPluginIsolationFit? isolationFit = null,
     IPluginProvenanceReader? provenance = null,
     IPluginGrantedLocations? grantedLocations = null,
-    IPluginGuestRevoker? guestRevoker = null
+    IPluginGuestRevoker? guestRevoker = null,
+    IPluginHostSettings? hostSettingsSource = null
 ) : BaseController
 {
+    private readonly IPluginHostSettings hostSettings = hostSettingsSource
+        ?? new PluginHostSettings();
+
     private readonly PluginGrantWrites grantWrites = new(
         pluginManager,
         consentService,
@@ -101,9 +105,10 @@ public class PluginController(
     [HttpPost("{id:ulid}/consent")]
     public async Task<IActionResult> Consent(Ulid id, [FromBody] PluginConsentRequestDto? request)
     {
-        IEnumerable<ConsentGrant> grants = (request?.Grants ?? []).Select(grant =>
-            new ConsentGrant(grant.Kind, grant.Value)
-        );
+        IEnumerable<ConsentGrant> grants = (request?.Grants ?? []).Select(grant => new ConsentGrant(
+            grant.Kind,
+            grant.Value
+        ));
 
         try
         {
@@ -153,7 +158,12 @@ public class PluginController(
     [HttpPost("{id:ulid}/grants")]
     public IActionResult ResolveGrant(Ulid id, [FromBody] PluginGrantDecisionDto decision)
     {
-        PluginWrite resolved = grantWrites.Resolve(id, decision.Kind, decision.Value, decision.Granted);
+        PluginWrite resolved = grantWrites.Resolve(
+            id,
+            decision.Kind,
+            decision.Value,
+            decision.Granted
+        );
         if (!resolved.IsDone)
             return UnprocessableEntityResponse(resolved.Message);
 
@@ -597,9 +607,9 @@ public class PluginController(
     [HttpPost("developer-mode")]
     public IActionResult DeveloperMode([FromBody] PluginDeveloperModeDto request)
     {
-        PluginDeveloperMode saved = new PluginDeveloperModeStore().Write(request.Enabled);
+        hostSettings.SetDeveloperMode(request.Enabled);
 
-        return Ok(new PluginDeveloperModeDto { Enabled = saved.Enabled });
+        return Ok(new PluginDeveloperModeDto { Enabled = hostSettings.DeveloperMode() });
     }
 
     /// <summary>
@@ -613,23 +623,21 @@ public class PluginController(
     [HttpGet("runtime-mode")]
     public IActionResult RuntimeMode()
     {
-        PluginRuntimeMode mode = PluginRuntimeMode.Load();
-
-        return Ok(DescribeRuntime(mode));
+        return Ok(DescribeRuntime(hostSettings.Runtime()));
     }
 
     [HttpPost("runtime-mode")]
     public IActionResult RuntimeMode([FromBody] PluginRuntimeModeDto request)
     {
-        if (!Enum.TryParse(request.Isolation, ignoreCase: true, out PluginIsolation isolation))
-            return UnprocessableEntityResponse(
-                $"A plugin runs either {nameof(PluginIsolation.InProcess)} or {nameof(PluginIsolation.OutOfProcess)}."
-            );
+        PluginWrite write = hostSettings.SetRuntime(
+            request.Isolation,
+            request.PerPlugin.ToDictionary(pair => pair.Key, pair => pair.Value.ToString())
+        );
 
-        PluginRuntimeMode mode = new(isolation, request.PerPlugin);
-        mode.Save();
+        if (!write.IsDone)
+            return UnprocessableEntityResponse(write.Message);
 
-        return Ok(DescribeRuntime(mode));
+        return Ok(DescribeRuntime(hostSettings.Runtime()));
     }
 
     /// <summary>
@@ -640,12 +648,15 @@ public class PluginController(
     /// process, when one that needs what that process lacks is refused.
     /// </para>
     /// </summary>
-    private PluginRuntimeModeDto DescribeRuntime(PluginRuntimeMode mode)
+    private PluginRuntimeModeDto DescribeRuntime(PluginRuntimeChoice mode)
     {
         return new PluginRuntimeModeDto
         {
-            Isolation = mode.Default.ToString(),
-            PerPlugin = mode.PerPlugin ?? new Dictionary<string, PluginIsolation>(),
+            Isolation = mode.Isolation,
+            PerPlugin = mode.PerPlugin.ToDictionary(
+                pair => pair.Key,
+                pair => Enum.Parse<PluginIsolation>(pair.Value)
+            ),
             Notice = mode.AnyOutOfProcess switch
             {
                 true => PluginIsolationLevel.PendingKey,
