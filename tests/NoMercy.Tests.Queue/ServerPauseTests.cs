@@ -176,8 +176,6 @@ public class ServerPauseTests
     [Fact]
     public async Task ResumeAsync_RepeatedPauses_LeaveOneLoopPerWorker()
     {
-        string key = Guid.NewGuid().ToString();
-        SlowProbeJob.Probe probe = SlowProbeJob.Probes[key] = new();
         QueueRunner runner = BuildRunner(QueueNames.EncoderCpu);
         await runner.Initialize();
         BecomesTrue(() => runner.GetActiveWorkerThreads().Count == 0).Should().BeTrue();
@@ -188,12 +186,44 @@ public class ServerPauseTests
             await runner.ResumeAsync();
         }
 
+        await ShouldRunOneJobAtATime(runner, EnqueueSlowJobs(runner));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResumeAsync_AroundInitialize_AddsNoSecondWorker(bool resumeFirst)
+    {
+        QueueRunner runner = BuildRunner(QueueNames.EncoderCpu);
+        // Waiting jobs, so an extra worker takes one at once instead of going to sleep.
+        SlowProbeJob.Probe probe = EnqueueSlowJobs(runner);
+
+        if (resumeFirst)
+            await runner.ResumeAsync();
+        await runner.Initialize();
+        if (!resumeFirst)
+            await runner.ResumeAsync();
+
+        await ShouldRunOneJobAtATime(runner, probe);
+    }
+
+    private static SlowProbeJob.Probe EnqueueSlowJobs(QueueRunner runner)
+    {
+        string key = Guid.NewGuid().ToString();
+        SlowProbeJob.Probe probe = SlowProbeJob.Probes[key] = new();
+
         for (int job = 0; job < 4; job++)
             Enqueue(
                 runner,
                 QueueNames.EncoderCpu,
                 new SlowProbeJob { ProbeKey = key, QueueName = $"copy-{job}" }
             );
+
+        return probe;
+    }
+
+    private static async Task ShouldRunOneJobAtATime(QueueRunner runner, SlowProbeJob.Probe probe)
+    {
         (await EndsInTime(probe.Started.Task)).Should().BeTrue();
         bool overlapped = SpinWait.SpinUntil(() => Volatile.Read(ref probe.Runs) > 1, Window);
         probe.Finish.SetResult();

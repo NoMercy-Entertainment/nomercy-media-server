@@ -52,12 +52,6 @@ public class QueueRunner
 
     private volatile bool _isInitialized;
 
-    // Guards the check-and-set of _isInitialized. Initialize() is invoked from
-    // several boot paths (bootstrapper, deferred init, HTTPS/port rebuild) that can
-    // overlap; without this a plain check-then-set let two callers both pass the
-    // guard and spawn duplicate worker sets.
-    private readonly Lock _initializationLock = new();
-
     private readonly ConcurrentDictionary<string, Thread> _activeWorkerThreads = new();
 
     private readonly JobQueue _jobQueue;
@@ -72,7 +66,10 @@ public class QueueRunner
     private readonly IWorkerActivityGate? _activityGate;
     private readonly CancellationToken _hostStopping;
     private readonly IBackgroundPause _backgroundPause;
-    private readonly SemaphoreSlim _pauseChange = new(1, 1);
+
+    // Initialize() comes from several boot paths that can overlap, also with a pause
+    // or a resume; one at a time, or two of them each spawn a set of workers.
+    private readonly SemaphoreSlim _startOrPauseChange = new(1, 1);
 
     private const string ServerPausedKey = "server.paused";
 
@@ -155,7 +152,8 @@ public class QueueRunner
 
     public async Task Initialize()
     {
-        lock (_initializationLock)
+        await _startOrPauseChange.WaitAsync();
+        try
         {
             if (_isInitialized)
             {
@@ -164,8 +162,16 @@ public class QueueRunner
             }
 
             _isInitialized = true;
+            SpawnAllWorkers();
         }
+        finally
+        {
+            _startOrPauseChange.Release();
+        }
+    }
 
+    private void SpawnAllWorkers()
+    {
         _jobQueue.ResetAllReservedJobs();
 
         // Before the first worker exists, so none can take a job in between.
@@ -198,18 +204,18 @@ public class QueueRunner
 
         // Signal that queue workers are ready, allowing cron jobs to start execution
         CronWorker.SignalQueueWorkersReady();
-
-        await Task.CompletedTask;
     }
 
     private void SpawnWorkerThread(string name)
     {
+        // Added here, not on the new thread: a resume counts the workers at any moment.
+        QueueWorker worker = AddWorker(name);
         string threadKey = $"{name}-{Guid.NewGuid():N}";
         Thread thread = new(() =>
         {
             try
             {
-                SpawnWorker(name);
+                worker.Start();
             }
             catch (Exception ex)
             {
@@ -230,7 +236,7 @@ public class QueueRunner
         thread.Start();
     }
 
-    private void SpawnWorker(string name)
+    private QueueWorker AddWorker(string name)
     {
         IResourceBudget? budget = _resourceAwareQueues.Contains(name) ? _resourceBudget : null;
 
@@ -262,7 +268,7 @@ public class QueueRunner
             _workers[name].WorkerInstances.Add(queueWorkerInstance);
         }
 
-        queueWorkerInstance.Start();
+        return queueWorkerInstance;
     }
 
     #region MyRegion
@@ -359,7 +365,7 @@ public class QueueRunner
     /// <summary>Holds every queue and every running job until <see cref="ResumeAsync"/>, across restarts.</summary>
     public async Task PauseAsync()
     {
-        await _pauseChange.WaitAsync();
+        await _startOrPauseChange.WaitAsync();
         try
         {
             _backgroundPause.Pause();
@@ -367,23 +373,24 @@ public class QueueRunner
         }
         finally
         {
-            _pauseChange.Release();
+            _startOrPauseChange.Release();
         }
     }
 
     public async Task ResumeAsync()
     {
-        await _pauseChange.WaitAsync();
+        await _startOrPauseChange.WaitAsync();
         try
         {
             _backgroundPause.Resume();
             // Brings back a worker whose loop died; a live loop is left alone.
-            await StartAll();
+            if (_isInitialized)
+                await StartAll();
             await PersistPausedAsync(false);
         }
         finally
         {
-            _pauseChange.Release();
+            _startOrPauseChange.Release();
         }
     }
 

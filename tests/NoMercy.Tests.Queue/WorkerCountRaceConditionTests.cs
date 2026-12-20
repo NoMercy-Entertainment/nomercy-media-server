@@ -37,17 +37,16 @@ public class WorkerCountRaceConditionTests
     }
 
     [Fact]
-    public void QueueRunner_SourceCode_SpawnWorkerUsesLock()
+    public void QueueRunner_SourceCode_AddWorkerUsesLock()
     {
-        // HIGH-16: SpawnWorker must lock before adding to worker instances list
+        // HIGH-16: AddWorker must lock before adding to worker instances list
         string sourceFile = FindSourceFile("src/NoMercyQueue/QueueRunner.cs");
         string source = File.ReadAllText(sourceFile);
 
-        // Extract SpawnWorker method body (not SpawnWorkerThread)
-        string spawnWorkerBody = ExtractMethodBody(source, "void SpawnWorker(");
+        string addWorkerBody = ExtractMethodBody(source, "QueueWorker AddWorker(");
 
-        Assert.Contains("lock (_workersLock)", spawnWorkerBody);
-        Assert.Contains("WorkerInstances.Add(", spawnWorkerBody);
+        Assert.Contains("lock (_workersLock)", addWorkerBody);
+        Assert.Contains("WorkerInstances.Add(", addWorkerBody);
     }
 
     [Fact]
