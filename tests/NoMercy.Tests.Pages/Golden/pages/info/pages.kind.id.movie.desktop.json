@@ -219,7 +219,7 @@
               {
                 "id": "play",
                 "title": {
-                  "key": "Watch"
+                  "key": "components.cards.watch"
                 },
                 "icon": "play",
                 "isPrimary": true,
@@ -259,7 +259,7 @@
               {
                 "id": "like",
                 "title": {
-                  "key": "Favorite"
+                  "key": "components.buttons.favorite"
                 },
                 "icon": "heart",
                 "action": {
@@ -283,7 +283,7 @@
               {
                 "id": "watch-list",
                 "title": {
-                  "key": "Watch list"
+                  "key": "components.buttons.add_to_watchlist"
                 },
                 "icon": "bookmarkAdd",
                 "action": {

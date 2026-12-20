@@ -36,11 +36,11 @@ public class PageWordsTests
         "Continue watching",
         "Remove from continue watching",
         "Are you sure you want to remove this from continue watching?",
-        "Latest in {library}",
+        "library.base.latest_in",
         "See all",
         "Show All",
         "Toggle seen",
-        "Favorite",
+        "components.buttons.favorite",
     ];
 
     private static readonly string[] LibrariesWords =
@@ -109,7 +109,7 @@ public class PageWordsTests
 
         Assert.Equal("nl", answer.Language);
         Assert.Equal("Doorgaan met kijken", answer.Texts["Continue watching"]);
-        Assert.Equal("Nieuw in {library}", answer.Texts["Latest in {library}"]);
+        Assert.Equal("Nieuw in {library}", answer.Texts["library.base.latest_in"]);
         Same(ByHand(HomeWords), answer.Texts);
     }
 
@@ -147,7 +147,7 @@ public class PageWordsTests
     }
 
     [Fact]
-    public async Task English_AnswersAnEmptyTable_SoTheKeyIsTheText()
+    public async Task English_AnswersOnlyTheKeysTheServerOwns_WithTheirPhrase()
     {
         Speak("en");
         PageController page = HomePageSlotTests.PageFor(Screen.Phone);
@@ -155,6 +155,9 @@ public class PageWordsTests
         Translations answer = await page.Translations();
 
         Assert.Equal("en", answer.Language);
-        Assert.Empty(answer.Texts);
+        Assert.Equal(
+            [new KeyValuePair<string, string>("library.base.latest_in", "Latest in {library}")],
+            answer.Texts
+        );
     }
 }

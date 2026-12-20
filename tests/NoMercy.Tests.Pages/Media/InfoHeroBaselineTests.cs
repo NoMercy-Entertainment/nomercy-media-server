@@ -169,7 +169,7 @@ public class InfoHeroBaselineTests
         Assert.Equal(("navigate", "/movie/601/watch"), (play.Action.Kind, play.Action.Target));
         Assert.True(play.IsPrimary);
         Assert.NotEqual(true, play.IsDisabled);
-        Assert.Equal("Watch", play.Title!.Key);
+        Assert.Equal("components.cards.watch", play.Title!.Key);
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public class InfoHeroBaselineTests
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FinishedFilmId);
 
-        Assert.Equal("Watch", Control(hero, "play").Title!.Key);
+        Assert.Equal("components.cards.watch", Control(hero, "play").Title!.Key);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class InfoHeroBaselineTests
 
         UiAction play = TitleActions.Play(new("/tv/9", UriKind.Relative), true, target);
 
-        Assert.Equal("Watch", play.Title!.Key);
+        Assert.Equal("components.cards.watch", play.Title!.Key);
         Assert.Equal("/tv/9/watch?season=1&episode=3", play.Action.Target);
     }
 
@@ -235,7 +235,7 @@ public class InfoHeroBaselineTests
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
 
-        Assert.Equal("Watch", Control(hero, "play").Title!.Key);
+        Assert.Equal("components.cards.watch", Control(hero, "play").Title!.Key);
     }
 
     [Fact]
@@ -553,7 +553,7 @@ public class InfoHeroBaselineTests
             words.ToHashSet(),
             new HashSet<string>
             {
-                "Watch",
+                "components.cards.watch",
                 "Resume",
                 "Not available",
                 "Watch trailer",

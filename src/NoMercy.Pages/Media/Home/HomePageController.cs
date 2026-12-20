@@ -165,7 +165,7 @@ public class HomePageController(
     [Slot]
     [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
-    [Words("Latest in {library}")]
+    [Words(LatestInTitle)]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
     {
         List<LibraryRow> libraries = await queries.Libraries(Aborted);
@@ -183,10 +183,13 @@ public class HomePageController(
             .Select(library => Row(LatestIn(library, cards[library.Id])));
     }
 
+    /// <summary>The server owns this phrase ("Latest in {library}"); I18N.xml holds it.</summary>
+    public const string LatestInTitle = "library.base.latest_in";
+
     private static HomeRow LatestIn(LibraryRow library, List<TitleCardRow> cards) =>
         new(
             $"library_{library.Id}",
-            new Text("Latest in {library}", new { library = library.Title }),
+            new Text(LatestInTitle, new { library = library.Title }),
             LibraryLinks.MoreLink(library.Id, library.Titles),
             [.. cards.OrderByDescending(card => card.Added).Select(PageCard.From)]
         );

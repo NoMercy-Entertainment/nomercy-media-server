@@ -981,7 +981,10 @@ public class HomeService(
             [
                 .. carousels.Libraries.Select(library => new HomeRow(
                     $"library_{library.Id}",
-                    new Text("Latest in {library}", new { library = library.Title }),
+                    new Text(
+                        Pages.Media.Home.HomePageController.LatestInTitle,
+                        new { library = library.Title }
+                    ),
                     library.MoreLink,
                     library.Items
                 )),

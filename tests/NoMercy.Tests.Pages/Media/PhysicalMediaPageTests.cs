@@ -76,6 +76,7 @@ public class PhysicalMediaPageTests
             .. row!.Items.Select(item => PathOf(Assert.IsType<NMCard>(item.Props))),
         ];
 
+        Assert.Equal("components.drives", row.Title?.Key);
         Assert.Equal(2, today.Count);
         Assert.Equal(today, shown);
     }

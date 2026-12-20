@@ -87,7 +87,7 @@
                     {
                       "id": "like",
                       "title": {
-                        "key": "Favorite"
+                        "key": "components.buttons.favorite"
                       },
                       "icon": "heart",
                       "action": {
@@ -139,7 +139,7 @@
                     {
                       "id": "like",
                       "title": {
-                        "key": "Favorite"
+                        "key": "components.buttons.favorite"
                       },
                       "icon": "heart",
                       "action": {
@@ -191,7 +191,7 @@
                     {
                       "id": "like",
                       "title": {
-                        "key": "Favorite"
+                        "key": "components.buttons.favorite"
                       },
                       "icon": "heart",
                       "action": {

@@ -131,18 +131,20 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Genres", KitCards.GroupItems)]
+    [Words(GenresTitle, KitCards.GroupItems)]
     public async Task<NMCarousel> Genres()
     {
         List<MusicCardRow> genres = await queries.BiggestGenres(RowSize, Aborted);
         NMCarousel row = new NMCarousel()
             .WithId("genres")
-            .WithTitle(new Text("Genres"))
+            .WithTitle(new Text(GenresTitle))
             .WithMoreLink("/music/genres/letter/_")
             .WithItems(Shuffled(genres).Select(GenreCard));
 
         return row;
     }
+
+    private const string GenresTitle = "library.base.genres";
 
     // Today's GET /music/start loads this many cards per row for every screen, and sends them all.
     private const int RowSize = UiLimits.MaximumCardsInCarousel;

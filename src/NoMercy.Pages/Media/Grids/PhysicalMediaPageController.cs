@@ -28,12 +28,13 @@ public class PhysicalMediaPageController(IDriveMonitor monitor) : MediaPage
 {
     public const string NothingTitle = "No drives found";
     public const string NothingMessage = "Connect a disc drive to see it here.";
+    public const string DrivesTitle = "components.drives";
 
     // The drive list has no change sender yet: the drive monitor only feeds the DriveState hub event.
     // Kit type owed: drive-card path, label, open, has_disc, disc_type.
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words("Drives")]
+    [Words(DrivesTitle)]
     public NMCarousel? Drives()
     {
         IReadOnlyList<DiscDrive> found = monitor.GetDrives();
@@ -43,7 +44,7 @@ public class PhysicalMediaPageController(IDriveMonitor monitor) : MediaPage
             0 => null,
             _ => new NMCarousel()
                 .WithId("physical-media-drives")
-                .WithTitle(new Text("Drives"))
+                .WithTitle(new Text(DrivesTitle))
                 .WithItems(found.Select(Card)),
         };
     }

@@ -112,7 +112,7 @@ public class HomePageSlotTests
 
         UiAction like = card.Actions[1];
         Assert.Equal(
-            ("heart", "Favorite", false, null),
+            ("heart", "components.buttons.favorite", false, null),
             (like.Icon, like.Title?.Key, like.IsOn, like.IsDisabled)
         );
         Assert.Equal(
@@ -345,7 +345,7 @@ public class HomePageSlotTests
         IEnumerable<NMCarousel> rows = await PageFor(Screen.Desktop).LatestInLibraries();
 
         NMCarousel row = Assert.Single(rows);
-        Assert.Equal("Latest in {library}", row.Title?.Key);
+        Assert.Equal("library.base.latest_in", row.Title?.Key);
         Assert.Equal("Films", JObject.FromObject(row.Title!.Values!)["library"]?.Value<string>());
         Assert.Single(row.Items);
     }

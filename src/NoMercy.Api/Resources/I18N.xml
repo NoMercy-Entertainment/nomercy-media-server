@@ -1115,7 +1115,8 @@
     <Value lang="nl">Nieuw in {0}</Value>
   </Entry>
   <Entry>
-    <Key>Latest in {library}</Key>
+    <Key>library.base.latest_in</Key>
+    <Value lang="en">Latest in {library}</Value>
     <Value lang="nl">Nieuw in {library}</Value>
   </Entry>
   <Entry>

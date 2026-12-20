@@ -322,6 +322,7 @@ public class MusicStartDataTests
     {
         NMCarousel row = await Page(Database).Genres();
 
+        Assert.Equal("library.base.genres", row.Title?.Key);
         NMGroupCard[] cards = [.. row.Items.Select(item => Assert.IsType<NMGroupCard>(item.Props))];
         Assert.Equal(["blues", "rock"], Sorted(cards.Select(card => card.Title!.Key)));
         Assert.Equal(

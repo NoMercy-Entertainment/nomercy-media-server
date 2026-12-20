@@ -19,10 +19,10 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>The buttons a movie or show card offers. Each writes to the title's own address, as today's web client does.</summary>
 public static class TitleActions
 {
-    public const string FavoriteTitle = "Favorite";
-    public const string WatchListTitle = "Watch list";
+    public const string FavoriteTitle = "components.buttons.favorite";
+    public const string WatchListTitle = "components.buttons.add_to_watchlist";
 
-    public const string PlayTitle = "Watch";
+    public const string PlayTitle = "components.cards.watch";
     public const string ResumeTitle = "Resume";
     public const string NotAvailableTitle = "Not available";
     public const string TrailerTitle = "Watch trailer";
