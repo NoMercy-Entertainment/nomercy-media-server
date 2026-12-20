@@ -13,6 +13,8 @@ using System.Net;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Newtonsoft.Json.Linq;
@@ -23,8 +25,10 @@ using NoMercy.Events.FileWatcher;
 using NoMercy.Events.Inbox;
 using NoMercy.MediaProcessing.EventHandlers;
 using NoMercy.MediaProcessing.Inbox;
+using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Domain;
+using NoMercy.PluginSdk.Hooks;
 using NoMercy.Providers.Helpers;
 using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
@@ -263,7 +267,7 @@ public class FileWatcherEventHandlerCascadeTests : IDisposable
             LibraryType = MediaTypes.MovieMediaType,
         };
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ImportFolderAsync(@event);
 
         _queueContext.Jobs.Should().ContainSingle("one movie folder → one MovieImportJob");
 
@@ -295,7 +299,7 @@ public class FileWatcherEventHandlerCascadeTests : IDisposable
             LibraryType = MediaTypes.TvMediaType,
         };
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ImportFolderAsync(@event);
 
         _queueContext.Jobs.Should().ContainSingle("one TV folder → one ShowImportJob");
 
@@ -329,7 +333,7 @@ public class FileWatcherEventHandlerCascadeTests : IDisposable
             LibraryType = MediaTypes.AnimeMediaType,
         };
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ImportFolderAsync(@event);
 
         _queueContext.Jobs.Should().ContainSingle("anime library uses TV path → ShowImportJob");
 
@@ -338,30 +342,94 @@ public class FileWatcherEventHandlerCascadeTests : IDisposable
         typeName.Should().Contain("ShowImportJob");
     }
 
-    [Fact]
-    public async Task InboxLibrary_FileCreated_DoesNotDispatchAnyJob()
+    [Theory]
+    [InlineData(MediaTypes.MovieMediaType)]
+    [InlineData(MediaTypes.TvMediaType)]
+    [InlineData(MediaTypes.AnimeMediaType)]
+    [InlineData(MediaTypes.MusicMediaType)]
+    [InlineData(MediaTypes.InboxMediaType)]
+    public async Task NewContent_IsStoredAsOneJob_AndNothingIsReadYet(string libraryType)
     {
-        string folder = Path.Combine(_tempRoot, "inbox");
-        Directory.CreateDirectory(folder);
-        File.WriteAllBytes(Path.Combine(folder, "somefile.mkv"), [0x00]);
-
-        FileWatcherEventHandler handler = MakeHandler();
-
-        FileCreatedEvent @event = new()
+        InMemoryEventBus bus = new();
+        Mock<IStorageDriver> driver = new(MockBehavior.Strict);
+        Mock<IStorageFactory> storageFactory = new(MockBehavior.Strict);
+        using FileWatcherEventHandler watcher = new(
+            NullLogger<FileWatcherEventHandler>.Instance,
+            bus,
+            driver.Object,
+            storageFactory.Object
+        );
+        using InboxClassifierEventHandler inbox = MakeInboxHandler(bus, storageFactory.Object);
+        FileCreatedEvent created = new()
         {
-            FolderPath = folder,
+            FolderPath = "/media/Fight Club (1999)",
             LibraryId = Ulid.NewUlid(),
-            LibraryType = MediaTypes.InboxMediaType,
+            LibraryType = libraryType,
         };
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await bus.PublishAsync(created);
+        await bus.PublishAsync(created);
 
-        _queueContext
-            .Jobs.Should()
-            .BeEmpty(
-                "inbox type exits immediately — FileWatcherEventHandler must not dispatch import jobs for inbox folders"
-            );
+        QueueJobModel queued = _queueContext.Jobs.Should().ContainSingle().Subject;
+        queued.Queue.Should().Be("import");
+        WatchedFolderJob stored = SerializationHelper.Deserialize<WatchedFolderJob>(queued.Payload);
+        stored.FolderPath.Should().Be(created.FolderPath);
+        stored.LibraryId.Should().Be(created.LibraryId);
+        stored.LibraryType.Should().Be(libraryType);
     }
+
+    [Fact]
+    public async Task AStoredFolderJob_ImportsTheMovieInIt()
+    {
+        InMemoryEventBus bus = new();
+        ServiceCollection services = new();
+        services.AddSingleton<IStorageFactory>(_storageFactory);
+        services.AddSingleton(_localDriver);
+        services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+        services.AddSingleton(Mock.Of<IPluginMediaSourceProvider>());
+        services.AddSingleton(Mock.Of<IPluginMetadataResolver>());
+        services.AddSingleton(MakeHandler());
+        services.AddSingleton(MakeInboxHandler(bus, _storageFactory));
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        WatchedFolderJob queued = WatchedFolderJob.For(
+            new()
+            {
+                FolderPath = CreateMovieFolder(),
+                LibraryId = Ulid.NewUlid(),
+                LibraryType = MediaTypes.MovieMediaType,
+            }
+        );
+        WatchedFolderJob stored = SerializationHelper.Deserialize<WatchedFolderJob>(
+            SerializationHelper.Serialize(queued)
+        );
+
+        stored.InjectStorageServices(provider);
+        await stored.Handle();
+
+        JObject payload = JObject.Parse(
+            _queueContext.Jobs.Should().ContainSingle().Subject.Payload
+        );
+        payload["$type"]?.Value<string>().Should().Contain(nameof(MovieImportJob));
+        payload["id"]?.Value<int>().Should().Be(ExpectedMovieId);
+    }
+
+    private static InboxClassifierEventHandler MakeInboxHandler(
+        IEventBus bus,
+        IStorageFactory storageFactory
+    ) =>
+        new(
+            NullLogger<InboxClassifierEventHandler>.Instance,
+            bus,
+            new(
+                Mock.Of<IInboxMetadataProbe>(),
+                Mock.Of<IInboxAudioTagReader>(),
+                Mock.Of<IMediaTypeClassifier>(),
+                TestFilenameParser.Default
+            ),
+            new(storageFactory, new()),
+            () => throw new InvalidOperationException("The event itself reads no database."),
+            storageFactory
+        );
 
     [Fact]
     public async Task MovieLibrary_TmdbNoMatch_NoJobDispatched()
@@ -381,7 +449,7 @@ public class FileWatcherEventHandlerCascadeTests : IDisposable
             LibraryType = MediaTypes.MovieMediaType,
         };
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ImportFolderAsync(@event);
 
         _queueContext
             .Jobs.Should()
@@ -556,10 +624,10 @@ public class InboxClassifierCascadeViaEventBusTests : IDisposable
     }
 
     [Fact]
-    public async Task FileCreatedEvent_InboxLibrary_PropagatesTo_InboxItemDetectedEvent_ViaRealBus()
+    public async Task InboxFolder_PropagatesTo_InboxItemDetectedEvent_ViaRealBus()
     {
         Ulid libraryId = SeedInboxLibrary("/inbox");
-        (InMemoryEventBus bus, InboxClassifierEventHandler _, Mock<IStorageFactory> _) =
+        (InMemoryEventBus bus, InboxClassifierEventHandler handler, Mock<IStorageFactory> _) =
             BuildChain();
 
         List<InboxItemDetectedEvent> detected = [];
@@ -571,13 +639,14 @@ public class InboxClassifierCascadeViaEventBusTests : IDisposable
             }
         );
 
-        await bus.PublishAsync(
-            new FileCreatedEvent
+        await handler.ClassifyFolderAsync(
+            new()
             {
                 FolderPath = "/inbox/item.mkv",
                 LibraryId = libraryId,
                 LibraryType = MediaTypes.InboxMediaType,
-            }
+            },
+            CancellationToken.None
         );
 
         detected
@@ -630,10 +699,10 @@ public class InboxClassifierCascadeViaEventBusTests : IDisposable
     }
 
     [Fact]
-    public async Task FileCreatedEvent_InboxLibrary_PublishedEventCarriesCorrectPayload()
+    public async Task InboxFolder_PublishedEventCarriesCorrectPayload()
     {
         Ulid libraryId = SeedInboxLibrary("/inbox");
-        (InMemoryEventBus bus, InboxClassifierEventHandler _, Mock<IStorageFactory> _) =
+        (InMemoryEventBus bus, InboxClassifierEventHandler handler, Mock<IStorageFactory> _) =
             BuildChain();
 
         InboxItemDetectedEvent? captured = null;
@@ -645,13 +714,14 @@ public class InboxClassifierCascadeViaEventBusTests : IDisposable
             }
         );
 
-        await bus.PublishAsync(
-            new FileCreatedEvent
+        await handler.ClassifyFolderAsync(
+            new()
             {
                 FolderPath = "/inbox/item.mkv",
                 LibraryId = libraryId,
                 LibraryType = MediaTypes.InboxMediaType,
-            }
+            },
+            CancellationToken.None
         );
 
         captured.Should().NotBeNull();
@@ -664,11 +734,11 @@ public class InboxClassifierCascadeViaEventBusTests : IDisposable
     }
 
     [Fact]
-    public async Task FileCreatedEvent_InboxLibrary_LibraryNotSeeded_NoEventPublished()
+    public async Task InboxFolder_LibraryNotSeeded_NoEventPublished()
     {
         (
             InMemoryEventBus bus,
-            InboxClassifierEventHandler _,
+            InboxClassifierEventHandler handler,
             Mock<IStorageFactory> storageFactoryMock
         ) = BuildChain();
 
@@ -681,13 +751,14 @@ public class InboxClassifierCascadeViaEventBusTests : IDisposable
             }
         );
 
-        await bus.PublishAsync(
-            new FileCreatedEvent
+        await handler.ClassifyFolderAsync(
+            new()
             {
                 FolderPath = "/inbox/item.mkv",
                 LibraryId = Ulid.NewUlid(),
                 LibraryType = MediaTypes.InboxMediaType,
-            }
+            },
+            CancellationToken.None
         );
 
         detected

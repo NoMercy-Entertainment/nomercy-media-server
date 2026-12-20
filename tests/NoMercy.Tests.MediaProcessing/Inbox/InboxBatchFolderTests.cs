@@ -165,7 +165,7 @@ public class InboxBatchFolderTests
                 storageFactory
             );
 
-            await handler.OnFileCreated(
+            await handler.ClassifyFolderAsync(
                 new()
                 {
                     FolderPath = inboxDir,
