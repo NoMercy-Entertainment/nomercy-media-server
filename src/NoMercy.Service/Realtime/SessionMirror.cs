@@ -18,7 +18,8 @@ namespace NoMercy.Service.Realtime;
 /// <summary>
 /// Sends the messages of the old music and video hubs a second time on /realtime, under the same event name.
 /// The old send runs first and is not changed. A user-wide send goes to the user's session room; a send to
-/// one device goes to that device's room; a send to the others goes to every other device room of the user.
+/// one device goes to that device's room; a send to the others goes to every other device room of the user;
+/// a send to every connection goes to everyone on /realtime.
 /// </summary>
 /// <param name="realtimeDevices">The ids of a user's devices with an open /realtime connection.</param>
 internal sealed class SessionMirror(
@@ -30,6 +31,16 @@ internal sealed class SessionMirror(
 {
     private const string MusicHub = "musicHub";
     private const string VideoHub = "videoHub";
+
+    // A send to every connection of the hub (a library refresh) goes to every member connection of /realtime.
+    // A notification already reaches /realtime through NotifyRealtime, so it is not sent a second time.
+    public override async Task SendToAll(string name, string endpoint, object? data = null)
+    {
+        await Old.SendToAll(name, endpoint, data);
+
+        if (IsMirrored(endpoint) && name != NotifyRealtime.Event)
+            await realtime.ToEveryone(name, data);
+    }
 
     public override async Task SendTo(
         string name,

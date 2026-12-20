@@ -137,6 +137,51 @@ public sealed class SessionMirrorTests
         _realtime.Verify(realtime => realtime.ToDevice("device-phone", "Seek", _data), Times.Once);
     }
 
+    [Theory]
+    [InlineData("videoHub")]
+    [InlineData("musicHub")]
+    public async Task SendToAll_OnAVideoOrMusicHub_GoesToEveryoneOnRealtimeAfterTheOldSend(
+        string hub
+    )
+    {
+        _old.Setup(old => old.SendToAll("RefreshLibrary", hub, _data))
+            .Callback(() => _order.Add("old"))
+            .Returns(Task.CompletedTask);
+        _realtime
+            .Setup(realtime => realtime.ToEveryone("RefreshLibrary", _data))
+            .Callback(() => _order.Add("realtime"))
+            .Returns(Task.CompletedTask);
+
+        await Mirror().SendToAll("RefreshLibrary", hub, _data);
+
+        _realtime.Verify(realtime => realtime.ToEveryone("RefreshLibrary", _data), Times.Once);
+        _realtime.VerifyNoOtherCalls();
+        _order.Should().Equal("old", "realtime");
+    }
+
+    [Fact]
+    public async Task SendToAll_OfANotification_IsLeftToNotifyRealtime()
+    {
+        _old.Setup(old => old.SendToAll(NotifyRealtime.Event, "videoHub", _data))
+            .Returns(Task.CompletedTask);
+
+        await Mirror().SendToAll(NotifyRealtime.Event, "videoHub", _data);
+
+        _old.Verify(old => old.SendToAll(NotifyRealtime.Event, "videoHub", _data), Times.Once);
+        _realtime.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SendToAll_OnAnotherHub_IsNotSentOnRealtime()
+    {
+        _old.Setup(old => old.SendToAll("DriveState", "ripperHub", _data))
+            .Returns(Task.CompletedTask);
+
+        await Mirror().SendToAll("DriveState", "ripperHub", _data);
+
+        _realtime.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task SendToOthers_OnAnotherHub_IsNotSentOnRealtime()
     {
