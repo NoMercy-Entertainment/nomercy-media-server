@@ -758,7 +758,7 @@ public class QueueWorker(
                 {
                     // A pause can land between the reservation and this line.
                     await BackgroundWork.WaitWhilePausedAsync();
-                    await job.Handle();
+                    await HandleUnlessCutShortAsync(job);
                     return job;
                 }
                 catch (Exception ex)
@@ -779,6 +779,28 @@ public class QueueWorker(
         {
             scope?.Dispose();
         }
+    }
+
+    /// <summary>Ends as canceled when the host stop cut the job short, whatever the job made of that itself.</summary>
+    private static async Task HandleUnlessCutShortAsync(IShouldQueue job)
+    {
+        const string CutShortMessage = "The server stopped before this job was complete.";
+
+        try
+        {
+            await job.Handle();
+        }
+        catch (Exception failure) when (BackgroundWork.Current is { IsCutShort: true })
+        {
+            throw new OperationCanceledException(CutShortMessage, failure);
+        }
+
+        // A job that rewrote its own row is already queued for its next step.
+        if (
+            BackgroundWork.Current is { IsCutShort: true }
+            && job is not ISelfRescheduling { RescheduledInPlace: true }
+        )
+            throw new OperationCanceledException(CutShortMessage);
     }
 
     private static bool IsTransientSqliteError(Exception ex)

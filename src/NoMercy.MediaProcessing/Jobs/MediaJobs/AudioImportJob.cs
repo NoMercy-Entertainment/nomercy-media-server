@@ -28,6 +28,7 @@ using NoMercy.MediaProcessing.ReleaseGroups;
 using NoMercy.MediaProcessing.Releases;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.Monitoring;
 using NoMercy.Providers.AcoustId;
 using NoMercy.Providers.AcoustId.Client;
@@ -96,7 +97,7 @@ public class AudioImportJob : AbstractMusicFolderJob
     /// every folder recorded "MusicBrainz release could not be resolved" and the
     /// user saw an empty music library with no error on screen.
     /// </summary>
-    private async Task<Guid?> ResolveReleaseIdAsync(MediaFile mediaFile, AudioTagModel audioTag)
+    internal async Task<Guid?> ResolveReleaseIdAsync(MediaFile mediaFile, AudioTagModel audioTag)
     {
         Guid? explicitReleaseId = ApplyExplicitRelease(ReleaseId, audioTag);
         if (explicitReleaseId is not null)
@@ -162,7 +163,7 @@ public class AudioImportJob : AbstractMusicFolderJob
 
             return null;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (BackgroundWork.Current is not { IsCutShort: true })
         {
             Log.LogInformation(
                 "Fingerprint lookup failed for {Path}: {Message}",

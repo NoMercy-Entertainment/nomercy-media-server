@@ -144,15 +144,20 @@ public class ServerPauseTests
         continued.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task HostStopWhilePaused_GivesTheWaitingJobBack_WithoutCostingAnAttempt()
+    [Theory]
+    [InlineData(CheckpointJob.StopReaction.Rethrows)]
+    [InlineData(CheckpointJob.StopReaction.SkipsTheItem)]
+    [InlineData(CheckpointJob.StopReaction.ReportsAnotherError)]
+    public async Task HostStopWhilePaused_GivesTheWaitingJobBack_WithoutCostingAnAttempt(
+        CheckpointJob.StopReaction onStop
+    )
     {
         using CancellationTokenSource host = new();
         string key = Guid.NewGuid().ToString();
         CheckpointJob.Probe probe = CheckpointJob.Probes[key] = new();
         QueueRunner runner = BuildRunner(QueueNames.Library, host.Token);
         await runner.Initialize();
-        Enqueue(runner, QueueNames.Library, new CheckpointJob { ProbeKey = key });
+        Enqueue(runner, QueueNames.Library, new CheckpointJob { ProbeKey = key, OnStop = onStop });
         (await EndsInTime(probe.Started.Task)).Should().BeTrue();
 
         await runner.PauseAsync();
@@ -160,6 +165,7 @@ public class ServerPauseTests
         await host.CancelAsync();
 
         BecomesTrue(() => _context.Jobs.All(job => job.ReservedAt is null)).Should().BeTrue();
+        _context.FailedJobs.Should().BeEmpty("a stop is not a failure of the job");
         _context
             .Jobs.Should()
             .ContainSingle("the paused job must survive the stop")

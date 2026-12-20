@@ -28,18 +28,36 @@ public class CheckpointJob : IShouldQueue
             new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    /// <summary>What the job does with the cancellation a host stop throws into its checkpoint.</summary>
+    public enum StopReaction
+    {
+        Rethrows,
+        SkipsTheItem,
+        ReportsAnotherError,
+    }
+
     public static readonly ConcurrentDictionary<string, Probe> Probes = new();
 
     public string QueueName { get; set; } = string.Empty;
     public int Priority => 0;
     public string ProbeKey { get; set; } = string.Empty;
+    public StopReaction OnStop { get; set; }
 
     public async Task Handle()
     {
         Probe probe = Probes[ProbeKey];
         probe.Started.TrySetResult();
         await probe.FirstItemDone.Task;
-        await BackgroundWork.WaitWhilePausedAsync();
+        try
+        {
+            await BackgroundWork.WaitWhilePausedAsync();
+        }
+        catch (OperationCanceledException stopped) when (OnStop != StopReaction.Rethrows)
+        {
+            if (OnStop == StopReaction.SkipsTheItem)
+                return;
+            throw new InvalidOperationException("No release found for this folder.", stopped);
+        }
         probe.SecondItemStarted.TrySetResult();
     }
 }

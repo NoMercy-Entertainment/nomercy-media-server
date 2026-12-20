@@ -188,9 +188,14 @@ public class ProcessRunnerBackgroundPauseTests
     {
         using CancellationTokenSource stop = new();
         int pid = 0;
+        BackgroundWork? work = null;
         Task<ProcessResult> run = InBackgroundJob(
             _pause,
-            () => RunChild(id => pid = id, ct: stopTheHost ? default : stop.Token),
+            () =>
+            {
+                work = BackgroundWork.Current;
+                return RunChild(id => pid = id, ct: stopTheHost ? default : stop.Token);
+            },
             stopTheHost ? stop.Token : default
         );
         _pause.Pause();
@@ -211,5 +216,7 @@ public class ProcessRunnerBackgroundPauseTests
                 $"a frozen process cannot react to a polite stop, waited {took.TotalSeconds}s"
             );
         await run.ContinueWith(task => task.IsCanceled.Should().BeTrue());
+        work?.IsCutShort.Should()
+            .Be(stopTheHost, "the queue keeps a job whose process the host stop ended");
     }
 }

@@ -36,6 +36,11 @@ public sealed class BackgroundWork
 
     public IBackgroundPause Pause => _pause;
 
+    /// <summary>The host stop ended a step of this work, so it is not complete, even when the job went on.</summary>
+    public bool IsCutShort { get; private set; }
+
+    public void CutShort() => IsCutShort = true;
+
     /// <summary>Marks the calling async method and everything it calls or starts.</summary>
     public static void MarkFlow(IBackgroundPause pause, CancellationToken hostStopping) =>
         Flow.Value = new(pause, hostStopping);
@@ -68,6 +73,14 @@ public sealed class BackgroundWork
             ct,
             work.HostStopping
         );
-        await work._pause.WaitWhilePausedAsync(either.Token).ConfigureAwait(false);
+        try
+        {
+            await work._pause.WaitWhilePausedAsync(either.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (work.HostStopping.IsCancellationRequested)
+        {
+            work.CutShort();
+            throw;
+        }
     }
 }
