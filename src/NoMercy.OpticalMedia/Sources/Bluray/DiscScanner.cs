@@ -69,7 +69,7 @@ public partial class DiscScanner(
                 if (!preProbe.IsSuccess)
                     ClassifyBluRayStderr(drivePath, preProbe.StdErr);
             }
-            catch (OperationCanceledException) when (probeCts.TimedOut)
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 // 1-second timeout expired — process still running means the disc
                 // responded (just slowly). Let the real scan proceed.

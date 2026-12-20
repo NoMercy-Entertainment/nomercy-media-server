@@ -19,6 +19,7 @@ using NoMercy.Encoder.Execution;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.LiveTranscode.Protocol;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Resources;
 using NoMercy.Storage;
 
@@ -211,13 +212,16 @@ public class LiveFfmpegRunner(
 
             try
             {
-                ProcessResult result = await processRunner.RunAsync(
-                    options.FfmpegPath,
-                    arguments,
-                    OnStdOut,
-                    null,
-                    outputLease.Path,
-                    ct
+                // Playback: the server pause never holds a live transcode.
+                ProcessResult result = await BackgroundWork.StartUnmarked(() =>
+                    processRunner.RunAsync(
+                        options.FfmpegPath,
+                        arguments,
+                        OnStdOut,
+                        null,
+                        outputLease.Path,
+                        ct
+                    )
                 );
 
                 if (!result.IsSuccess && !ct.IsCancellationRequested)

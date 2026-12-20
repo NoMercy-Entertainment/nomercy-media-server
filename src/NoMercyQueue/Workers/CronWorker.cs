@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
 using NoMercyQueue.Services;
@@ -37,6 +38,7 @@ public class CronWorker : BackgroundService
     private readonly Dictionary<string, CancellationTokenSource> _jobCancellationTokens = new();
     private readonly Dictionary<string, Task> _jobTasks = new();
     private readonly IEnumerable<CronJobRegistration> _registrations;
+    private readonly IBackgroundPause _backgroundPause;
 
     private static readonly TaskCompletionSource<bool> QueueWorkersReadyTcs = new();
     private static readonly TaskCompletionSource<bool> DatabaseReadyTcs = new();
@@ -71,9 +73,11 @@ public class CronWorker : BackgroundService
         IServiceProvider serviceProvider,
         ILogger<CronWorker> logger,
         IQueueContext queueContext,
-        IEnumerable<CronJobRegistration>? registrations = null
+        IEnumerable<CronJobRegistration>? registrations = null,
+        IBackgroundPause? backgroundPause = null
     )
     {
+        _backgroundPause = backgroundPause ?? new BackgroundPause();
         _serviceProvider = serviceProvider;
         _logger = logger;
         _queueContext = queueContext;
@@ -187,7 +191,7 @@ public class CronWorker : BackgroundService
         // Per-job start logged at trace level only
     }
 
-    private async Task JobWorkerLoop(CronJobModel job, CancellationToken cancellationToken)
+    internal async Task JobWorkerLoop(CronJobModel job, CancellationToken cancellationToken)
     {
         // Wait for queue workers to be ready before starting cron job execution
         try
@@ -207,6 +211,9 @@ public class CronWorker : BackgroundService
         {
             try
             {
+                if (!RunsWhilePaused(job))
+                    await _backgroundPause.WaitWhilePausedAsync(cancellationToken);
+
                 // Schedules are evaluated in UTC so Daily(n) means n:00 UTC on every host.
                 DateTime currentTime = DateTime.UtcNow;
 
@@ -319,21 +326,27 @@ public class CronWorker : BackgroundService
         }
     }
 
-    private static async Task<bool> RunExecutor(
+    private async Task<bool> RunExecutor(
         ICronJobExecutor executor,
         CronJobModel job,
         CancellationToken cancellationToken
     )
     {
-        using CancellationTokenSource timeoutCts = new(TimeSpan.FromMinutes(30));
-        using CancellationTokenSource combinedCts = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken,
-            timeoutCts.Token
-        );
+        if (executor is not IRunsWhilePaused)
+            BackgroundWork.MarkFlow(_backgroundPause, cancellationToken);
 
-        await executor.ExecuteAsync(job.Parameters.OrEmpty(), combinedCts.Token);
+        using PausableTimeout timeout = new(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(30));
+
+        await executor.ExecuteAsync(job.Parameters.OrEmpty(), timeout.Token);
         return true;
     }
+
+    private bool RunsWhilePaused(CronJobModel job) =>
+        _instanceExecutors.TryGetValue(job.JobType, out ICronJobExecutor? instance)
+            ? instance is IRunsWhilePaused
+            : _registeredJobs.TryGetValue(job.JobType, out Type? type)
+                && type.IsAssignableTo(typeof(IRunsWhilePaused));
 
     private void UpdateDatabaseJob(CronJobModel job)
     {

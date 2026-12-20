@@ -17,7 +17,7 @@ using NoMercyQueue.Core.Interfaces;
 
 namespace NoMercy.Queue.MediaServer.Jobs;
 
-public class CertificateRenewalCronJob : ICronJobExecutor
+public class CertificateRenewalCronJob : ICronJobExecutor, IRunsWhilePaused
 {
     private readonly ILogger<CertificateRenewalCronJob> _logger;
 

@@ -66,6 +66,7 @@ public sealed class StemsplitRoformerModelService : IHostedService, IDisposable
     private readonly HardwareCapabilitiesHolder _hardware;
     private readonly IServerPhaseTracker? _phaseTracker;
     private readonly Func<Task> _download;
+    private readonly IBackgroundPause _backgroundPause;
     private readonly CancellationTokenSource _stopping = new();
 
     public StemsplitRoformerModelService(
@@ -73,13 +74,15 @@ public sealed class StemsplitRoformerModelService : IHostedService, IDisposable
         HardwareCapabilitiesHolder hardware,
         IStorageDriver driver,
         IStorage storage,
-        IServerPhaseTracker? phaseTracker = null
+        IServerPhaseTracker? phaseTracker = null,
+        IBackgroundPause? backgroundPause = null
     )
         : this(
             hardwareDetector,
             hardware,
             () => new Binaries(driver, storage).DownloadStemsplitRoformerModels(),
-            phaseTracker
+            phaseTracker,
+            backgroundPause
         ) { }
 
     // Test seam (NoMercy.Tests.Setup has InternalsVisibleTo): the download
@@ -88,9 +91,11 @@ public sealed class StemsplitRoformerModelService : IHostedService, IDisposable
         IHardwareDetector hardwareDetector,
         HardwareCapabilitiesHolder hardware,
         Func<Task> download,
-        IServerPhaseTracker? phaseTracker = null
+        IServerPhaseTracker? phaseTracker = null,
+        IBackgroundPause? backgroundPause = null
     )
     {
+        _backgroundPause = backgroundPause ?? new BackgroundPause();
         _hardwareDetector = hardwareDetector;
         _hardware = hardware;
         _download = download;
@@ -168,6 +173,9 @@ public sealed class StemsplitRoformerModelService : IHostedService, IDisposable
                 );
                 return;
             }
+
+            BackgroundWork.MarkFlow(_backgroundPause, ct);
+            await BackgroundWork.WaitWhilePausedAsync(ct);
 
             await OneDownloadPerProcess.WaitAsync(ct);
             try

@@ -52,6 +52,38 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
     private string MissingFile => Path.Combine(_root.FullName, "missing.mkv");
 
     [Fact]
+    public async Task PausableClock_StandsStillDuringAPause_AndFiresAfterResume()
+    {
+        using CancellationTokenSource limit = new(
+            TimeSpan.FromMilliseconds(100),
+            new PausableClock(_pause)
+        );
+        _pause.Pause();
+
+        await Task.Delay(Window);
+        bool firedWhilePaused = limit.IsCancellationRequested;
+        _pause.Resume();
+        bool firedAfterResume = await EndsWithin(
+            Task.Delay(Timeout.InfiniteTimeSpan, limit.Token),
+            SafetyNet
+        );
+
+        firedWhilePaused.Should().BeFalse();
+        firedAfterResume.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task PausableClock_StoppedLimit_NeverFires()
+    {
+        using CancellationTokenSource limit = new(Window, new PausableClock(_pause));
+
+        limit.CancelAfter(Timeout.InfiniteTimeSpan);
+        await Task.Delay(Window * 2);
+
+        limit.IsCancellationRequested.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Probe_InAJob_WaitsForResume()
     {
         _pause.Pause();

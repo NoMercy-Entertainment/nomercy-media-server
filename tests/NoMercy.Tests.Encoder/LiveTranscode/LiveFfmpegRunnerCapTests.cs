@@ -18,6 +18,7 @@ using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Encoder.LiveTranscode.Protocol;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Resources;
 using NoMercy.Storage;
 using NoMercy.Tests.Encoder.Storage;
@@ -455,6 +456,49 @@ public class LiveFfmpegRunnerCapTests
     }
 
     [Fact]
+    public async Task RunAsync_WhileTheServerIsPaused_LiveTranscodeKeepsRunning()
+    {
+        BackgroundPause pause = new();
+        pause.Pause();
+        bool? heldByThePause = null;
+        Mock<IProcessRunner> process = new();
+        process
+            .Setup(r =>
+                r.RunAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string[]>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(() =>
+            {
+                heldByThePause = BackgroundWork.IsPaused;
+                return Task.FromResult(new ProcessResult(0, "", "", TimeSpan.Zero));
+            });
+        (Mock<ILiveSessionTransport> transport, _) = MakeTransport();
+        LiveFfmpegRunner runner = BuildBudgetRunner(
+            MakeRealBudget(gpuSlots: 1),
+            process.Object,
+            transport.Object
+        );
+        LiveQuality hw = MakeHwQuality();
+        LiveSession session = new("live-while-paused", hw);
+        string dir = Path.Combine(Path.GetTempPath(), "live-paused-" + Ulid.NewUlid());
+
+        // Even a live run started from inside background work is playback.
+        BackgroundWork.MarkFlow(pause, CancellationToken.None);
+        await runner
+            .RunAsync(MakeInput(hw, dir), session, CancellationToken.None)
+            .WaitAsync(LeaseDeadline);
+
+        heldByThePause.Should().BeFalse("a live transcode is playback");
+        session.State.Should().NotBe(LiveSessionState.Error);
+    }
+
+    [Fact]
     public async Task RunAsync_QueueHoldsCpuAndAGpuSlotIsFree_LiveViewerGetsGpuLease()
     {
         ResourceBudget budget = MakeRealBudget(gpuSlots: 2);
@@ -563,14 +607,8 @@ public class LiveFfmpegRunnerCapTests
         budget.Release(live);
         budget.Release(queue);
 
-        ResourceLease? one = budget.TryAcquire(
-            new ResourceRequirement("GPU", 1, 0),
-            TimeSpan.Zero
-        );
-        ResourceLease? two = budget.TryAcquire(
-            new ResourceRequirement("GPU", 1, 0),
-            TimeSpan.Zero
-        );
+        ResourceLease? one = budget.TryAcquire(new ResourceRequirement("GPU", 1, 0), TimeSpan.Zero);
+        ResourceLease? two = budget.TryAcquire(new ResourceRequirement("GPU", 1, 0), TimeSpan.Zero);
         one.Should().NotBeNull();
         two.Should().BeNull();
     }

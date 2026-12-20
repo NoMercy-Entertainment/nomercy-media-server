@@ -113,6 +113,10 @@ public sealed class PluginAudioTools(
     /// <summary>The clock a render's limits and its exit grace period count on.</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
+    /// <summary>In background work the limits stand still while a server pause holds ffmpeg.</summary>
+    private TimeProvider RunClock =>
+        BackgroundWork.Current is { } work ? new PausableClock(work.Pause) : Clock;
+
     /// <summary>
     /// Where a graph too long for the command line is written for ffmpeg to
     /// read: the server's own temp folder, one folder per plugin, never the
@@ -215,6 +219,7 @@ public sealed class PluginAudioTools(
             return PluginAudioRunResult.Refused(resolvedText.Refusal);
         }
 
+        await BackgroundWork.WaitWhilePausedAsync(ct);
         if (!await _oneRunAtATime.WaitAsync(0, ct))
         {
             return PluginAudioRunResult.Refused(RunInProgress);
@@ -325,8 +330,9 @@ public sealed class PluginAudioTools(
         // Taken before any clock starts: waiting for another run's split is
         // not this run being slow.
         using IDisposable gpu = await TakeTheGpuAsync(ct);
-        using StemsplitProgressWatch progress = new(RoformerNoChunkLimit, Clock, roformerFilters);
-        using CancellationTokenSource afterTheSplit = new(Timeout.InfiniteTimeSpan, Clock);
+        TimeProvider clock = RunClock;
+        using StemsplitProgressWatch progress = new(RoformerNoChunkLimit, clock, roformerFilters);
+        using CancellationTokenSource afterTheSplit = new(Timeout.InfiniteTimeSpan, clock);
         using CancellationTokenSource endRun = CancellationTokenSource.CreateLinkedTokenSource(
             progress.Stalled,
             afterTheSplit.Token
@@ -517,6 +523,7 @@ public sealed class PluginAudioTools(
             return PluginAudioRunResult.Refused(graphText.Refusal);
         }
 
+        await BackgroundWork.WaitWhilePausedAsync(ct);
         if (!await _oneRunAtATime.WaitAsync(0, ct))
         {
             return PluginAudioRunResult.Refused(RunInProgress);
@@ -671,10 +678,11 @@ public sealed class PluginAudioTools(
             RunTimeout,
             ShortestStallLimit
         );
-        using PluginAudioRunWatch watch = new(limits, Clock);
+        TimeProvider clock = RunClock;
+        using PluginAudioRunWatch watch = new(limits, clock);
         using StemsplitProgressWatch progress = new(
             RoformerNoChunkLimit,
-            Clock,
+            clock,
             Math.Max(1, roformerFilters)
         );
         using CancellationTokenSource pastQuota = new();
@@ -941,11 +949,12 @@ public sealed class PluginAudioTools(
     )
     {
         TimeSpan runTimeout = timeout ?? RunTimeout;
+        using CancellationTokenSource limitCts = new(runTimeout, RunClock);
         using CancellationTokenSource runCts = CancellationTokenSource.CreateLinkedTokenSource(
             ct,
-            endRun
+            endRun,
+            limitCts.Token
         );
-        runCts.CancelAfter(runTimeout);
 
         // Disposed after the run has returned, as FfmpegExecutor does - never
         // through a `using`.
@@ -958,7 +967,7 @@ public sealed class PluginAudioTools(
         // caller cannot remove because ffmpeg still holds them open. The
         // kill signal ends the process at once, and the cancellation path
         // then only waits for a process that is already on its way out.
-        CancellationTokenSource graceCts = new(Timeout.InfiniteTimeSpan, Clock);
+        CancellationTokenSource graceCts = new(Timeout.InfiniteTimeSpan, RunClock);
         CancellationTokenSource killCts = CancellationTokenSource.CreateLinkedTokenSource(
             endRun,
             graceCts.Token
@@ -991,17 +1000,14 @@ public sealed class PluginAudioTools(
 
         try
         {
-            // A plugin run has its own clocks, which would count the paused time.
-            ProcessResult result = await BackgroundWork.StartUnmarked(() =>
-                processRunner.RunAsync(
-                    ffmpegPath,
-                    arguments,
-                    ObserveStdOut,
-                    onStdErr,
-                    AppFiles.FfmpegFolder,
-                    runCts.Token,
-                    killCts.Token
-                )
+            ProcessResult result = await processRunner.RunAsync(
+                ffmpegPath,
+                arguments,
+                ObserveStdOut,
+                onStdErr,
+                AppFiles.FfmpegFolder,
+                runCts.Token,
+                killCts.Token
             );
 
             if (!endRun.IsCancellationRequested)

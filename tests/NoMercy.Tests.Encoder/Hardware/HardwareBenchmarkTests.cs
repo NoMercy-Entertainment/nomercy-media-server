@@ -14,6 +14,7 @@ using Moq;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.Infrastructure;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Resources;
 
 namespace NoMercy.Tests.Encoder.Hardware;
@@ -944,6 +945,61 @@ public class HardwareBenchmarkTests
             NullLogger<HardwareBenchmark>.Instance,
             resourceMonitor: resourceMonitor
         );
+    }
+
+    [Fact]
+    public async Task CalibrateAsync_PausedDuringAProbe_MeasuresThatProbeAgain()
+    {
+        // A probe frozen halfway reports a speed the machine does not have.
+        List<string> undisturbed = [];
+        await NewBenchmark(processRunner: RecordingRunner(undisturbed).Object)
+            .CalibrateAsync(CancellationToken.None);
+
+        BackgroundPause pause = new();
+        List<string> started = [];
+        Mock<IProcessRunner> inner = RecordingRunner(started);
+        Mock<IProcessRunner> runner = new();
+        runner
+            .Setup(r =>
+                r.RunAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string[]>(),
+                    It.IsAny<Action<string>>(),
+                    It.IsAny<Action<string>>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                async (
+                    string path,
+                    string[] args,
+                    Action<string>? onStdOut,
+                    Action<string>? onStdErr,
+                    string? folder,
+                    CancellationToken ct
+                ) =>
+                {
+                    if (started.Count == 0)
+                    {
+                        pause.Pause();
+                        await Task.Delay(20, ct);
+                        pause.Resume();
+                    }
+
+                    return await inner.Object.RunAsync(path, args, onStdOut, onStdErr, folder, ct);
+                }
+            );
+
+        async Task CalibrateInBackground()
+        {
+            BackgroundWork.MarkFlow(pause, CancellationToken.None);
+            await NewBenchmark(processRunner: runner.Object).CalibrateAsync(CancellationToken.None);
+        }
+        await CalibrateInBackground();
+
+        started.Should().HaveCount(undisturbed.Count + 1);
+        started[1].Should().Be(started[0]);
     }
 
     private static Mock<IProcessRunner> RecordingRunner(List<string> started)
