@@ -314,10 +314,7 @@ public class AutoEncodeSubscriber(
                         File = file,
                         Folder = folders.FirstOrDefault(f =>
                             !string.IsNullOrEmpty(file.HostFolder)
-                            && file.HostFolder.StartsWith(
-                                f.Path,
-                                StringComparison.OrdinalIgnoreCase
-                            )
+                            && IsUnder(file.HostFolder, f.Path)
                         ),
                     })
                     .Where(x => x.Folder is not null)
@@ -326,6 +323,19 @@ public class AutoEncodeSubscriber(
                     .FirstOrDefault()
             )
             .Where(pair => pair.File is not null && pair.Folder is not null);
+    }
+
+    // The scanner stores HostFolder scope-relative, without a leading slash
+    // ("srv/media/Movies/X"), while Folder.Path of a local folder is absolute
+    // ("/srv/media/Movies"). Compare whole segments with both slashes trimmed.
+    private static bool IsUnder(string hostFolder, string folderPath)
+    {
+        string host = hostFolder.Replace('\\', '/').Trim('/');
+        string root = folderPath.Replace('\\', '/').Trim('/');
+
+        return root.Length == 0
+            || host.Equals(root, StringComparison.OrdinalIgnoreCase)
+            || host.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase);
     }
 
     // Lower number = preferred. Picks the lowest-latency / cheapest source

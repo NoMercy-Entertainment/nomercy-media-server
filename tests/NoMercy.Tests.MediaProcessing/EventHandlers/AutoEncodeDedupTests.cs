@@ -226,6 +226,24 @@ public class AutoEncodeDedupTests
     }
 
     [Fact]
+    public void Local_file_stored_without_its_leading_slash_is_found_under_its_absolute_folder()
+    {
+        // The scanner stores HostFolder scope-relative: "srv/media/Movies/X", no leading
+        // slash, while Folder.Path is "/srv/media/Movies". On Linux that broke the match
+        // and an auto-encode library never queued an encode.
+        Folder movies = Folder(Ulid.NewUlid(), "/srv/media/Movies", LocalDriverId);
+        Folder decoy = Folder(Ulid.NewUlid(), "/srv/media/Movies.old", LocalDriverId);
+
+        VideoFile file = Video("srv/media/Movies/Sintel (2010)", "/Sintel (2010).mp4");
+
+        List<(VideoFile File, Folder Folder)> picked = AutoEncodeSubscriber
+            .SelectSourcesToEncode([file], [decoy, movies], StandardDriverMap())
+            .ToList();
+
+        picked.Should().ContainSingle().Which.Folder.Id.Should().Be(movies.Id);
+    }
+
+    [Fact]
     public void Three_source_drivers_picks_the_one_with_lowest_preference()
     {
         // Same content on local + nfs + s3 → local wins.
