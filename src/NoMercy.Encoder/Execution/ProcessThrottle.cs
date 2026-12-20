@@ -15,135 +15,84 @@ namespace NoMercy.Encoder.Execution;
 
 public class ProcessThrottle(ILogger<ProcessThrottle> logger, IProcessSuspender suspender)
 {
-    // Two independent holds, the operator's pause and the live-playback yield:
-    // the process runs only when neither holds it. A DI singleton called from
-    // every worker thread, so both sets share one lock.
-    private readonly HashSet<int> _pausedPids = [];
-    private readonly HashSet<int> _yieldedPids = [];
+    /// <summary>Who keeps a process stopped. It runs only when nobody does.</summary>
+    [Flags]
+    private enum Hold
+    {
+        None = 0,
+        Operator = 1,
+        Playback = 2,
+        ServerPause = 4,
+    }
+
+    // A DI singleton called from every worker thread.
+    private readonly Dictionary<int, Hold> _holds = [];
     private readonly Lock _lock = new();
 
-    /// <summary>Operator pause: holds the process until <see cref="Resume"/>.</summary>
-    public void Suspend(int processId)
-    {
-        // Lock spans the OS call so a concurrent Resume on the same pid can't
-        // interleave between set-add and the actual SIGSTOP.
-        lock (_lock)
-        {
-            if (!_pausedPids.Add(processId))
-                return;
+    /// <summary>Operator pause of one task: holds the process until <see cref="Resume"/>.</summary>
+    public void Suspend(int processId) => Add(processId, Hold.Operator);
 
-            if (_yieldedPids.Contains(processId))
-                return;
-
-            suspender.Suspend(processId);
-
-            logger.LogDebug("Suspended process {Pid}", processId);
-        }
-    }
-
-    /// <summary>Ends the operator pause. The process stays stopped while playback holds it.</summary>
-    public void Resume(int processId)
-    {
-        lock (_lock)
-        {
-            if (!_pausedPids.Remove(processId))
-                return;
-
-            if (_yieldedPids.Contains(processId))
-                return;
-
-            suspender.Resume(processId);
-
-            logger.LogDebug("Resumed process {Pid}", processId);
-        }
-    }
+    /// <summary>Ends the operator pause. Any other hold still stops the process.</summary>
+    public void Resume(int processId) => Remove(processId, Hold.Operator);
 
     /// <summary>Live playback needs the capacity: stop the background encode.</summary>
-    public void YieldToPlayback(int processId)
-    {
-        lock (_lock)
-        {
-            if (!_yieldedPids.Add(processId))
-                return;
+    public void YieldToPlayback(int processId) => Add(processId, Hold.Playback);
 
-            if (_pausedPids.Contains(processId))
-                return;
+    /// <summary>Playback no longer needs the capacity. Any other hold still stops the process.</summary>
+    public void EndYield(int processId) => Remove(processId, Hold.Playback);
 
-            suspender.Suspend(processId);
+    /// <summary>The server-wide pause holds the process until <see cref="EndServerPause"/>.</summary>
+    public void HoldForServerPause(int processId) => Add(processId, Hold.ServerPause);
 
-            logger.LogDebug("Yielded process {Pid} to live playback", processId);
-        }
-    }
-
-    /// <summary>Playback no longer needs the capacity. An operator pause still holds the process.</summary>
-    public void EndYield(int processId)
-    {
-        lock (_lock)
-        {
-            if (!_yieldedPids.Remove(processId))
-                return;
-
-            if (_pausedPids.Contains(processId))
-                return;
-
-            suspender.Resume(processId);
-
-            logger.LogDebug("Process {Pid} no longer yields to live playback", processId);
-        }
-    }
+    /// <summary>Ends the server-wide pause. Any other hold still stops the process.</summary>
+    public void EndServerPause(int processId) => Remove(processId, Hold.ServerPause);
 
     /// <summary>The process exited: drop every hold so a reused pid starts clean.</summary>
     public void Forget(int processId)
     {
         lock (_lock)
-        {
-            _pausedPids.Remove(processId);
-            _yieldedPids.Remove(processId);
-        }
-    }
-
-    /// <summary>Pauses every registered encode ffmpeg; warns with <paramref name="runningEncodes"/> when none is reachable.</summary>
-    public IReadOnlyList<int> SuspendEncodes(
-        IEncoderProcessRegistry registry,
-        IReadOnlyCollection<string> runningEncodes
-    )
-    {
-        List<int> reached = [];
-        foreach (int jobId in registry.ActiveJobIds)
-        foreach (int processId in registry.GetProcessIds(jobId))
-        {
-            Suspend(processId);
-            reached.Add(processId);
-        }
-
-        if (reached.Count == 0 && runningEncodes.Count > 0)
-            logger.LogWarning(
-                "Encoder pause reached no ffmpeg process; still running: {RunningEncodes}",
-                string.Join(", ", runningEncodes)
-            );
-        else
-            logger.LogInformation(
-                "Encoder pause suspended {Count} ffmpeg process(es): {ProcessIds}",
-                reached.Count,
-                string.Join(", ", reached)
-            );
-
-        return reached;
-    }
-
-    /// <summary>Ends the operator pause of every encode ffmpeg in <paramref name="registry"/>.</summary>
-    public void ResumeEncodes(IEncoderProcessRegistry registry)
-    {
-        foreach (int jobId in registry.ActiveJobIds)
-        foreach (int processId in registry.GetProcessIds(jobId))
-            Resume(processId);
+            _holds.Remove(processId);
     }
 
     public bool IsSuspended(int processId)
     {
         lock (_lock)
+            return _holds.ContainsKey(processId);
+    }
+
+    private void Add(int processId, Hold hold)
+    {
+        // The lock spans the OS call, so a concurrent resume of the same pid can't
+        // land between the bookkeeping and the actual stop.
+        lock (_lock)
         {
-            return _pausedPids.Contains(processId) || _yieldedPids.Contains(processId);
+            Hold held = _holds.GetValueOrDefault(processId);
+            _holds[processId] = held | hold;
+            if (held != Hold.None)
+                return;
+
+            suspender.Suspend(processId);
+            logger.LogDebug("Suspended process {Pid} ({Hold})", processId, hold);
+        }
+    }
+
+    private void Remove(int processId, Hold hold)
+    {
+        lock (_lock)
+        {
+            Hold held = _holds.GetValueOrDefault(processId);
+            if (!held.HasFlag(hold))
+                return;
+
+            if (held != hold)
+            {
+                _holds[processId] = held & ~hold;
+                return;
+            }
+
+            _holds.Remove(processId);
+            suspender.Resume(processId);
+            logger.LogDebug("Resumed process {Pid} ({Hold})", processId, hold);
         }
     }
 }

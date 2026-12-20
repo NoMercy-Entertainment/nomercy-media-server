@@ -14,6 +14,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Infrastructure;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Providers.AcoustId;
 using NoMercy.Storage;
 
@@ -76,8 +77,7 @@ public sealed partial class FfmpegChromaprintFingerprinter(
         // ffmpeg reading a stalled network mount never returns, and RunAsync waits on
         // the caller's token alone — so one unreadable file held the single import
         // worker for good and every later music import queued behind it forever.
-        using CancellationTokenSource fingerprintCts =
-            CancellationTokenSource.CreateLinkedTokenSource(ct);
+        using PausableTimeout fingerprintCts = new(ct);
         fingerprintCts.CancelAfter(FingerprintTimeout);
 
         ProcessResult result;
@@ -90,7 +90,7 @@ public sealed partial class FfmpegChromaprintFingerprinter(
                 cancellationToken: fingerprintCts.Token
             );
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (fingerprintCts.TimedOut)
         {
             logger.LogWarning(
                 "chromaprint fingerprinting timed out after {Seconds}s for {Path}",
@@ -151,9 +151,7 @@ public sealed partial class FfmpegChromaprintFingerprinter(
             localPath,
         ];
 
-        using CancellationTokenSource probeCts = CancellationTokenSource.CreateLinkedTokenSource(
-            ct
-        );
+        using PausableTimeout probeCts = new(ct);
         probeCts.CancelAfter(FingerprintTimeout);
 
         ProcessResult result;
@@ -166,7 +164,7 @@ public sealed partial class FfmpegChromaprintFingerprinter(
                 cancellationToken: probeCts.Token
             );
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (probeCts.TimedOut)
         {
             logger.LogWarning("duration probe timed out for {Path}", localPath);
             return 0;

@@ -16,6 +16,7 @@ using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.FFProbe;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
@@ -100,7 +101,7 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
     {
         rootFolder = _driver.GetFullPath(rootFolder);
         return !_fileListingEnabled
-            ? await Task.Run(() => ScanFoldersOnly(rootFolder, depth))
+            ? await Task.Run(() => ScanFoldersOnlyAsync(rootFolder, depth))
             : await ScanFolderAsync(rootFolder, depth);
     }
 
@@ -179,6 +180,8 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                 SystemParallelism.Options,
                 async (directory, cancellationToken) =>
                 {
+                    await BackgroundWork.WaitWhilePausedAsync(cancellationToken);
+
                     string folderName = Path.GetFileName(directory);
 
                     if (
@@ -256,7 +259,10 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
         }
     }
 
-    private ConcurrentBag<MediaFolderExtend> ScanFoldersOnly(string folderPath, int depth)
+    private async Task<ConcurrentBag<MediaFolderExtend>> ScanFoldersOnlyAsync(
+        string folderPath,
+        int depth
+    )
     {
         folderPath = _driver.GetFullPath(folderPath.ToUtf8());
 
@@ -276,11 +282,13 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                 )
                 .OrderBy(f => f);
 
-            Parallel.ForEach(
+            await Parallel.ForEachAsync(
                 directories,
                 SystemParallelism.Options,
-                (directory, _) =>
+                async (directory, cancellationToken) =>
                 {
+                    await BackgroundWork.WaitWhilePausedAsync(cancellationToken);
+
                     string dir = _driver.GetFullPath(directory.ToUtf8());
                     Logger.App($"Scanning {dir}");
 
@@ -333,7 +341,10 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                                 FilePath = movieFile.Path,
                             },
 
-                            SubFolders = depth - 1 > 0 ? ScanFoldersOnly(directory, depth - 1) : [],
+                            SubFolders =
+                                depth - 1 > 0
+                                    ? await ScanFoldersOnlyAsync(directory, depth - 1)
+                                    : [],
                         }
                     );
                 }
@@ -472,6 +483,8 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                 SystemParallelism.Options,
                 async (file, cancellationToken) =>
                 {
+                    await BackgroundWork.WaitWhilePausedAsync(cancellationToken);
+
                     file = _driver.GetFullPath(file.ToUtf8());
 
                     if (Filter is not null)
@@ -546,6 +559,12 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
             ConcurrentBag<MediaFile> response = files.OrderBy(f => f.Name).ToConcurrentBag();
 
             return response;
+        }
+        // A part of the files would make the job treat the rest as deleted.
+        catch (OperationCanceledException)
+            when (BackgroundWork.Current?.HostStopping.IsCancellationRequested == true)
+        {
+            throw;
         }
         catch (Exception e)
         {

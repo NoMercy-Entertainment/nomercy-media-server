@@ -18,6 +18,7 @@ using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.NmSystem.Dto;
+using NoMercy.NmSystem.Lifecycle;
 
 namespace NoMercy.OpticalMedia.Sources.Bluray;
 
@@ -53,8 +54,7 @@ public partial class DiscScanner(
         // BD+ failures before attempting the full (potentially slow) scan.
         if (discType == OpticalDiscType.BluRay)
         {
-            using CancellationTokenSource probeCts =
-                CancellationTokenSource.CreateLinkedTokenSource(ct);
+            using PausableTimeout probeCts = new(ct);
             probeCts.CancelAfter(TimeSpan.FromSeconds(1));
 
             try
@@ -69,7 +69,7 @@ public partial class DiscScanner(
                 if (!preProbe.IsSuccess)
                     ClassifyBluRayStderr(drivePath, preProbe.StdErr);
             }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            catch (OperationCanceledException) when (probeCts.TimedOut)
             {
                 // 1-second timeout expired — process still running means the disc
                 // responded (just slowly). Let the real scan proceed.

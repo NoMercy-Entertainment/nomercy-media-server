@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NoMercy.Tests.Queue" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NoMercyQueue.Core\NoMercyQueue.Core.csproj" />
     <ProjectReference Include="..\NoMercy.NmSystem\NoMercy.NmSystem.csproj" />
   </ItemGroup>

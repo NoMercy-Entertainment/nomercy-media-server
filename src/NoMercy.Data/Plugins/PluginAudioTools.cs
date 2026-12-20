@@ -19,6 +19,7 @@ using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Startup;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Quotas;
@@ -990,14 +991,17 @@ public sealed class PluginAudioTools(
 
         try
         {
-            ProcessResult result = await processRunner.RunAsync(
-                ffmpegPath,
-                arguments,
-                ObserveStdOut,
-                onStdErr,
-                AppFiles.FfmpegFolder,
-                runCts.Token,
-                killCts.Token
+            // A plugin run has its own clocks, which would count the paused time.
+            ProcessResult result = await BackgroundWork.StartUnmarked(() =>
+                processRunner.RunAsync(
+                    ffmpegPath,
+                    arguments,
+                    ObserveStdOut,
+                    onStdErr,
+                    AppFiles.FfmpegFolder,
+                    runCts.Token,
+                    killCts.Token
+                )
             );
 
             if (!endRun.IsCancellationRequested)

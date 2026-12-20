@@ -37,6 +37,10 @@ public static class ServiceRegistration
         // default registration (see AddNoMercyEncoder) regardless of call order.
         services.TryAddSingleton<MediaActivityMonitor>();
         services.AddSingleton<IWorkerActivityGate, MediaPlaybackActivityGate>();
+        services.AddSingleton<
+            NmSystem.Lifecycle.IBackgroundPause,
+            NmSystem.Lifecycle.BackgroundPause
+        >();
         services.AddSingleton(sp =>
         {
             EncoderResourceConfig resources = sp.GetRequiredService<
@@ -109,7 +113,8 @@ public static class ServiceRegistration
                 resourceAwareQueues,
                 activityGate,
                 queueReadyStages,
-                sp.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? default
+                sp.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? default,
+                sp.GetRequiredService<NmSystem.Lifecycle.IBackgroundPause>()
             );
         });
         services.AddSingleton<JobDispatcher>(sp => sp.GetRequiredService<QueueRunner>().Dispatcher);

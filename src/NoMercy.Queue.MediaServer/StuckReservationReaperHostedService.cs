@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercyQueue;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
@@ -113,20 +114,24 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
     private readonly ILogger<StuckReservationReaperHostedService> _logger;
     private readonly TimeSpan _interval;
     private readonly TimeSpan _cutoff;
+    private readonly IBackgroundPause? _backgroundPause;
 
     public StuckReservationReaperHostedService(
         IServiceScopeFactory scopeFactory,
-        ILogger<StuckReservationReaperHostedService> logger
+        ILogger<StuckReservationReaperHostedService> logger,
+        IBackgroundPause backgroundPause
     )
-        : this(scopeFactory, logger, DefaultInterval, DefaultCutoff) { }
+        : this(scopeFactory, logger, DefaultInterval, DefaultCutoff, backgroundPause) { }
 
     internal StuckReservationReaperHostedService(
         IServiceScopeFactory scopeFactory,
         ILogger<StuckReservationReaperHostedService> logger,
         TimeSpan interval,
-        TimeSpan cutoff
+        TimeSpan cutoff,
+        IBackgroundPause? backgroundPause = null
     )
     {
+        _backgroundPause = backgroundPause;
         _scopeFactory = scopeFactory;
         _logger = logger;
         _interval = interval;
@@ -168,7 +173,9 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
             List<QueueJobModel> candidates =
             [
                 .. reserved.Where(job =>
-                    IsReclaimable(job) && (!running.Contains(job.Id) || job.ReservedAt < hungUtc)
+                    IsReclaimable(job)
+                    && RunningSince(job) is { } since
+                    && since < (running.Contains(job.Id) ? hungUtc : cutoffUtc)
                 ),
             ];
 
@@ -205,6 +212,12 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
             _logger.LogError(ex, "Stuck-reservation reaper pass failed; will retry next interval");
         }
     }
+
+    /// <summary>The reservation time moved up by the time the server was paused since then.</summary>
+    private DateTime? RunningSince(QueueJobModel job) =>
+        job.ReservedAt is { } reservedAt
+            ? reservedAt + (_backgroundPause?.PausedTimeSince(reservedAt) ?? TimeSpan.Zero)
+            : null;
 
     /// <summary>
     /// Clears rows that are unreserved and out of attempts. Unlike the

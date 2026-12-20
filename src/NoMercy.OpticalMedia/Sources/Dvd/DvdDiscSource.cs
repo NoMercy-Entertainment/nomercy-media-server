@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.NmSystem.Dto;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.OpticalMedia.Drives;
 
 namespace NoMercy.OpticalMedia.Sources.Dvd;
@@ -98,7 +99,11 @@ public sealed class DvdDiscSource(
 
     private ProbeCacheEntry NewProbeCacheEntry(DiscDrive drive, CancellationToken ct) =>
         new(
-            new(() => ProbeUncachedAsync(drive, ct), LazyThreadSafetyMode.ExecutionAndPublication),
+            // Playback may await the same probe, so a paused job must not hold it.
+            new(
+                () => BackgroundWork.StartUnmarked(() => ProbeUncachedAsync(drive, ct)),
+                LazyThreadSafetyMode.ExecutionAndPublication
+            ),
             DateTime.UtcNow + ProbeCacheTtl
         );
 

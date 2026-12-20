@@ -12,6 +12,8 @@
 using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using NoMercy.Encoder.Execution;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.Encoder.Infrastructure;
@@ -46,7 +48,8 @@ internal sealed class BoundedLineBuffer(int maxBytes)
     public override string ToString() => string.Join('\n', _lines);
 }
 
-public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
+public class ProcessRunner(ILogger<ProcessRunner> logger, ProcessThrottle? throttle = null)
+    : IProcessRunner
 {
     // 256 KB stderr keeps the tail of any reasonable failure intact (banner +
     // filter-init + actual error are well under this on every real-world
@@ -201,6 +204,8 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
         TimeSpan? timeout = null
     )
     {
+        await BackgroundWork.WaitWhilePausedAsync(cancellationToken);
+
         Stopwatch stopwatch = Stopwatch.StartNew();
 
         // A caller with a stdout callback has read every line by the time the
@@ -319,17 +324,40 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
+        int processId = process.Id;
+        BackgroundWork? background = BackgroundWork.Current;
+        IDisposable? freeze = throttle is null
+            ? null
+            : background?.Pause.Register(
+                () => throttle.HoldForServerPause(processId),
+                () => throttle.EndServerPause(processId)
+            );
+
+        // A frozen process never ends by itself, so a host stop has to end it even
+        // for a caller that passed no token.
+        using CancellationTokenSource stopCts = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken
+        );
+        using CancellationTokenRegistration hostStop =
+            background?.HostStopping.Register(() =>
+            {
+                if (background.Pause.IsPaused)
+                    stopCts.Cancel();
+            })
+            ?? default;
+
         // Wall-clock timeout: a probe that never exits (a stuck ffprobe on a
         // broken disc, a tool waiting on a pipe nobody feeds) must not hang
         // the caller forever. The timer kills the whole tree; the flag is set
         // only when the kill really happened, so a process that exits on its
         // own in the same instant is still reported as a normal exit.
         bool timedOut = false;
-        using CancellationTokenSource? timeoutCts = timeout is { } limit ? new(limit) : null;
+        using PausableTimeout timeoutClock = new();
         CancellationTokenRegistration timeoutRegistration = default;
-        if (timeoutCts is not null)
+        if (timeout is { } limit)
         {
-            timeoutRegistration = timeoutCts.Token.Register(() =>
+            timeoutClock.CancelAfter(limit);
+            timeoutRegistration = timeoutClock.Token.Register(() =>
             {
                 try
                 {
@@ -349,10 +377,9 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
 
         try
         {
-            await process.WaitForExitAsync(cancellationToken);
+            await process.WaitForExitAsync(stopCts.Token);
         }
-        catch (OperationCanceledException)
-            when (killedBySignal && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (killedBySignal && !stopCts.IsCancellationRequested)
         {
             // Process was killed by our kill signal, not by user cancellation.
             // Wait briefly for the kill to finalize.
@@ -372,11 +399,20 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
         {
             // User-initiated cancellation: attempt a graceful shutdown first,
             // then force-kill if FFmpeg does not exit within the grace period.
-            await KillGracefullyAsync(process, executable, logger);
+            // A frozen process cannot react to a polite request at all.
+            if (throttle?.IsSuspended(processId) == true)
+                ForceKill(process, executable, logger);
+            else
+                await KillGracefullyAsync(process, executable, logger);
             throw;
         }
         finally
         {
+            if (freeze is not null)
+            {
+                freeze.Dispose();
+                throttle?.Forget(processId);
+            }
             await killRegistration.DisposeAsync();
             await timeoutRegistration.DisposeAsync();
         }
@@ -473,15 +509,16 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
             // Grace period expired or wait failed — fall through to force-kill.
         }
 
-        // Force-kill the entire process tree.
+        ForceKill(process, executable, logger);
+    }
+
+    private static void ForceKill(Process process, string executable, ILogger logger)
+    {
         try
         {
             if (!process.HasExited)
             {
-                logger.LogDebug(
-                    "Grace period expired — force-killing process tree: {Executable}",
-                    executable
-                );
+                logger.LogDebug("Force-killing process tree: {Executable}", executable);
                 process.Kill(entireProcessTree: true);
             }
         }

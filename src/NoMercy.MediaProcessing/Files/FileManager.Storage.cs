@@ -23,6 +23,7 @@ using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Jobs.SubtitleJobs;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Storage;
 using NoMercyQueue;
 using Serilog.Events;
@@ -52,7 +53,10 @@ public partial class FileManager
             return;
 
         foreach (MediaFile item in items)
+        {
+            await BackgroundWork.WaitWhilePausedAsync();
             await StoreAudioItem(item);
+        }
 
         Logger.App($"Found {items.Count} music files");
     }
@@ -92,6 +96,7 @@ public partial class FileManager
         foreach (MediaFile item in items)
         {
             idx++;
+            await BackgroundWork.WaitWhilePausedAsync();
             await StoreVideoItem(item);
 
             if (idx % RescanProgressSettings.FilesPerProgressLine == 0 || idx == items.Count)
