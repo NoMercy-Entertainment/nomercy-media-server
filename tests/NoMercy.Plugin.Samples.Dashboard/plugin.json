@@ -6,6 +6,7 @@
   "assembly": "NoMercy.Plugin.Samples.Dashboard.dll",
   "autoEnabled": true,
   "capabilities": {
+    "hooks": ["ui"],
     "ws": true
   },
   "translations": {
