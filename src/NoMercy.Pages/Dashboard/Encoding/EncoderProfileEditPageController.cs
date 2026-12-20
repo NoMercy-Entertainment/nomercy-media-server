@@ -115,10 +115,7 @@ public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderPr
         return FormFields.Form(
             Words.Verbatim(profile.Name),
             UiActions.Request<EncoderProfileEditPageController>(SaveId, nameof(Save), null, id),
-            [
-                .. PlainFields(profile),
-                .. SectionFieldsOf(sections),
-            ]
+            [.. PlainFields(profile), .. SectionFieldsOf(sections)]
         );
     }
 
@@ -146,6 +143,10 @@ public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderPr
         IReadOnlyDictionary<string, string> sections
     ) =>
         IEncoderProfileForms.SectionNames.Select(
-            (name, index) => FormFields.Text(SectionFields[index], name, sections[name])
+            (name, index) =>
+                new NMTextField()
+                    .WithLabel(Words.Verbatim(name))
+                    .WithValue(sections[name])
+                    .WithAction(SectionFields[index])
         );
 }

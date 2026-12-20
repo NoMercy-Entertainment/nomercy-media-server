@@ -28,7 +28,7 @@ public static class KitCards
         if (data.Logo is not null)
             card = card.WithLogo(data.Logo);
         if (data.ColorPalette is not null)
-            card = card.WithColorPalette(data.ColorPalette);
+            card = card.WithColorPalette(KitPalette.Of(data.ColorPalette));
         if (data.HaveItems is { } have)
             card = card.WithHaveItems(have);
         if (data.NumberOfItems is { } number)
@@ -87,23 +87,37 @@ public static class KitCards
     public const string Summer = "Summer {year}";
     public const string Fall = "Fall {year}";
 
-    public static NMHomeCard HomeCard(HeroCard hero) =>
-        new NMHomeCard()
+    public static NMHomeCard HomeCard(HeroCard hero)
+    {
+        NMHomeCard card = new NMHomeCard()
             .WithTitle(hero.Title)
             .WithOverview(hero.Overview ?? string.Empty)
             .WithBackdrop(hero.Backdrop ?? string.Empty)
             .WithPoster(hero.Poster ?? string.Empty)
             .WithPosterIsTextless(hero.PosterIsTextless)
             .WithLogo(hero.Logo ?? string.Empty)
-            .WithColorPalette(hero.ColorPalette)
             .WithLink(hero.Link);
 
+        return hero.ColorPalette switch
+        {
+            null => card,
+            { } palette => card.WithColorPalette(KitPalette.Of(palette)),
+        };
+    }
+
     /// <summary>The hero of a TV page on the title it starts on; the kit view follows the focus after that.</summary>
-    public static NMHero Hero(HeroCard hero) =>
-        new NMHero()
+    public static NMHero Hero(HeroCard hero)
+    {
+        NMHero view = new NMHero()
             .WithTitle(hero.Title)
             .WithOverview(hero.Overview ?? string.Empty)
             .WithBackdrop(hero.Backdrop ?? string.Empty)
-            .WithLogo(hero.Logo ?? string.Empty)
-            .WithColorPalette(hero.ColorPalette);
+            .WithLogo(hero.Logo ?? string.Empty);
+
+        return hero.ColorPalette switch
+        {
+            null => view,
+            { } palette => view.WithColorPalette(KitPalette.Of(palette)),
+        };
+    }
 }

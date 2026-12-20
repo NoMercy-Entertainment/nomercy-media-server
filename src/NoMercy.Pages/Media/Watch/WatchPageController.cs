@@ -15,6 +15,7 @@ using NoMercy.Authorization;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media;
 using NoMercy.Rune;
@@ -48,7 +49,7 @@ public class WatchPageController(
             .WithStartAtS(resume?.Seconds ?? await MovieSeconds(type, id))
             .WithMode("fullscreen")
             .WithAutoplay(true)
-            .WithSetup(DefaultPlayerSetups.Video(hasSegments.Value));
+            .WithSetup(DefaultPlayerSetups.Video(hasSegments.Value).ToKit());
     }
 
     // A movie is one item: it starts where the user stopped.

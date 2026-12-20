@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Kit;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Pages.Media.Cards;
@@ -30,7 +31,7 @@ public sealed record PageGroup
     public required string Icon { get; init; }
     public required string AccentColor { get; init; }
     public string ItemShape { get; init; } = PosterShape;
-    public required object ItemPosters { get; init; }
+    public required IReadOnlyList<ItemPoster> ItemPosters { get; init; }
     public required int HaveItems { get; init; }
     public required int NumberOfItems { get; init; }
 
@@ -40,7 +41,7 @@ public sealed record PageGroup
     /// <summary>An anime theme, demographic or season, with the values today's group card sends.</summary>
     public static PageGroup From(AnimeGroupRow row)
     {
-        PagePoster[] posters = [.. row.Posters.Select(PagePoster.From)];
+        ItemPoster[] posters = [.. row.Posters.Select(PagePoster.From)];
         string title = TitleOf(row);
 
         return new()
@@ -97,7 +98,7 @@ public sealed record PageGroup
         };
 
     // The card takes its accent from the first front poster that has a color.
-    private static string AccentOf(PagePoster[] posters) =>
+    private static string AccentOf(ItemPoster[] posters) =>
         posters
             .Take(GroupItemPosters.FrontPosters)
             .Select(poster => poster.Color)

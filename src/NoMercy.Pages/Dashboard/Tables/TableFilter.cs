@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
 
@@ -20,7 +21,7 @@ public static class TableFilter
     public static NMActivityFilter Of<TController>(
         string name,
         string slot,
-        IEnumerable<ActivityFilterOption> options,
+        IEnumerable<ActivityOption> options,
         string? selected
     )
         where TController : PageController

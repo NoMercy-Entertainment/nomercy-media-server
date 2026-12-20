@@ -17,12 +17,14 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Watch;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
+using KitPlayerSetup = NoMercy.Kit.PlayerSetup;
 
 namespace NoMercy.Tests.Api.Watch;
 
@@ -110,7 +112,7 @@ public class WatchPageTests : IDisposable
         NMPlayerHost host = (await Page().Player("tv", "2001"))!;
 
         Assert.Equal(new PlayerItem("tv", "2001", "20010"), host.Item);
-        Assert.Equal(300, host.Start_at_s);
+        Assert.Equal(300, host.StartAtS);
         Assert.Contains(
             "\"item\":{\"type\":\"tv\",\"id\":\"2001\",\"start\":\"20010\"}",
             NoMercy.Rune.Engine.RuneJson.Write(host)
@@ -118,8 +120,11 @@ public class WatchPageTests : IDisposable
     }
 
     // The kit host carries the setup as data; the page fills it with the server's PlayerSetup.
-    private async Task<PlayerSetup> Setup(string type, string id) =>
-        Assert.IsType<PlayerSetup>((await Page().Player(type, id))!.Setup);
+    private async Task<KitPlayerSetup> Setup(string type, string id) =>
+        Assert.IsType<KitPlayerSetup>((await Page().Player(type, id))!.Setup);
+
+    private async Task<IReadOnlyList<PlayerPlugin>> Plugins(string type, string id) =>
+        (await Setup(type, id)).Plugins ?? [];
 
     [Fact]
     public async Task The_host_names_the_title_as_an_item_and_plays_it_fullscreen_from_the_start()
@@ -132,7 +137,7 @@ public class WatchPageTests : IDisposable
             "\"item\":{\"type\":\"movie\",\"id\":\"1001\"}",
             NoMercy.Rune.Engine.RuneJson.Write(host)
         );
-        Assert.Equal(0, host.Start_at_s);
+        Assert.Equal(0, host.StartAtS);
         Assert.Equal("fullscreen", host.Mode);
         Assert.True(host.Autoplay);
     }
@@ -175,9 +180,9 @@ public class WatchPageTests : IDisposable
         NMPlayerHost stopped = (await Page().Player("movie", "1001"))!;
         NMPlayerHost neverPlayed = (await Page().Player("movie", "1002"))!;
 
-        Assert.Equal(426, stopped.Start_at_s);
+        Assert.Equal(426, stopped.StartAtS);
         Assert.Contains("\"start_at_s\":426", NoMercy.Rune.Engine.RuneJson.Write(stopped));
-        Assert.Equal(0, neverPlayed.Start_at_s);
+        Assert.Equal(0, neverPlayed.StartAtS);
     }
 
     [Fact]
@@ -195,22 +200,22 @@ public class WatchPageTests : IDisposable
     [Fact]
     public async Task A_title_with_markers_gets_segment_skip_and_one_without_does_not()
     {
-        PlayerSetup marked = await Setup("movie", "1001");
-        PlayerSetup plain = await Setup("movie", "1002");
+        KitPlayerSetup marked = await Setup("movie", "1001");
+        IReadOnlyList<PlayerPlugin> plain = await Plugins("movie", "1002");
 
         Assert.Equal("default-video", marked.Name);
-        Assert.Contains(marked.Plugins, plugin => plugin.Id == "segment-skip");
-        Assert.DoesNotContain(plain.Plugins, plugin => plugin.Id == "segment-skip");
+        Assert.Contains(marked.Plugins ?? [], plugin => plugin.Id == "segment-skip");
+        Assert.DoesNotContain(plain, plugin => plugin.Id == "segment-skip");
     }
 
     [Fact]
     public async Task A_collection_and_a_special_keep_segment_skip_as_today()
     {
-        PlayerSetup collection = await Setup("collection", "10");
-        PlayerSetup special = await Setup("specials", SpecialId.ToString());
+        IReadOnlyList<PlayerPlugin> collection = await Plugins("collection", "10");
+        IReadOnlyList<PlayerPlugin> special = await Plugins("specials", SpecialId.ToString());
 
-        Assert.Contains(collection.Plugins, plugin => plugin.Id == "segment-skip");
-        Assert.Contains(special.Plugins, plugin => plugin.Id == "segment-skip");
+        Assert.Contains(collection, plugin => plugin.Id == "segment-skip");
+        Assert.Contains(special, plugin => plugin.Id == "segment-skip");
     }
 
     [Fact]

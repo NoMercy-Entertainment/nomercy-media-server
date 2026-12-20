@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Dto;
 using NoMercy.Pages.Dashboard.Tables;
@@ -72,7 +73,8 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
             TableFilter.Of<LogsPageController>(
                 LogsRequest.LevelField,
                 nameof(Logs),
-                Enum.GetNames<LogEventLevel>().Select(level => new ActivityFilterOption(level, level)),
+                Enum.GetNames<LogEventLevel>()
+                    .Select(level => new ActivityOption { Value = level, Label = level }),
                 request?.Level
             ),
             TableFilter.Of<LogsPageController>(
@@ -80,7 +82,11 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
                 nameof(Logs),
                 source
                     .Types()
-                    .Select(type => new ActivityFilterOption(type.Name, type.DisplayName)),
+                    .Select(type => new ActivityOption
+                    {
+                        Value = type.Name,
+                        Label = type.DisplayName,
+                    }),
                 request?.Type
             ),
         ];

@@ -51,11 +51,16 @@ public class LibraryPageController(
             ClientInfo.Language,
             Aborted
         );
-        List<PageTab> tabs =
+        List<TabItem> tabs =
         [
             .. AppFrame
                 .LibraryEntries(facts)
-                .Select(entry => new PageTab(entry.Title, entry.Route, entry.Icon)),
+                .Select(entry => new TabItem
+                {
+                    Label = entry.Title,
+                    Link = entry.Route,
+                    Icon = entry.Icon,
+                }),
         ];
 
         return new NMSectionTabs()
@@ -74,11 +79,12 @@ public class LibraryPageController(
 
         return new NMLetterIndex().WithLetters(
             AlphaBucket
-                .Buckets.Select(letter => new IndexLetter(
-                    letter,
-                    $"/libraries/{libraryId}/letter/{LetterRoute(letter)}",
-                    held.Contains(letter)
-                ))
+                .Buckets.Select(letter => new LetterEntry
+                {
+                    Letter = letter,
+                    Link = $"/libraries/{libraryId}/letter/{LetterRoute(letter)}",
+                    Enabled = held.Contains(letter),
+                })
                 .ToList()
         );
     }

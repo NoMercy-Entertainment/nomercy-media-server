@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json.Linq;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Libraries;
@@ -87,7 +88,7 @@ public class LibrariesPageAnimeTests
         Assert.Equal(KitCards.GroupItems, card.Subtitle?.Key);
         Assert.Equal(1, (int?)JObject.FromObject(card.Subtitle!.Values!)["count"]);
 
-        PagePoster poster = Assert.Single(Assert.IsType<PagePoster[]>(card.ItemPosters));
+        ItemPoster poster = Assert.Single(Assert.IsType<ItemPoster[]>(card.ItemPosters));
         Assert.False(string.IsNullOrEmpty(poster.Src));
         Assert.EndsWith($"/tmdb-images{poster.Src}?width={PagePoster.UrlWidth}", poster.Url);
         Assert.Equal(poster.Color ?? PageGroup.NeutralAccentColor, card.AccentColor);

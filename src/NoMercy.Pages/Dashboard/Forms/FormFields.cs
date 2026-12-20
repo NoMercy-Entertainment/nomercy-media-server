@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Problems;
@@ -22,28 +23,48 @@ namespace NoMercy.Pages.Dashboard.Forms;
 /// </summary>
 public static class FormFields
 {
-    public static NMTextField Text(string name, string label, string value = "") =>
-        new NMTextField().WithLabel(label, new { }).WithValue(value).WithAction(name);
+    public static NMTextField Text(
+        string name,
+        [ConstantExpected] string label,
+        string value = ""
+    ) => new NMTextField().WithLabel(Label(label)).WithValue(value).WithAction(name);
 
-    public static NMToggleField Toggle(string name, string label, bool on = false) =>
-        new NMToggleField().WithLabel(label, new { }).WithValue(on).WithAction(name);
+    public static NMToggleField Toggle(
+        string name,
+        [ConstantExpected] string label,
+        bool on = false
+    ) => new NMToggleField().WithLabel(Label(label)).WithValue(on).WithAction(name);
 
-    public static NMNumberField Number(string name, string label, int value = 0) =>
-        new NMNumberField().WithLabel(label, new { }).WithValue(value).WithAction(name);
+    public static NMNumberField Number(
+        string name,
+        [ConstantExpected] string label,
+        int value = 0
+    ) => new NMNumberField().WithLabel(Label(label)).WithValue(value).WithAction(name);
 
     public static NMChoiceField Choice(
         string name,
-        string label,
+        [ConstantExpected] string label,
         IEnumerable<(string Value, string Label)> options,
         string value = ""
     ) =>
         new NMChoiceField()
-            .WithLabel(label, new { })
-            .WithOptions(
-                options.Select(option => new { value = option.Value, label = option.Label })
-            )
+            .WithLabel(Label(label))
+            .WithOptions(Options(options))
             .WithValue(value)
             .WithAction(name);
+
+    /// <summary>A field label: a translation key with an empty values object, as the field labels have always been sent.</summary>
+    public static Text Label([ConstantExpected] string label) => new(label, new { });
+
+    /// <summary>The choices of a choice field. Their labels are data and go out as plain strings.</summary>
+    public static List<ChoiceOption> Options(IEnumerable<(string Value, string Label)> options) =>
+        [
+            .. options.Select(option => new ChoiceOption
+            {
+                Value = option.Value,
+                Label = Words.Verbatim(option.Label),
+            }),
+        ];
 
     /// <summary>The forms of one slot, side by side.</summary>
     public static NMContainer Group(params IComponent[] forms) =>
@@ -53,10 +74,7 @@ public static class FormFields
     public static NMContainer Form(Text title, UiAction submit, params IComponent[] fields) =>
         new NMContainer()
             .WithTitle(title)
-            .WithItems([
-                .. fields,
-                SubmitButton(title, submit),
-            ])
+            .WithItems([.. fields, SubmitButton(title, submit)])
             .WithOn(Triggers.Submit, submit);
 
     /// <summary>The button that sends the form: Enter is not a control a TV remote or a phone has.</summary>
