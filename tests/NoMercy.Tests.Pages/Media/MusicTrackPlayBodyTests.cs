@@ -60,6 +60,30 @@ public class MusicTrackPlayBodyTests
     }
 
     [Fact]
+    public async Task Album_Rows_PlayTheirOwnTrack()
+    {
+        NMContainer? tracks = await Page(new AlbumPageController(Queries))
+            .Tracks(MusicDetailDatabases.Sunrise.ToString());
+
+        List<(string? TrackId, string? Target)> plays =
+        [
+            .. tracks!.Items.Select(item =>
+            {
+                NMTrackRow row = (NMTrackRow)item.Props;
+
+                return (
+                    row.TrackId,
+                    row.Actions!.Single(action => action.Id == "music.track.play").Action.Target
+                );
+            }),
+        ];
+
+        Assert.NotEmpty(plays);
+        Assert.All(plays, play => Assert.Equal(play.TrackId, play.Target));
+        Assert.Equal(plays.Count, plays.Select(play => play.Target).Distinct().Count());
+    }
+
+    [Fact]
     public async Task Album_Rows_PlayOnTheAlbum()
     {
         NMContainer? tracks = await Page(new AlbumPageController(Queries))
