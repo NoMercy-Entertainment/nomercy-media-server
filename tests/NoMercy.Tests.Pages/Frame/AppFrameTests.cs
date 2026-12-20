@@ -63,7 +63,7 @@ public sealed class AppFrameTests
         "/dashboard/reclaim",
         "/dashboard/hardware",
         "/dashboard/plugins",
-        "/settings/security/bans",
+        "/dashboard/security",
         "/setup/select-servers",
     ];
 

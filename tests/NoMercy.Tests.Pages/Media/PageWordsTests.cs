@@ -34,8 +34,8 @@ public class PageWordsTests
         "Your music is in Music",
         "This server has music libraries only. Open Music to start listening.",
         "Continue watching",
-        "Remove from continue watching",
-        "Are you sure you want to remove this from continue watching?",
+        "library.base.remove_from_continue_watching",
+        "library.base.remove_from_continue_watching_confirm",
         "library.base.latest_in",
         "See all",
         "Show All",
@@ -156,7 +156,17 @@ public class PageWordsTests
 
         Assert.Equal("en", answer.Language);
         Assert.Equal(
-            [new KeyValuePair<string, string>("library.base.latest_in", "Latest in {library}")],
+            [
+                new KeyValuePair<string, string>("library.base.latest_in", "Latest in {library}"),
+                new KeyValuePair<string, string>(
+                    "library.base.remove_from_continue_watching",
+                    "Remove from continue watching"
+                ),
+                new KeyValuePair<string, string>(
+                    "library.base.remove_from_continue_watching_confirm",
+                    "Are you sure you want to remove this from continue watching?"
+                ),
+            ],
             answer.Texts
         );
     }

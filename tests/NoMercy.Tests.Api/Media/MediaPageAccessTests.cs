@@ -13,8 +13,11 @@ using System.Net;
 using System.Reflection;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Pages.Media;
 using NoMercy.Pages.Media.Home;
+using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Media.Libraries;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
@@ -116,5 +119,19 @@ public class MediaPageAccessTests(NoMercyApiFactory factory) : IClassFixture<NoM
             .GetAsync("/api/v1/pages/movie/9999999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public void TheInfoPageController_ResolvesFromTheServerServices()
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext =
+            new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+
+        InfoPageController controller = ActivatorUtilities.CreateInstance<InfoPageController>(
+            scope.ServiceProvider
+        );
+
+        Assert.IsType<InfoPageController>(controller);
     }
 }

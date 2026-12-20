@@ -14,11 +14,16 @@ using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Dto;
+using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Movies;
+using NoMercy.Providers.TMDB.Models.TV;
 using NoMercy.Tests.Database.Queries.Budget;
+using Serilog.Events;
 using Xunit;
 using Screen = NoMercy.Rune.Screen;
 
@@ -61,9 +66,40 @@ public class InfoTmdbFallbackTests
         return tmdb;
     }
 
+    private static TmdbTvShowAppends ShowAppends(bool adult) =>
+        new()
+        {
+            Id = UnheldMovie,
+            Name = "The Remote Show",
+            Overview = "About a made up remote show.",
+            PosterPath = "/show-poster.jpg",
+            Adult = adult,
+            EpisodeRunTime = [40],
+            NumberOfEpisodes = 24,
+            FirstAirDate = new(2020, 1, 1),
+            ExternalIds = new() { ImdbId = "tt0000042", TvdbId = 77 },
+            Genres = [new() { Id = 18, Name = "Drama" }],
+        };
+
+    private static ITvShowMetadataProvider Shows(TmdbTvShowAppends? answer)
+    {
+        Mock<ITvShowMetadataProvider> tmdb = new();
+        tmdb.Setup(provider =>
+                provider.GetTvShowAsync(
+                    It.IsAny<int>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(answer);
+
+        return tmdb.Object;
+    }
+
     private static InfoPageProvider Provider(
         Mock<IMovieMetadataProvider> tmdb,
-        bool allowAdult = false
+        bool allowAdult = false,
+        ITvShowMetadataProvider? shows = null
     ) =>
         new(
             new TitleInfoQueries(Source.Viewing()),
@@ -71,6 +107,7 @@ public class InfoTmdbFallbackTests
             new TitleHeadQueries(Source.Viewing()),
             new SeasonEpisodeQueries(Source.Viewing()),
             tmdb.Object,
+            shows ?? NoTmdb.Shows,
             Mock.Of<IServerConfiguration>(config => config.ShowAdultContent == allowAdult)
         );
 
@@ -152,6 +189,96 @@ public class InfoTmdbFallbackTests
                 ),
             Times.Never
         );
+    }
+
+    [Fact]
+    public async Task Hero_WhenTmdbFails_IsNothingAndTheFailureIsLogged()
+    {
+        Mock<IMovieMetadataProvider> tmdb = new();
+        tmdb.Setup(provider =>
+                provider.GetMovieAsync(
+                    It.IsAny<int>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new HttpRequestException("tmdb is down"));
+        List<LogEntry> logged = [];
+        void Collect(LogEntry entry) => logged.Add(entry);
+        Logger.LogEmitted += Collect;
+
+        try
+        {
+            InfoHeroRow? hero = await Provider(tmdb)
+                .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+
+            Assert.Null(hero);
+        }
+        finally
+        {
+            Logger.LogEmitted -= Collect;
+        }
+
+        Assert.Contains(logged, entry =>
+            entry.Type == "moviedb"
+            && entry.LogLevel == LogEventLevel.Warning
+            && entry.Message.Contains($"{UnheldMovie}")
+            && entry.Message.Contains("tmdb is down")
+        );
+    }
+
+    [Fact]
+    public async Task Hero_ForAShowTheServerDoesNotHold_IsReadFromTmdb()
+    {
+        InfoHeroRow? hero = await Provider(Tmdb(null), shows: Shows(ShowAppends(false)))
+            .Hero(MediaTypes.TvMediaType, UnheldMovie, "en", default);
+
+        Assert.Equal("The Remote Show", hero?.Title.Title);
+        Assert.Equal(MediaTypes.TvMediaType, hero?.Title.Kind);
+        Assert.Equal("remote.show", hero?.Title.TitleSort);
+        Assert.Equal(24, hero?.Title.NumberOfItems);
+        Assert.Equal(2400, hero?.Facts.DurationSeconds);
+        Assert.Equal("tt0000042", hero?.Facts.ImdbId);
+        Assert.Equal("77", hero?.Facts.TvdbId);
+        Assert.False(hero?.Available);
+    }
+
+    [Fact]
+    public async Task Hero_ForAnAdultShowTheServerDoesNotHold_IsRefusedWhenAdultIsOff()
+    {
+        InfoHeroRow? hero = await Provider(
+                Tmdb(null),
+                allowAdult: false,
+                shows: Shows(ShowAppends(true))
+            )
+            .Hero(MediaTypes.TvMediaType, UnheldMovie, "en", default);
+
+        Assert.Null(hero);
+    }
+
+    [Fact]
+    public async Task Hero_ForAMovieTheServerDoesNotHold_SortsTheTitleLikeAHeldMovie()
+    {
+        TmdbMovieAppends movie = Appends(false);
+        movie.Title = "The Remote Film";
+
+        InfoHeroRow? hero = await Provider(Tmdb(movie))
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+
+        Assert.Equal("The Remote Film".TitleSort(movie.ReleaseDate), hero?.Title.TitleSort);
+        Assert.Equal("remote.film", hero?.Title.TitleSort);
+    }
+
+    [Fact]
+    public async Task Hero_ForAMovieTheServerDoesNotHold_SkipsAGenreWithoutAName()
+    {
+        TmdbMovieAppends movie = Appends(false);
+        movie.Genres = [new() { Id = 1, Name = null }, new() { Id = 2, Name = "Drama" }];
+
+        InfoHeroRow? hero = await Provider(Tmdb(movie))
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+
+        Assert.Equal(["Drama"], hero?.Facts.Genres.Select(genre => genre.Name));
     }
 
     [Fact]

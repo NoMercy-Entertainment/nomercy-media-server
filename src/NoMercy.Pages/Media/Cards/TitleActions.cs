@@ -23,26 +23,28 @@ public static class TitleActions
     public const string WatchListTitle = "components.buttons.add_to_watchlist";
 
     public const string PlayTitle = "components.cards.watch";
-    public const string ResumeTitle = "Resume";
-    public const string NotAvailableTitle = "Not available";
-    public const string TrailerTitle = "Watch trailer";
-    public const string ShareTitle = "Share";
-    public const string AddToListTitle = "Add to list";
+    public const string ResumeTitle = "components.buttons.resume";
+    public const string NotAvailableTitle = "library.base.not_available";
+    public const string TrailerTitle = "library.base.watch_trailer";
+    public const string ShareTitle = "components.buttons.share";
+    public const string AddToListTitle = "components.buttons.add_to_list";
     public const string NoListsTitle = "library.base.no_lists_yet";
-    public const string ManageTitle = "Manage";
-    public const string RescanTitle = "Rescan files";
-    public const string RefreshTitle = "Refresh metadata";
-    public const string DeleteTitle = "Delete";
-    public const string EditTitle = "Edit on TMDB";
-    public const string DeleteConfirm = "Delete this title?";
+    public const string ManageTitle = "nav.manage";
+    public const string RescanTitle = "library.base.rescan_files";
+    public const string RefreshTitle = "library.base.refresh_metadata";
+    public const string DeleteTitle = "common.delete";
+    public const string EditTitle = "library.base.edit_on_tmdb";
+    public const string DeleteConfirm = "library.base.delete_title_confirm";
 
-    public const string RemoveContinueTitle = "Remove from continue watching";
+    public const string RemoveContinueTitle = "library.base.remove_from_continue_watching";
     public const string RemoveContinueConfirm =
-        "Are you sure you want to remove this from continue watching?";
+        "library.base.remove_from_continue_watching_confirm";
 
     /// <summary>The route that hides a title from the viewer's continue-watching row, as today's home calls it.</summary>
     public const string ContinueRoute = "/userData/continue";
 
+    private const string RemoveContinueId = "remove-continue";
+    private const string TrashIcon = "trash";
     private const string YoutubeSite = "YouTube";
 
     /// <summary>Opens the player on what the viewer continues; shows as not available while no file can play.</summary>
@@ -163,13 +165,13 @@ public static class TitleActions
     public static UiAction RemoveFromContinue(string kind, string id) =>
         UiActions
             .Request(
-                "remove-continue",
+                RemoveContinueId,
                 HttpMethod.Delete,
                 new Uri(ContinueRoute, UriKind.Relative),
                 new Dictionary<string, string> { ["id"] = id, ["type"] = kind }
             )
             .WithTitle(RemoveContinueTitle)
-            .WithIcon("trash")
+            .WithIcon(TrashIcon)
             .Destructive()
             .WithConfirm(RemoveContinueConfirm);
 

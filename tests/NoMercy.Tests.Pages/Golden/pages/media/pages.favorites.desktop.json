@@ -37,10 +37,10 @@
           "component": "NMEmptyState",
           "props": {
             "title": {
-              "key": "Nothing here yet"
+              "key": "library.base.nothing_yet"
             },
             "message": {
-              "key": "Items will appear here when they are added."
+              "key": "library.base.nothing_yet_message"
             },
             "icon": "library",
             "id": "/pages/favorites/NothingToShow#NMEmptyState"

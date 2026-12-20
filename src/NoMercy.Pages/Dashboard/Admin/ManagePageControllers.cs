@@ -22,6 +22,7 @@ using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Problems;
 using NoMercy.Rune;
 
@@ -46,7 +47,7 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
         [
             RowAction<UserRow>.WithValue(
                 SetPermission,
-                "Change permission",
+                "dashboard.users.change_permission",
                 MediaPermissionKeys.UsersPermissions,
                 async (key, value, ct) =>
                     (
@@ -242,11 +243,19 @@ public class LibrariesPageController(
 
     protected override IReadOnlyList<RowAction<LibraryRow>> Actions =>
         [
-            new(Rescan, "Rescan files", MediaPermissionKeys.LibraryManage, async (key, ct) =>
-                RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
+            new(
+                Rescan,
+                TitleActions.RescanTitle,
+                MediaPermissionKeys.LibraryManage,
+                async (key, ct) =>
+                    RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
             ),
-            new(Refresh, "Refresh metadata", MediaPermissionKeys.LibraryManage, async (key, ct) =>
-                RowKeys.Found(await writes.Refresh(RowKeys.UlidOf(key), ct), Missing)
+            new(
+                Refresh,
+                TitleActions.RefreshTitle,
+                MediaPermissionKeys.LibraryManage,
+                async (key, ct) =>
+                    RowKeys.Found(await writes.Refresh(RowKeys.UlidOf(key), ct), Missing)
             ),
             new(ScanNew, "Scan for new items", MediaPermissionKeys.LibraryManage, async (key, ct) =>
                 RowKeys.Found(await writes.ScanNew(RowKeys.UlidOf(key), ct), Missing)
@@ -408,8 +417,12 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
             new(Delete, "Delete special", MediaPermissionKeys.SpecialsManage, async (key, ct) =>
                 RowKeys.Found(await writes.Delete(RowKeys.UlidOf(key), ct), Missing)
             ),
-            new(Rescan, "Rescan files", MediaPermissionKeys.SpecialsManage, async (key, ct) =>
-                RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
+            new(
+                Rescan,
+                TitleActions.RescanTitle,
+                MediaPermissionKeys.SpecialsManage,
+                async (key, ct) =>
+                    RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
             ),
             RowAction<SpecialRow>.Position(
                 Sort,

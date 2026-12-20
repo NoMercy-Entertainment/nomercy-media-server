@@ -240,7 +240,11 @@ public class MusicStartDataTests
         ];
         Assert.Equal(["Aria North", "Sunrise", "Road Mix"], cards.Select(card => card.Title!.Key));
         Assert.Equal(
-            ["Most listened artist", "Most listened album", "Most listened playlist"],
+            [
+                "components.cards.most_listened_artist",
+                "components.cards.most_listened_album",
+                "components.cards.most_listened_playlist",
+            ],
             cards.Select(card => card.Label!.Key)
         );
         Assert.Equal(["artist", "album", "playlist"], cards.Select(card => card.Kind));

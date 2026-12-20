@@ -39,8 +39,8 @@ public class MusicPagesDataTests
 
     private static void AssertIsTheEmptyState(NMEmptyState? state)
     {
-        Assert.Equal("Nothing here yet", state?.Title?.Key);
-        Assert.Equal("Items will appear here when they are added.", state?.Message?.Key);
+        Assert.Equal("library.base.nothing_yet", state?.Title?.Key);
+        Assert.Equal("library.base.nothing_yet_message", state?.Message?.Key);
         Assert.Equal("library", state?.Icon);
     }
 

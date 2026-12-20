@@ -307,7 +307,7 @@ public static partial class AppFrame
                 Entry("reclaim", "nav.reclaim", "disk", "/dashboard/reclaim"),
                 Entry("hardware", "nav.hardware", "speedometer", "/dashboard/hardware"),
                 Entry("plugins", "nav.plugins", "layers", "/dashboard/plugins"),
-                Entry("security-bans", "nav.security_bans", "shield", "/settings/security/bans"),
+                Entry("security-bans", "nav.security_bans", "shield", "/dashboard/security"),
                 .. PluginsIn(facts, "dashboard"),
             ]
         );

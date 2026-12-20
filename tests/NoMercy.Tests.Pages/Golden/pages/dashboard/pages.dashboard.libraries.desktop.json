@@ -114,11 +114,11 @@
             "rowActions": [
               {
                 "key": "rescan",
-                "label": "Rescan files"
+                "label": "library.base.rescan_files"
               },
               {
                 "key": "refresh",
-                "label": "Refresh metadata"
+                "label": "library.base.refresh_metadata"
               },
               {
                 "key": "scan-new",

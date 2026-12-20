@@ -26,8 +26,8 @@ public delegate Task<List<T>> RowPart<T>(int skip, int take);
 /// </summary>
 public abstract class OffsetGridPage : MediaPage
 {
-    public const string NothingTitle = "Nothing here yet";
-    public const string NothingMessage = "Items will appear here when they are added.";
+    public const string NothingTitle = "library.base.nothing_yet";
+    public const string NothingMessage = "library.base.nothing_yet_message";
 
     private object? _first;
 

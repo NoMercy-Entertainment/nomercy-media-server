@@ -59,7 +59,7 @@
               },
               {
                 "key": "rescan",
-                "label": "Rescan files"
+                "label": "library.base.rescan_files"
               },
               {
                 "key": "sort",

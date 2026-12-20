@@ -227,7 +227,7 @@
               {
                 "id": "share",
                 "title": {
-                  "key": "Share"
+                  "key": "components.buttons.share"
                 },
                 "icon": "share",
                 "action": {
@@ -286,7 +286,7 @@
               {
                 "id": "add-to-list",
                 "title": {
-                  "key": "Add to list"
+                  "key": "components.buttons.add_to_list"
                 },
                 "icon": "playlist-add",
                 "action": {
@@ -325,7 +325,7 @@
               {
                 "id": "manage",
                 "title": {
-                  "key": "Manage"
+                  "key": "nav.manage"
                 },
                 "icon": "settings",
                 "action": {
@@ -335,7 +335,7 @@
                     {
                       "id": "rescan",
                       "title": {
-                        "key": "Rescan files"
+                        "key": "library.base.rescan_files"
                       },
                       "action": {
                         "kind": "request",
@@ -346,7 +346,7 @@
                     {
                       "id": "refresh",
                       "title": {
-                        "key": "Refresh metadata"
+                        "key": "library.base.refresh_metadata"
                       },
                       "action": {
                         "kind": "request",
@@ -357,7 +357,7 @@
                     {
                       "id": "delete",
                       "title": {
-                        "key": "Delete"
+                        "key": "common.delete"
                       },
                       "isDestructive": true,
                       "action": {
@@ -365,14 +365,14 @@
                         "target": "/tv/2001",
                         "method": "DELETE",
                         "confirm": {
-                          "key": "Delete this title?"
+                          "key": "library.base.delete_title_confirm"
                         }
                       }
                     },
                     {
                       "id": "edit",
                       "title": {
-                        "key": "Edit on TMDB"
+                        "key": "library.base.edit_on_tmdb"
                       },
                       "action": {
                         "kind": "navigate",

@@ -269,7 +269,7 @@ public class AbuseGuard(
                     Message =
                         $"{address} was {sentence} as a {verdict} after {offenceCount} offence(s) on {path}.",
                     Type = "security",
-                    Route = "/settings/security/bans",
+                    Route = "/dashboard/security",
                     UserId = owner.Id,
                 },
                 ct

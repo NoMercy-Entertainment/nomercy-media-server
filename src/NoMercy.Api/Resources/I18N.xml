@@ -1120,6 +1120,61 @@
     <Value lang="nl">Nieuw in {library}</Value>
   </Entry>
   <Entry>
+    <Key>components.buttons.resume</Key>
+    <Value lang="en">Resume</Value>
+    <Value lang="nl">Hervatten</Value>
+  </Entry>
+  <Entry>
+    <Key>library.base.delete_title_confirm</Key>
+    <Value lang="en">Delete this title?</Value>
+    <Value lang="nl">Deze titel verwijderen?</Value>
+  </Entry>
+  <Entry>
+    <Key>library.base.remove_from_continue_watching</Key>
+    <Value lang="en">Remove from continue watching</Value>
+    <Value lang="nl">Uit Doorgaan met kijken verwijderen</Value>
+  </Entry>
+  <Entry>
+    <Key>library.base.remove_from_continue_watching_confirm</Key>
+    <Value lang="en">Are you sure you want to remove this from continue watching?</Value>
+    <Value lang="nl">Weet je zeker dat je dit uit Doorgaan met kijken wilt verwijderen?</Value>
+  </Entry>
+  <Entry>
+    <Key>components.cards.most_listened_artist</Key>
+    <Value lang="en">Most listened artist</Value>
+    <Value lang="nl">Meest beluisterde artiest</Value>
+  </Entry>
+  <Entry>
+    <Key>components.cards.most_listened_album</Key>
+    <Value lang="en">Most listened album</Value>
+    <Value lang="nl">Meest beluisterd album</Value>
+  </Entry>
+  <Entry>
+    <Key>components.cards.most_listened_playlist</Key>
+    <Value lang="en">Most listened playlist</Value>
+    <Value lang="nl">Meest beluisterde afspeellijst</Value>
+  </Entry>
+  <Entry>
+    <Key>music.recently_played</Key>
+    <Value lang="en">Recently Played</Value>
+    <Value lang="nl">Recent afgespeeld</Value>
+  </Entry>
+  <Entry>
+    <Key>library.base.nothing_yet</Key>
+    <Value lang="en">Nothing here yet</Value>
+    <Value lang="nl">Nog niets hier</Value>
+  </Entry>
+  <Entry>
+    <Key>library.base.nothing_yet_message</Key>
+    <Value lang="en">Items will appear here when they are added.</Value>
+    <Value lang="nl">Items verschijnen hier zodra ze zijn toegevoegd.</Value>
+  </Entry>
+  <Entry>
+    <Key>dashboard.users.change_permission</Key>
+    <Value lang="en">Change permission</Value>
+    <Value lang="nl">Toestemming wijzigen</Value>
+  </Entry>
+  <Entry>
     <Key>No libraries yet</Key>
     <Value lang="nl">Nog geen bibliotheken</Value>
   </Entry>

@@ -20,6 +20,8 @@ internal static class NoTmdb
 {
     public static IMovieMetadataProvider Movies => Mock.Of<IMovieMetadataProvider>();
 
+    public static ITvShowMetadataProvider Shows => Mock.Of<ITvShowMetadataProvider>();
+
     public static IServerConfiguration Config =>
         Mock.Of<IServerConfiguration>(config => config.ShowAdultContent == false);
 }

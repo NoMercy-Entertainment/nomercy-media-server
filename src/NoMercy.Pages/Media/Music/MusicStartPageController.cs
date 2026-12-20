@@ -42,7 +42,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
-    [Words("Most listened artist", "Most listened album", "Most listened playlist")]
+    [Words(MostListenedArtistTitle, MostListenedAlbumTitle, MostListenedPlaylistTitle)]
     public async Task<NMContainer?> TopItems()
     {
         if (!ShowsTopItems(ClientInfo.Device))
@@ -56,20 +56,20 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         return new NMContainer()
             .WithId("top-items")
             .WithItems([
-                Top(artist, "favorite-artist", "Most listened artist"),
-                Top(album, "favorite-album", "Most listened album"),
-                Top(playlist, "favorite-playlist", "Most listened playlist"),
+                Top(artist, "favorite-artist", MostListenedArtistTitle),
+                Top(album, "favorite-album", MostListenedAlbumTitle),
+                Top(playlist, "favorite-playlist", MostListenedPlaylistTitle),
             ]);
     }
 
     // The albums the user played last. A play moves them, so the row reads fresh on each page load.
     [Slot]
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
-    [Words("Recently Played")]
+    [Words(RecentlyPlayedTitle)]
     public async Task<NMCarousel> RecentlyPlayed() =>
         Row(
             "recently-played",
-            "Recently Played",
+            RecentlyPlayedTitle,
             null,
             await queries.RecentlyPlayedAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
@@ -145,6 +145,10 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     }
 
     private const string GenresTitle = "library.base.genres";
+    private const string RecentlyPlayedTitle = "music.recently_played";
+    private const string MostListenedArtistTitle = "components.cards.most_listened_artist";
+    private const string MostListenedAlbumTitle = "components.cards.most_listened_album";
+    private const string MostListenedPlaylistTitle = "components.cards.most_listened_playlist";
 
     // Today's GET /music/start loads this many cards per row for every screen, and sends them all.
     private const int RowSize = UiLimits.MaximumCardsInCarousel;

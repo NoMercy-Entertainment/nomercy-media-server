@@ -101,7 +101,7 @@
             "rowActions": [
               {
                 "key": "set-permission",
-                "label": "Change permission"
+                "label": "dashboard.users.change_permission"
               }
             ],
             "sortBy": "name",

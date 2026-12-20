@@ -48,6 +48,7 @@ public class InfoHeroBaselineTests
                 new TitleHeadQueries(Source.Viewing(user)),
                 new SeasonEpisodeQueries(Source.Viewing(user)),
                 NoTmdb.Movies,
+                NoTmdb.Shows,
                 NoTmdb.Config
             )
         )
@@ -179,7 +180,7 @@ public class InfoHeroBaselineTests
 
         UiAction play = Control(hero, "play");
 
-        Assert.Equal("Resume", play.Title!.Key);
+        Assert.Equal("components.buttons.resume", play.Title!.Key);
         Assert.Null(play.Title.Values);
         Assert.Equal("/movie/604/watch", play.Action.Target);
     }
@@ -207,7 +208,7 @@ public class InfoHeroBaselineTests
 
         UiAction play = TitleActions.Play(new("/tv/9", UriKind.Relative), true, target);
 
-        Assert.Equal("Resume", play.Title!.Key);
+        Assert.Equal("components.buttons.resume", play.Title!.Key);
         Assert.Equal("/tv/9/watch?season=1&episode=2", play.Action.Target);
     }
 
@@ -246,7 +247,7 @@ public class InfoHeroBaselineTests
         UiAction play = Control(hero, "play");
 
         Assert.True(play.IsDisabled);
-        Assert.Equal("Not available", play.Title!.Key);
+        Assert.Equal("library.base.not_available", play.Title!.Key);
     }
 
     [Fact]
@@ -554,16 +555,16 @@ public class InfoHeroBaselineTests
             new HashSet<string>
             {
                 "components.cards.watch",
-                "Resume",
-                "Not available",
-                "Watch trailer",
-                "Share",
-                "Add to list",
-                "Manage",
-                "Rescan files",
-                "Refresh metadata",
-                "Delete",
-                "Edit on TMDB",
+                "components.buttons.resume",
+                "library.base.not_available",
+                "library.base.watch_trailer",
+                "components.buttons.share",
+                "components.buttons.add_to_list",
+                "nav.manage",
+                "library.base.rescan_files",
+                "library.base.refresh_metadata",
+                "common.delete",
+                "library.base.edit_on_tmdb",
                 "External links",
             }
         );

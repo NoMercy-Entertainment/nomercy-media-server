@@ -154,6 +154,7 @@ public class UnknownIdPageTests
                 new TitleHeadQueries(Video.Viewing()),
                 new SeasonEpisodeQueries(Video.Viewing()),
                 NoTmdb.Movies,
+                NoTmdb.Shows,
                 NoTmdb.Config
             )
         );

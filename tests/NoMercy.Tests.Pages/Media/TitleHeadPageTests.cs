@@ -43,6 +43,7 @@ public class TitleHeadPageTests
                 new TitleHeadQueries(Source.Viewing()),
                 new SeasonEpisodeQueries(Source.Viewing()),
                 NoTmdb.Movies,
+                NoTmdb.Shows,
                 NoTmdb.Config
             )
         )

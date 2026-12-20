@@ -110,6 +110,7 @@ public sealed class ViewerAccessTests : IDisposable
             new TitleHeadQueries(_database.Viewing(user)),
             new SeasonEpisodeQueries(_database.Viewing(user)),
             NoTmdb.Movies,
+            NoTmdb.Shows,
             NoTmdb.Config
         );
 
