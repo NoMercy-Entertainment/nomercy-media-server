@@ -18,7 +18,7 @@ public class MusicDetailPageTests
 
     private static readonly MusicDetailQueries Queries = new(Database);
 
-    private static readonly MusicRepository Today = new(Database);
+    private static readonly MusicRepository Today = new(Database, _ => Task.FromResult(false));
 
     private static readonly Guid Caller = BudgetDatabase.Caller;
 
@@ -192,7 +192,7 @@ public class MusicDetailPageTests
     [Fact]
     public async Task Genres_AreTheGenresOfTodaysEndpoint()
     {
-        MusicGenreCards genres = new(new(Database), Database);
+        MusicGenreCards genres = new(new(Database), Database, _ => Task.FromResult(false));
         List<string> today =
         [
             .. (await genres.GetMusicGenreCardsAsync(Caller)).Select(card => Lower(card.Id)),
@@ -213,7 +213,7 @@ public class MusicDetailPageTests
     [Fact]
     public async Task GenresLetter_AreTheGenresOfTodaysEndpointUnderTheLetter()
     {
-        MusicGenreCards genres = new(new(Database), Database);
+        MusicGenreCards genres = new(new(Database), Database, _ => Task.FromResult(false));
         List<string> today =
         [
             .. (await genres.GetPaginatedMusicGenreCardsAsync(Caller, "r", 50, 0)).Select(card =>

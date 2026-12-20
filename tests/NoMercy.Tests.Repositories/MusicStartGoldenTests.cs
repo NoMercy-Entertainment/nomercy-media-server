@@ -39,7 +39,9 @@ public class MusicStartGoldenTests : IDisposable
     }
 
     private Task<MusicStartPageData> Today() =>
-        new MusicRepository(_factory).GetMusicStartPageAsync(SeedConstants.UserId);
+        new MusicRepository(_factory, _ => Task.FromResult(false)).GetMusicStartPageAsync(
+            SeedConstants.UserId
+        );
 
     private MusicQueries Rune => new(_factory);
 

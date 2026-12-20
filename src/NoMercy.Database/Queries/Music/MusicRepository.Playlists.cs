@@ -404,7 +404,12 @@ public partial class MusicRepository
             })
             .Take(take)
             .ToListAsync(ct);
-        return await MusicGroupCovers.FillPlaylistsAsync(mediaContext, playlists, ct);
+        return await MusicGroupCovers.FillPlaylistsAsync(
+            mediaContext,
+            playlists,
+            coverIsStored,
+            ct
+        );
     }
 
     public async Task<List<PlaylistCardDto>> GetPlaylistCardsByIdsAsync(
@@ -430,7 +435,12 @@ public partial class MusicRepository
                     .Count(TrackAvailability.PlaylistTrackIsPlayable),
             })
             .ToListAsync(ct);
-        return await MusicGroupCovers.FillPlaylistsAsync(mediaContext, playlists, ct);
+        return await MusicGroupCovers.FillPlaylistsAsync(
+            mediaContext,
+            playlists,
+            coverIsStored,
+            ct
+        );
     }
 
     #endregion

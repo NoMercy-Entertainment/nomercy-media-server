@@ -14,25 +14,13 @@ using NoMercy.Storage;
 
 namespace NoMercy.Database.Queries.Music;
 
-/// <summary>Answers whether a music cover file is in the artwork store; set once at startup.</summary>
-public static class MusicCoverPresence
+/// <summary>Answers whether a music cover file is in the artwork store it is given.</summary>
+public sealed class MusicCoverPresence(IStorage storage)
 {
-    private static IStorage? _storage;
-
-    public static void Initialize(IStorage storage)
-    {
-        _storage = storage;
-    }
-
-    public static Task<bool> IsStored(string fileName) =>
-        Storage.ExistsAsync(
-            Path.Combine(AppFiles.MusicImagesPath, fileName),
+    /// <param name="cover">A stored cover name ("/a.jpg") or a bare file name.</param>
+    public Task<bool> IsStoredAsync(string cover) =>
+        storage.ExistsAsync(
+            Path.Combine(AppFiles.MusicImagesPath, Path.GetFileName(cover)),
             CancellationToken.None
-        );
-
-    private static IStorage Storage =>
-        _storage
-        ?? throw new InvalidOperationException(
-            "MusicCoverPresence has not been initialized. Call MusicCoverPresence.Initialize() at startup."
         );
 }

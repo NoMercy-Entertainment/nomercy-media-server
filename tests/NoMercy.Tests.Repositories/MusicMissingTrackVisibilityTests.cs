@@ -43,7 +43,7 @@ public class MusicMissingTrackVisibilityTests : IDisposable
     {
         (_factory, _connection) = TestMediaContextFactory.CreateFactory();
         _context = _factory.CreateDbContext();
-        _repository = new(_factory);
+        _repository = new(_factory, _ => Task.FromResult(false));
         Seed();
     }
 

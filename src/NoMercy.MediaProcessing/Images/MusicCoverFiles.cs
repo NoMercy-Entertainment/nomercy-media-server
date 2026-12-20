@@ -24,8 +24,7 @@ namespace NoMercy.MediaProcessing.Images;
 /// </summary>
 public class MusicCoverFiles
 {
-    public virtual Task<bool> IsStoredAsync(string cover) =>
-        FanArtImageClient.IsStored(Path.GetFileName(cover));
+    public virtual Task<bool> IsStoredAsync(string cover) => FanArtImageClient.IsStored(cover);
 
     /// <returns>The stored file name of the first candidate that downloaded, or <c>null</c>.</returns>
     public Task<string?> StoreFirstFanArtAsync(IEnumerable<Uri> candidates) =>

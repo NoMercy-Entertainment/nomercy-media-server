@@ -102,7 +102,9 @@ public class MusicHubItemTaggedPositionTests : IClassFixture<NoMercyApiFactory>
         CastPanelWakeLauncher castPanelWakeLauncher =
             _factory.Services.GetRequiredService<CastPanelWakeLauncher>();
 
-        MusicPlaylistManager musicPlaylistManager = new(new MusicRepository(contextFactory));
+        MusicPlaylistManager musicPlaylistManager = new(
+            new MusicRepository(contextFactory, _ => Task.FromResult(false))
+        );
         DeviceBusRegistry busRegistry = new(
             new DeviceQueries(contextFactory),
             Mock.Of<IHubContext<DeviceHub>>(),

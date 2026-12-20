@@ -17,10 +17,11 @@ using NoMercy.Database.Queries.Shared;
 namespace NoMercy.Data.Services;
 
 /// <summary>Music genre cards with their covers: the genre query plus the cover pick, which needs the artwork store.</summary>
+/// <param name="coverIsStored">Whether a cover file is in the artwork store; production passes <see cref="MusicCoverPresence.IsStoredAsync"/>.</param>
 public sealed class MusicGenreCards(
     MusicGenreQueries genreQueries,
     IDbContextFactory<MediaContext> contextFactory,
-    Func<string, Task<bool>>? coverIsStored = null
+    Func<string, Task<bool>> coverIsStored
 )
 {
     public async Task<List<MusicGenreCardDto>> GetMusicGenreCardsAsync(
@@ -61,8 +62,8 @@ public sealed class MusicGenreCards(
             context,
             userId,
             [genreId],
-            ct,
-            coverIsStored
+            coverIsStored,
+            ct
         );
         return covers.GetValueOrDefault(genreId) ?? [];
     }
@@ -83,6 +84,6 @@ public sealed class MusicGenreCards(
             }),
         ];
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await MusicGroupCovers.FillGenresAsync(context, userId, genres, ct, coverIsStored);
+        return await MusicGroupCovers.FillGenresAsync(context, userId, genres, coverIsStored, ct);
     }
 }

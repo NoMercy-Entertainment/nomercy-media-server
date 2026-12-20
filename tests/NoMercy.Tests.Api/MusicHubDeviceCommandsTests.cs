@@ -173,7 +173,9 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
             _ => new(chromeCast, NullLogger<CastPanelWakeLauncher>.Instance),
         };
 
-        MusicPlaylistManager musicPlaylistManager = new(new MusicRepository(contextFactory));
+        MusicPlaylistManager musicPlaylistManager = new(
+            new MusicRepository(contextFactory, _ => Task.FromResult(false))
+        );
         busRegistry ??= new(
             new DeviceQueries(contextFactory),
             Mock.Of<IHubContext<DeviceHub>>(),

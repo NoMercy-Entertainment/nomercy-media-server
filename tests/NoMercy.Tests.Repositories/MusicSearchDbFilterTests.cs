@@ -267,7 +267,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchArtistIdsAsync_AccentedQuery_FindsMatch()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "beyonce" should find "Beyoncé" via accent normalization
         List<Guid> ids = await repository.SearchArtistIdsAsync("beyonce", SeedConstants.UserId);
@@ -278,7 +278,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchArtistIdsAsync_UmlautQuery_FindsMatch()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "motley crue" should find "Mötley Crüe"
         List<Guid> ids = await repository.SearchArtistIdsAsync("motley crue", SeedConstants.UserId);
@@ -289,7 +289,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchArtistIdsAsync_EmDashNormalized_FindsMatch()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "twenty-one" should find "Twenty—One Pilots" (em dash normalized to hyphen)
         List<Guid> ids = await repository.SearchArtistIdsAsync("twenty-one", SeedConstants.UserId);
@@ -300,7 +300,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchArtistIdsAsync_CaseInsensitive_FindsMatch()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "rolling stones" should find "The Rolling Stones"
         List<Guid> ids = await repository.SearchArtistIdsAsync(
@@ -314,7 +314,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchArtistIdsAsync_NoMatch_ReturnsEmpty()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         List<Guid> ids = await repository.SearchArtistIdsAsync(
             "nonexistent artist",
@@ -326,7 +326,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchAlbumIdsAsync_AccentedAlbum_FindsMatch()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "resume" should find "Résumé"
         List<Guid> ids = await repository.SearchAlbumIdsAsync("resume", SeedConstants.UserId);
@@ -337,7 +337,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchTrackIdsAsync_AccentedTrack_FindsMatch()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "deja vu" should find "Déjà Vu"
         List<Guid> ids = await repository.SearchTrackIdsAsync("deja vu", SeedConstants.UserId);
@@ -348,7 +348,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchPlaylistIdsAsync_AccentedPlaylist_FindsMatch()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "cafe" should find "Café Vibes"
         List<Guid> ids = await repository.SearchPlaylistIdsAsync("cafe", SeedConstants.UserId);
@@ -385,7 +385,9 @@ public class MusicSearchDbFilterTests : IDisposable
             await initContext.Database.EnsureCreatedAsync();
         }
 
-        MusicRepository repository = new(new TestDbContextFactory(options));
+        MusicRepository repository = new(new TestDbContextFactory(options), _ =>
+            Task.FromResult(false)
+        );
         interceptor.Clear();
 
         await repository.SearchArtistIdsAsync("test", SeedConstants.UserId);
@@ -399,7 +401,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [Fact]
     public async Task SearchArtistIdsAsync_PartialMatch_FindsMultiple()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         // "e" should match multiple artists (Beyoncé, Mötley Crüe, Twenty—One Pilots, The Rolling Stones)
         List<Guid> ids = await repository.SearchArtistIdsAsync("e", SeedConstants.UserId);
@@ -418,7 +420,7 @@ public class MusicSearchDbFilterTests : IDisposable
     [InlineData("track-cards")]
     public async Task Search_ReturnsNothingOutsideTheUsersPlaylistsAndLibraries(string kind)
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
         Guid otherUser = SeedConstants.OtherUserId;
         Guid playlistId = Guid.Parse("d0000001-0000-0000-0000-000000000001");
         Guid albumId = Guid.Parse("b0000001-0000-0000-0000-000000000001");

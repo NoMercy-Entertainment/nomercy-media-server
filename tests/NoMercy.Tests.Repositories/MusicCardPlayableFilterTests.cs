@@ -43,7 +43,7 @@ public class MusicCardPlayableFilterTests : IDisposable
         (IDbContextFactory<MediaContext> factory, _connection) =
             TestMediaContextFactory.CreateFactory();
         _context = factory.CreateDbContext();
-        _repository = new(factory);
+        _repository = new(factory, _ => Task.FromResult(false));
         Seed();
     }
 

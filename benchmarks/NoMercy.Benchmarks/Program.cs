@@ -164,11 +164,17 @@ internal static class Program
         {
             LoggingMediaContextFactory loggingFactory = new();
             Console.WriteLine("=== GetArtistAsync SQL (cold) ===");
-            await new MusicRepository(loggingFactory).GetArtistAsync(userId, artistId);
+            await new MusicRepository(loggingFactory, _ => Task.FromResult(false)).GetArtistAsync(
+                userId,
+                artistId
+            );
             Console.WriteLine();
             Console.WriteLine("=== GetArtistAsync SQL (warm) ===");
             Stopwatch sqlSw = Stopwatch.StartNew();
-            await new MusicRepository(loggingFactory).GetArtistAsync(userId, artistId);
+            await new MusicRepository(loggingFactory, _ => Task.FromResult(false)).GetArtistAsync(
+                userId,
+                artistId
+            );
             sqlSw.Stop();
             Console.WriteLine();
             Console.WriteLine($"=== warm total: {sqlSw.ElapsedMilliseconds}ms ===");
@@ -250,7 +256,10 @@ internal static class Program
                 await new MovieQueries(factory).GetMovieAsync(userId, movieId, language, country)
             ),
             new("music/artist  GetArtistAsync", async () =>
-                await new MusicRepository(factory).GetArtistAsync(userId, artistId)
+                await new MusicRepository(factory, _ => Task.FromResult(false)).GetArtistAsync(
+                    userId,
+                    artistId
+                )
             ),
             // Full server-side response cost for the artist endpoint: load + build the
             // exact ArtistResponseItemDto the controller returns + serialize it with the
@@ -258,10 +267,9 @@ internal static class Program
             // it is the honest "is the endpoint under the budget" number.
             new("music/artist  full response build+serialize", async () =>
             {
-                Artist? artist = await new MusicRepository(factory).GetArtistAsync(
-                    userId,
-                    artistId
-                );
+                Artist? artist = await new MusicRepository(factory, _ =>
+                    Task.FromResult(false)
+                ).GetArtistAsync(userId, artistId);
                 if (artist is null)
                     return 0;
                 Api.DTOs.Music.ArtistResponseItemDto dto = new(artist, userId, country);
@@ -295,32 +303,42 @@ internal static class Program
                 )
             ),
             new("search        SearchTrackIdsAsync", async () =>
-                await new MusicRepository(factory).SearchTrackIdsAsync(searchTerm, userId)
+                await new MusicRepository(factory, _ => Task.FromResult(false)).SearchTrackIdsAsync(
+                    searchTerm,
+                    userId
+                )
             ),
             new("search        SearchArtistIdsAsync", async () =>
-                await new MusicRepository(factory).SearchArtistIdsAsync(searchTerm, userId)
+                await new MusicRepository(factory, _ =>
+                    Task.FromResult(false)
+                ).SearchArtistIdsAsync(searchTerm, userId)
             ),
             new("search        SearchAlbumIdsAsync", async () =>
-                await new MusicRepository(factory).SearchAlbumIdsAsync(searchTerm, userId)
+                await new MusicRepository(factory, _ => Task.FromResult(false)).SearchAlbumIdsAsync(
+                    searchTerm,
+                    userId
+                )
             ),
             new("search        SearchPlaylistIdsAsync", async () =>
-                await new MusicRepository(factory).SearchPlaylistIdsAsync(searchTerm, userId)
+                await new MusicRepository(factory, _ =>
+                    Task.FromResult(false)
+                ).SearchPlaylistIdsAsync(searchTerm, userId)
             ),
             new("search        SearchTrackCards(uncapped)", async () =>
             {
-                MusicRepository repo = new(factory);
+                MusicRepository repo = new(factory, _ => Task.FromResult(false));
                 List<Guid> t = await repo.SearchTrackIdsAsync(searchTerm, userId);
                 return await repo.SearchTrackCardsAsync(t, userId, country);
             }),
             new("search        SearchTrackCards(cap50)", async () =>
             {
-                MusicRepository repo = new(factory);
+                MusicRepository repo = new(factory, _ => Task.FromResult(false));
                 List<Guid> t = [.. (await repo.SearchTrackIdsAsync(searchTerm, userId)).Take(50)];
                 return await repo.SearchTrackCardsAsync(t, userId, country);
             }),
             new("search        SearchMusicFullDataAsync", async () =>
             {
-                MusicRepository repo = new(factory);
+                MusicRepository repo = new(factory, _ => Task.FromResult(false));
                 List<Guid> a = await repo.SearchArtistIdsAsync(searchTerm, userId);
                 List<Guid> al = await repo.SearchAlbumIdsAsync(searchTerm, userId);
                 List<Guid> p = await repo.SearchPlaylistIdsAsync(searchTerm, userId);

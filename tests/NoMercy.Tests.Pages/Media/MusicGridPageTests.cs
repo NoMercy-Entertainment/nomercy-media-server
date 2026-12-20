@@ -26,7 +26,7 @@ public class MusicGridPageTests
 
     private static readonly MusicLetterQueries Queries = new(Database);
 
-    private static readonly MusicRepository Today = new(Database);
+    private static readonly MusicRepository Today = new(Database, _ => Task.FromResult(false));
 
     [Theory]
     [InlineData("A")]

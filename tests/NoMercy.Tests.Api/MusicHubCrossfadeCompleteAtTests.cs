@@ -246,7 +246,7 @@ public class MusicHubCrossfadeCompleteAtTests : IClassFixture<NoMercyApiFactory>
             _factory.Services.GetRequiredService<IClientMessenger>(),
             _factory.Services.GetRequiredService<MusicPlaybackService>(),
             _factory.Services.GetRequiredService<MusicPlayerStateManager>(),
-            new(new MusicRepository(contextFactory)),
+            new(new MusicRepository(contextFactory, _ => Task.FromResult(false))),
             _factory.Services.GetRequiredService<MusicPlaybackCommandHandler>(),
             Mock.Of<IActivityLogger>(),
             new(

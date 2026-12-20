@@ -403,7 +403,10 @@ public class LolomoPageTests
     private static MusicGenresController MusicGenres()
     {
         InMemoryMedia media = MusicGenreSeed.Genres(UserId, "Rock", "Blues");
-        return new(new MusicGenreQueries(media), new MusicGenreCards(new(media), media))
+        return new(
+            new MusicGenreQueries(media),
+            new MusicGenreCards(new(media), media, _ => Task.FromResult(false))
+        )
         {
             ControllerContext = SignedIn(),
         };

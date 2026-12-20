@@ -13,8 +13,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace NoMercy.Database.Queries.Music;
 
-public partial class MusicRepository(IDbContextFactory<MediaContext> contextFactory)
-    : IMusicRepository
+/// <param name="coverIsStored">Whether a cover file is in the artwork store; production passes <see cref="MusicCoverPresence.IsStoredAsync"/>.</param>
+public partial class MusicRepository(
+    IDbContextFactory<MediaContext> contextFactory,
+    Func<string, Task<bool>> coverIsStored
+) : IMusicRepository
 {
     private static readonly string[] AlphaLetters =
     [

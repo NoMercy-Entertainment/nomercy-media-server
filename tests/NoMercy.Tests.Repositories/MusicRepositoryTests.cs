@@ -42,7 +42,7 @@ public class MusicRepositoryTests : IDisposable
         (_factory, _connection) = TestMediaContextFactory.CreateFactory();
         _context = _factory.CreateDbContext();
         SeedMusicData(_context);
-        _repository = new(_factory);
+        _repository = new(_factory, _ => Task.FromResult(false));
     }
 
     internal static void SeedMusicData(MediaContext context)

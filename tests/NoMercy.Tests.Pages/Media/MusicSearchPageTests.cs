@@ -27,7 +27,7 @@ public class MusicSearchPageTests
 
     private static readonly BudgetDatabase Database = GridPageDatabases.Music;
 
-    private static readonly MusicRepository Today = new(Database);
+    private static readonly MusicRepository Today = new(Database, _ => Task.FromResult(false));
 
     private static SearchPageController Page() =>
         new(new TitleSearchQueries(Database.Viewing()), new MusicSearchQueries(Database))

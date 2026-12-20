@@ -302,7 +302,7 @@ public partial class MusicRepository
                     List<PlaylistCardDto> playlists = await GetPlaylistCardsQuery(ctx, userId)
                         .Take(36)
                         .ToListAsync(ct);
-                    await MusicGroupCovers.FillPlaylistsAsync(ctx, playlists, ct);
+                    await MusicGroupCovers.FillPlaylistsAsync(ctx, playlists, coverIsStored, ct);
                     return (artists, albums, playlists);
                 },
                 ct
@@ -319,7 +319,7 @@ public partial class MusicRepository
                     List<MusicGenreCardDto> genres = await GetLatestGenreCardsQuery(ctx)
                         .Take(36)
                         .ToListAsync(ct);
-                    await MusicGroupCovers.FillGenresAsync(ctx, userId, genres, ct);
+                    await MusicGroupCovers.FillGenresAsync(ctx, userId, genres, coverIsStored, ct);
                     List<AlbumCardDto> albums = await GetLatestAlbumCardsQuery(ctx)
                         .Take(36)
                         .ToListAsync(ct);

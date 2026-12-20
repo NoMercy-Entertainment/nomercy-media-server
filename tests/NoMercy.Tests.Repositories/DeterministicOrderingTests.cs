@@ -99,7 +99,9 @@ public class DeterministicOrderingTests : IDisposable
     [Fact]
     public async Task MusicRepository_GetLatestAlbums_OrdersByCreatedAt()
     {
-        MusicRepository repository = new(new TestDbContextFactory(_options));
+        MusicRepository repository = new(new TestDbContextFactory(_options), _ =>
+            Task.FromResult(false)
+        );
         _interceptor.Clear();
 
         await repository.GetLatestAlbums();
@@ -110,7 +112,9 @@ public class DeterministicOrderingTests : IDisposable
     [Fact]
     public async Task MusicRepository_GetLatestArtists_OrdersByCreatedAt()
     {
-        MusicRepository repository = new(new TestDbContextFactory(_options));
+        MusicRepository repository = new(new TestDbContextFactory(_options), _ =>
+            Task.FromResult(false)
+        );
         _interceptor.Clear();
 
         await repository.GetLatestArtists();
@@ -128,7 +132,9 @@ public class DeterministicOrderingTests : IDisposable
     [Fact]
     public async Task MusicRepository_GetMusicStartPage_OrdersEveryLimitedQuery()
     {
-        MusicRepository repository = new(new TestDbContextFactory(_options));
+        MusicRepository repository = new(new TestDbContextFactory(_options), _ =>
+            Task.FromResult(false)
+        );
         _interceptor.Clear();
 
         await repository.GetMusicStartPageAsync(Guid.NewGuid());

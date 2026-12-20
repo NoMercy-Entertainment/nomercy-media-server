@@ -542,7 +542,7 @@ public class UserPlaylistRepositoryTests : IDisposable
         _context.PlaylistTrack.Add(new(legacyPlaylist.Id, track.Id));
         _context.SaveChanges();
 
-        MusicRepository musicRepository = new(_factory);
+        MusicRepository musicRepository = new(_factory, _ => Task.FromResult(false));
         List<PlaylistTrack> tracks = await musicRepository.GetPlaylistTracksAsync(
             SeedConstants.UserId,
             legacyPlaylist.Id

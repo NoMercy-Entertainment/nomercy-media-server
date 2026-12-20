@@ -59,7 +59,7 @@ public sealed class MusicRepositoryLyricsWriteTests : IDisposable
     [Fact]
     public async Task Every_lyrics_write_records_provenance_and_bumps_the_version()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         await repository.UpdateTrackLyricsAsync(
             _track,

@@ -596,7 +596,11 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeSeasonQueries>();
         services.AddScoped<IHomeRepository, HomeRepository>();
         services.AddScoped<Database.Queries.Libraries.ILibraryRepository, LibraryRepository>();
-        services.AddScoped<IMusicRepository, MusicRepository>();
+        services.AddSingleton<MusicCoverPresence>();
+        services.AddScoped<IMusicRepository>(sp => new MusicRepository(
+            sp.GetRequiredService<IDbContextFactory<MediaContext>>(),
+            sp.GetRequiredService<MusicCoverPresence>().IsStoredAsync
+        ));
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         services.AddScoped<NoMercy.Database.Queries.Specials.SpecialCatalogQueries>();
         services.AddScoped<NoMercy.Database.Queries.Specials.SpecialEdits>();
@@ -610,7 +614,11 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Collections.CollectionEdits>();
         services.AddScoped<NoMercy.Database.Queries.Genres.GenreCatalogQueries>();
         services.AddScoped<NoMercy.Database.Queries.Music.MusicGenreQueries>();
-        services.AddScoped<NoMercy.Data.Services.MusicGenreCards>();
+        services.AddScoped(sp => new NoMercy.Data.Services.MusicGenreCards(
+            sp.GetRequiredService<MusicGenreQueries>(),
+            sp.GetRequiredService<IDbContextFactory<MediaContext>>(),
+            sp.GetRequiredService<MusicCoverPresence>().IsStoredAsync
+        ));
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxQueries>();
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxEdits>();
         services.AddScoped<NoMercy.Data.Services.InboxAssigner>();

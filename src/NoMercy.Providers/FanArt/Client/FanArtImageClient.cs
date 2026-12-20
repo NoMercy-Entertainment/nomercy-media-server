@@ -21,6 +21,7 @@ namespace NoMercy.Providers.FanArt.Client;
 
 public class FanArtImageClient : FanArtBaseClient
 {
+    // Jobs build this client outside DI, so startup hands it the artwork store once.
     private static IStorage? _storage;
 
     public static void Initialize(IStorage storage)
@@ -49,7 +50,8 @@ public class FanArtImageClient : FanArtBaseClient
         return Get<CoverArtCovers>("release/" + Id, queryParams, priority);
     }
 
-    public static Task<bool> IsStored(string fileName) => MusicCoverPresence.IsStored(fileName);
+    public static Task<bool> IsStored(string cover) =>
+        new MusicCoverPresence(Storage).IsStoredAsync(cover);
 
     public static async Task<MagickImage?> Download(
         Uri url,

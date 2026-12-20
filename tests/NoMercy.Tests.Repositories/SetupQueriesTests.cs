@@ -63,7 +63,7 @@ public class SetupQueriesTests : IDisposable
             await context.SaveChangesAsync();
         }
 
-        MusicRepository repository = new(_factory);
+        MusicRepository repository = new(_factory, _ => Task.FromResult(false));
 
         List<Playlist> mine = await repository.GetUserPlaylistsAsync(SeedConstants.UserId);
         List<Playlist> stranger = await repository.GetUserPlaylistsAsync(Guid.NewGuid());

@@ -217,7 +217,7 @@ public class DiContextInjectionTests : IDisposable
     public async Task MusicRepository_UsesInjectedFactory_NotNewInstance()
     {
         // Verify MusicRepository queries use the injected factory by checking data is accessible
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         List<Guid> artistIds = await repository.SearchArtistIdsAsync("test", SeedConstants.UserId);
         Assert.Single(artistIds);
@@ -227,7 +227,7 @@ public class DiContextInjectionTests : IDisposable
     [Fact]
     public async Task MusicRepository_SearchAlbumIds_UsesInjectedFactory()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         List<Guid> albumIds = await repository.SearchAlbumIdsAsync("test", SeedConstants.UserId);
         Assert.Single(albumIds);
@@ -237,7 +237,7 @@ public class DiContextInjectionTests : IDisposable
     [Fact]
     public async Task MusicRepository_SearchTrackIds_UsesInjectedFactory()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         List<Guid> trackIds = await repository.SearchTrackIdsAsync("test", SeedConstants.UserId);
         Assert.Single(trackIds);
@@ -247,7 +247,7 @@ public class DiContextInjectionTests : IDisposable
     [Fact]
     public async Task MusicRepository_SearchPlaylistIds_UsesInjectedFactory()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         List<Guid> playlistIds = await repository.SearchPlaylistIdsAsync(
             "test",
@@ -260,7 +260,7 @@ public class DiContextInjectionTests : IDisposable
     [Fact]
     public async Task MusicRepository_GetArtistAsync_UsesInjectedFactory()
     {
-        MusicRepository repository = new(CreateFactory());
+        MusicRepository repository = new(CreateFactory(), _ => Task.FromResult(false));
 
         Artist? artist = await repository.GetArtistAsync(
             SeedConstants.UserId,
@@ -326,7 +326,9 @@ public class DiContextInjectionTests : IDisposable
             await initContext.Database.EnsureCreatedAsync();
         }
 
-        MusicRepository repository = new(new TestDbContextFactory(options));
+        MusicRepository repository = new(new TestDbContextFactory(options), _ =>
+            Task.FromResult(false)
+        );
 
         List<Guid> artistIds = await repository.SearchArtistIdsAsync("test", SeedConstants.UserId);
         List<Guid> albumIds = await repository.SearchAlbumIdsAsync("test", SeedConstants.UserId);

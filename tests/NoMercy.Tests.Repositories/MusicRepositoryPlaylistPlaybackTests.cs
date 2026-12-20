@@ -51,7 +51,7 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         _output = output;
         (_factory, _connection) = TestMediaContextFactory.CreateFactory();
         _context = _factory.CreateDbContext();
-        _repository = new(_factory);
+        _repository = new(_factory, _ => Task.FromResult(false));
     }
 
     private static (Library library, Folder folder) SeedLibraryAndFolder(
@@ -559,7 +559,7 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         context.SaveChanges();
 
         interceptor.Clear();
-        MusicRepository repository = new(factory);
+        MusicRepository repository = new(factory, _ => Task.FromResult(false));
         List<ArtistTrack> result = await repository.GetArtistTracksAsync(
             SeedConstants.UserId,
             artist.Id
@@ -1083,7 +1083,7 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         context.SaveChanges();
 
         interceptor.Clear();
-        MusicRepository repository = new(factory);
+        MusicRepository repository = new(factory, _ => Task.FromResult(false));
         List<AlbumTrack> result = await repository.GetAlbumTracksAsync(
             SeedConstants.UserId,
             album.Id
@@ -1633,7 +1633,7 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         context.SaveChanges();
 
         interceptor.Clear();
-        MusicRepository repository = new(factory);
+        MusicRepository repository = new(factory, _ => Task.FromResult(false));
         List<MusicGenreTrack> result = await repository.GetGenreTracksAsync(
             SeedConstants.UserId,
             genre.Id

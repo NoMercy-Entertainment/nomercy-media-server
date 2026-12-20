@@ -36,16 +36,16 @@ public static class MusicGroupCovers
         MediaContext context,
         Guid userId,
         List<MusicGenreCardDto> genres,
-        CancellationToken ct,
-        Func<string, Task<bool>>? isStored = null
+        Func<string, Task<bool>> isStored,
+        CancellationToken ct
     )
     {
         Dictionary<Guid, GroupPoster[]> covers = await ForGenresAsync(
             context,
             userId,
             [.. genres.Select(genre => genre.Id)],
-            ct,
-            isStored
+            isStored,
+            ct
         );
         foreach (MusicGenreCardDto genre in genres)
             genre.ItemPosters = covers.GetValueOrDefault(genre.Id) ?? [];
@@ -56,6 +56,7 @@ public static class MusicGroupCovers
     public static async Task<List<PlaylistCardDto>> FillPlaylistsAsync(
         MediaContext context,
         List<PlaylistCardDto> playlists,
+        Func<string, Task<bool>> isStored,
         CancellationToken ct
     )
     {
@@ -63,7 +64,12 @@ public static class MusicGroupCovers
         [
             .. playlists.Where(playlist => !playlist.HasOwnCover).Select(playlist => playlist.Id),
         ];
-        Dictionary<Guid, GroupPoster[]> covers = await ForPlaylistsAsync(context, coverless, ct);
+        Dictionary<Guid, GroupPoster[]> covers = await ForPlaylistsAsync(
+            context,
+            coverless,
+            isStored,
+            ct
+        );
         foreach (PlaylistCardDto playlist in playlists)
             playlist.ItemPosters = covers.GetValueOrDefault(playlist.Id) ?? [];
         return playlists;
@@ -73,8 +79,8 @@ public static class MusicGroupCovers
         MediaContext context,
         Guid userId,
         List<Guid> genreIds,
-        CancellationToken ct,
-        Func<string, Task<bool>>? isStored = null
+        Func<string, Task<bool>> isStored,
+        CancellationToken ct
     )
     {
         if (genreIds.Count == 0)
@@ -97,12 +103,13 @@ public static class MusicGroupCovers
             ))
             .ToListAsync(ct);
 
-        return await PickAsync(rows, isStored ?? StoredOnServer);
+        return await PickAsync(rows, isStored);
     }
 
     public static async Task<Dictionary<Guid, GroupPoster[]>> ForPlaylistsAsync(
         MediaContext context,
         List<Guid> playlistIds,
+        Func<string, Task<bool>> isStored,
         CancellationToken ct
     )
     {
@@ -132,12 +139,8 @@ public static class MusicGroupCovers
             ))
             .ToListAsync(ct);
 
-        return await PickAsync(rows, StoredOnServer);
+        return await PickAsync(rows, isStored);
     }
-
-    // The artwork store answers whether a cover file is on this server.
-    private static Task<bool> StoredOnServer(string cover) =>
-        MusicCoverPresence.IsStored(Path.GetFileName(cover));
 
     // A cover counts only with its palette and its file on the server: older
     // importers wrote a cover name with a palette but never stored the file.
