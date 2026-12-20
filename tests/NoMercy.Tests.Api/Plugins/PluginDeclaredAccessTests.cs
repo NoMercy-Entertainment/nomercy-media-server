@@ -640,15 +640,16 @@ public class PluginDeclaredAccessTests
             .DeserializeObject<Newtonsoft.Json.Linq.JToken>(JsonConvert.SerializeObject(view))!
             .SelectTokens("$..*")
             .OfType<Newtonsoft.Json.Linq.JObject>()
-            .Where(node =>
-                node.Properties()
-                    .Any(p => string.Equals(p.Name, "payload", StringComparison.OrdinalIgnoreCase))
-            )
             .Select(node =>
                 node.Properties()
-                    .First(p => string.Equals(p.Name, "type", StringComparison.OrdinalIgnoreCase))
-                    .Value.ToString()
+                    .Where(p =>
+                        string.Equals(p.Name, "type", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(p.Name, "payload", StringComparison.OrdinalIgnoreCase)
+                    )
+                    .ToDictionary(p => p.Name, p => p.Value, StringComparer.OrdinalIgnoreCase)
             )
+            .Where(pair => pair.ContainsKey("type") && pair.ContainsKey("payload"))
+            .Select(pair => pair["type"].ToString())
             .Distinct()
             .ToList();
 
