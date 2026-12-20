@@ -43,15 +43,49 @@ public static class TitleActions
     /// <summary>The route that hides a title from the viewer's continue-watching row, as today's home calls it.</summary>
     public const string ContinueRoute = "/userData/continue";
 
+    // Action ids; the id of a request is also the leaf of the title's own address.
+    private const string PlayId = "play";
+    private const string TrailerId = "trailer";
+    private const string ShareId = "share";
+    private const string AddToListId = "add-to-list";
+    private const string NoListsId = "no-lists";
+    private const string ManageId = "manage";
+    private const string RescanId = "rescan";
+    private const string RefreshId = "refresh";
+    private const string DeleteId = "delete";
+    private const string EditId = "edit";
     private const string RemoveContinueId = "remove-continue";
-    private const string TrashIcon = "trash";
+    private const string LikeId = "like";
+    private const string WatchListId = "watch-list";
+
+    // Address leaves, body fields and the kit's own words.
+    private const string WatchLeaf = "watch";
+    private const string ValueField = "value";
+    private const string AddField = "add";
+    private const string KindField = "kind";
+    private const string MediaIdField = "media_id";
+    private const string IdField = "id";
+    private const string TypeField = "type";
+    private const string NoAction = "none";
+    private const string YoutubeSource = "youtube";
     private const string YoutubeSite = "YouTube";
+
+    // Icons.
+    private const string PlayIcon = "play";
+    private const string FilmIcon = "film";
+    private const string ShareIcon = "share";
+    private const string PlaylistAddIcon = "playlist-add";
+    private const string SettingsIcon = "settings";
+    private const string TrashIcon = "trash";
+    private const string HeartIcon = "heart";
+    private const string BookmarkIcon = "bookmark";
+    private const string BookmarkAddIcon = "bookmarkAdd";
 
     /// <summary>Opens the player on what the viewer continues; shows as not available while no file can play.</summary>
     public static UiAction Play(Uri link, bool available, ContinueTarget? nextUp)
     {
-        Uri target = nextUp?.Link ?? Path(link, "watch");
-        UiAction play = UiActions.Navigate("play", target).WithIcon("play");
+        Uri target = nextUp?.Link ?? Path(link, WatchLeaf);
+        UiAction play = UiActions.Navigate(PlayId, target).WithIcon(PlayIcon);
 
         return available switch
         {
@@ -76,26 +110,26 @@ public static class TitleActions
                 .Where(video =>
                     string.Equals(video.Site, YoutubeSite, StringComparison.OrdinalIgnoreCase)
                 )
-                .Select(video => new MediaSource("youtube", video.Src)),
+                .Select(video => new MediaSource(YoutubeSource, video.Src)),
         ];
 
         return sources.Length switch
         {
             0 => null,
-            _ => UiActions.Play("trailer", sources).WithTitle(TrailerTitle).WithIcon("film"),
+            _ => UiActions.Play(TrailerId, sources).WithTitle(TrailerTitle).WithIcon(FilmIcon),
         };
     }
 
     public static UiAction Share(Uri link) =>
         UiActions
             .Share(
-                "share",
+                ShareId,
                 new Uri(
                     ExternalServicesConfig.Current.AppBaseUrl.TrimEnd('/') + link.OriginalString
                 )
             )
             .WithTitle(ShareTitle)
-            .WithIcon("share");
+            .WithIcon(ShareIcon);
 
     /// <summary>One request per list of the viewer; one disabled "no lists yet" item when there is none.</summary>
     public static UiAction AddToList(string kind, int id, IEnumerable<HeroList> lists)
@@ -107,7 +141,7 @@ public static class TitleActions
                     list.Id.ToString(),
                     HttpMethod.Post,
                     new Uri($"/playlists/{list.Id}/items", UriKind.Relative),
-                    new Dictionary<string, string> { ["kind"] = kind, ["media_id"] = $"{id}" }
+                    new Dictionary<string, string> { [KindField] = kind, [MediaIdField] = $"{id}" }
                 ) with
                 {
                     Title = Words.Verbatim(list.Name),
@@ -122,17 +156,17 @@ public static class TitleActions
         };
 
         return UiActions
-            .Menu("add-to-list", menuItems)
+            .Menu(AddToListId, menuItems)
             .WithTitle(AddToListTitle)
-            .WithIcon("playlist-add");
+            .WithIcon(PlaylistAddIcon);
     }
 
     // Today's modal shows this text and nothing to press.
     private static UiAction NoLists() =>
         new UiAction
         {
-            Id = "no-lists",
-            Action = new() { Kind = "none", Target = string.Empty },
+            Id = NoListsId,
+            Action = new() { Kind = NoAction, Target = string.Empty },
         }
             .WithTitle(NoListsTitle)
             .Disabled();
@@ -141,19 +175,19 @@ public static class TitleActions
     public static UiAction Manage(string kind, int id, Uri link) =>
         UiActions
             .Menu(
-                "manage",
-                Route("rescan", HttpMethod.Post, Path(link, "rescan")).WithTitle(RescanTitle),
-                Route("refresh", HttpMethod.Post, Path(link, "refresh")).WithTitle(RefreshTitle),
-                Route("delete", HttpMethod.Delete, link)
+                ManageId,
+                Route(RescanId, HttpMethod.Post, Path(link, RescanId)).WithTitle(RescanTitle),
+                Route(RefreshId, HttpMethod.Post, Path(link, RefreshId)).WithTitle(RefreshTitle),
+                Route(DeleteId, HttpMethod.Delete, link)
                     .WithTitle(DeleteTitle)
                     .Destructive()
                     .WithConfirm(DeleteConfirm),
                 UiActions
-                    .Navigate("edit", new Uri($"https://www.themoviedb.org/{kind}/{id}/edit"))
+                    .Navigate(EditId, new Uri($"https://www.themoviedb.org/{kind}/{id}/edit"))
                     .WithTitle(EditTitle)
             )
             .WithTitle(ManageTitle)
-            .WithIcon("settings");
+            .WithIcon(SettingsIcon);
 
     private static UiAction Route(string id, HttpMethod method, Uri address) =>
         UiActions.Request(id, method, address);
@@ -168,7 +202,7 @@ public static class TitleActions
                 RemoveContinueId,
                 HttpMethod.Delete,
                 new Uri(ContinueRoute, UriKind.Relative),
-                new Dictionary<string, string> { ["id"] = id, ["type"] = kind }
+                new Dictionary<string, string> { [IdField] = id, [TypeField] = kind }
             )
             .WithTitle(RemoveContinueTitle)
             .WithIcon(TrashIcon)
@@ -176,23 +210,23 @@ public static class TitleActions
             .WithConfirm(RemoveContinueConfirm);
 
     public static UiAction Like(Uri link, bool isLiked) =>
-        Write("like", link, "value", true)
+        Write(LikeId, link, ValueField, true)
             .WithTitle(FavoriteTitle)
-            .WithIcon("heart")
-            .AsToggle(isLiked, Write("like", link, "value", false));
+            .WithIcon(HeartIcon)
+            .AsToggle(isLiked, Write(LikeId, link, ValueField, false));
 
     // The icon is a plain bookmark once the title is on the list, and a bookmark with a plus before.
     public static UiAction WatchList(Uri link, bool isOnList) =>
         isOnList switch
         {
-            true => WatchListToggle(link, isOnList).WithIcon("bookmark"),
-            false => WatchListToggle(link, isOnList).WithIcon("bookmarkAdd"),
+            true => WatchListToggle(link, isOnList).WithIcon(BookmarkIcon),
+            false => WatchListToggle(link, isOnList).WithIcon(BookmarkAddIcon),
         };
 
     private static UiAction WatchListToggle(Uri link, bool isOnList) =>
-        Write("watch-list", link, "add", true)
+        Write(WatchListId, link, AddField, true)
             .WithTitle(WatchListTitle)
-            .AsToggle(isOnList, Write("watch-list", link, "add", false));
+            .AsToggle(isOnList, Write(WatchListId, link, AddField, false));
 
     // The route of the action is its id, as on the title's own address.
     private static UiAction Write(string id, Uri link, string field, bool value) =>

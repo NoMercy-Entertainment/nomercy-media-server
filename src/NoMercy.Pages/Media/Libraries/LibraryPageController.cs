@@ -29,6 +29,7 @@ namespace NoMercy.Pages.Media.Libraries;
 /// <summary>
 /// One library as a Rune page, beside today's GET /libraries/{libraryId}, which the Play app
 /// keeps reading. A phone, a tablet and a desktop get the grid; a TV and a cast screen the rows by letter.
+/// An unknown library answers 200 with an empty state, as the old route does, never a 404.
 /// </summary>
 [Tags("Media Libraries")]
 [Page("pages/libraries/{libraryId}")]
