@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Services.Recommendations;
+namespace NoMercy.Database.Queries.Recommendations;
 
 /// <summary>
 /// Identifies a title the user owns that a recommendation came from. Movies and

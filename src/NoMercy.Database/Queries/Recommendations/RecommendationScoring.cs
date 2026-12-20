@@ -9,11 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
-using NoMercy.Database.Queries.Recommendations;
 using NoMercy.NmSystem.Domain;
 
-namespace NoMercy.Data.Services.Recommendations;
+namespace NoMercy.Database.Queries.Recommendations;
 
 public record UserAffinityProfile
 {

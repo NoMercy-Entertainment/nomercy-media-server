@@ -28,6 +28,7 @@ using NoMercy.Data.Security;
 using NoMercy.Data.Services;
 using NoMercy.Data.Services.SegmentAnalysis;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Recommendations;
 using NoMercy.Database.Viewers;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Orchestration;

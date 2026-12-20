@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Services.Recommendations;
+namespace NoMercy.Database.Queries.Recommendations;
 
 /// <summary>
 /// Groups titles into franchise families: two titles belong together when they share

@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.Services.Recommendations;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Recommendations;
 
 namespace NoMercy.Api.DTOs.Media;
 

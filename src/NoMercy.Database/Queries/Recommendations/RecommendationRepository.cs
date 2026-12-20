@@ -10,9 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Recommendations;
 
 public partial class RecommendationRepository(IDbContextFactory<MediaContext> contextFactory)
     : IRecommendationRepository { }

@@ -10,8 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using NoMercy.Data.Repositories;
-using NoMercy.Data.Services.Recommendations;
 using NoMercy.Database.Queries.Recommendations;
 
 namespace NoMercy.Tests.Repositories.Services.Recommendations;
@@ -52,7 +50,11 @@ public class RecommendationScoringTests
                     MediaId = 1,
                     MediaType = "movie",
                     SourceCount = 2,
-                    SourceIds = [new SourceKey("movie", 10), new SourceKey("movie", 11)],
+                    SourceIds =
+                    [
+                        new SourceKey("movie", 10),
+                        new SourceKey("movie", 11),
+                    ],
                 },
             ],
             [
@@ -71,7 +73,10 @@ public class RecommendationScoringTests
         movie.SourceCount.Should().Be(3);
         movie
             .SourceIds.Should()
-            .BeEquivalentTo([new SourceKey("movie", 10), new SourceKey("movie", 11)]);
+            .BeEquivalentTo([
+                new SourceKey("movie", 10),
+                new SourceKey("movie", 11),
+            ]);
     }
 
     [Fact]
@@ -100,7 +105,10 @@ public class RecommendationScoringTests
         profile.FavoritedTvIds.Should().BeEmpty();
         profile
             .SourceItems.Keys.Should()
-            .BeEquivalentTo([new SourceKey("movie", 129), new SourceKey("tv", 1399)]);
+            .BeEquivalentTo([
+                new SourceKey("movie", 129),
+                new SourceKey("tv", 1399),
+            ]);
     }
 
     [Fact]
@@ -125,7 +133,10 @@ public class RecommendationScoringTests
 
         profile
             .SourceItems.Keys.Should()
-            .BeEquivalentTo([new SourceKey("movie", 1399), new SourceKey("tv", 1399)]);
+            .BeEquivalentTo([
+                new SourceKey("movie", 1399),
+                new SourceKey("tv", 1399),
+            ]);
         profile
             .SourceItems.Values.Select(s => s.Title)
             .Should()

@@ -17,7 +17,6 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Api.Services;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Queries.Recommendations;
 using NoMercy.NmSystem.Domain;
 

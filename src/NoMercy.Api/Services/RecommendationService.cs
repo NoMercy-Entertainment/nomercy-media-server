@@ -14,8 +14,6 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
-using NoMercy.Data.Repositories;
-using NoMercy.Data.Services.Recommendations;
 using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Movies;

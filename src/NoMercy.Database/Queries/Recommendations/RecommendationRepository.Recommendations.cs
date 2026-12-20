@@ -10,12 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Services.Recommendations;
-using NoMercy.Database;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Recommendations;
 
 public partial class RecommendationRepository
 {

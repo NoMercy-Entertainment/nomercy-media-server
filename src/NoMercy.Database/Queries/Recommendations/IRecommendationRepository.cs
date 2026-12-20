@@ -9,12 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Services.Recommendations;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
-using NoMercy.Database.Queries.Recommendations;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Recommendations;
 
 public interface IRecommendationRepository
 {

@@ -9,9 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Services.Recommendations;
-
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Recommendations;
 
 public class RecommendationCandidateDto
 {
