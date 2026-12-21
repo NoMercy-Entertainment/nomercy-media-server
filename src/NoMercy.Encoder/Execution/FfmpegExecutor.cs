@@ -16,6 +16,7 @@ using NoMercy.Encoder.Commands;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Progress;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.Monitoring;
 
 namespace NoMercy.Encoder.Execution;
@@ -77,7 +78,8 @@ public class FfmpegExecutor : IFfmpegExecutor
 
         // Kill signal: fires after a grace period once FFmpeg reports progress=end.
         // This prevents the process from hanging indefinitely after output is written.
-        CancellationTokenSource killCts = new();
+        // Pausable: a frozen process cannot exit, and a kill would cut its output short.
+        PausableTimeout killCts = new();
         bool hasProgressPipe = command.Arguments.Contains("pipe:1");
         int ffmpegPid = 0;
         using CancellationTokenSource playbackMonitorCts = new();

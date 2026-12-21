@@ -11,6 +11,8 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Queue.MediaServer;
 using NoMercy.Tests.Queue.TestHelpers;
 using NoMercyQueue.Core.Interfaces;
@@ -50,7 +52,7 @@ public class StuckReservationReaperHostedServiceTests
     private static (
         StuckReservationReaperHostedService Service,
         TestQueueContextAdapter Context
-    ) BuildService()
+    ) BuildService(IBackgroundPause? backgroundPause = null)
     {
         TestQueueContextAdapter context = new();
         ServiceCollection services = new();
@@ -60,9 +62,39 @@ public class StuckReservationReaperHostedServiceTests
             provider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<StuckReservationReaperHostedService>.Instance,
             TimeSpan.FromMinutes(3),
-            TestCutoff
+            TestCutoff,
+            backgroundPause
         );
         return (service, context);
+    }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(1, false)]
+    public async Task ReapOnceAsync_PausedTimeDoesNotCountForTheCutoff(int pausedMinutes, bool kept)
+    {
+        Mock<IBackgroundPause> pause = new();
+        pause
+            .Setup(p => p.PausedTimeSince(It.IsAny<DateTime>()))
+            .Returns(TimeSpan.FromMinutes(pausedMinutes));
+        (StuckReservationReaperHostedService service, TestQueueContextAdapter context) =
+            BuildService(pause.Object);
+        context.AddJob(
+            new()
+            {
+                Queue = ExtrasQueue,
+                Payload = "{\"Id\":\"paused-job\"}",
+                Priority = 1,
+                Attempts = 1,
+                ReservedAt = DateTime.UtcNow - TestCutoff - TimeSpan.FromMinutes(5),
+                AvailableAt = DateTime.UtcNow.AddHours(-1),
+            }
+        );
+
+        await service.ReapOnceAsync(CancellationToken.None);
+
+        bool stillReserved = Assert.Single(context.Jobs).ReservedAt is not null;
+        Assert.Equal(kept, stillReserved);
     }
 
     // ── Allow-list membership ───────────────────────────────────────────────

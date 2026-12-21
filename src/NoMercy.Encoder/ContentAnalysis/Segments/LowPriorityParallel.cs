@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.NmSystem.Lifecycle;
+
 namespace NoMercy.Encoder.ContentAnalysis.Segments;
 
 /// <summary>
@@ -54,6 +56,9 @@ internal static class LowPriorityParallel
                             && Volatile.Read(ref failure) is null
                         )
                             Thread.Sleep(PausePoll);
+
+                        // Blocking is fine here: this thread is not from the pool.
+                        BackgroundWork.WaitWhilePausedAsync(ct).GetAwaiter().GetResult();
 
                         int item = Interlocked.Increment(ref next);
                         if (item >= count || ct.IsCancellationRequested)

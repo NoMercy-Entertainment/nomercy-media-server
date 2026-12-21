@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.MediaProcessing.Lyrics;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Providers.Lyrics;
 using NoMercy.Storage;
@@ -96,7 +97,13 @@ public class LyricsTextCandidates(
             _heldOff.TryRemove(trackId, out _);
         }
 
-        return _inFlight.GetOrAdd(trackId, _ => new(() => FetchAsync(trackId, ct))).Value;
+        // Unmarked: the player may await the fetch a paused job started.
+        return _inFlight
+            .GetOrAdd(
+                trackId,
+                _ => new(() => BackgroundWork.StartUnmarked(() => FetchAsync(trackId, ct)))
+            )
+            .Value;
     }
 
     private async Task<PluginLyricsText> FetchAsync(Guid trackId, CancellationToken ct)

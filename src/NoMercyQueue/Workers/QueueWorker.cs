@@ -33,7 +33,8 @@ public class QueueWorker(
     IWorkerActivityGate? activityGate = null,
     BootStage readyStage = BootStage.All,
     CancellationToken hostStopping = default,
-    JobRunLimits? runLimits = null
+    JobRunLimits? runLimits = null,
+    IBackgroundPause? backgroundPause = null
 )
 {
     private static readonly TimeSpan BudgetRetryDelay = TimeSpan.FromSeconds(5);
@@ -42,14 +43,20 @@ public class QueueWorker(
     private const int TransientRetryBaseMs = 3000;
     private const int TransientRetryJitterMs = 2000;
 
+    private readonly IBackgroundPause _backgroundPause = backgroundPause ?? new BackgroundPause();
+
     private long? _currentJobId;
     private bool _isRunning = true;
     private CancellationTokenSource _stopCts = new();
+    private readonly Lock _loopLock = new();
 
     // The currently-running poll loop task. Restart() must let the previous loop
     // fully exit before the next one starts polling, or the two overlap and share
     // _currentJobId — reserving/running the same job twice.
     private Task? _runTask;
+
+    // Test seam: one live loop means one task, however often Start() is called.
+    internal Task? RunTask => _runTask;
 
     /// <summary>
     /// Set when the resource budget gate rejected the most recent acquire
@@ -104,6 +111,14 @@ public class QueueWorker(
 
         while (_isRunning && !IsShuttingDown(stopToken))
         {
+            if (_backgroundPause.IsPaused)
+            {
+                if (await WaitForResumeOrStopAsync(stopToken))
+                    break;
+
+                continue;
+            }
+
             // Playback-activity gate: while a user is actively streaming, defer
             // reserving new jobs for NAS-read-heavy queues (library/file/import/
             // extras) so segment serves don't compete with background scans for
@@ -441,6 +456,24 @@ public class QueueWorker(
         }
     }
 
+    /// <summary>True when this worker was stopped before the server pause ended.</summary>
+    private async Task<bool> WaitForResumeOrStopAsync(CancellationToken stopToken)
+    {
+        using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(
+            stopToken,
+            hostStopping
+        );
+        try
+        {
+            await _backgroundPause.WaitWhilePausedAsync(stopping.Token);
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            return true;
+        }
+    }
+
     /// <summary>Runs a job and records its result. Null = detached: it keeps its row and lease and records its result later.</summary>
     private async Task<JobRunOutcome?> RunJobAsync(JobRun run, CancellationToken stopToken)
     {
@@ -675,10 +708,10 @@ public class QueueWorker(
             resourceBudget?.Release(run.Lease);
     }
 
-    private static async Task<bool> EndsWithinAsync(Task task, TimeSpan limit)
+    private async Task<bool> EndsWithinAsync(Task task, TimeSpan limit)
     {
         using CancellationTokenSource taskEnded = new();
-        Task first = await Task.WhenAny(task, Task.Delay(limit, taskEnded.Token));
+        Task first = await Task.WhenAny(task, _backgroundPause.DelayAsync(limit, taskEnded.Token));
         await taskEnded.CancelAsync();
         return first == task;
     }
@@ -715,17 +748,24 @@ public class QueueWorker(
         if (job is IJobAttemptReceiver attemptReceiver)
             attemptReceiver.ReceiveAttempt(queueJob.Attempts, queue.MaxAttempts);
 
+        BackgroundWork.MarkFlow(_backgroundPause, hostStopping);
+
         try
         {
             for (int attempt = 0; ; attempt++)
             {
                 try
                 {
-                    await job.Handle();
+                    // A pause can land between the reservation and this line.
+                    await BackgroundWork.WaitWhilePausedAsync();
+                    await HandleUnlessCutShortAsync(job);
                     return job;
                 }
                 catch (Exception ex)
-                    when (IsTransientSqliteError(ex) && attempt < MaxTransientRetries)
+                    when (ex is not OperationCanceledException
+                        && IsTransientSqliteError(ex)
+                        && attempt < MaxTransientRetries
+                    )
                 {
                     int delay = TransientRetryBaseMs + Random.Shared.Next(TransientRetryJitterMs);
 
@@ -742,6 +782,28 @@ public class QueueWorker(
         {
             scope?.Dispose();
         }
+    }
+
+    /// <summary>Ends as canceled when the host stop cut the job short, whatever the job made of that itself.</summary>
+    private static async Task HandleUnlessCutShortAsync(IShouldQueue job)
+    {
+        const string CutShortMessage = "The server stopped before this job was complete.";
+
+        try
+        {
+            await job.Handle();
+        }
+        catch (Exception failure) when (BackgroundWork.Current is { IsCutShort: true })
+        {
+            throw new OperationCanceledException(CutShortMessage, failure);
+        }
+
+        // A job that rewrote its own row is already queued for its next step.
+        if (
+            BackgroundWork.Current is { IsCutShort: true }
+            && job is not ISelfRescheduling { RescheduledInPlace: true }
+        )
+            throw new OperationCanceledException(CutShortMessage);
     }
 
     private static bool IsTransientSqliteError(Exception ex)
@@ -768,8 +830,11 @@ public class QueueWorker(
             "QueueWorker {Name} - {CurrentIndex}: stopped",
             [name, CurrentIndex]
         );
-        _isRunning = false;
-        _stopCts.Cancel();
+        lock (_loopLock)
+        {
+            _isRunning = false;
+            _stopCts.Cancel();
+        }
     }
 
     public void StopWhenReady()
@@ -785,14 +850,24 @@ public class QueueWorker(
     /// thread pool. <see cref="QueueRunner"/> uses this from its synchronous
     /// spawn/lifecycle methods so it doesn't have to await each worker
     /// individually — workers run for the lifetime of the process.
+    /// A worker whose loop is alive keeps it: a second loop would run a second job.
     /// </summary>
     public void Start()
     {
-        Task? previous = _runTask;
-        if (_stopCts.IsCancellationRequested)
-            _stopCts = new();
-        _isRunning = true;
-        _runTask = Task.Run(async () =>
+        lock (_loopLock)
+        {
+            if (_runTask is { IsCompleted: false } && !_stopCts.IsCancellationRequested)
+                return;
+
+            if (_stopCts.IsCancellationRequested)
+                _stopCts = new();
+            _isRunning = true;
+            _runTask = RunLoopAfterAsync(_runTask, _stopCts.Token);
+        }
+    }
+
+    private Task RunLoopAfterAsync(Task? previous, CancellationToken stopToken) =>
+        Task.Run(async () =>
         {
             // If a prior loop is still winding down (Restart cancelled it while it
             // was mid-job), wait for it to exit before polling so two loops never
@@ -813,9 +888,9 @@ public class QueueWorker(
 
             try
             {
-                await StartAsync(_stopCts.Token);
+                await StartAsync(stopToken);
             }
-            catch (OperationCanceledException) when (_stopCts.IsCancellationRequested)
+            catch (OperationCanceledException) when (stopToken.IsCancellationRequested)
             {
                 // Stop() during the boot-stage wait (e.g. the HTTP→HTTPS host swap's
                 // StopAll) is an orderly shutdown — logging it as a critical crash
@@ -830,11 +905,10 @@ public class QueueWorker(
                 );
             }
         });
-    }
 
     /// <summary>
     /// Cancels the current Stop signal and re-enters the poll loop. Used by
-    /// <see cref="QueueRunner.Restart"/> so a paused worker can resume without
+    /// <see cref="QueueRunner.Restart"/> so a stopped worker can go on without
     /// reconstructing the instance (preserving its DI scope and event handlers).
     /// </summary>
     public void Restart()

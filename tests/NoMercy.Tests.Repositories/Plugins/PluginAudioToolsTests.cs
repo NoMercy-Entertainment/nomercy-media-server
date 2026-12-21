@@ -20,6 +20,7 @@ using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Startup;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Storage;
@@ -698,6 +699,138 @@ public class PluginAudioToolsTests : IDisposable
 
         PluginAudioRunResult graphResult = (await runGraph.Should().NotThrowAsync()).Which;
         graphResult.Refusal.Should().Be("the server could not complete this call: IOException");
+    }
+
+    [Fact]
+    public async Task RunFilterGraph_InAJobWhileTheServerIsPaused_StartsFfmpegOnlyAfterResume()
+    {
+        BackgroundPause pause = new();
+        pause.Pause();
+
+        async Task<PluginAudioRunResult> RunInAJob()
+        {
+            BackgroundWork.MarkFlow(pause, CancellationToken.None);
+            return await CreateTools()
+                .RunFilterGraphAsync(
+                    PluginAudioInput.Track(_trackId.ToString()),
+                    new PluginFilterGraph("volume=1", Complex: false),
+                    null,
+                    null
+                );
+        }
+
+        Task<PluginAudioRunResult> run = RunInAJob();
+        await Task.WhenAny(run, Task.Delay(TimeSpan.FromMilliseconds(500)));
+        int startedWhilePaused = _runner.Invocations.Count;
+        pause.Resume();
+        PluginAudioRunResult result = await run.WaitAsync(TimeSpan.FromSeconds(10));
+
+        startedWhilePaused.Should().Be(0);
+        result.Refusal.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RunFilterGraph_AServerStopDuringPause_IsACancellation_NotATimeout()
+    {
+        BackgroundPause pause = new();
+        using CancellationTokenSource host = new();
+        _runner
+            .Setup(runner =>
+                runner.RunAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string[]>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<Action<int>?>()
+                )
+            )
+            .Returns(async () =>
+            {
+                pause.Pause();
+                await host.CancelAsync();
+                await BackgroundWork.WaitWhilePausedAsync();
+                return new ProcessResult(0, string.Empty, string.Empty, TimeSpan.Zero);
+            });
+
+        Func<Task> runInAJob = async () =>
+        {
+            BackgroundWork.MarkFlow(pause, host.Token);
+            await CreateTools()
+                .RunFilterGraphAsync(
+                    PluginAudioInput.Track(_trackId.ToString()),
+                    new PluginFilterGraph("volume=1", Complex: false),
+                    null,
+                    null
+                );
+        };
+
+        await runInAJob.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task RunFilterGraph_PausedWhileFfmpegRuns_HoldsItsProcessAndItsTimeLimit()
+    {
+        BackgroundPause pause = new();
+        TaskCompletionSource<IBackgroundPause?> started = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        _runner
+            .Setup(runner =>
+                runner.RunAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string[]>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<Action<string>?>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<Action<int>?>()
+                )
+            )
+            .Returns(
+                async (
+                    string _,
+                    string[] _,
+                    Action<string>? _,
+                    Action<string>? _,
+                    string? _,
+                    CancellationToken ct,
+                    CancellationToken _,
+                    Action<int>? _
+                ) =>
+                {
+                    pause.Pause();
+                    started.SetResult(BackgroundWork.Current?.Pause);
+                    await Task.Delay(-1, ct);
+                    return new ProcessResult(0, string.Empty, string.Empty, TimeSpan.Zero);
+                }
+            );
+
+        async Task<PluginAudioRunResult> RunInAJob()
+        {
+            BackgroundWork.MarkFlow(pause, CancellationToken.None);
+            return await CreateTools(TimeSpan.FromMilliseconds(200))
+                .RunFilterGraphAsync(
+                    PluginAudioInput.Track(_trackId.ToString()),
+                    new PluginFilterGraph("volume=1", Complex: false),
+                    null,
+                    null
+                );
+        }
+
+        Task<PluginAudioRunResult> run = RunInAJob();
+        IBackgroundPause? heldBy = await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.WhenAny(run, Task.Delay(TimeSpan.FromMilliseconds(800)));
+        bool endedWhilePaused = run.IsCompleted;
+        pause.Resume();
+        PluginAudioRunResult result = await run.WaitAsync(TimeSpan.FromSeconds(10));
+
+        heldBy.Should().BeSameAs(pause, "only a marked process is frozen by the pause");
+        endedWhilePaused.Should().BeFalse("paused time does not count against the limit");
+        result.ExitCode.Should().Be(-2);
     }
 
     // --- {alignModel}: the lyricsalign filter, its model, its phoneme tables ---

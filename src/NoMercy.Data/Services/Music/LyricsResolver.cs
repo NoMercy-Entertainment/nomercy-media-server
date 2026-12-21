@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Providers.Lyrics;
 
 namespace NoMercy.Data.Services.Music;
@@ -66,7 +67,13 @@ public class LyricsResolver(IServiceScopeFactory scopeFactory, ILyricsAggregator
         }
 
         // Lazy guarantees the factory runs once even under GetOrAdd contention.
-        return _inFlight.GetOrAdd(trackId, _ => new(() => FetchAndPersistAsync(trackId))).Value;
+        // Unmarked: the player may await the fetch a paused job started.
+        return _inFlight
+            .GetOrAdd(
+                trackId,
+                _ => new(() => BackgroundWork.StartUnmarked(() => FetchAndPersistAsync(trackId)))
+            )
+            .Value;
     }
 
     private async Task<ResolvedLyrics?> FetchAndPersistAsync(Guid trackId)

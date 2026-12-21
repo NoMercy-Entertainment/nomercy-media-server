@@ -39,6 +39,7 @@ public sealed class HardwareBenchmarkBackgroundService : BackgroundService
     private readonly TimeSpan _initialGrace;
     private readonly TimeSpan _busyPollInterval;
     private readonly IServerPhaseTracker? _phaseTracker;
+    private readonly IBackgroundPause _backgroundPause;
 
     public HardwareBenchmarkBackgroundService(
         IHardwareBenchmark benchmark,
@@ -46,7 +47,8 @@ public sealed class HardwareBenchmarkBackgroundService : BackgroundService
         IHostApplicationLifetime lifetime,
         IEncoderActivityProbe activityProbe,
         ILogger<HardwareBenchmarkBackgroundService> logger,
-        IServerPhaseTracker? phaseTracker = null
+        IServerPhaseTracker? phaseTracker = null,
+        IBackgroundPause? backgroundPause = null
     )
         : this(
             benchmark,
@@ -56,7 +58,8 @@ public sealed class HardwareBenchmarkBackgroundService : BackgroundService
             logger,
             DefaultInitialGrace,
             DefaultBusyPollInterval,
-            phaseTracker
+            phaseTracker,
+            backgroundPause
         ) { }
 
     internal HardwareBenchmarkBackgroundService(
@@ -67,9 +70,11 @@ public sealed class HardwareBenchmarkBackgroundService : BackgroundService
         ILogger<HardwareBenchmarkBackgroundService> logger,
         TimeSpan initialGrace,
         TimeSpan busyPollInterval,
-        IServerPhaseTracker? phaseTracker = null
+        IServerPhaseTracker? phaseTracker = null,
+        IBackgroundPause? backgroundPause = null
     )
     {
+        _backgroundPause = backgroundPause ?? new BackgroundPause();
         _benchmark = benchmark;
         _options = options;
         _lifetime = lifetime;
@@ -149,6 +154,7 @@ public sealed class HardwareBenchmarkBackgroundService : BackgroundService
 
         try
         {
+            BackgroundWork.MarkFlow(_backgroundPause, stoppingToken);
             _logger.LogInformation("Starting hardware benchmark calibration");
             SpeedIndex result = await _benchmark
                 .CalibrateAsync(stoppingToken)

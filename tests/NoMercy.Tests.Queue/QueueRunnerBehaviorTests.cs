@@ -100,10 +100,10 @@ public class QueueRunnerBehaviorTests
         QueueRunner runner = BuildRunner(context, configStore, queue);
         await runner.Initialize();
 
-        await runner.Pause(queue);
+        await runner.PauseAsync();
 
         runner.IsPaused(queue).Should().BeTrue();
-        configStore.GetValue($"queue.{queue}.paused").Should().Be("true");
+        configStore.GetValue("server.paused").Should().Be("true");
 
         runner.Queue.Enqueue(
             new QueueJobModel
@@ -135,7 +135,7 @@ public class QueueRunnerBehaviorTests
         InMemoryConfigurationStore configStore = new();
         QueueRunner runner = BuildRunner(context, configStore, queue);
         await runner.Initialize();
-        await runner.Pause(queue);
+        await runner.PauseAsync();
 
         runner.Queue.Enqueue(
             new QueueJobModel
@@ -148,10 +148,10 @@ public class QueueRunnerBehaviorTests
             }
         );
 
-        await runner.Resume(queue);
+        await runner.ResumeAsync();
 
         runner.IsPaused(queue).Should().BeFalse();
-        configStore.GetValue($"queue.{queue}.paused").Should().Be("false");
+        configStore.GetValue("server.paused").Should().Be("false");
 
         await WaitUntilAsync(
             () => context.Jobs.Count == 0,
@@ -169,7 +169,7 @@ public class QueueRunnerBehaviorTests
         InMemoryConfigurationStore configStore = new();
         // Simulates the state left behind by a PREVIOUS QueueRunner instance
         // that was paused before the process exited.
-        configStore.SetValue($"queue.{queue}.paused", "true");
+        configStore.SetValue("server.paused", "true");
 
         QueueRunner runner = BuildRunner(context, configStore, queue);
         await runner.Initialize();
@@ -199,7 +199,7 @@ public class QueueRunnerBehaviorTests
         {
             TestQueueContextAdapter context = new();
             InMemoryConfigurationStore configStore = new(TimeSpan.FromMilliseconds(20));
-            configStore.SetValue($"queue.{queue}.paused", "true");
+            configStore.SetValue("server.paused", "true");
             QueueRunner runner = BuildRunner(context, configStore, queue, workerCount: 3);
             for (int jobIndex = 0; jobIndex < 3; jobIndex++)
             {

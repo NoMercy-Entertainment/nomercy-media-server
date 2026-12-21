@@ -16,6 +16,7 @@ using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Execution;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Progress;
+using NoMercy.NmSystem.Lifecycle;
 
 namespace NoMercy.Encoder.Hardware;
 
@@ -251,7 +252,15 @@ public class HardwareBenchmark(
                 if (ShouldSkipForMemory(target, tierWidth, tierHeight))
                     continue;
 
-                SpeedMeasurement? measured = await MeasureAsync(target, tierWidth, tierHeight, ct);
+                SpeedMeasurement? measured;
+                DateTime startedUtc;
+                do
+                {
+                    await BackgroundWork.WaitWhilePausedAsync(ct);
+                    startedUtc = DateTime.UtcNow;
+                    measured = await MeasureAsync(target, tierWidth, tierHeight, ct);
+                    // A pause inside a probe makes the encoder look slow, so measure again.
+                } while (BackgroundWork.Current?.Pause.PausedTimeSince(startedUtc) > TimeSpan.Zero);
 
                 if (measured is null)
                     continue;

@@ -28,6 +28,7 @@ using NoMercy.NmSystem;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.PluginSdk.Hooks;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Movies;
@@ -118,8 +119,9 @@ public class LibraryManager(
         await Parallel.ForEachAsync(
             targets,
             SystemParallelism.Options,
-            async (folder, _) =>
+            async (folder, ct) =>
             {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
                 logger.LogInformation("Scanning {Path}", folder.Path);
                 switch (_library.Type)
                 {
@@ -188,6 +190,7 @@ public class LibraryManager(
         MusicTrackReconciler reconciler = new(mediaContext, logger, recordingIdentifier);
         foreach (Folder folder in scannedFolders)
         {
+            await BackgroundWork.WaitWhilePausedAsync();
             try
             {
                 IStorage folderStorage = storageFactory.For(
@@ -252,8 +255,9 @@ public class LibraryManager(
         await Parallel.ForEachAsync(
             targets,
             SystemParallelism.Options,
-            async (folder, _) =>
+            async (folder, ct) =>
             {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
                 logger.LogInformation("Scanning for new items in {Path}", folder.Path);
                 switch (_library.Type)
                 {
@@ -399,8 +403,9 @@ public class LibraryManager(
         await Parallel.ForEachAsync(
             newFolders.OrderBy(f => f.Path),
             SystemParallelism.Options,
-            async (rootFolder, _) =>
+            async (rootFolder, ct) =>
             {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
                 await ProcessVideoFolder(rootFolder);
             }
         );
@@ -466,11 +471,12 @@ public class LibraryManager(
             }
         }
 
-        Parallel.ForEach(
+        await Parallel.ForEachAsync(
             newFolders.OrderBy(f => f.Path),
             SystemParallelism.Options,
-            (rootFolder, _) =>
+            async (rootFolder, ct) =>
             {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
                 ProcessMusicFolder(rootFolder);
             }
         );
@@ -517,8 +523,9 @@ public class LibraryManager(
         await Parallel.ForEachAsync(
             rootFolders.OrderBy(f => f.Path),
             SystemParallelism.Options,
-            async (rootFolder, _) =>
+            async (rootFolder, ct) =>
             {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
                 await ProcessVideoFolder(rootFolder);
             }
         );
@@ -564,11 +571,12 @@ public class LibraryManager(
             }
         }
 
-        Parallel.ForEach(
+        await Parallel.ForEachAsync(
             rootFolders.OrderBy(f => f.Path),
             SystemParallelism.Options,
-            (rootFolder, _) =>
+            async (rootFolder, ct) =>
             {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
                 ProcessMusicFolder(rootFolder);
             }
         );

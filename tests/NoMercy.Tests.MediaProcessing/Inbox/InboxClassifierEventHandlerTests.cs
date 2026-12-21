@@ -22,6 +22,7 @@ using NoMercy.MediaProcessing.EventHandlers;
 using NoMercy.MediaProcessing.Inbox;
 using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
 using NoMercy.Storage.Factory;
@@ -176,37 +177,52 @@ public class InboxClassifierEventHandlerTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Fact]
-    public async Task NonInboxLibraryType_IsIgnored_ClassifyNeverCalled()
+    public async Task AServerStopDuringPause_LeavesTheFileForTheNextStart()
     {
+        Ulid libraryId = SeedInboxLibraryWithFolder("/inbox");
+        Mock<IStorage> storage = new();
+        storage
+            .Setup(inbox => inbox.List("", null, false))
+            .Returns([new("somefile.mkv", false, 1024, DateTimeOffset.UtcNow)]);
+        storage
+            .Setup(inbox => inbox.CombinePath(It.IsAny<string>(), It.IsAny<string[]>()))
+            .Returns("/inbox/somefile.mkv");
+        _storageFactoryMock
+            .Setup(factory => factory.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
+            .Returns(storage.Object);
+        BackgroundPause pause = new();
+        using CancellationTokenSource host = new();
+        BackgroundWork.MarkFlow(pause, host.Token);
+        _probeMock
+            .Setup(probe =>
+                probe.SearchMoviesAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<int?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(async () =>
+            {
+                pause.Pause();
+                await host.CancelAsync();
+                await BackgroundWork.WaitWhilePausedAsync();
+                return [];
+            });
         InboxClassifierEventHandler handler = MakeHandler();
 
-        FileCreatedEvent @event = new()
-        {
-            FolderPath = "/media/movies/Inception (2010)/Inception.mkv",
-            LibraryId = Ulid.NewUlid(),
-            LibraryType = MediaTypes.MovieMediaType,
-        };
+        Func<Task> classify = () =>
+            handler.ClassifyFolderAsync(
+                new()
+                {
+                    FolderPath = "/inbox/somefile.mkv",
+                    LibraryId = libraryId,
+                    LibraryType = MediaTypes.InboxMediaType,
+                },
+                CancellationToken.None
+            );
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
-
-        _probeMock.Verify(
-            p =>
-                p.SearchMoviesAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<int?>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
-        _probeMock.Verify(
-            p =>
-                p.SearchTvAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<int?>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
+        await classify.Should().ThrowAsync<OperationCanceledException>();
+        _context.InboxItems.Should().BeEmpty("a stored Failed item would hide the file for good");
     }
 
     [Fact]
@@ -221,7 +237,7 @@ public class InboxClassifierEventHandlerTests : IDisposable
             LibraryType = MediaTypes.InboxMediaType,
         };
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ClassifyFolderAsync(@event, CancellationToken.None);
 
         _probeMock.Verify(
             p =>
@@ -270,7 +286,7 @@ public class InboxClassifierEventHandlerTests : IDisposable
             LibraryType = MediaTypes.InboxMediaType,
         };
 
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ClassifyFolderAsync(@event, CancellationToken.None);
 
         // .mkv is a video extension → probe is called for movie/tv
         _probeMock.Verify(
@@ -448,7 +464,7 @@ public class InboxClassifierEventHandlerTests : IDisposable
             };
 
             // Act
-            await handler.OnFileCreated(@event, CancellationToken.None);
+            await handler.ClassifyFolderAsync(@event, CancellationToken.None);
 
             // Assert: one InboxItemDetectedEvent published
             published.Should().ContainSingle("one item dropped, one event expected");
@@ -525,10 +541,10 @@ public class InboxClassifierEventHandlerTests : IDisposable
         };
 
         // First fire
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ClassifyFolderAsync(@event, CancellationToken.None);
 
         // Second fire (watcher debounce re-fire)
-        await handler.OnFileCreated(@event, CancellationToken.None);
+        await handler.ClassifyFolderAsync(@event, CancellationToken.None);
 
         // Only one InboxItem in DB
         List<InboxItem> items = await _context.InboxItems.ToListAsync();

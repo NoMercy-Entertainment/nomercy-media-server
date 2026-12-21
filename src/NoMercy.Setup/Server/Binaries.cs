@@ -24,6 +24,7 @@ using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.FileSystem;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.NmSystem.Security;
 using NoMercy.NmSystem.SystemCalls;
@@ -2292,6 +2293,8 @@ public class Binaries
 
         foreach (string model in AppFiles.StemsplitRoformerModels)
         {
+            await BackgroundWork.WaitWhilePausedAsync();
+
             try
             {
                 await DownloadGgufModelAsync(

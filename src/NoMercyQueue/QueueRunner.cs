@@ -12,6 +12,8 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NoMercy.NmSystem.Lifecycle;
+using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
 using NoMercyQueue.Core.Resources;
@@ -50,12 +52,6 @@ public class QueueRunner
 
     private volatile bool _isInitialized;
 
-    // Guards the check-and-set of _isInitialized. Initialize() is invoked from
-    // several boot paths (bootstrapper, deferred init, HTTPS/port rebuild) that can
-    // overlap; without this a plain check-then-set let two callers both pass the
-    // guard and spawn duplicate worker sets.
-    private readonly Lock _initializationLock = new();
-
     private readonly ConcurrentDictionary<string, Thread> _activeWorkerThreads = new();
 
     private readonly JobQueue _jobQueue;
@@ -69,6 +65,21 @@ public class QueueRunner
     private readonly IReadOnlySet<string> _resourceAwareQueues;
     private readonly IWorkerActivityGate? _activityGate;
     private readonly CancellationToken _hostStopping;
+    private readonly IBackgroundPause _backgroundPause;
+
+    // Initialize() comes from several boot paths that can overlap, also with a pause
+    // or a resume; one at a time, or two of them each spawn a set of workers.
+    private readonly SemaphoreSlim _startOrPauseChange = new(1, 1);
+
+    private const string ServerPausedKey = "server.paused";
+
+    // All an older server knows. Still written, so a downgrade stays paused.
+    private static readonly string[] EncoderPausedKeys =
+    [
+        $"queue.{QueueNames.Encoder}.paused",
+        $"queue.{QueueNames.EncoderGpu}.paused",
+        $"queue.{QueueNames.EncoderCpu}.paused",
+    ];
     private readonly IReadOnlyDictionary<string, TimeSpan> _jobTimeouts;
     private readonly TimeSpan? _detachedJobTimeout;
     private readonly IReadOnlyDictionary<
@@ -100,10 +111,12 @@ public class QueueRunner
         IReadOnlySet<string>? resourceAwareQueues = null,
         IWorkerActivityGate? activityGate = null,
         IReadOnlyDictionary<string, NoMercy.NmSystem.Lifecycle.BootStage>? queueReadyStages = null,
-        CancellationToken hostStopping = default
+        CancellationToken hostStopping = default,
+        IBackgroundPause? backgroundPause = null
     )
     {
         _hostStopping = hostStopping;
+        _backgroundPause = backgroundPause ?? new BackgroundPause();
         _jobTimeouts = configuration.JobTimeouts;
         _detachedJobTimeout = configuration.DetachedJobTimeout;
         _loggerFactory = loggerFactory;
@@ -139,7 +152,8 @@ public class QueueRunner
 
     public async Task Initialize()
     {
-        lock (_initializationLock)
+        await _startOrPauseChange.WaitAsync();
+        try
         {
             if (_isInitialized)
             {
@@ -148,9 +162,24 @@ public class QueueRunner
             }
 
             _isInitialized = true;
+            SpawnAllWorkers();
         }
+        finally
+        {
+            _startOrPauseChange.Release();
+        }
+    }
 
+    private void SpawnAllWorkers()
+    {
         _jobQueue.ResetAllReservedJobs();
+
+        // Before the first worker exists, so none can take a job in between.
+        if (IsPersistedPaused())
+        {
+            _backgroundPause.Pause();
+            _logger.LogInformation("Background work stays paused from before the restart");
+        }
 
         int workerCount = 0;
         Dictionary<string, int> spawnedPerQueue = new();
@@ -173,42 +202,20 @@ public class QueueRunner
             ]
         );
 
-        // Restore any queues that were persisted as paused before the last shutdown.
-        if (_configurationStore is not null)
-        {
-            List<string> queueNames;
-            lock (_workersLock)
-            {
-                queueNames = [.. _workers.Keys];
-            }
-
-            foreach (string queueName in queueNames)
-            {
-                if (IsPersistedPaused(queueName))
-                {
-                    await Stop(queueName);
-                    _logger.LogInformation(
-                        "Queue '{Name}' restored as paused from configuration store",
-                        queueName
-                    );
-                }
-            }
-        }
-
         // Signal that queue workers are ready, allowing cron jobs to start execution
         CronWorker.SignalQueueWorkersReady();
-
-        await Task.CompletedTask;
     }
 
     private void SpawnWorkerThread(string name)
     {
+        // Added here, not on the new thread: a resume counts the workers at any moment.
+        QueueWorker worker = AddWorker(name);
         string threadKey = $"{name}-{Guid.NewGuid():N}";
         Thread thread = new(() =>
         {
             try
             {
-                SpawnWorker(name);
+                worker.Start();
             }
             catch (Exception ex)
             {
@@ -229,7 +236,7 @@ public class QueueRunner
         thread.Start();
     }
 
-    private void SpawnWorker(string name)
+    private QueueWorker AddWorker(string name)
     {
         IResourceBudget? budget = _resourceAwareQueues.Contains(name) ? _resourceBudget : null;
 
@@ -250,7 +257,8 @@ public class QueueRunner
             hostStopping: _hostStopping,
             runLimits: _jobTimeouts.TryGetValue(name, out TimeSpan limit)
                 ? new(limit, _detachedJobTimeout, _workers[name].DetachSlots)
-                : null
+                : null,
+            backgroundPause: _backgroundPause
         );
 
         queueWorkerInstance.WorkCompleted += QueueWorkerCompleted(name, queueWorkerInstance);
@@ -260,17 +268,7 @@ public class QueueRunner
             _workers[name].WorkerInstances.Add(queueWorkerInstance);
         }
 
-        if (!IsPersistedPaused(name))
-            queueWorkerInstance.Start();
-    }
-
-    private bool IsPersistedPaused(string name)
-    {
-        if (_configurationStore is null)
-            return false;
-
-        string key = $"queue.{name}.paused";
-        return _configurationStore.HasKey(key) && _configurationStore.GetValue(key) == "true";
+        return queueWorkerInstance;
     }
 
     #region MyRegion
@@ -364,45 +362,59 @@ public class QueueRunner
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Stop workers for <paramref name="name"/> and persist the paused state so
-    /// it survives a server restart. Use this for user-initiated pauses.
-    /// </summary>
-    public async Task Pause(string name)
+    /// <summary>Holds every queue and every running job until <see cref="ResumeAsync"/>, across restarts.</summary>
+    public async Task PauseAsync()
     {
-        await Stop(name);
-
-        if (_configurationStore is not null)
-            await _configurationStore.SetValueAsync($"queue.{name}.paused", "true");
-
-        _logger.LogInformation("Queue '{Name}' paused and state persisted", name);
+        await _startOrPauseChange.WaitAsync();
+        try
+        {
+            _backgroundPause.Pause();
+            await PersistPausedAsync(true);
+        }
+        finally
+        {
+            _startOrPauseChange.Release();
+        }
     }
 
-    /// <summary>
-    /// Restart workers for <paramref name="name"/> and clear the persisted paused state.
-    /// Use this for user-initiated resumes.
-    /// </summary>
-    public async Task Resume(string name)
+    public async Task ResumeAsync()
     {
-        // Resume should recover from a stale/stuck poll loop, not only from an
-        // explicit pause. Restart existing instances and then let Start() heal
-        // any missing worker instances for this queue.
-        await Restart(name);
-        await Start(name);
-
-        if (_configurationStore is not null)
-            await _configurationStore.SetValueAsync($"queue.{name}.paused", "false");
-
-        _logger.LogInformation("Queue '{Name}' resumed and state persisted", name);
+        await _startOrPauseChange.WaitAsync();
+        try
+        {
+            _backgroundPause.Resume();
+            // Brings back a worker whose loop died; a live loop is left alone.
+            if (_isInitialized)
+                await StartAll();
+            await PersistPausedAsync(false);
+        }
+        finally
+        {
+            _startOrPauseChange.Release();
+        }
     }
 
-    /// <summary>
-    /// Persisted paused state for <paramref name="name"/>. Reads from the
-    /// configuration store rather than tracking it in-memory so the
-    /// dashboard sees the same value that was used to restore the queue at
-    /// boot time (otherwise a server restart while paused leaves the UI
-    /// showing "running" while the worker is actually stopped).
-    /// </summary>
+    private async Task PersistPausedAsync(bool paused)
+    {
+        if (_configurationStore is null)
+            return;
+
+        foreach (string key in (string[])[ServerPausedKey, .. EncoderPausedKeys])
+            await _configurationStore.SetValueAsync(key, paused ? "true" : "false");
+    }
+
+    private bool IsPersistedPaused() =>
+        IsSet(ServerPausedKey) || EncoderPausedKeys.All(key => IsSet(key));
+
+    private bool IsSet(string key) =>
+        _configurationStore?.HasKey(key) == true
+        && string.Equals(
+            _configurationStore.GetValue(key),
+            "true",
+            StringComparison.OrdinalIgnoreCase
+        );
+
+    /// <summary>Whether <paramref name="name"/> takes no work: paused, or held at startup.</summary>
     public bool IsPaused(string name)
     {
         // A queue whose ready stage extends beyond BootStage.All (the encoder
@@ -423,16 +435,7 @@ public class QueueRunner
                 return true;
         }
 
-        if (_configurationStore is null)
-            return false;
-
-        string key = $"queue.{name}.paused";
-        return _configurationStore.HasKey(key)
-            && string.Equals(
-                _configurationStore.GetValue(key),
-                "true",
-                StringComparison.OrdinalIgnoreCase
-            );
+        return _backgroundPause.IsPaused;
     }
 
     #endregion

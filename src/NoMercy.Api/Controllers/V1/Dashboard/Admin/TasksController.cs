@@ -1051,30 +1051,25 @@ public class TasksController(
     }
 
     /// <summary>
-    /// Stop dispatching new encoder jobs and suspend the FFmpeg processes already running.
+    /// Pause all background work: no queue starts a job, running jobs wait and their
+    /// processes are frozen. Playback goes on.
     /// </summary>
     [HttpPost]
     [Route("pause-queue")]
     public async Task<IActionResult> PauseEncoderQueue()
     {
-        foreach (string queue in EncoderQueueFamily)
-            await queueRunner.Pause(queue);
-
-        await SuspendRunningEncodes();
+        await queueRunner.PauseAsync();
         return Ok(
             new StatusResponseDto<string> { Message = "Encoder queue paused", Status = "success" }
         );
     }
 
-    /// <summary>Resume dispatching jobs from the encoder queue.</summary>
+    /// <summary>End the pause: every queue and every held job goes on.</summary>
     [HttpPost]
     [Route("resume-queue")]
     public async Task<IActionResult> ResumeEncoderQueue()
     {
-        ResumeRunningEncodes();
-
-        foreach (string queue in EncoderQueueFamily)
-            await queueRunner.Resume(queue);
+        await queueRunner.ResumeAsync();
         return Ok(
             new StatusResponseDto<string> { Message = "Encoder queue resumed", Status = "success" }
         );
@@ -1103,16 +1098,7 @@ public class TasksController(
     }
 
     /// <summary>
-    /// Every queue an encode occupies, because pausing is a promise about the
-    /// machine and not about one table.
-    /// <para>Video is one job/one row now — <c>encoder</c> both decomposes and
-    /// runs every bundle's ffmpeg inline, so pausing it already reaches the
-    /// process. <c>encoder-gpu</c>/<c>encoder-cpu</c> stay listed for the music
-    /// encoder, which still runs on its own lane. <c>encoder-task</c> is NOT
-    /// listed: it has no worker pool anymore (nothing is ever dispatched to
-    /// it), and <see cref="QueueRunner"/> indexes its worker dictionary
-    /// directly — passing an unregistered queue name throws
-    /// <see cref="KeyNotFoundException"/> rather than no-op'ing.</para>
+    /// Every queue an encode occupies; the panel shows "paused" when all of them are held.
     /// </summary>
     private static readonly string[] EncoderQueueFamily =
     [
@@ -1120,40 +1106,6 @@ public class TasksController(
         QueueNames.EncoderGpu,
         QueueNames.EncoderCpu,
     ];
-
-    /// <summary>
-    /// Suspends every ffmpeg the encoder currently has running.
-    /// <para>Stopping the workers only stops the NEXT job being reserved. An
-    /// encode already inside ffmpeg carried on, and a single file can be an
-    /// hour of it — so "paused" meant the machine stayed at full tilt and the
-    /// operator watched a task complete two hundred seconds after they asked
-    /// for quiet. Pause has to reach the process, which is what the per-task
-    /// pause on this controller has always done; this is the same mechanism
-    /// applied to everything at once.</para>
-    /// <para>Suspended, not killed. The process keeps its place and its partial
-    /// output, so resuming continues the encode rather than starting it
-    /// again.</para>
-    /// </summary>
-    private async Task SuspendRunningEncodes()
-    {
-        List<QueueJobModel> running = await queueTaskRepository.GetRunningEncoderJobsAsync(
-            UiLimits.MaximumTasksInList
-        );
-        processThrottle.SuspendEncodes(
-            processRegistry,
-            [.. running.Select(job => $"queue row {job.Id} ({job.Queue})")]
-        );
-    }
-
-    /// <summary>
-    /// Wakes what <see cref="SuspendRunningEncodes"/> put to sleep. Runs before
-    /// the workers restart so a resumed encode is never racing a newly reserved
-    /// one for the same hardware.
-    /// </summary>
-    private void ResumeRunningEncodes()
-    {
-        processThrottle.ResumeEncodes(processRegistry);
-    }
 
     /// <summary>Source-of-truth paused state for the encoder queue. The
     /// dashboard reads this on every queue refresh so its pause/resume

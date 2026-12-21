@@ -19,7 +19,10 @@ using NoMercy.Events;
 using NoMercy.Events.FileWatcher;
 using NoMercy.Events.Inbox;
 using NoMercy.MediaProcessing.Inbox;
+using NoMercy.MediaProcessing.Jobs;
+using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.Storage;
 
 namespace NoMercy.MediaProcessing.EventHandlers;
@@ -111,11 +114,16 @@ public class InboxClassifierEventHandler : EventSubscriber
         return files;
     }
 
-    internal async Task OnFileCreated(FileCreatedEvent @event, CancellationToken ct)
+    internal static Task OnFileCreated(FileCreatedEvent @event, CancellationToken ct)
     {
-        if (@event.LibraryType != MediaTypes.InboxMediaType)
-            return;
+        if (@event.LibraryType == MediaTypes.InboxMediaType)
+            new JobDispatcher().Dispatch(WatchedFolderJob.For(@event));
 
+        return Task.CompletedTask;
+    }
+
+    internal async Task ClassifyFolderAsync(FileCreatedEvent @event, CancellationToken ct)
+    {
         _logger.LogInformation(
             "InboxClassifier: Processing drop event in {FolderPath}",
             @event.FolderPath
@@ -184,6 +192,8 @@ public class InboxClassifierEventHandler : EventSubscriber
             if (tracked.Contains(childPath))
                 continue;
 
+            await BackgroundWork.WaitWhilePausedAsync(ct);
+
             FileContentFingerprint? fingerprint = await TryComputeFingerprintAsync(
                 storage,
                 childPath,
@@ -241,7 +251,7 @@ public class InboxClassifierEventHandler : EventSubscriber
                     );
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (BackgroundWork.Current is not { IsCutShort: true })
             {
                 _logger.LogError(
                     "InboxClassifier: Error processing {ChildPath}: {Message}",

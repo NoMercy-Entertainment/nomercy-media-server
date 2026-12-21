@@ -37,7 +37,6 @@ namespace NoMercy.MediaProcessing.EventHandlers;
 public class FileWatcherEventHandler : IDisposable
 {
     private readonly List<IDisposable> _subscriptions = [];
-    private readonly SemaphoreSlim _semaphore = new(2);
     private readonly IStorageDriver _storageDriver;
     private readonly IStorageFactory _storageFactory;
     private readonly FileDeleteGuard _deleteGuard;
@@ -63,9 +62,16 @@ public class FileWatcherEventHandler : IDisposable
         _subscriptions.Add(eventBus.Subscribe<FileRenamedEvent>(OnFileRenamed));
     }
 
-    internal async Task OnFileCreated(FileCreatedEvent @event, CancellationToken ct)
+    internal static Task OnFileCreated(FileCreatedEvent @event, CancellationToken ct)
     {
-        await _semaphore.WaitAsync(ct);
+        if (@event.LibraryType != MediaTypes.InboxMediaType)
+            new JobDispatcher().Dispatch(WatchedFolderJob.For(@event));
+
+        return Task.CompletedTask;
+    }
+
+    internal async Task ImportFolderAsync(FileCreatedEvent @event)
+    {
         try
         {
             _logger.LogInformation(
@@ -94,8 +100,6 @@ public class FileWatcherEventHandler : IDisposable
 
             switch (@event.LibraryType)
             {
-                case MediaTypes.InboxMediaType:
-                    return;
                 case MediaTypes.MovieMediaType:
                     await HandleMovieFolder(@event, mediaFolder);
                     break;
@@ -114,10 +118,6 @@ public class FileWatcherEventHandler : IDisposable
                 "FileWatcher: Error processing {FolderPath}: {Message}",
                 [@event.FolderPath, ex.Message]
             );
-        }
-        finally
-        {
-            _semaphore.Release();
         }
     }
 
@@ -639,6 +639,5 @@ public class FileWatcherEventHandler : IDisposable
             subscription.Dispose();
         }
         _subscriptions.Clear();
-        _semaphore.Dispose();
     }
 }

@@ -13,6 +13,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Hardware;
+using NoMercy.NmSystem.Lifecycle;
 
 namespace NoMercy.Encoder.Startup;
 
@@ -45,6 +46,7 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
     private readonly TimeSpan _checkInterval;
     private readonly TimeSpan _busyRetryInterval;
     private readonly TimeSpan _maxDeferralWindow;
+    private readonly IBackgroundPause _backgroundPause;
 
     // DetectAndPersistAsync records the new fingerprint as seen, so a driver
     // change is reported once. Keep it until a calibration succeeds, or a
@@ -57,7 +59,8 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
         ISpeedIndexStore store,
         IEncoderActivityProbe activityProbe,
         EncoderOptions options,
-        ILogger<HardwareBenchmarkRecalibrationService> logger
+        ILogger<HardwareBenchmarkRecalibrationService> logger,
+        IBackgroundPause? backgroundPause = null
     )
         : this(
             benchmark,
@@ -68,7 +71,8 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
             logger,
             DefaultCheckInterval,
             DefaultBusyRetryInterval,
-            DefaultMaxDeferralWindow
+            DefaultMaxDeferralWindow,
+            backgroundPause
         ) { }
 
     internal HardwareBenchmarkRecalibrationService(
@@ -80,9 +84,11 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
         ILogger<HardwareBenchmarkRecalibrationService> logger,
         TimeSpan checkInterval,
         TimeSpan busyRetryInterval,
-        TimeSpan maxDeferralWindow
+        TimeSpan maxDeferralWindow,
+        IBackgroundPause? backgroundPause = null
     )
     {
+        _backgroundPause = backgroundPause ?? new BackgroundPause();
         _benchmark = benchmark;
         _driverChangeDetector = driverChangeDetector;
         _store = store;
@@ -224,6 +230,7 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
 
         try
         {
+            BackgroundWork.MarkFlow(_backgroundPause, ct);
             _logger.LogInformation("Starting hardware recalibration ({Reason})", reason);
             SpeedIndex result = await _benchmark.CalibrateAsync(ct).ConfigureAwait(false);
             _logger.LogInformation(

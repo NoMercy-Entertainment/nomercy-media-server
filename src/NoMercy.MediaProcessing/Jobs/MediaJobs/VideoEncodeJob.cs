@@ -1325,6 +1325,8 @@ public class VideoEncodeJob
                     },
                     ct: _shutdownToken
                 );
+                publishResult.ThrowIfHostStopped(_shutdownToken);
+
                 if (!publishResult.Success)
                 {
                     string err =
@@ -1960,6 +1962,7 @@ public class VideoEncodeJob
             progressObserver,
             _shutdownToken
         );
+        result.ThrowIfHostStopped(_shutdownToken);
 
         if (!result.Success)
         {
@@ -2221,6 +2224,7 @@ public class VideoEncodeJob
                 hostStopping
             );
             stopwatch.Stop();
+            result.ThrowIfHostStopped(hostStopping);
 
             if (!result.Success)
             {
@@ -2649,11 +2653,7 @@ public class VideoEncodeJob
         MediaInfo mediaInfo;
         try
         {
-            mediaInfo = await analyzer.AnalyzeAsync(
-                inputPath,
-                sourceStorage,
-                _shutdownToken
-            );
+            mediaInfo = await analyzer.AnalyzeAsync(inputPath, sourceStorage, _shutdownToken);
         }
         catch (Exception ex) when (!IsHostStop(ex, _shutdownToken))
         {

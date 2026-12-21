@@ -109,6 +109,10 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
         if (info.VideoDuration is not null || !info.HasVideo || info.Duration.TotalSeconds <= 0)
             return info;
 
+        // ffprobe reads a whole playlist to reach its tail, and the playlist states its length.
+        if (info.Format == HlsFormat)
+            return info;
+
         double from = Math.Max(0, info.Duration.TotalSeconds - TailProbeSeconds);
         string[] arguments =
         [
@@ -138,6 +142,7 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
     }
 
     private const double TailProbeSeconds = 30;
+    private const string HlsFormat = "hls";
 
     internal static double? ParseLastVideoPacketEnd(string json)
     {

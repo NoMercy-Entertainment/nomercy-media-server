@@ -195,7 +195,8 @@ public class HardwareBenchmarkBackgroundServiceTests
         bool startedNow,
         IEncoderActivityProbe? probe = null,
         ControllableLifetime? lifetime = null,
-        IServerPhaseTracker? phaseTracker = null
+        IServerPhaseTracker? phaseTracker = null,
+        IBackgroundPause? backgroundPause = null
     )
     {
         ControllableLifetime effectiveLifetime = lifetime ?? new ControllableLifetime();
@@ -218,8 +219,39 @@ public class HardwareBenchmarkBackgroundServiceTests
             NullLogger<HardwareBenchmarkBackgroundService>.Instance,
             initialGrace: TimeSpan.Zero,
             busyPollInterval: TimeSpan.FromMilliseconds(20),
-            phaseTracker
+            phaseTracker,
+            backgroundPause
         );
+    }
+
+    [Fact]
+    public async Task Calibration_RunsAsBackgroundWork_SoTheServerPauseHoldsIt()
+    {
+        BackgroundPause pause = new();
+        TaskCompletionSource<IBackgroundPause?> seen = new();
+        Mock<IHardwareBenchmark> benchmark = new();
+        benchmark.Setup(b => b.NeedsRecalibration()).Returns(true);
+        benchmark
+            .Setup(b => b.CalibrateAsync(It.IsAny<CancellationToken>()))
+            .Returns(
+                (CancellationToken _) =>
+                {
+                    seen.TrySetResult(BackgroundWork.Current?.Pause);
+                    return Task.FromResult(new SpeedIndex(new()));
+                }
+            );
+        HardwareBenchmarkBackgroundService sut = NewService(
+            benchmark.Object,
+            autoCalibrate: true,
+            startedNow: true,
+            backgroundPause: pause
+        );
+
+        await sut.StartAsync(CancellationToken.None);
+        IBackgroundPause? used = await seen.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await sut.StopAsync(CancellationToken.None);
+
+        used.Should().BeSameAs(pause);
     }
 
     private sealed class ControllableLifetime : IHostApplicationLifetime, IDisposable

@@ -12,6 +12,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using NoMercy.Encoder.Infrastructure;
+using NoMercy.NmSystem.Lifecycle;
 
 namespace NoMercy.Encoder.Hardware;
 
@@ -73,7 +74,7 @@ public sealed class NvmlGpuSampler : ProcessResourceMonitor
         DateTime sampledAt = new(Interlocked.Read(ref _encoderSampledAtTicks), DateTimeKind.Utc);
         bool stale = DateTime.UtcNow - sampledAt >= MinSampleInterval;
         if (stale && Interlocked.CompareExchange(ref _encoderRefreshRunning, 1, 0) == 0)
-            _ = Task.Run(RefreshEncoderUtilizationAsync);
+            _ = BackgroundWork.StartUnmarked(() => Task.Run(RefreshEncoderUtilizationAsync));
 
         return Volatile.Read(ref _encoderUtilizationPercent);
     }
@@ -88,7 +89,10 @@ public sealed class NvmlGpuSampler : ProcessResourceMonitor
             if (DateTime.UtcNow - _lastSampleAt < MinSampleInterval)
                 return _lastSamples;
 
-            IReadOnlyList<GpuProcessSample> fresh = await RunNvidiaSmiAsync(cancellationToken);
+            // Under the sample lock playback also takes, so a pause must not hold it.
+            IReadOnlyList<GpuProcessSample> fresh = await BackgroundWork.StartUnmarked(() =>
+                RunNvidiaSmiAsync(cancellationToken)
+            );
             _lastSamples = fresh;
             _lastSampleAt = DateTime.UtcNow;
             return fresh;

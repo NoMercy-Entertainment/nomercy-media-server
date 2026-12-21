@@ -67,8 +67,8 @@ public class BundleHostStopTests
             )
         );
 
-    private static Mock<IEncodingOrchestrator> OrchestratorThrowing(
-        Exception exception,
+    private static Mock<IEncodingOrchestrator> OrchestratorEndingWith(
+        Func<Task<EncodingResult>> ending,
         List<EncodingRequest> seen
     )
     {
@@ -85,16 +85,28 @@ public class BundleHostStopTests
             .Callback<EncodingRequest, DecomposedTask, IProgressObserver?, CancellationToken>(
                 (request, _, _, _) => seen.Add(request)
             )
-            .ThrowsAsync(exception);
+            .Returns(ending);
         return orchestrator;
     }
+
+    private static Task<(
+        List<EncodeTaskCompletedEvent> Outcomes,
+        List<EncodingFailedEvent> FailedCards,
+        Exception? Thrown,
+        (bool Success, string? Error)? Returned
+    )> RunAsync(Exception exception, CancellationToken hostStopping, List<EncodingRequest> seen) =>
+        RunAsync(() => Task.FromException<EncodingResult>(exception), hostStopping, seen);
 
     private static async Task<(
         List<EncodeTaskCompletedEvent> Outcomes,
         List<EncodingFailedEvent> FailedCards,
         Exception? Thrown,
         (bool Success, string? Error)? Returned
-    )> RunAsync(Exception exception, CancellationToken hostStopping, List<EncodingRequest> seen)
+    )> RunAsync(
+        Func<Task<EncodingResult>> ending,
+        CancellationToken hostStopping,
+        List<EncodingRequest> seen
+    )
     {
         FieldInfo instance = typeof(EventBusProvider).GetField(
             "_instance",
@@ -122,7 +134,7 @@ public class BundleHostStopTests
             await using MediaContext context = new();
             Mock<IProgressObserver> observer = new();
             VideoEncodeJob job = BuildJob();
-            Mock<IEncodingOrchestrator> orchestrator = OrchestratorThrowing(exception, seen);
+            Mock<IEncodingOrchestrator> orchestrator = OrchestratorEndingWith(ending, seen);
             try
             {
                 (bool, string?) returned = await job.EncodeBundleAsync(
@@ -166,6 +178,32 @@ public class BundleHostStopTests
         outcomes.Should().BeEmpty("no failed outcome row may be written for a host stop");
         failedCards.Should().BeEmpty("no failed card may be published for a host stop");
         seen.Should().ContainSingle().Which.HostStopping.Should().Be(hostStop.Token);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACancelReportedAsAResult_IsAFailedBundleOnlyWithoutAHostStop(bool stopTheHost)
+    {
+        using CancellationTokenSource hostStop = new();
+        if (stopTheHost)
+            await hostStop.CancelAsync();
+        EncodingResult canceled = new(
+            Success: false,
+            OutputPath: string.Empty,
+            Duration: TimeSpan.Zero,
+            Error: null,
+            Metrics: null
+        );
+
+        (List<EncodeTaskCompletedEvent> outcomes, _, Exception? thrown, _) = await RunAsync(
+            () => Task.FromResult(canceled),
+            hostStop.Token,
+            []
+        );
+
+        (thrown is OperationCanceledException).Should().Be(stopTheHost);
+        outcomes.Should().HaveCount(stopTheHost ? 0 : 1);
     }
 
     [Fact]

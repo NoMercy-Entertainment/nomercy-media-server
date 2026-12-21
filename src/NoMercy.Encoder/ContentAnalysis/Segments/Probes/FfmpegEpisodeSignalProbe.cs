@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Subtitles;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.Monitoring;
 using NoMercy.Resources;
 using NoMercy.Storage;
@@ -276,9 +277,7 @@ public sealed class FfmpegEpisodeSignalProbe(
                 "-",
             ];
 
-            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
-                ct
-            );
+            using PausableTimeout timeout = new(ct);
             timeout.CancelAfter(LongPassTimeout);
             ProcessResult result;
             try
@@ -296,7 +295,7 @@ public sealed class FfmpegEpisodeSignalProbe(
                     cancellationToken: timeout.Token
                 );
             }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            catch (OperationCanceledException) when (timeout.TimedOut)
             {
                 logger.LogWarning("Segment analysis: OCR timed out for {Path}", source.VideoPath);
                 return null;

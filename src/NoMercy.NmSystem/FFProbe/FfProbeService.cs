@@ -17,6 +17,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage;
@@ -45,6 +46,9 @@ public partial class FfProbeService : IFfProbeService
 
     public async Task<FfProbeData> CreateAsync(string file, CancellationToken ct = default)
     {
+        // Before the throttle slot: a paused job holding one would starve playback.
+        await BackgroundWork.WaitWhilePausedAsync(ct);
+
         try
         {
             string json = await RunFfprobeWithForcedMp3Fallback(file, ct);
@@ -69,6 +73,8 @@ public partial class FfProbeService : IFfProbeService
     {
         if (driver is LocalStorageDriver)
             return await CreateAsync(file, ct);
+
+        await BackgroundWork.WaitWhilePausedAsync(ct);
 
         // HLS playlists reference segments by relative URI; ffprobe needs URL
         // context to fetch them. stdin pipe has none, so it hangs waiting

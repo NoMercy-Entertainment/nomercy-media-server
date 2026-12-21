@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.Startup;
+using NoMercy.NmSystem.Lifecycle;
 
 namespace NoMercy.Tests.Encoder.Startup;
 
@@ -326,7 +327,8 @@ public class HardwareBenchmarkRecalibrationServiceTests
         IDriverChangeDetector driverDetector,
         ISpeedIndexStore store,
         IEncoderActivityProbe activityProbe,
-        TimeSpan? maxDeferralWindow = null
+        TimeSpan? maxDeferralWindow = null,
+        IBackgroundPause? backgroundPause = null
     ) =>
         new(
             benchmark,
@@ -338,6 +340,41 @@ public class HardwareBenchmarkRecalibrationServiceTests
             checkInterval: TimeSpan.FromMilliseconds(1),
             busyRetryInterval: TimeSpan.FromMilliseconds(1),
             maxDeferralWindow: maxDeferralWindow
-                ?? HardwareBenchmarkRecalibrationService.DefaultMaxDeferralWindow
+                ?? HardwareBenchmarkRecalibrationService.DefaultMaxDeferralWindow,
+            backgroundPause: backgroundPause
         );
+
+    [Fact]
+    public async Task Recalibration_RunsAsBackgroundWork_SoTheServerPauseHoldsIt()
+    {
+        BackgroundPause pause = new();
+        IBackgroundPause? used = null;
+        Mock<ISpeedIndexStore> store = new();
+        store.Setup(s => s.LastCalibratedAt).Returns(DateTime.UtcNow.AddDays(-31));
+        Mock<IDriverChangeDetector> driverDetector = new();
+        driverDetector
+            .Setup(d => d.DetectAndPersistAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(DriverUnchanged);
+        Mock<IHardwareBenchmark> benchmark = new();
+        benchmark
+            .Setup(b => b.CalibrateAsync(It.IsAny<CancellationToken>()))
+            .Returns(
+                (CancellationToken _) =>
+                {
+                    used = BackgroundWork.Current?.Pause;
+                    return Task.FromResult(new SpeedIndex(new()));
+                }
+            );
+        HardwareBenchmarkRecalibrationService sut = BuildService(
+            benchmark.Object,
+            driverDetector.Object,
+            store.Object,
+            Mock.Of<IEncoderActivityProbe>(),
+            backgroundPause: pause
+        );
+
+        await sut.EvaluateAndRecalibrateAsync(CancellationToken.None);
+
+        used.Should().BeSameAs(pause);
+    }
 }

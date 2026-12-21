@@ -12,6 +12,8 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NoMercy.NmSystem.Lifecycle;
+using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Tests.Queue.TestHelpers;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
@@ -100,6 +102,85 @@ public class CronWorkerRegisterExecutorTests
         await cronWorker.StopAsync(cts.Token);
     }
 
+    [Fact]
+    public async Task ADueJob_WaitsForTheServerPause_AndRunsOnceAfterResume()
+    {
+        await using ServiceProvider provider = BuildProvider();
+        BackgroundPause pause = new();
+        CronWorker cronWorker = new(
+            provider,
+            provider.GetRequiredService<ILogger<CronWorker>>(),
+            new TestQueueContextAdapter(),
+            backgroundPause: pause
+        );
+        RecordingCronJobExecutor executor = new("nightly-clean-up", "0 0 1 1 *");
+        cronWorker.RegisterExecutor(executor);
+        CronWorker.SignalQueueWorkersReady();
+        CronJobModel due = new()
+        {
+            Name = executor.JobName,
+            JobType = executor.JobName,
+            CronExpression = executor.CronExpression,
+            NextRun = DateTime.UtcNow.AddMinutes(-1),
+        };
+        using CancellationTokenSource stop = new();
+        pause.Pause();
+
+        Task loop = cronWorker.JobWorkerLoop(due, stop.Token);
+        await Task.WhenAny(executor.Executed.Task, Task.Delay(TimeSpan.FromMilliseconds(250)));
+        bool ranWhilePaused = executor.WasExecuted;
+        pause.Resume();
+        await executor.Executed.Task.WaitAsync(QueueTestTiming.WaitWindow);
+        await stop.CancelAsync();
+        await loop.WaitAsync(QueueTestTiming.WaitWindow);
+        await cronWorker.StopAsync(CancellationToken.None);
+
+        Assert.False(ranWhilePaused, "a timed job must not start while the server is paused");
+        Assert.Same(pause, executor.Pause);
+    }
+
+    [Fact]
+    public async Task AJobPlaybackDependsOn_RunsWhileTheServerIsPaused()
+    {
+        await using ServiceProvider provider = BuildProvider();
+        BackgroundPause pause = new();
+        CronWorker cronWorker = new(
+            provider,
+            provider.GetRequiredService<ILogger<CronWorker>>(),
+            new TestQueueContextAdapter(),
+            backgroundPause: pause
+        );
+        PlaybackCronJobExecutor executor = new();
+        cronWorker.RegisterExecutor(executor);
+        CronWorker.SignalQueueWorkersReady();
+        CronJobModel due = new()
+        {
+            Name = executor.JobName,
+            JobType = executor.JobName,
+            CronExpression = executor.CronExpression,
+            NextRun = DateTime.UtcNow.AddMinutes(-1),
+        };
+        using CancellationTokenSource stop = new();
+        pause.Pause();
+
+        Task loop = cronWorker.JobWorkerLoop(due, stop.Token);
+        await Task.WhenAny(executor.Executed.Task, Task.Delay(QueueTestTiming.WaitWindow));
+        bool ranWhilePaused = executor.Executed.Task.IsCompleted;
+        await stop.CancelAsync();
+        await loop.WaitAsync(QueueTestTiming.WaitWindow);
+        await cronWorker.StopAsync(CancellationToken.None);
+
+        Assert.True(ranWhilePaused, "a job playback depends on must run during a pause");
+        Assert.False(executor.WasHeldByAPause, "its processes must not be frozen either");
+    }
+
+    [Fact]
+    public void CertificateRenewal_RunsWhileTheServerIsPaused() =>
+        Assert.True(
+            typeof(IRunsWhilePaused).IsAssignableFrom(typeof(CertificateRenewalCronJob)),
+            "an expired certificate ends playback"
+        );
+
     private static ServiceProvider BuildProvider()
     {
         ServiceCollection services = new();
@@ -131,10 +212,34 @@ public class CronWorkerRegisterExecutorTests
         return await resultTask;
     }
 
+    private sealed class PlaybackCronJobExecutor : ICronJobExecutor, IRunsWhilePaused
+    {
+        public bool WasHeldByAPause { get; private set; }
+
+        public TaskCompletionSource Executed { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public string JobName => "keeps-playback-alive";
+
+        public string CronExpression => "0 0 1 1 *";
+
+        public Task ExecuteAsync(string parameters, CancellationToken cancellationToken = default)
+        {
+            WasHeldByAPause = BackgroundWork.IsPaused;
+            Executed.TrySetResult();
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class RecordingCronJobExecutor(string jobName, string cronExpression)
         : ICronJobExecutor
     {
         public bool WasExecuted;
+
+        public IBackgroundPause? Pause;
+
+        public TaskCompletionSource Executed { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public string JobName { get; } = jobName;
 
@@ -143,6 +248,8 @@ public class CronWorkerRegisterExecutorTests
         public Task ExecuteAsync(string parameters, CancellationToken cancellationToken = default)
         {
             WasExecuted = true;
+            Pause = BackgroundWork.Current?.Pause;
+            Executed.TrySetResult();
             return Task.CompletedTask;
         }
     }

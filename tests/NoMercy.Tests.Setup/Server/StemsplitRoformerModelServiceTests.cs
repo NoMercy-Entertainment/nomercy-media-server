@@ -38,7 +38,8 @@ public sealed class StemsplitRoformerModelServiceTests
 
     private StemsplitRoformerModelService CreateService(
         Func<Task>? download = null,
-        IServerPhaseTracker? phaseTracker = null
+        IServerPhaseTracker? phaseTracker = null,
+        IBackgroundPause? backgroundPause = null
     ) =>
         new(
             _detector.Object,
@@ -51,8 +52,27 @@ public sealed class StemsplitRoformerModelServiceTests
                         return Task.CompletedTask;
                     }
                 ),
-            phaseTracker
+            phaseTracker,
+            backgroundPause
         );
+
+    [Fact]
+    public async Task WhileTheServerIsPaused_TheDownloadWaitsForResume()
+    {
+        HardwareFound(Gpu("NVIDIA GeForce RTX 3070", 8192));
+        BackgroundPause pause = new();
+        pause.Pause();
+
+        Task provision = CreateService(backgroundPause: pause)
+            .ProvisionAsync(CancellationToken.None);
+        await Task.WhenAny(provision, Task.Delay(TimeSpan.FromMilliseconds(250)));
+        int downloadsWhilePaused = _downloads;
+        pause.Resume();
+        await provision.WaitAsync(TimeSpan.FromSeconds(10));
+
+        downloadsWhilePaused.Should().Be(0);
+        _downloads.Should().Be(1);
+    }
 
     [Fact]
     public async Task AMachineWithAGpu_DownloadsTheModels()

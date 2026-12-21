@@ -27,6 +27,7 @@ using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Lifecycle;
 using NoMercy.PluginSdk.Hooks;
 using NoMercy.Storage;
 using Serilog.Events;
@@ -256,6 +257,8 @@ public partial class FileManager(
     {
         foreach (Folder folder in Folders)
         {
+            await BackgroundWork.WaitWhilePausedAsync();
+
             // Pass the whole folder so GetFiles can resolve the right driver
             // (local / NFS / S3) for it. Hardcoding _storageDriver was
             // scanning every library against the local disk regardless of
