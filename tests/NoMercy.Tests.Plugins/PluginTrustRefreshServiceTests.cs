@@ -62,11 +62,17 @@ public class PluginTrustRefreshServiceTests
         // timeout, exactly as production HttpClient.Timeout does. Not
         // `using` — it must outlive this method, since the clients built
         // from it are used after MakeService returns.
-        HttpClient timingOutHttp = new(new TimingOutHandler()) { BaseAddress = new("https://nomercy.tv") };
+        HttpClient timingOutHttp = new(new TimingOutHandler())
+        {
+            BaseAddress = new("https://nomercy.tv"),
+        };
 
         PluginMarketplaceKeyClient keys = new(
             timingOutHttp,
-            new PluginMarketplaceKeys(new Dictionary<string, string>()),
+            new PluginMarketplaceKeys(
+                new Dictionary<string, string>(),
+                NullLogger<PluginMarketplaceKeys>.Instance
+            ),
             NullLogger<PluginMarketplaceKeyClient>.Instance
         );
 

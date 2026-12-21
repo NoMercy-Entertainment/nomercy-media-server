@@ -116,7 +116,8 @@ public static class PluginServiceCollectionExtensions
                 sp.GetService<IConfiguration>()
                     ?.GetSection("Plugins:TrustedKeys")
                     .Get<Dictionary<string, string>>()
-                    ?? []
+                    ?? [],
+                sp.GetRequiredService<ILogger<PluginMarketplaceKeys>>()
             )
         );
         services.AddSingleton<IPluginTrustedKeys>(sp =>
