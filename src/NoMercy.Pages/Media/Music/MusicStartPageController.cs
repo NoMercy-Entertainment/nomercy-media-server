@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
@@ -30,6 +31,7 @@ namespace NoMercy.Pages.Media.Music;
 [Tags("Music")]
 // The apps open this screen at "/music/start" (web and kmp); the frame lists the page under that path.
 [Page("pages/music/start", Title = "Music")]
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public class MusicStartPageController(MusicQueries queries) : MediaPage
 {
     /// <summary>The ability an app names to get the top items: today only the web app asks without "version=lolomo".</summary>

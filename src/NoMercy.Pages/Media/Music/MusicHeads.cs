@@ -34,27 +34,45 @@ public static class MusicHeads
             .WithTrackCount(info.TrackCount)
             .WithActions(TitleActions.Like(new Uri(link, UriKind.Relative), row.Favorite));
 
+        head = Artists(Facts(head, info), info.Artists);
+
+        return Pictures(head, info);
+    }
+
+    // The facts a music head shows only when the library has them.
+    private static NMInfoHead Facts(NMInfoHead head, MusicInfoRow info)
+    {
         head = HeadOptional.Set(head, info.Country, (own, value) => own.WithCountry(value));
         head = HeadOptional.Set(head, info.Disambiguation, (own, value) =>
             own.WithDisambiguation(value)
         );
-        head = Artists(head, info.Artists);
+        head = HeadOptional.Set(head, info.Head.Description, (own, value) =>
+            own.WithOverview(value)
+        );
 
-        head = HeadOptional.Set(head, row.Description, (own, value) => own.WithOverview(value));
-        head = HeadOptional.Set(head, MusicStartPageController.Served(row.Cover), (own, value) =>
-            own.WithPoster(value)
-        );
-        head = HeadOptional.Set(
-            head,
-            MusicStartPageController.Served(info.Backdrop),
-            (own, value) => own.WithBackdrop(value)
-        );
+        if (info.TotalSeconds > 0)
+            head = head.WithDuration(info.TotalSeconds);
 
         return info.Year switch
         {
             { } year => head.WithYear(year),
             _ => head,
         };
+    }
+
+    private static NMInfoHead Pictures(NMInfoHead head, MusicInfoRow info)
+    {
+        head = HeadOptional.Set(
+            head,
+            MusicStartPageController.Served(info.Head.Cover),
+            (own, value) => own.WithPoster(value)
+        );
+
+        return HeadOptional.Set(
+            head,
+            MusicStartPageController.Served(info.Backdrop),
+            (own, value) => own.WithBackdrop(value)
+        );
     }
 
     // An artist head lists no artists: the head is the artist.

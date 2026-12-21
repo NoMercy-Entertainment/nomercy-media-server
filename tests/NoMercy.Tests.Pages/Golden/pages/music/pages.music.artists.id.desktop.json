@@ -299,6 +299,27 @@
         "music",
         "artists",
         "<MainArtist>",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
         "Head"
       ],
       "link": "/pages/music/artists/<MainArtist>/Head",
@@ -314,6 +335,7 @@
           "props": {
             "mediaId": "<MainArtist>",
             "title": "Aria North",
+            "duration": 700.0,
             "backdrop": "/images/music/aria-wall.jpg",
             "link": "/music/artists/<MainArtist>",
             "favorite": true,

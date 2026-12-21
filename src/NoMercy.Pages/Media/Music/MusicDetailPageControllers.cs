@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
@@ -24,6 +25,7 @@ using Playlist = NoMercy.Database.Models.Music.Playlist;
 namespace NoMercy.Pages.Media.Music;
 
 /// <summary>The shared parts of a music detail page: who asks, and the id the route names.</summary>
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
 {
     protected MusicDetailQueries Queries { get; } = queries;
@@ -49,6 +51,13 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
         MusicTrackList source,
         Task<List<MusicTrackLine>> lines
     ) => MusicTrackRows.List("tracks", source, await lines);
+
+    protected static async Task<NMEmptyState?> NothingOf(Task<List<MusicTrackLine>> lines) =>
+        (await lines).Count switch
+        {
+            0 => OffsetGridPage.NothingYet(),
+            _ => null,
+        };
 }
 
 /// <summary>A detail page with one track list that follows the likes and the libraries.</summary>
@@ -62,6 +71,12 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
     [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     public Task<NMContainer?> Tracks(string id) => TracksOf(ListOf(IdOf(id)), Lines(IdOf(id)));
+
+    [Slot]
+    [UpdateOn<MusicLike>]
+    [UpdateOn<Library>]
+    [Words(OffsetGridPage.NothingTitle, OffsetGridPage.NothingMessage)]
+    public Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Lines(IdOf(id)));
 }
 
 /// <summary>An album or artist page: the kit info head, then the tracks.</summary>
@@ -164,6 +179,13 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicDetailPag
             MusicTrackList.Playlist(IdOf(id)),
             Queries.PlaylistTracks(UserId, IdOf(id), Aborted)
         );
+
+    [Slot]
+    [UpdateOn<Playlist>]
+    [UpdateOn<MusicLike>]
+    [Words(OffsetGridPage.NothingTitle, OffsetGridPage.NothingMessage)]
+    public Task<NMEmptyState?> NothingToShow(string id) =>
+        NothingOf(Queries.PlaylistTracks(UserId, IdOf(id), Aborted));
 }
 
 /// <summary>The tracks the user likes as a Rune page, beside today's GET /music/tracks.</summary>
@@ -175,6 +197,11 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
     [UpdateOn<MusicLike>]
     public Task<NMContainer?> Tracks() =>
         TracksOf(MusicTrackList.Favorites(UserId), Queries.LikedTracks(UserId, Aborted));
+
+    [Slot]
+    [UpdateOn<MusicLike>]
+    [Words(OffsetGridPage.NothingTitle, OffsetGridPage.NothingMessage)]
+    public Task<NMEmptyState?> NothingToShow() => NothingOf(Queries.LikedTracks(UserId, Aborted));
 }
 
 /// <summary>One genre as a Rune page, beside today's GET /music/genres/{id}: its head, then its tracks.</summary>
@@ -205,6 +232,7 @@ public class GenresPageController(MusicDetailQueries queries) : MusicGenresPage(
 public class GenresLetterPageController(MusicDetailQueries queries) : MusicGenresPage(queries);
 
 /// <summary>The genre cards as one grid; a letter narrows it, and a genre name shows once.</summary>
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPage
 {
     [Slot]

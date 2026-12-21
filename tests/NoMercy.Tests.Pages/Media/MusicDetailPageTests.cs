@@ -201,13 +201,7 @@ public class MusicDetailPageTests
         NMGrid? grid = await Page(new GenresPageController(Queries)).Grid();
 
         Assert.Equal(today, GridPageDatabases.Ids(grid));
-        Assert.Equal(
-            [
-                Lower(MusicDetailDatabases.Blues),
-                Lower(MusicDetailDatabases.Rock),
-            ],
-            today
-        );
+        Assert.Equal([Lower(MusicDetailDatabases.Blues), Lower(MusicDetailDatabases.Rock)], today);
     }
 
     [Fact]
@@ -289,15 +283,21 @@ public class MusicDetailPageTests
     [Fact]
     public void MusicLike_RefreshesTheHeadsAndTheTrackLists()
     {
-        Assert.Equal(["Head", "Tracks"], SlotsChangedBy(typeof(AlbumPageController), "MusicLike"));
-        Assert.Equal(["Tracks"], SlotsChangedBy(typeof(LikedTracksPageController), "MusicLike"));
+        Assert.Equal(
+            ["Head", "NothingToShow", "Tracks"],
+            SlotsChangedBy(typeof(AlbumPageController), "MusicLike")
+        );
+        Assert.Equal(
+            ["NothingToShow", "Tracks"],
+            SlotsChangedBy(typeof(LikedTracksPageController), "MusicLike")
+        );
     }
 
     [Fact]
     public void PlaylistChange_RefreshesThePlaylistHeadAndTracks()
     {
         Assert.Equal(
-            ["Head", "Tracks"],
+            ["Head", "NothingToShow", "Tracks"],
             SlotsChangedBy(typeof(PlaylistPageController), "Playlist")
         );
     }

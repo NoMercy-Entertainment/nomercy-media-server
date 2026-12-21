@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
@@ -38,15 +37,6 @@ public static class MusicTrackRows
     private const string TypeField = "type";
     private const string ListIdField = "listId";
 
-    // Hours, minutes and seconds as the store keeps them, or minutes and seconds alone.
-    private static readonly string[] LengthFormats =
-    [
-        @"h\:mm\:ss",
-        @"h\:mm\:ss\.FFFFFFF",
-        @"m\:ss",
-        @"m\:ss\.FFFFFFF",
-    ];
-
     /// <summary>One track row. Its play action names the track and the list the page plays it on.</summary>
     public static NMTrackRow Row(MusicTrackLine line, MusicTrackList source)
     {
@@ -67,7 +57,7 @@ public static class MusicTrackRows
             .WithLink(link.OriginalString)
             .WithActions(Play(line.Id, source), TitleActions.Like(link, line.Favorite));
 
-        if (Seconds(line.Duration) is { } seconds)
+        if (line.Seconds is { } seconds)
             row = row.WithDuration(seconds);
         if (MusicStartPageController.Served(line.Cover) is { } cover)
             row = row.WithCover(cover);
@@ -94,18 +84,5 @@ public static class MusicTrackRows
                     [ListIdField] = source.Id.ToString(),
                 },
             },
-        };
-
-    // The store keeps "00:03:00" or "04:12"; the kit takes seconds. A track without a readable length has none.
-    internal static double? Seconds(string duration) =>
-        TimeSpan.TryParseExact(
-            duration,
-            LengthFormats,
-            CultureInfo.InvariantCulture,
-            out TimeSpan length
-        ) switch
-        {
-            true => length.TotalSeconds,
-            false => null,
         };
 }
