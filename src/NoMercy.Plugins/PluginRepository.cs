@@ -23,6 +23,7 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
     private readonly string _repositoriesFilePath;
     private readonly string _catalogueFilePath;
     private readonly IStorage _storage;
+    private readonly PluginPersonalIndex? _personalIndex;
     private readonly List<PluginRepositoryInfo> _repositories = [];
     private readonly List<PluginRepositoryEntry> _availablePlugins = [];
     private readonly Dictionary<string, List<PluginRepositoryEntry>> _pluginsByRepository = [];
@@ -50,13 +51,15 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
         HttpClient httpClient,
         ILogger logger,
         string pluginsPath,
-        IStorage storage
+        IStorage storage,
+        PluginPersonalIndex? personalIndex = null
     )
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginsPath);
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+        _personalIndex = personalIndex;
 
         string configDir = Path.Combine(pluginsPath, "configurations");
 
@@ -215,7 +218,7 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
         {
             try
             {
-                refreshed[repo.Name] = await FetchRepositoryPluginsAsync(repo.Name, repo.Url, ct);
+                refreshed[repo.Name] = await FetchListedAsync(repo.Name, repo.Url, ct);
             }
             catch (Exception ex)
             {
@@ -353,13 +356,95 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
         }
     }
 
-    internal async Task<List<PluginRepositoryEntry>> FetchRepositoryPluginsAsync(
+    internal Task<List<PluginRepositoryEntry>> FetchRepositoryPluginsAsync(
         string name,
         string url,
         CancellationToken ct = default
+    ) => ReadIndexAsync(name, url, bearerToken: null, ct);
+
+    /// <summary>The official index also carries what is shared with the owner, when it can be read.</summary>
+    private async Task<List<PluginRepositoryEntry>> FetchListedAsync(
+        string name,
+        string url,
+        CancellationToken ct
     )
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync(url, ct);
+        List<PluginRepositoryEntry> listed = await ReadIndexAsync(name, url, bearerToken: null, ct);
+
+        return url == DefaultRepositoryUrl ? await MergePersonalIndexAsync(listed, ct) : listed;
+    }
+
+    private async Task<List<PluginRepositoryEntry>> MergePersonalIndexAsync(
+        List<PluginRepositoryEntry> publicListing,
+        CancellationToken ct
+    )
+    {
+        string? token = _personalIndex?.BearerToken();
+        if (_personalIndex is null || string.IsNullOrEmpty(token))
+            return publicListing;
+
+        Uri address = _personalIndex.Address();
+
+        try
+        {
+            List<PluginRepositoryEntry> personal = await ReadIndexAsync(
+                DefaultRepositoryName,
+                address.ToString(),
+                token,
+                ct
+            );
+
+            foreach (PluginRepositoryEntry entry in personal)
+                AddMissingVersions(publicListing, entry);
+        }
+        catch (Exception exception)
+            when (exception is HttpRequestException or JsonException or TaskCanceledException
+                && !ct.IsCancellationRequested
+            )
+        {
+            // The public catalog stands; only what is shared with the owner is missing.
+            _logger.LogWarning(
+                "Failed to read the personal plugin index ({Url}): {Error}",
+                [address.GetLeftPart(UriPartial.Path), exception.Message]
+            );
+        }
+
+        return publicListing;
+    }
+
+    private static void AddMissingVersions(
+        List<PluginRepositoryEntry> listing,
+        PluginRepositoryEntry personal
+    )
+    {
+        PluginRepositoryEntry? listed = listing.FirstOrDefault(entry => entry.Id == personal.Id);
+
+        if (listed is null)
+        {
+            listing.Add(personal);
+            return;
+        }
+
+        listed.Versions.AddRange(
+            personal.Versions.Where(version =>
+                listed.Versions.All(known => known.Version != version.Version)
+            )
+        );
+    }
+
+    private async Task<List<PluginRepositoryEntry>> ReadIndexAsync(
+        string name,
+        string url,
+        string? bearerToken,
+        CancellationToken ct
+    )
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, url);
+
+        if (bearerToken is { Length: > 0 })
+            request.Headers.Authorization = new("Bearer", bearerToken);
+
+        using HttpResponseMessage response = await _httpClient.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
 
         string json = await response.Content.ReadAsStringAsync(ct);
@@ -406,7 +491,7 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
     {
         try
         {
-            List<PluginRepositoryEntry> plugins = await FetchRepositoryPluginsAsync(name, url, ct);
+            List<PluginRepositoryEntry> plugins = await FetchListedAsync(name, url, ct);
 
             lock (_lock)
             {
