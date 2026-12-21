@@ -28,6 +28,7 @@ public sealed partial class MusicDetailQueries
             return null;
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<MusicTrackLine> tracks = await AlbumTracks(userId, id, ct);
         HeadFacts facts = await context
             .Albums.AsNoTracking()
             .Where(album => album.Id == id)
@@ -47,9 +48,10 @@ public sealed partial class MusicDetailQueries
             await Backdrop(context, image => image.AlbumId == id, ct),
             await GenreRefs(genres, ct),
             await AlbumArtists(context, id, ct),
-            (await AlbumTracks(userId, id, ct)).Count,
+            tracks.Count,
             facts.Country,
-            facts.Disambiguation
+            facts.Disambiguation,
+            tracks.Sum(track => track.Seconds ?? 0)
         );
     }
 
@@ -78,6 +80,7 @@ public sealed partial class MusicDetailQueries
             return null;
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<MusicTrackLine> tracks = await ArtistTracks(userId, id, ct);
         HeadFacts facts = await context
             .Artists.AsNoTracking()
             .Where(artist => artist.Id == id)
@@ -93,9 +96,10 @@ public sealed partial class MusicDetailQueries
             await Backdrop(context, image => image.ArtistId == id, ct),
             await GenreRefs(genres, ct),
             [],
-            (await ArtistTracks(userId, id, ct)).Count,
+            tracks.Count,
             facts.Country,
-            facts.Disambiguation
+            facts.Disambiguation,
+            tracks.Sum(track => track.Seconds ?? 0)
         );
     }
 

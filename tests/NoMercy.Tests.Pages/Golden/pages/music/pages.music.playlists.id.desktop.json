@@ -253,6 +253,27 @@
           }
         }
       ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "playlists",
+        "<RoadMix>",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/playlists/<RoadMix>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Playlist"
+        },
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": []
     }
   ]
 }

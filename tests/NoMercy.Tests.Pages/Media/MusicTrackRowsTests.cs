@@ -100,7 +100,7 @@ public class MusicTrackRowsTests
         double expected
     )
     {
-        Assert.Equal(expected, MusicTrackRows.Seconds(stored));
+        Assert.Equal(expected, MusicTrackLength.Seconds(stored));
     }
 
     [Theory]
@@ -109,6 +109,6 @@ public class MusicTrackRowsTests
     [InlineData("4")]
     public void Seconds_NoReadableLength_HasNone(string stored)
     {
-        Assert.Null(MusicTrackRows.Seconds(stored));
+        Assert.Null(MusicTrackLength.Seconds(stored));
     }
 }

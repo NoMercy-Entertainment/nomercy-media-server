@@ -25,7 +25,10 @@ public sealed record MusicTrackLine(
     bool Favorite,
     IReadOnlyList<MusicRef> Artists,
     MusicRef? Album
-);
+)
+{
+    public double? Seconds => MusicTrackLength.Seconds(Duration);
+}
 
 /// <summary>The head of an album, an artist, a playlist or a genre page as one flat row.</summary>
 public sealed record MusicHeadRow(
@@ -47,5 +50,6 @@ public sealed record MusicInfoRow(
     IReadOnlyList<MusicRef> Artists,
     int TrackCount,
     string? Country,
-    string? Disambiguation
+    string? Disambiguation,
+    double TotalSeconds
 );

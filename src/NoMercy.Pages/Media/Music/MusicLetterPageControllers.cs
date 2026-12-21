@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
@@ -23,6 +24,7 @@ using Playlist = NoMercy.Database.Models.Music.Playlist;
 namespace NoMercy.Pages.Media.Music;
 
 /// <summary>The cards of one music letter, as one grid with the empty state beside it.</summary>
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public abstract class MusicLetterPage : OffsetGridPage
 {
     protected abstract string Kind { get; }
@@ -68,6 +70,7 @@ public class AlbumsLetterPageController(MusicLetterQueries queries) : MusicLette
 /// <summary>The playlists of the user as a Rune page, beside today's GET /music/playlists.</summary>
 [Tags("Music")]
 [Page("pages/music/playlists")]
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPage
 {
     [Slot]

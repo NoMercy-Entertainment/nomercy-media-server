@@ -71,7 +71,33 @@ public sealed partial class MusicDetailQueries
             ct
         );
 
-    public Task<MusicHeadRow?> GenreHead(Guid userId, Guid id, CancellationToken ct) =>
+    public async Task<MusicHeadRow?> GenreHead(Guid userId, Guid id, CancellationToken ct) =>
+        await GenreHeadWithoutCover(userId, id, ct) switch
+        {
+            null => null,
+            { } head => head with { Cover = await GenreCover(userId, id, ct) },
+        };
+
+    // A genre has no image of its own: it shows the cover of its first album, oldest first.
+    private async Task<string?> GenreCover(Guid userId, Guid id, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        List<string?> covers = await context
+            .AlbumMusicGenre.AsNoTracking()
+            .Where(link => link.MusicGenreId == id)
+            .Where(link => link.Album.Library.LibraryUsers.Any(member => member.UserId == userId))
+            .Where(link => link.Album.Cover != null && link.Album.Cover != "")
+            .OrderBy(link => link.Album.CreatedAt)
+            .ThenBy(link => link.Album.Name)
+            .Select(link => link.Album.Cover)
+            .Take(1)
+            .ToListAsync(ct);
+
+        return covers.FirstOrDefault();
+    }
+
+    private Task<MusicHeadRow?> GenreHeadWithoutCover(Guid userId, Guid id, CancellationToken ct) =>
         Head(
             context =>
                 context
@@ -98,7 +124,8 @@ public sealed partial class MusicDetailQueries
         Albums(
             userId,
             context =>
-                AlbumsOf(context, id).Where(album => album.AlbumUser.Any(link => link.UserId == userId)),
+                AlbumsOf(context, id)
+                    .Where(album => album.AlbumUser.Any(link => link.UserId == userId)),
             ct
         );
 
@@ -123,7 +150,12 @@ public sealed partial class MusicDetailQueries
             ct
         );
 
-        return [.. carrying.Where(card => !own.Contains(card.Id)).DistinctBy(card => UniqueNameKey(card.Name))];
+        return
+        [
+            .. carrying
+                .Where(card => !own.Contains(card.Id))
+                .DistinctBy(card => UniqueNameKey(card.Name)),
+        ];
     }
 
     /// <summary>The genres with a playable track that the user sees, by name; one letter, or all of them.</summary>

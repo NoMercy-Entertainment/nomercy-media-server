@@ -92,6 +92,22 @@
           }
         }
       ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "tracks",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/tracks/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": []
     }
   ]
 }

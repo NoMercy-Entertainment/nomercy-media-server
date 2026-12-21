@@ -231,6 +231,27 @@
         "music",
         "genres",
         "<Rock>",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/genres/<Rock>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "genres",
+        "<Rock>",
         "Head"
       ],
       "link": "/pages/music/genres/<Rock>/Head",
@@ -246,7 +267,7 @@
           "props": {
             "link": "/music/genres/<Rock>",
             "overview": "",
-            "poster": "",
+            "poster": "/images/music/cover.jpg",
             "title": "rock",
             "extra": [],
             "id": "/pages/music/genres/<Rock>/Head#NMHomeCard"

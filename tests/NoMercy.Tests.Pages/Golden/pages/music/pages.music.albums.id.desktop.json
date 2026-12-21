@@ -231,6 +231,27 @@
         "music",
         "albums",
         "<Sunrise>",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/albums/<Sunrise>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "<Sunrise>",
         "Head"
       ],
       "link": "/pages/music/albums/<Sunrise>/Head",
@@ -247,6 +268,7 @@
             "mediaId": "<Sunrise>",
             "title": "Sunrise",
             "year": 2001,
+            "duration": 580.0,
             "poster": "/images/music/cover.jpg",
             "backdrop": "/images/music/sunrise-wall.jpg",
             "link": "/music/albums/<Sunrise>",
