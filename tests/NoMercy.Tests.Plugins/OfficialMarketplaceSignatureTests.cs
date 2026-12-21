@@ -49,7 +49,8 @@ public class OfficialMarketplaceSignatureTests : IDisposable
           "version": "1.0.0",
           "targetAbi": "12.0",
           "author": "Made Up Studio",
-          "assembly": "Example.Plugin.Radio.dll"
+          "assembly": "Example.Plugin.Radio.dll",
+          "capabilities": { "network": { "hosts": ["radio.example.com"] } }
         }
         """;
 
