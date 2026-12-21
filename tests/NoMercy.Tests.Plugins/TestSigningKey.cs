@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using System.Text;
+using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Verification;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -45,5 +47,36 @@ public sealed class TestSigningKey
         signer.BlockUpdate(bytes, 0, bytes.Length);
 
         return Convert.ToBase64String(signer.GenerateSignature());
+    }
+
+    /// <summary>The server's key set holding only this key, under <paramref name="keyId"/>.</summary>
+    public PluginTrustedKeys TrustedAs(string keyId) =>
+        new(new Dictionary<string, string> { [keyId] = PublicKey });
+
+    /// <summary>What the marketplace index publishes for the package at <paramref name="archivePath"/>, signed by this key.</summary>
+    public PluginIndexSignature SignIndex(
+        string keyId,
+        string archivePath,
+        Ulid pluginId,
+        string version,
+        string tier = "free",
+        IReadOnlyList<string>? capabilities = null
+    )
+    {
+        PluginIndexSignature unsigned = new(
+            Signature: string.Empty,
+            KeyId: keyId,
+            PluginId: pluginId.ToString(),
+            Version: version,
+            Sha256: PluginPackageChecksum.Of(archivePath),
+            PublisherId: "00000000-0000-4000-8000-0000000000aa",
+            Tier: tier,
+            Capabilities: capabilities ?? []
+        );
+
+        return unsigned with
+        {
+            Signature = Sign(PluginSignatureSubject.Build(unsigned)),
+        };
     }
 }

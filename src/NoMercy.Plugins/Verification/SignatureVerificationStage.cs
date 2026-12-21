@@ -71,14 +71,11 @@ public class SignatureVerificationStage(
         if (!context.FromMarketplace)
             return (PluginStageOutcome.Pass, null);
 
-        // No keys shipped yet. Failing every marketplace install here would
-        // take the marketplace offline the day it opened; passing silently
-        // would mean the stage never did anything. Trust records that the
-        // question was asked and not answered.
+        // Revoking every key must never turn the check off: an empty set fails.
         if (!trustedKeys.Any)
             return (
-                PluginStageOutcome.Trust,
-                "This server holds no publisher keys yet, so the signature was not checked."
+                PluginStageOutcome.Fail,
+                "This server holds no publisher keys, so it cannot check the signature. Refresh the marketplace keys, or add a key under Plugins:TrustedKeys."
             );
 
         if (context.IndexSignature is { } index)

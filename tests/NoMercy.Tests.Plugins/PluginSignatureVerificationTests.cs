@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Verification;
 using Org.BouncyCastle.Crypto;
@@ -74,7 +75,8 @@ public class PluginSignatureVerificationTests : IDisposable
     private static PluginVerificationContext Context(
         string? packagePath,
         PluginSignatureBlock? signature,
-        bool fromMarketplace = true
+        bool fromMarketplace = true,
+        bool fromOfficialMarketplace = false
     ) =>
         new()
         {
@@ -91,6 +93,7 @@ public class PluginSignatureVerificationTests : IDisposable
             PackagePath = packagePath,
             Signature = signature,
             FromMarketplace = fromMarketplace,
+            FromOfficialMarketplace = fromOfficialMarketplace,
         };
 
     [Fact]
@@ -242,7 +245,7 @@ public class PluginSignatureVerificationTests : IDisposable
     }
 
     [Fact]
-    public void With_no_keys_shipped_the_question_is_recorded_as_unanswered()
+    public void Evaluate_NoKeysHeldWhileEnforcing_Fails()
     {
         SignatureVerificationStage stage = new(PluginTrustedKeys.None);
 
@@ -250,13 +253,61 @@ public class PluginSignatureVerificationTests : IDisposable
             Context(WritePackage([1]), signature: null)
         );
 
-        outcome
-            .Should()
-            .Be(
-                PluginStageOutcome.Trust,
-                "failing would take the marketplace offline the day it opened; passing silently would mean the stage never did anything"
-            );
+        outcome.Should().Be(PluginStageOutcome.Fail);
         message.Should().Contain("no publisher keys");
+    }
+
+    [Fact]
+    public void Evaluate_NoKeysHeldForAnOfficialMarketplaceInstallWhileWarnOnly_Fails()
+    {
+        SignatureVerificationStage stage = new(
+            PluginTrustedKeys.None,
+            new(enforce: false, NullLogger.Instance)
+        );
+
+        (PluginStageOutcome outcome, _) = stage.Evaluate(
+            Context(WritePackage([1]), signature: null, fromOfficialMarketplace: true)
+        );
+
+        outcome.Should().Be(PluginStageOutcome.Fail);
+    }
+
+    [Fact]
+    public void Evaluate_EveryShippedKidRevokedForAnOfficialMarketplaceInstall_Fails()
+    {
+        PluginMarketplaceKeys keys = new(
+            new Dictionary<string, string>(),
+            NullLogger<PluginMarketplaceKeys>.Instance
+        );
+        keys.Apply(
+            """{"keys":[{"kid":"mk_2026_09c","revoked":true},{"kid":"mk_2026_09b","revoked":true},{"kid":"mk_2026_09","revoked":true}]}"""
+        );
+        SignatureVerificationStage stage = new(keys, new(enforce: false, NullLogger.Instance));
+
+        (PluginStageOutcome outcome, _) = stage.Evaluate(
+            Context(WritePackage([1]), signature: null, fromOfficialMarketplace: true)
+        );
+
+        keys.Any.Should().BeFalse();
+        outcome.Should().Be(PluginStageOutcome.Fail);
+    }
+
+    [Fact]
+    public void Evaluate_NoKeysHeldForAnotherRepositoryWhileWarnOnly_IsSoftenedToTrust()
+    {
+        ListLogger logger = new();
+        SignatureVerificationStage stage = new(PluginTrustedKeys.None, new(enforce: false, logger));
+
+        (PluginStageOutcome outcome, _) = stage.Evaluate(
+            Context(WritePackage([1]), signature: null)
+        );
+
+        outcome.Should().Be(PluginStageOutcome.Trust);
+        logger
+            .Entries.Should()
+            .ContainSingle(entry =>
+                entry.Message.StartsWith(PluginTrustMode.LogPrefix, StringComparison.Ordinal)
+            );
     }
 
     [Fact]
