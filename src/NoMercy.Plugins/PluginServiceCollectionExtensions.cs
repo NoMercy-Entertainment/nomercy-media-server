@@ -906,6 +906,8 @@ internal sealed class NoOfficialMarketplace : IPluginRepositoryOrigin
     public bool IsFromOfficialMarketplace(PluginRepositoryEntry entry) => false;
 
     public PluginRepositoryInfo? ListedBy(PluginRepositoryEntry entry) => null;
+
+    public PluginRefusal? RefuseOfficialIdFromOtherRepository(PluginRepositoryEntry entry) => null;
 }
 
 internal sealed class NobodyIsAMember : IPluginMembership

@@ -276,17 +276,69 @@ public class OfficialMarketplaceSignatureTests : IDisposable
     }
 
     [Fact]
-    public async Task A_plugin_both_repositories_list_only_warns_when_the_other_entry_is_the_one_used()
+    public async Task FindPlugin_OtherRepositoryListedFirst_ReturnsTheOfficialEntry()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+
+        PluginRepositoryEntry entry = catalog.FindPlugin(Ulid.Parse(PluginId))!;
+
+        catalog.IsFromOfficialMarketplace(entry).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Install_OfficialEntryTamperedAndOtherRepositoryListedFirst_IsRefused()
     {
         _indexes.Bodies[OfficialIndex] = TamperedIndex();
         _indexes.Bodies[OtherIndex] = UnsignedIndex();
         PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
         using PluginManager manager = WarnOnlyManager();
 
-        await InstallAsync(catalog, manager);
+        Func<Task> install = () => InstallAsync(catalog, manager);
 
-        Installed.Should().BeTrue();
-        WarnedOnly.Should().BeTrue();
+        await install.Should().ThrowAsync<PluginVerificationException>();
+        Installed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RefuseOfficialIdFromOtherRepository_OtherEntryOfAnOfficialId_IsRefused()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+        PluginRepositoryEntry other = catalog
+            .GetAvailablePlugins()
+            .Single(entry => !catalog.IsFromOfficialMarketplace(entry));
+
+        PluginRefusal? refusal = catalog.RefuseOfficialIdFromOtherRepository(other);
+
+        refusal!.Code.Should().Be(PluginRefusalCodes.OfficialIdFromOtherRepository);
+        refusal.Fix.Should().Contain(OtherIndex);
+    }
+
+    [Fact]
+    public async Task RefuseOfficialIdFromOtherRepository_TheOfficialEntry_IsNotRefused()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+        PluginRepositoryEntry official = catalog
+            .GetAvailablePlugins()
+            .Single(entry => catalog.IsFromOfficialMarketplace(entry));
+
+        catalog.RefuseOfficialIdFromOtherRepository(official).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RefuseOfficialIdFromOtherRepository_IdOnlyTheOtherRepositoryLists_IsNotRefused()
+    {
+        _indexes.Bodies[OfficialIndex] = NoPlugins;
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+        PluginRepositoryEntry other = catalog.FindPlugin(Ulid.Parse(PluginId))!;
+
+        catalog.RefuseOfficialIdFromOtherRepository(other).Should().BeNull();
     }
 
     /// <summary>What the install wrote down, read from the platform store it shares with consent.</summary>
@@ -316,9 +368,9 @@ public class OfficialMarketplaceSignatureTests : IDisposable
     }
 
     [Fact]
-    public async Task A_plugin_both_repositories_list_records_the_index_whose_entry_was_used()
+    public async Task Install_PluginBothRepositoriesList_RecordsTheOfficialIndex()
     {
-        _indexes.Bodies[OfficialIndex] = TamperedIndex();
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
         _indexes.Bodies[OtherIndex] = UnsignedIndex();
         PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
         using PluginManager manager = WarnOnlyManager();
@@ -326,8 +378,8 @@ public class OfficialMarketplaceSignatureTests : IDisposable
         await InstallAsync(catalog, manager);
 
         PluginInstallSource source = RecordedSource()!;
-        source.RepositoryUrl.Should().Be(OtherIndex);
-        source.FromOfficialMarketplace.Should().BeFalse();
+        source.RepositoryUrl.Should().Be(OfficialIndex);
+        source.FromOfficialMarketplace.Should().BeTrue();
     }
 
     [Fact]

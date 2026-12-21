@@ -237,6 +237,16 @@ public class PluginRepositoryController(
         bool fromOfficialMarketplace = origin.IsFromOfficialMarketplace(entry);
         PluginRepositoryInfo? listedBy = origin.ListedBy(entry);
 
+        if (origin.RefuseOfficialIdFromOtherRepository(entry) is { } shadowed)
+        {
+            logger?.LogWarning(
+                "Plugin install refused with {Code}: {What}",
+                shadowed.Code,
+                shadowed.What
+            );
+            return UnprocessableEntityResponse($"{shadowed.Code}: {shadowed.Why} {shadowed.Fix}");
+        }
+
         // AUD-1046: the name becomes the staged file and the installed plugin
         // name. Refused, never cleaned: a cleaned name is a different plugin.
         if (!IsPlainFileName(entry.Name))

@@ -112,7 +112,8 @@ public class PluginInstallStagedNameTests
             HttpMessageHandler? download = null,
             PluginRepositoryInfo? listedBy = null,
             string? ownerToken = null,
-            ILogger<PluginRepositoryController>? logger = null
+            ILogger<PluginRepositoryController>? logger = null,
+            PluginRefusal? officialIdRefusal = null
         )
         {
             Mock<IAuthTokenStore> tokens = new();
@@ -127,6 +128,11 @@ public class PluginInstallStagedNameTests
             origin
                 .Setup(source => source.ListedBy(It.IsAny<PluginRepositoryEntry>()))
                 .Returns(listedBy);
+            origin
+                .Setup(source =>
+                    source.RefuseOfficialIdFromOtherRepository(It.IsAny<PluginRepositoryEntry>())
+                )
+                .Returns(officialIdRefusal);
 
             // CallBase keeps the interface's own CombinePath, the join under test.
             Mock<IStorageDriver> storage = new() { CallBase = true };
@@ -548,7 +554,10 @@ public class PluginInstallStagedNameTests
 
         await harness.Controller.Install(EntryId, version: null, CancellationToken.None);
 
-        (LogLevel Level, Exception? Error, string Text) line = logger.Lines.Should().ContainSingle().Subject;
+        (LogLevel Level, Exception? Error, string Text) line = logger
+            .Lines.Should()
+            .ContainSingle()
+            .Subject;
         line.Level.Should().Be(LogLevel.Warning);
         line.Error.Should().BeOfType<IOException>();
         line.Text.Should().Contain(EntryId.ToString()).And.Contain("1.0.0");
@@ -568,5 +577,33 @@ public class PluginInstallStagedNameTests
         harness.OpenedForWrite.Should().BeEmpty();
         harness.Installer.Invocations.Should().BeEmpty();
         harness.Manager.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Install_OtherRepositoryEntryOfAnOfficialId_IsRefusedBeforeTheDownload()
+    {
+        PluginRefusal refusal = new(
+            PluginRefusalCodes.OfficialIdFromOtherRepository,
+            "Example.Plugin",
+            "Not installed.",
+            "Shadowed.",
+            "Remove the other repository.",
+            PluginRefusalSeverity.Blocked
+        );
+        Harness harness = new("Example.Plugin", officialIdRefusal: refusal);
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        ObjectResult problem = result.Should().BeOfType<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(422);
+        ((ProblemDetails)problem.Value!)
+            .Detail.Should()
+            .Contain(PluginRefusalCodes.OfficialIdFromOtherRepository);
+        harness.OpenedForWrite.Should().BeEmpty();
+        harness.Installer.Invocations.Should().BeEmpty();
     }
 }
