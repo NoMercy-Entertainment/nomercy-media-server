@@ -412,5 +412,11 @@
     "severity": "blocked",
     "capability": null,
     "summary": "Another repository offered a plugin id that the official marketplace lists, so the server did not install it."
+  },
+  {
+    "code": "PLUGIN_CHANNEL_UNKNOWN",
+    "severity": "blocked",
+    "capability": null,
+    "summary": "A version or a channel choice named a release channel other than stable or beta, so the server did not use it."
   }
 ]

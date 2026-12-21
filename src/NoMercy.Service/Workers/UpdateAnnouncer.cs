@@ -68,7 +68,7 @@ public sealed class UpdateAnnouncer(
         foreach (PluginRepositoryEntry entry in repository.GetAvailablePlugins())
         {
             PluginInfo? plugin = installed.FirstOrDefault(p => p.Id == entry.Id);
-            string? newest = PluginVersionRules.Newest(entry)?.Version;
+            string? newest = PluginVersionRules.Newest(entry, PluginChannels.Default)?.Version;
             if (plugin is null || !PluginVersionRules.IsNewer(newest, plugin.Version.ToString()))
                 continue;
 

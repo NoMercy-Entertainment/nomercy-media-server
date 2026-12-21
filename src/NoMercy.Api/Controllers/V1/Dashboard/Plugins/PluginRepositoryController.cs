@@ -266,6 +266,19 @@ public class PluginRepositoryController(
         if (target is null)
             return NotFoundResponse("The catalogue does not carry that version");
 
+        if (
+            PluginChannels.RefuseUnknown(target.Channel, $"{entry.Name} {target.Version}") is
+            { } unknown
+        )
+        {
+            logger?.LogWarning(
+                "Plugin install refused with {Code}: {What}",
+                unknown.Code,
+                unknown.What
+            );
+            return UnprocessableEntityResponse($"{unknown.Code}: {unknown.Why} {unknown.Fix}");
+        }
+
         // AUD-1249: a repository package is a .zip, so it meets the signature,
         // the verifier and the owner's approval. Local install-from-path stays.
         // A marketplace entry whose link is the signed-in download route is the
@@ -442,7 +455,7 @@ public class PluginRepositoryController(
     }
 
     private static PluginVersionEntry? Newest(PluginRepositoryEntry entry) =>
-        PluginVersionRules.Newest(entry);
+        PluginVersionRules.Newest(entry, PluginChannels.Default);
 
     // The path decides, so a signed link with a query string still counts.
     private static bool IsZipPackage(string downloadUrl) =>

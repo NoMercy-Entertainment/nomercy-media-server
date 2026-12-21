@@ -18,8 +18,12 @@ namespace NoMercy.PluginSdk.Abstractions;
 /// </summary>
 public static class PluginVersionRules
 {
-    public static PluginVersionEntry? Newest(PluginRepositoryEntry entry) =>
-        entry.Versions.OrderByDescending(Sortable).FirstOrDefault();
+    /// <summary>The newest version the owner's chosen channel lets through.</summary>
+    public static PluginVersionEntry? Newest(PluginRepositoryEntry entry, string channel) =>
+        entry
+            .Versions.Where(version => PluginChannels.Offers(channel, version.Channel))
+            .OrderByDescending(Sortable)
+            .FirstOrDefault();
 
     /// <summary>
     /// A version that does not parse sorts below every one that does, rather
