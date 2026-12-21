@@ -584,6 +584,7 @@ public class PluginManager
             FromOfficialMarketplace = fromOfficialMarketplace,
             ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
             Version = manifest.Manifest.Version,
+            SignedTier = indexSignature?.Tier,
             RecordedAt = DateTime.UtcNow,
         };
 

@@ -27,7 +27,8 @@ public class PluginSideloadPolicy(
     Func<bool> developerMode,
     IPluginEntitlementStore entitlements,
     TimeProvider clock,
-    Func<Guid> ownerId
+    Func<Guid> ownerId,
+    Func<Ulid, bool>? officiallyPaid = null
 )
 {
     public const bool SharedWithMembers = false;
@@ -56,7 +57,8 @@ public class PluginSideloadPolicy(
                 PluginRefusalSeverity.Blocked
             );
 
-        if (manifest.Tier != PluginTier.Paid)
+        // A file's own "free" does not make an id the marketplace sells free.
+        if (manifest.Tier != PluginTier.Paid && officiallyPaid?.Invoke(manifest.Id.Value) != true)
             return null;
 
         if (entitlements.Current.For(manifest.Id.Value, ownerId(), clock.GetUtcNow()) is not null)

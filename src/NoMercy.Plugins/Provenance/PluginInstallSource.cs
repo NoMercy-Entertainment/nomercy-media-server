@@ -43,5 +43,8 @@ public class PluginInstallSource
     /// <summary>The version this install put in place, from the package's manifest when it had one.</summary>
     public string? Version { get; init; }
 
+    /// <summary>The tier the repository signed ("free" or "paid"). Null for an unsigned install.</summary>
+    public string? SignedTier { get; init; }
+
     public DateTime RecordedAt { get; init; }
 }

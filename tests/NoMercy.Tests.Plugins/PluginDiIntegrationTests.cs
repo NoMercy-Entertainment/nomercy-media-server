@@ -109,6 +109,8 @@ public class PluginDiIntegrationTests : IDisposable
         services.AddLogging();
         services.AddSingleton(TestStorageHelper.CreateBackend());
         services.AddSingleton<IPluginRemoteLoader>(new EverythingElsewhere());
+        // The host registers it; the entitlement check reads the official catalog through it.
+        services.AddHttpClient();
         services.AddPluginSystem(_tempPluginsDir);
         ServiceProvider provider = BuildProvider(services);
 

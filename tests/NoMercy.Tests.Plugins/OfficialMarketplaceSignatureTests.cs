@@ -368,6 +368,18 @@ public class OfficialMarketplaceSignatureTests : IDisposable
     }
 
     [Fact]
+    public async Task Install_SignedEntry_RecordsTheSignedTier()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        PluginRepository catalog = await CatalogAsync();
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        RecordedSource()!.SignedTier.Should().Be("free");
+    }
+
+    [Fact]
     public async Task Install_PluginBothRepositoriesList_RecordsTheOfficialIndex()
     {
         _indexes.Bodies[OfficialIndex] = SignedIndex();
