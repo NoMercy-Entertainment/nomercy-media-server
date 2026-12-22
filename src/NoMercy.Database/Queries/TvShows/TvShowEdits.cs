@@ -20,7 +20,7 @@ namespace NoMercy.Database.Queries.TvShows;
 public sealed class TvShowEdits(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<bool> LikeAsync(
-        int id,
+        int tvId,
         Guid userId,
         bool like,
         CancellationToken ct = default
@@ -28,14 +28,14 @@ public sealed class TvShowEdits(IDbContextFactory<MediaContext> contextFactory)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         TvUser? tvUser = await context.TvUser.FirstOrDefaultAsync(
-            tu => tu.TvId == id && tu.UserId == userId,
+            tu => tu.TvId == tvId && tu.UserId == userId,
             ct
         );
 
         if (like)
         {
             await context
-                .TvUser.Upsert(new(id, userId))
+                .TvUser.Upsert(new(tvId, userId))
                 .On(m => new { m.TvId, m.UserId })
                 .WhenMatched(m => new() { TvId = m.TvId, UserId = m.UserId })
                 .RunAsync();

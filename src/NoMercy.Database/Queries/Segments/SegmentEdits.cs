@@ -32,31 +32,37 @@ public sealed class SegmentEdits(IDbContextFactory<MediaContext> contextFactory)
         return segment;
     }
 
-    public async Task<ContentSegment?> UpdateAsync(Ulid id, Action<ContentSegment> apply)
+    public Task<ContentSegment?> UpdateAsync(Ulid id, Action<ContentSegment> apply) =>
+        WithExistingAsync<ContentSegment?>(id, whenMissing: null, async (context, existing) =>
+        {
+            apply(existing);
+            existing.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync();
+            return existing;
+        });
+
+    public Task<bool> DeleteAsync(Ulid id) =>
+        WithExistingAsync(id, whenMissing: false, async (context, existing) =>
+        {
+            context.ContentSegments.Remove(existing);
+            await context.SaveChangesAsync();
+            return true;
+        });
+
+    private async Task<TResult> WithExistingAsync<TResult>(
+        Ulid id,
+        TResult whenMissing,
+        Func<MediaContext, ContentSegment, Task<TResult>> change
+    )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
 
         ContentSegment? existing = await Find(context, id);
-        if (existing is null)
-            return null;
-
-        apply(existing);
-        existing.UpdatedAt = DateTime.UtcNow;
-        await context.SaveChangesAsync();
-        return existing;
-    }
-
-    public async Task<bool> DeleteAsync(Ulid id)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync();
-
-        ContentSegment? existing = await Find(context, id);
-        if (existing is null)
-            return false;
-
-        context.ContentSegments.Remove(existing);
-        await context.SaveChangesAsync();
-        return true;
+        return existing switch
+        {
+            null => whenMissing,
+            _ => await change(context, existing),
+        };
     }
 
     private static Task<ContentSegment?> Find(MediaContext context, Ulid id) =>
