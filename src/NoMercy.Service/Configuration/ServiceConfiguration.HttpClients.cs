@@ -18,6 +18,18 @@ namespace NoMercy.Service.Configuration;
 
 public static partial class ServiceConfiguration
 {
+    private static void ConfigureJsonApiClient(
+        HttpClient client,
+        string baseAddress,
+        string userAgent
+    )
+    {
+        client.BaseAddress = new(baseAddress);
+        client.DefaultRequestHeaders.Accept.Clear();
+        client.DefaultRequestHeaders.Accept.Add(new("application/json"));
+        client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+    }
+
     private static void ConfigureHttpClients(IServiceCollection services)
     {
         TimeSpan defaultTimeout = TimeSpan.FromMinutes(5);
@@ -29,10 +41,7 @@ public static partial class ServiceConfiguration
 
         services.AddHttpClient(HttpClientNames.Tmdb, client =>
         {
-            client.BaseAddress = new("https://api.themoviedb.org/3/");
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new("application/json"));
-            client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            ConfigureJsonApiClient(client, "https://api.themoviedb.org/3/", userAgent);
             client.Timeout = defaultTimeout;
         });
 
@@ -46,10 +55,7 @@ public static partial class ServiceConfiguration
 
         services.AddHttpClient(HttpClientNames.Tvdb, client =>
         {
-            client.BaseAddress = new("https://api4.thetvdb.com/v4/");
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new("application/json"));
-            client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            ConfigureJsonApiClient(client, "https://api4.thetvdb.com/v4/", userAgent);
             client.Timeout = defaultTimeout;
         });
 
@@ -78,10 +84,7 @@ public static partial class ServiceConfiguration
 
         services.AddHttpClient(HttpClientNames.AcoustId, client =>
         {
-            client.BaseAddress = new("https://api.acoustid.org/v2/");
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new("application/json"));
-            client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            ConfigureJsonApiClient(client, "https://api.acoustid.org/v2/", userAgent);
         });
 
         services.AddHttpClient(HttpClientNames.OpenSubtitles, client =>
@@ -115,10 +118,7 @@ public static partial class ServiceConfiguration
 
         services.AddHttpClient(HttpClientNames.FanArt, client =>
         {
-            client.BaseAddress = new("https://webservice.fanart.tv/v3/");
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new("application/json"));
-            client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            ConfigureJsonApiClient(client, "https://webservice.fanart.tv/v3/", userAgent);
         });
 
         services.AddHttpClient(HttpClientNames.FanArtImage, client =>
@@ -130,10 +130,7 @@ public static partial class ServiceConfiguration
 
         services.AddHttpClient(HttpClientNames.CoverArt, client =>
         {
-            client.BaseAddress = new("https://coverartarchive.org/");
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new("application/json"));
-            client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            ConfigureJsonApiClient(client, "https://coverartarchive.org/", userAgent);
         });
 
         services.AddHttpClient(HttpClientNames.CoverArtImage, client =>
@@ -152,19 +149,17 @@ public static partial class ServiceConfiguration
 
         services.AddHttpClient(HttpClientNames.Lrclib, client =>
         {
-            client.BaseAddress = new("https://lrclib.net/api/");
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new("application/json"));
-            client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            ConfigureJsonApiClient(client, "https://lrclib.net/api/", userAgent);
             client.Timeout = lyricsProviderTimeout;
         });
 
         services.AddHttpClient(HttpClientNames.MusixMatch, client =>
         {
-            client.BaseAddress = new("https://apic-desktop.musixmatch.com/ws/1.1/");
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new("application/json"));
-            client.DefaultRequestHeaders.Add("User-Agent", userAgent);
+            ConfigureJsonApiClient(
+                client,
+                "https://apic-desktop.musixmatch.com/ws/1.1/",
+                userAgent
+            );
             client.DefaultRequestHeaders.Add("authority", "apic-desktop.musixmatch.com");
             client.DefaultRequestHeaders.Add("cookie", "x-mxm-token-guid=");
             client.Timeout = lyricsProviderTimeout;
