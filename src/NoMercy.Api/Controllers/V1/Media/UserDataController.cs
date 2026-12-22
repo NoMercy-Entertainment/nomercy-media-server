@@ -113,6 +113,7 @@ public class UserDataController(
         await userDataEdits.HideFromContinueWatchingAsync(userData);
 
         await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["continue-watching"] });
+        await eventBus.PublishAsync(new ContinueWatchingRemovedEvent { UserId = userId });
         if (watchListRemoved > 0)
             await eventBus.PublishAsync(new WatchListChangedEvent { UserId = userId });
 

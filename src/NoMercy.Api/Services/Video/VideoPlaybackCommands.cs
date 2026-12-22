@@ -195,11 +195,11 @@ public sealed partial class VideoPlaybackCommands
         try
         {
             int removed = await RemoveWatchedCoreAsync(request);
-            return (removed > 0) switch
-            {
-                true => HubCommandResult.Success(),
-                false => HubCommandResult.NotFound("Watched item was not found."),
-            };
+            if (removed == 0)
+                return HubCommandResult.NotFound("Watched item was not found.");
+
+            await _parts.PlaybackService.PublishContinueWatchingRemovedAsync(_caller.UserId);
+            return HubCommandResult.Success();
         }
         catch (Exception exception)
         {
@@ -215,11 +215,8 @@ public sealed partial class VideoPlaybackCommands
         if (user is null)
             return 0;
 
-        // Scope the delete to the single requested item by its typed id. The old
-        // predicate OR-ed MovieId/TvId/SpecialId/CollectionId == the request ids;
-        // because a movie row has null Tv/Special/Collection ids (and vice versa),
-        // a null request id matched EVERY row of that type — so finishing/removing
-        // one item wiped the user's whole continue-watching list.
+        // Only the id of the requested type is passed: a null id matches every row of the other
+        // types, which would empty the user's whole "Continue watching" list.
         int? intId = request.PlaylistType switch
         {
             MediaTypes.MovieMediaType or MediaTypes.TvMediaType or MediaTypes.CollectionMediaType =>

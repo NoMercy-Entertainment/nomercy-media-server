@@ -11,14 +11,15 @@
 
 using NoMercy.Database.Models.Users;
 using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.Events.Playback;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Changes;
 
 /// <summary>
-/// Saved watch progress and a finished title tell every device of that user that its watch data changed,
-/// so "Continue watching" moves without a page reload. The publisher sends one change per window.
+/// Saved watch progress, a finished title and a removed title tell every device of that user that its
+/// watch data changed, so "Continue watching" moves without a page reload, one change per window.
 /// </summary>
 public sealed class UserDataChange : EventSubscriber
 {
@@ -29,6 +30,9 @@ public sealed class UserDataChange : EventSubscriber
         _publisher = publisher;
         Track(eventBus.Subscribe<PlaybackProgressUpdatedEvent>((saved, _) => Tell(saved.UserId)));
         Track(eventBus.Subscribe<PlaybackCompletedEvent>((finished, _) => Tell(finished.UserId)));
+        Track(
+            eventBus.Subscribe<ContinueWatchingRemovedEvent>((removed, _) => Tell(removed.UserId))
+        );
     }
 
     private Task Tell(Guid userId) => _publisher.ToUser(userId.ToString(), Change.Of<UserData>());

@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.Events.Media;
 using NoMercy.Events.Playback;
 using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Extensions;
@@ -193,6 +194,14 @@ public class VideoPlaybackService
                 DeviceId = state.DeviceId,
             }
         );
+    }
+
+    internal async Task PublishContinueWatchingRemovedAsync(Guid userId)
+    {
+        if (_eventBus is null)
+            return;
+
+        await _eventBus.PublishAsync(new ContinueWatchingRemovedEvent { UserId = userId });
     }
 
     private async Task PublishProgressEventAsync(Guid userId, VideoPlayerState state)

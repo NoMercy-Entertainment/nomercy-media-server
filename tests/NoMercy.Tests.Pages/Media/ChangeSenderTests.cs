@@ -191,4 +191,17 @@ public sealed class ChangeSenderTests
         SentOnce<UserData>(BudgetDatabase.Caller);
         _publisher.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task A_title_taken_out_of_continue_watching_tells_that_user_only()
+    {
+        using UserDataChange sender = new(_bus, _publisher.Object);
+
+        await _bus.PublishAsync(
+            new ContinueWatchingRemovedEvent { UserId = BudgetDatabase.Caller }
+        );
+
+        SentOnce<UserData>(BudgetDatabase.Caller);
+        _publisher.VerifyNoOtherCalls();
+    }
 }

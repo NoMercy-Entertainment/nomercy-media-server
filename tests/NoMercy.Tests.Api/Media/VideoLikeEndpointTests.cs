@@ -9,10 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Controllers;
@@ -26,6 +23,7 @@ using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Shows;
+using NoMercy.Tests.Api.Authorization;
 using NoMercy.Tests.Database.Queries;
 using Xunit;
 
@@ -40,28 +38,10 @@ public sealed class VideoLikeEndpointTests
     private static T Wire<T>(T controller)
         where T : ControllerBase
     {
-        Mock<IMediaAuthorizationPolicy> policy = new();
-        policy
-            .Setup(value =>
-                value.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.MediaRead)
-            )
-            .Returns(true);
-        ServiceCollection services = new();
-        services.AddSingleton(policy.Object);
-
-        controller.ControllerContext = new()
-        {
-            HttpContext = new DefaultHttpContext
-            {
-                RequestServices = services.BuildServiceProvider(),
-                User = new(
-                    new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, Owner.ToString())],
-                        "test"
-                    )
-                ),
-            },
-        };
+        controller.ControllerContext = AuthorizedRequest.Holding(
+            Owner,
+            MediaPermissionKeys.MediaRead
+        );
         return controller;
     }
 

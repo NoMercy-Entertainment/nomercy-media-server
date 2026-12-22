@@ -33,6 +33,8 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Devices;
 using NoMercy.Database.Queries.Progress;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -822,12 +824,24 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
                 }
             );
 
+            List<Guid> told = [];
+            using IDisposable listening = _factory
+                .Services.GetRequiredService<IEventBus>()
+                .Subscribe<ContinueWatchingRemovedEvent>(
+                    (removed, _) =>
+                    {
+                        told.Add(removed.UserId);
+                        return Task.CompletedTask;
+                    }
+                );
+
             HubCommandResult result = await hub.RemoveWatched(
                 new() { TmdbId = movieId, PlaylistType = MediaTypes.MovieMediaType }
             );
 
             result.Ok.Should().BeTrue();
             (await ShownWatchedRowCountAsync(media, user.Id)).Should().Be(0);
+            told.Should().Equal(user.Id);
         }
         finally
         {
