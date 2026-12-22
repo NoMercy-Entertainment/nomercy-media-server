@@ -9,9 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Realtime;
+using Microsoft.Extensions.Time.Testing;
 using NoMercy.Realtime.Resync;
 using NoMercy.Rune.Realtime;
+using NoMercy.Tests.Realtime.Fakes;
 using Xunit;
 
 namespace NoMercy.Tests.Realtime.Resync;
@@ -20,7 +21,23 @@ namespace NoMercy.Tests.Realtime.Resync;
 public sealed class VersionStoreTests
 {
     private static VersionStore Store(int history = 3) =>
-        new(new RealtimeOptions { HistoryPerRoom = history });
+        VersionStores.CountingFromOne(new() { HistoryPerRoom = history });
+
+    [Fact]
+    public void A_server_that_started_again_numbers_a_room_above_everything_it_sent_before()
+    {
+        FakeTimeProvider time = new();
+        VersionStore before = new(new(), time);
+        before.Stamp(new() { Topic = "room-a", Event = "one" });
+        Envelope last = before.Stamp(new() { Topic = "room-a", Event = "two" });
+        time.Advance(TimeSpan.FromSeconds(1));
+
+        VersionStore after = new(new(), time);
+        Envelope first = after.Stamp(new() { Topic = "room-a", Event = "three" });
+
+        first.Version.Should().BeGreaterThan(last.Version!.Value);
+        after.Since("room-a", last.Version.Value).Reload.Should().BeTrue();
+    }
 
     [Fact]
     public void Each_message_of_a_room_gets_the_next_version_of_that_room()

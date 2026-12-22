@@ -64,7 +64,7 @@ public sealed class UserRealtimeTests
         _options = options;
         Mock<IHubContext<RealtimeHub>> hub = new();
         hub.SetupGet(context => context.Clients).Returns(_clients.Object);
-        VersionStore versions = new(options);
+        VersionStore versions = VersionStores.CountingFromOne(options);
         return (
             versions,
             new UserRealtime(

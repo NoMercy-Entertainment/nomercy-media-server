@@ -34,7 +34,7 @@ public sealed class JobProgressRealtimeTests
         JobProgressPump pump = new(
             new JobProgressChannel(new()),
             publisher,
-            new VersionStore(new()),
+            VersionStores.CountingFromOne(),
             NullLogger<JobProgressPump>.Instance,
             []
         );
@@ -58,7 +58,7 @@ public sealed class JobProgressRealtimeTests
         JobProgressPump pump = new(
             new JobProgressChannel(new()),
             publisher,
-            new VersionStore(new()),
+            VersionStores.CountingFromOne(),
             NullLogger<JobProgressPump>.Instance,
             []
         );
@@ -112,7 +112,7 @@ public sealed class JobProgressRealtimeTests
         JobProgressPump pump = new(
             new JobProgressChannel(new()),
             publisher,
-            new VersionStore(new()),
+            VersionStores.CountingFromOne(),
             NullLogger<JobProgressPump>.Instance,
             []
         );
@@ -133,7 +133,7 @@ public sealed class JobProgressRealtimeTests
     [InlineData(JobState.Failed)]
     public async Task The_room_of_an_ended_job_keeps_no_history(JobState end)
     {
-        VersionStore versions = new(new());
+        VersionStore versions = VersionStores.CountingFromOne();
         JobProgressPump pump = new(
             new JobProgressChannel(new()),
             new RecordingPublisher(),
@@ -151,7 +151,7 @@ public sealed class JobProgressRealtimeTests
     [Fact]
     public async Task A_report_that_could_not_be_sent_makes_a_returning_client_load_the_job_again()
     {
-        VersionStore versions = new(new());
+        VersionStore versions = VersionStores.CountingFromOne();
         Mock<IRealtimePublisher> publisher = new();
         publisher
             .Setup(sender =>
@@ -175,7 +175,7 @@ public sealed class JobProgressRealtimeTests
     [Fact]
     public async Task The_room_of_a_running_job_keeps_its_history()
     {
-        VersionStore versions = new(new());
+        VersionStore versions = VersionStores.CountingFromOne();
         JobProgressPump pump = new(
             new JobProgressChannel(new()),
             new RecordingPublisher(),
@@ -197,7 +197,7 @@ public sealed class JobProgressRealtimeTests
         JobProgressPump pump = new(
             new JobProgressChannel(new()),
             new RecordingPublisher(),
-            new VersionStore(new()),
+            VersionStores.CountingFromOne(),
             NullLogger<JobProgressPump>.Instance,
             [watcher]
         );

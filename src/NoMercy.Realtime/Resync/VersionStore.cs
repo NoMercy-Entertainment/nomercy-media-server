@@ -17,7 +17,7 @@ namespace NoMercy.Realtime.Resync;
 /// Gives each message of a room the next version of that room and keeps the last ones,
 /// so a client that comes back gets what it missed, or "load again" when that is no longer kept.
 /// </summary>
-public sealed class VersionStore(RealtimeOptions options)
+public sealed class VersionStore(RealtimeOptions options, TimeProvider time)
 {
     private sealed class Room
     {
@@ -33,7 +33,11 @@ public sealed class VersionStore(RealtimeOptions options)
         lock (_lock)
         {
             if (!_rooms.TryGetValue(envelope.Topic, out Room? room))
-                _rooms[envelope.Topic] = room = new();
+                _rooms[envelope.Topic] = room = new()
+                {
+                    // From the clock: a client that outlives a server restart skips numbers it has passed.
+                    Last = time.GetUtcNow().ToUnixTimeMilliseconds(),
+                };
 
             room.Last += 1;
             Envelope stamped = envelope with { Version = room.Last };

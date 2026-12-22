@@ -59,7 +59,7 @@ public sealed class RealtimeHubTests
 
     private readonly Mock<IGroupManager> _groups = new();
     private readonly Mock<HubCallerContext> _context = new();
-    private readonly VersionStore _versions = new(new RealtimeOptions());
+    private readonly VersionStore _versions = VersionStores.CountingFromOne();
     private readonly RealtimeConnections _connections = new();
     private readonly Seek _seek = new();
     private readonly Seek _device = new() { Kind = RoomNames.DeviceKind };
@@ -155,7 +155,15 @@ public sealed class RealtimeHubTests
     public async Task Join_adds_the_rooms_the_caller_may_join_and_refuses_the_others()
     {
         string reply = await Hub(Member(Me))
-            .Join(RuneJson.Write(new[] { RoomNames.Page("/pages/home"), RoomNames.User(Other) }));
+            .Join(
+                RuneJson.Write(
+                    new[]
+                    {
+                        RoomNames.Page("/pages/home"),
+                        RoomNames.User(Other),
+                    }
+                )
+            );
 
         Joined(RoomNames.Page("/pages/home"), Times.Once());
         Joined(RoomNames.User(Other), Times.Never());

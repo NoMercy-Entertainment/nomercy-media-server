@@ -13,8 +13,8 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.SignalR;
 using Moq;
 using NoMercy.Realtime;
-using NoMercy.Realtime.Resync;
 using NoMercy.Realtime.Rooms;
+using NoMercy.Tests.Realtime.Fakes;
 using Xunit;
 
 namespace NoMercy.Tests.Realtime;
@@ -33,7 +33,7 @@ public sealed class RealtimePublisherTests
         _clients.Setup(clients => clients.Group(RoomNames.User(Me))).Returns(_room.Object);
         Mock<IHubContext<RealtimeHub>> hub = new();
         hub.SetupGet(context => context.Clients).Returns(_clients.Object);
-        _publisher = new(hub.Object, new VersionStore(new RealtimeOptions()));
+        _publisher = new(hub.Object, VersionStores.CountingFromOne());
     }
 
     private string? Sent()
