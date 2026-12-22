@@ -112,6 +112,8 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           build-args: WITH_BROWSER=${{ matrix.with_browser }}
+          secrets: |
+            nuget_feed_login=Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
           platforms: linux/amd64
           push: ${{ inputs.push }}
           tags: ${{ steps.meta.outputs.tags }}

@@ -25,6 +25,9 @@ runs:
     - name: Heal NuGet cache
       uses: ./.github/actions/heal-nuget-cache
 
+    - name: Add the private SDUI feed
+      uses: ./.github/actions/add-private-feed
+
     - name: Restore
       shell: bash
       run: dotnet restore NoMercy.Server.sln
