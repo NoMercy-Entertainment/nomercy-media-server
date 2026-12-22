@@ -159,7 +159,7 @@ public record PluginInfoDto
         Id = info.Id;
         Name = info.Name;
         Description = info.Description;
-        Version = info.Version.ToString();
+        Version = info.VersionLabel;
         Status = info.Status.ToString().ToLowerInvariant();
         Malfunction = info.Malfunction;
         Author = info.Author;

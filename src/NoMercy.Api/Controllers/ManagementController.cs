@@ -569,7 +569,7 @@ public class ManagementController(
                 id = p.Id,
                 name = p.Name,
                 description = p.Description,
-                version = p.Version.ToString(),
+                version = p.VersionLabel,
                 status = p.Status.ToString().ToLowerInvariant(),
                 author = p.Author,
                 project_url = p.ProjectUrl,

@@ -443,7 +443,7 @@ public class PluginRepositoryController(
         PluginVersionEntry? newest = PluginVersionRules.Newest(entry, channel);
         string? installedVersion = installed
             .FirstOrDefault(plugin => plugin.Id == entry.Id)
-            ?.Version.ToString();
+            ?.VersionLabel;
 
         return new()
         {

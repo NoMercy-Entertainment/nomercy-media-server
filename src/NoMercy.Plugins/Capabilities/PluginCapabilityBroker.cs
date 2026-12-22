@@ -26,7 +26,7 @@ public sealed class PluginCapabilityBroker(
     public PluginRefusal? Check(Ulid pluginId, string capability, string? scopeValue = null)
     {
         PluginInfo? info = manifests.Find(pluginId);
-        string who = info is null ? pluginId.ToString() : $"{info.Name} {info.Version}";
+        string who = info is null ? pluginId.ToString() : $"{info.Name} {info.VersionLabel}";
 
         // A name outside the vocabulary is a bug in the host, not in the
         // plugin: nothing could have declared it, so refusing the plugin would

@@ -42,7 +42,7 @@ public sealed class PluginIsolationRunCheck(
 
         return new(
             PluginRefusalCodes.OutOfProcessUnsupported,
-            $"{plugin.Name} {plugin.Version}",
+            $"{plugin.Name} {plugin.VersionLabel}",
             "The plugin is set to run in its own process.",
             $"That process cannot serve it: it does not carry {Lost(verdict)}.",
             $"Set this plugin to {nameof(PluginIsolation.InProcess)} on the plugin runtime settings. Docs: {PluginDocs.RuntimeAndIsolation}",

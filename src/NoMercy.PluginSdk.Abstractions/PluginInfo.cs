@@ -17,6 +17,15 @@ public class PluginInfo
     public required string Name { get; init; }
     public required string Description { get; init; }
     public required Version Version { get; init; }
+
+    private string? _versionLabel;
+
+    /// <summary>The full version as the manifest wrote it, prerelease included.</summary>
+    public string VersionLabel
+    {
+        get => _versionLabel ?? Version.ToString();
+        init => _versionLabel = value;
+    }
     public required PluginStatus Status { get; set; }
 
     /// <summary>

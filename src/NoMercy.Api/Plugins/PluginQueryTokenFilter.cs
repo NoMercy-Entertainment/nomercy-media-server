@@ -72,7 +72,7 @@ public class PluginQueryTokenFilter(
             new PluginRefusalDto
             {
                 Code = PluginRefusalCode.TokenInUrl,
-                Plugin = $"{info.Name} {info.Version}",
+                Plugin = $"{info.Name} {info.VersionLabel}",
                 What = PluginQueryTokenPolicy.What(info.Name),
                 Why = PluginQueryTokenPolicy.Why,
                 Fix = PluginQueryTokenPolicy.Fix,

@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace NoMercy.PluginSdk.Abstractions;
 
 /// <summary>
@@ -62,6 +64,14 @@ public static class PluginVersionRules
         && Parse(installed) is not null
         && Compare(candidate, installed) > 0;
 
+    /// <summary>The numeric core of valid semver (1.1.0 for 1.1.0-beta.1); false if invalid.</summary>
+    public static bool TryGetCore(string? text, [NotNullWhen(true)] out Version? core)
+    {
+        core = Parse(text)?.Core;
+
+        return core is not null;
+    }
+
     private sealed record ParsedVersion(Version Core, string[] Prerelease);
 
     private static ParsedVersion? Parse(string? text)
@@ -69,15 +79,30 @@ public static class PluginVersionRules
         if (string.IsNullOrWhiteSpace(text))
             return null;
 
-        string withoutBuild = text.Split('+')[0];
+        string[] parts = text.Split('+');
+        if (parts.Length > 2 || (parts.Length == 2 && !IsDotted(parts[1])))
+            return null;
+
+        string withoutBuild = parts[0];
         int dash = withoutBuild.IndexOf('-');
         string numbers = dash < 0 ? withoutBuild : withoutBuild[..dash];
 
         if (!Version.TryParse(numbers, out Version? core))
             return null;
 
-        return new(core, dash < 0 ? [] : withoutBuild[(dash + 1)..].Split('.'));
+        if (dash < 0)
+            return new(core, []);
+
+        string prerelease = withoutBuild[(dash + 1)..];
+
+        return IsDotted(prerelease) ? new(core, prerelease.Split('.')) : null;
     }
+
+    private static bool IsDotted(string text) =>
+        text.Split('.').All(part => part.Length > 0 && part.All(IsIdentifierChar));
+
+    private static bool IsIdentifierChar(char value) =>
+        char.IsAsciiLetterOrDigit(value) || value == '-';
 
     private static int ComparePrerelease(string[] left, string[] right)
     {

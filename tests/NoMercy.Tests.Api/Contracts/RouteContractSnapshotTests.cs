@@ -543,6 +543,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "PUT api/v{version:apiVersion}/dashboard/drivers/{id:ulid} [Drivers.Update]",
         "PUT api/v{version:apiVersion}/dashboard/drivers/{id:ulid}/credentials [Drivers.UpdateCredentials]",
         "PUT api/v{version:apiVersion}/dashboard/plugins/telemetry [PluginTelemetry.Update]",
+        "PUT api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/channel [Plugin.SetChannel]",
         "PUT api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/quotas [PluginQuota.Update]",
         "PUT api/v{version:apiVersion}/dashboard/encoding/presets/{id} [EncodingPresets.Update]",
         "PUT api/v{version:apiVersion}/dashboard/folders/{id:ulid}/driver [FolderDriver.AssignDriver]",

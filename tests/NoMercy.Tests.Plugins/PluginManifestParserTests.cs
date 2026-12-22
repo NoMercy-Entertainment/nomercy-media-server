@@ -394,4 +394,62 @@ public class PluginManifestParserTests : IDisposable
 
         info.Status.Should().Be(PluginStatus.Disabled);
     }
+
+    [Theory]
+    [InlineData("1.1.0-beta.1")]
+    [InlineData("2.0.0-rc.2+build.7")]
+    public void Parse_PrereleaseVersion_IsAccepted(string version)
+    {
+        string json = CreateValidManifestJson(version: version);
+
+        PluginManifest manifest = PluginManifestParser.Parse(json);
+
+        manifest.Version.Should().Be(version);
+    }
+
+    [Theory]
+    [InlineData("1.1.0-")]
+    [InlineData("1.1.0-beta..1")]
+    [InlineData("not-a-version")]
+    [InlineData("1.1.0-be ta")]
+    public void Parse_VersionThatIsNotSemver_IsRefused(string version)
+    {
+        string json = CreateValidManifestJson(version: version);
+
+        Action parse = () => PluginManifestParser.Parse(json);
+
+        parse.Should().Throw<InvalidOperationException>().WithMessage("*not a valid version*");
+    }
+
+    [Fact]
+    public void ToPluginInfo_PrereleaseVersion_KeepsCoreVersionAndFullLabel()
+    {
+        PluginManifest manifest = PluginManifestParser.Parse(
+            CreateValidManifestJson(version: "1.1.0-beta.1")
+        );
+
+        PluginInfo info = PluginManifestParser.ToPluginInfo(
+            manifest,
+            "/plugins/Test.dll",
+            PluginStatus.Active
+        );
+
+        info.Version.Should().Be(new Version(1, 1, 0));
+        info.VersionLabel.Should().Be("1.1.0-beta.1");
+    }
+
+    [Fact]
+    public void VersionLabel_NotSet_FallsBackToTheCoreVersion()
+    {
+        PluginInfo info = new()
+        {
+            Id = Ulid.NewUlid(),
+            Name = "Plain",
+            Description = "d",
+            Version = new(3, 2, 1),
+            Status = PluginStatus.Active,
+        };
+
+        info.VersionLabel.Should().Be("3.2.1");
+    }
 }

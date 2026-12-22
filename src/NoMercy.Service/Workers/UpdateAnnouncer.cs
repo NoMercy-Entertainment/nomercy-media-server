@@ -74,7 +74,7 @@ public sealed class UpdateAnnouncer(
                 continue;
 
             string? newest = PluginVersionRules
-                .UpdateFor(entry, plugin.Version.ToString(), installSources.ChannelOf(entry.Id))
+                .UpdateFor(entry, plugin.VersionLabel, installSources.ChannelOf(entry.Id))
                 ?.Version;
             if (newest is null)
                 continue;
