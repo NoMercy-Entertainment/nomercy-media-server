@@ -54,92 +54,52 @@ public class AlbumDto
     [JsonProperty("type")]
     public string Type { get; set; }
 
-    public AlbumDto(AlbumArtist albumArtist, string country)
+    private AlbumDto(Album album, string country, Image? background)
     {
-        string? description = albumArtist
-            .Album.Translations.FirstOrDefault(translation => translation.Iso31661 == country)
-            ?.Description;
-
-        Image? img = albumArtist.Artist.Images.FirstOrDefault(image => image.Type == "background");
-
-        Id = albumArtist.Album.Id;
-        Name = albumArtist.Album.Name;
-        Cover = MusicCover.UrlWhenSet(albumArtist.Album.Cover);
-        Backdrop = img?.FilePath switch
-        {
-            not null => new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString(),
-            _ => null,
-        };
-        Disambiguation = albumArtist.Album.Disambiguation;
-        Link = new($"/music/albums/{Id}", UriKind.Relative);
-        Description = string.IsNullOrEmpty(description) switch
-        {
-            true => albumArtist.Album.Description,
-            false => description,
-        };
-        Type = "album";
-        ColorPalette = albumArtist.Album._colorPalette.ToRaw();
-        Year = albumArtist.Album.Year;
-
-        AlbumArtist = albumArtist.ArtistId;
-    }
-
-    public AlbumDto(AlbumTrack albumTrack, string country)
-    {
-        string? description = albumTrack
-            .Album.Translations.FirstOrDefault(translation => translation.Iso31661 == country)
-            ?.Description;
-
-        Image? img = albumTrack
-            .Album.AlbumArtist.FirstOrDefault()
-            ?.Album.Images.FirstOrDefault(image => image.Type == "background");
-        Id = albumTrack.Album.Id;
-        Name = albumTrack.Album.Name;
-        Cover = MusicCover.UrlWhenSet(albumTrack.Album.Cover);
-        Backdrop = img?.FilePath switch
-        {
-            not null => new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString(),
-            _ => null,
-        };
-        Disambiguation = albumTrack.Album.Disambiguation;
-        Link = new($"/music/albums/{Id}", UriKind.Relative);
-        Description = string.IsNullOrEmpty(description) switch
-        {
-            true => albumTrack.Album.Description,
-            false => description,
-        };
-        Type = "album";
-        ColorPalette = albumTrack.Album._colorPalette.ToRaw();
-        Year = albumTrack.Album.Year;
-
-        AlbumArtist = albumTrack.Album.AlbumArtist.MaxBy(at => at.ArtistId)?.ArtistId;
-    }
-
-    public AlbumDto(Album album, string country)
-    {
-        string? description = album
+        string? translatedDescription = album
             .Translations.FirstOrDefault(translation => translation.Iso31661 == country)
             ?.Description;
-        Image? img = album
-            .AlbumArtist.FirstOrDefault()
-            ?.Artist.Images.FirstOrDefault(image => image.Type == "background");
 
         Id = album.Id;
         Name = album.Name;
         Cover = MusicCover.UrlWhenSet(album.Cover);
-        Backdrop = img?.FilePath switch
+        Backdrop = background?.FilePath switch
         {
-            not null => new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString(),
+            not null => new Uri($"/images/music{background.FilePath}", UriKind.Relative).ToString(),
             _ => null,
         };
         Disambiguation = album.Disambiguation;
         Link = new($"/music/albums/{Id}", UriKind.Relative);
-        Description = description.OrWhenEmpty(album.Description);
+        Description = translatedDescription.OrWhenEmpty(album.Description);
         Type = "album";
         ColorPalette = album._colorPalette.ToRaw();
-        Disambiguation = album.Disambiguation;
         Year = album.Year;
+    }
 
+    private static Image? BackgroundOf(IEnumerable<Image>? images)
+    {
+        return images?.FirstOrDefault(image => image.Type == "background");
+    }
+
+    public AlbumDto(AlbumArtist albumArtist, string country)
+        : this(albumArtist.Album, country, BackgroundOf(albumArtist.Artist.Images))
+    {
+        AlbumArtist = albumArtist.ArtistId;
+    }
+
+    public AlbumDto(AlbumTrack albumTrack, string country)
+        : this(
+            albumTrack.Album,
+            country,
+            BackgroundOf(albumTrack.Album.AlbumArtist.FirstOrDefault()?.Album.Images)
+        )
+    {
+        AlbumArtist = albumTrack.Album.AlbumArtist.MaxBy(at => at.ArtistId)?.ArtistId;
+    }
+
+    public AlbumDto(Album album, string country)
+        : this(album, country, BackgroundOf(album.AlbumArtist.FirstOrDefault()?.Artist.Images))
+    {
         List<IGrouping<Guid, AlbumArtist>> artists =
         [
             .. album
