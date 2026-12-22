@@ -550,6 +550,21 @@ public class PluginManager
             );
         }
 
+        if (
+            indexSignature is not null
+            && PluginSignedManifestCheck.Refuse(manifest.Manifest, indexSignature) is { } mismatch
+        )
+        {
+            _logger.LogWarning(
+                "Plugin install refused with {Code}: {What}",
+                mismatch.Code,
+                mismatch.What
+            );
+            throw new PluginVerificationException(
+                $"{mismatch.Code}: {mismatch.What} {mismatch.Why} {mismatch.Fix}"
+            );
+        }
+
         // A file the owner supplied. The tier is only knowable here, once the
         // manifest has been read out of the archive.
         if (!fromMarketplace && _sideloadPolicy?.Check(manifest.Manifest) is { } sideload)
@@ -569,6 +584,7 @@ public class PluginManager
             FromOfficialMarketplace = fromOfficialMarketplace,
             ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
             Version = manifest.Manifest.Version,
+            SignedTier = indexSignature?.Tier,
             RecordedAt = DateTime.UtcNow,
         };
 

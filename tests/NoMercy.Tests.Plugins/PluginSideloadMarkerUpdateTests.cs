@@ -16,6 +16,7 @@ using NoMercy.Events;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Sideload;
+using NoMercy.PluginSdk.Verification;
 using Xunit;
 
 namespace NoMercy.Tests.Plugins;
@@ -30,6 +31,9 @@ public class PluginSideloadMarkerUpdateTests : IDisposable
 
     private const string AssemblyName = "NoMercy.Plugin.Samples.Echo.dll";
     private const string FolderName = "NoMercy.Plugin.Samples.Echo";
+    private const string MarketplaceKeyId = "mk_test";
+
+    private readonly TestSigningKey _marketplaceKey = new();
 
     private readonly string _pluginsDir;
     private readonly string _echoPluginDir;
@@ -129,8 +133,14 @@ public class PluginSideloadMarkerUpdateTests : IDisposable
         StageEcho(marked: true);
         await _manager.LoadPluginsFromDirectoryAsync();
 
+        string archive = BuildUpdateArchive();
+
         await UpdateAsync(() =>
-            _manager.InstallPluginArchiveAsync(BuildUpdateArchive(), fromMarketplace: true)
+            _manager.InstallPluginArchiveAsync(
+                archive,
+                fromMarketplace: true,
+                indexSignature: SignedIndex(archive)
+            )
         );
 
         File.Exists(Path.Combine(_echoPluginDir, PluginSideloadMarker.FileName)).Should().BeTrue();
@@ -144,7 +154,11 @@ public class PluginSideloadMarkerUpdateTests : IDisposable
         string archive = BuildUpdateArchive();
         Directory.Delete(_echoPluginDir, recursive: true);
 
-        await _manager.InstallPluginArchiveAsync(archive, fromMarketplace: true);
+        await _manager.InstallPluginArchiveAsync(
+            archive,
+            fromMarketplace: true,
+            indexSignature: SignedIndex(archive)
+        );
 
         File.Exists(Path.Combine(_echoPluginDir, PluginSideloadMarker.FileName)).Should().BeFalse();
         Installed().Sideloaded.Should().BeFalse();
@@ -176,8 +190,17 @@ public class PluginSideloadMarkerUpdateTests : IDisposable
             NullLogger<PluginManager>.Instance,
             _pluginsDir,
             TestStorageHelper.CreateStorage(_pluginsDir),
-            TestStorageHelper.CreateBackend()
+            TestStorageHelper.CreateBackend(),
+            new PluginVerifier([
+                new AbiVerificationStage(),
+                new ChecksumVerificationStage(),
+                new FileManifestVerificationStage(),
+                new SignatureVerificationStage(_marketplaceKey.TrustedAs(MarketplaceKeyId)),
+            ])
         );
+
+    private PluginIndexSignature SignedIndex(string archive) =>
+        _marketplaceKey.SignIndex(MarketplaceKeyId, archive, PluginId, "2.0.0");
 
     private static string Manifest(string version) =>
         $$"""

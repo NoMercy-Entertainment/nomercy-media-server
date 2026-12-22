@@ -400,5 +400,17 @@
     "severity": "blocked",
     "capability": null,
     "summary": "A plugin view names a component a plugin may never draw, so the server did not send it."
+  },
+  {
+    "code": "PLUGIN_SIGNED_SUBJECT_MISMATCH",
+    "severity": "blocked",
+    "capability": null,
+    "summary": "The plugin.json inside the package names another id, version, tier or capability list than the repository signed."
+  },
+  {
+    "code": "PLUGIN_OFFICIAL_ID_FROM_OTHER_REPOSITORY",
+    "severity": "blocked",
+    "capability": null,
+    "summary": "Another repository offered a plugin id that the official marketplace lists, so the server did not install it."
   }
 ]

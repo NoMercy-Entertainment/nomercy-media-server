@@ -289,6 +289,32 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
         }
     }
 
+    // No install names its repository today, so another origin for an official id is refused.
+    public PluginRefusal? RefuseOfficialIdFromOtherRepository(PluginRepositoryEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        lock (_lock)
+        {
+            PluginRepositoryEntry? official = OfficialEntry(entry.Id);
+            if (official is null || ReferenceEquals(official, entry))
+                return null;
+        }
+
+        string other = ListedBy(entry) is { } repository
+            ? $"the repository {repository.Name} ({repository.Url})"
+            : "another repository";
+
+        return new(
+            PluginRefusalCodes.OfficialIdFromOtherRepository,
+            $"{entry.Name} ({entry.Id})",
+            "The server did not install the plugin.",
+            $"The official marketplace lists this plugin id, and {other} offers a different package under it.",
+            $"Install the plugin from the official marketplace, or remove {other} from the plugin repositories in the dashboard.",
+            PluginRefusalSeverity.Blocked
+        );
+    }
+
     public IReadOnlyList<PluginRepositoryEntry> GetAvailablePlugins()
     {
         lock (_lock)
@@ -301,9 +327,20 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
     {
         lock (_lock)
         {
-            return _availablePlugins.FirstOrDefault(p => p.Id == pluginId);
+            return Preferred(pluginId);
         }
     }
+
+    /// <summary>The official listing of an id wins. The caller holds <see cref="_lock"/>.</summary>
+    private PluginRepositoryEntry? Preferred(Ulid pluginId) =>
+        OfficialEntry(pluginId) ?? _availablePlugins.FirstOrDefault(p => p.Id == pluginId);
+
+    /// <summary>The caller holds <see cref="_lock"/>.</summary>
+    private PluginRepositoryEntry? OfficialEntry(Ulid pluginId) =>
+        _repositories
+            .Where(repository => repository.Enabled && repository.Url == DefaultRepositoryUrl)
+            .SelectMany(repository => _pluginsByRepository.GetValueOrDefault(repository.Name) ?? [])
+            .FirstOrDefault(plugin => plugin.Id == pluginId);
 
     public PluginVersionEntry? FindVersion(Ulid pluginId, string version)
     {
@@ -311,7 +348,7 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
 
         lock (_lock)
         {
-            PluginRepositoryEntry? plugin = _availablePlugins.FirstOrDefault(p => p.Id == pluginId);
+            PluginRepositoryEntry? plugin = Preferred(pluginId);
             return plugin?.Versions.FirstOrDefault(v => v.Version == version);
         }
     }

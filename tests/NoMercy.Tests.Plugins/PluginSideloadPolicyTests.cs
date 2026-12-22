@@ -51,8 +51,21 @@ public class PluginSideloadPolicyTests
                 new(Ulid.Empty, Now.AddDays(-1), Now.AddDays(1), entitlements)
             ),
             new StubClock(Now),
-            () => Owner
+            () => Owner,
+            id => id == OfficiallyPaid
         );
+
+    private static readonly Ulid OfficiallyPaid = Ulid.NewUlid();
+
+    [Fact]
+    public void Check_FreeManifestOfAnIdTheOfficialCatalogSellsAsPaid_IsRefused()
+    {
+        PluginManifest manifest = Manifest(PluginTier.Free) with { Id = new(OfficiallyPaid) };
+
+        PluginRefusal? refusal = Policy(developerMode: true).Check(manifest);
+
+        refusal!.Code.Should().Be(PluginRefusalCodes.SideloadPaidId);
+    }
 
     private static PluginEntitlement Held(Guid? user = null, DateTimeOffset? expiresAt = null) =>
         new(Radio, user ?? Owner, PluginTier.Paid, null, expiresAt, PluginEntitlementStatus.Active);

@@ -13,6 +13,7 @@ using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
 using NoMercy.PluginSdk.Dependencies;
 using NoMercy.PluginSdk.Entitlements;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Revocation;
 using NoMercy.PluginSdk.Verification;
 
@@ -47,9 +48,25 @@ public sealed class PluginRevocationRunCheck(
 }
 
 /// <summary>May this owner run it: paid plugins only, and dormant after the grace.</summary>
-public sealed class PluginEntitlementRunCheck(PluginEntitlementGate gate) : IPluginRunCheck
+public sealed class PluginEntitlementRunCheck(
+    PluginEntitlementGate gate,
+    IPluginInstallSourceStore? sources = null,
+    Func<Ulid, bool>? officiallyPaid = null
+) : IPluginRunCheck
 {
-    public PluginRefusal? Check(PluginInfo plugin) => gate.Check(plugin.Id, plugin.Tier);
+    public PluginRefusal? Check(PluginInfo plugin) => gate.Check(plugin.Id, TierOf(plugin));
+
+    // The signed tier and the official catalog decide; the manifest can only make it paid.
+    private PluginTier TierOf(PluginInfo plugin) =>
+        plugin.Tier == PluginTier.Paid
+        || string.Equals(
+            sources?.Find(plugin.Id)?.SignedTier,
+            "paid",
+            StringComparison.OrdinalIgnoreCase
+        )
+        || officiallyPaid?.Invoke(plugin.Id) == true
+            ? PluginTier.Paid
+            : PluginTier.Free;
 }
 
 /// <summary>Is everything it leans on here, paid for and running.</summary>

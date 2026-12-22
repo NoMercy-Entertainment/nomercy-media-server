@@ -116,7 +116,8 @@ public static class PluginServiceCollectionExtensions
                 sp.GetService<IConfiguration>()
                     ?.GetSection("Plugins:TrustedKeys")
                     .Get<Dictionary<string, string>>()
-                    ?? []
+                    ?? [],
+                sp.GetRequiredService<ILogger<PluginMarketplaceKeys>>()
             )
         );
         services.AddSingleton<IPluginTrustedKeys>(sp =>
@@ -395,7 +396,9 @@ public static class PluginServiceCollectionExtensions
                     sp.GetRequiredService<TimeProvider>(),
                     sp.GetService<IPluginOwner>()?.Id ?? Guid.Empty,
                     sp.GetRequiredService<PluginTrustMode>()
-                )
+                ),
+                sp.GetService<IPluginInstallSourceStore>(),
+                OfficiallyPaid(sp)
             )
         );
         services.AddSingleton<PluginDependencyRunCheck>(sp =>
@@ -549,7 +552,8 @@ public static class PluginServiceCollectionExtensions
                 () => sp.GetRequiredService<IPluginDeveloperModeSource>().Enabled,
                 sp.GetRequiredService<IPluginEntitlementStore>(),
                 sp.GetRequiredService<TimeProvider>(),
-                () => sp.GetService<IPluginOwner>()?.Id ?? Guid.Empty
+                () => sp.GetService<IPluginOwner>()?.Id ?? Guid.Empty,
+                OfficiallyPaid(sp)
             )
         );
 
@@ -801,6 +805,13 @@ public static class PluginServiceCollectionExtensions
     /// </summary>
     private static HttpClient TrustClient() => new() { Timeout = TimeSpan.FromSeconds(20) };
 
+    // Resolved per call, like the trusted-repository stage: the catalog refreshes after start.
+    private static Func<Ulid, bool> OfficiallyPaid(IServiceProvider sp) =>
+        pluginId =>
+            sp.GetService<IPluginRepository>()?.FindPlugin(pluginId)
+                is { Tier: PluginTier.Paid } entry
+            && sp.GetService<IPluginRepositoryOrigin>()?.IsFromOfficialMarketplace(entry) == true;
+
     private static IStorage PluginStorage(IServiceProvider sp, string pluginsPath)
     {
         IStorageDriver driver = sp.GetRequiredService<IStorageDriver>();
@@ -905,6 +916,8 @@ internal sealed class NoOfficialMarketplace : IPluginRepositoryOrigin
     public bool IsFromOfficialMarketplace(PluginRepositoryEntry entry) => false;
 
     public PluginRepositoryInfo? ListedBy(PluginRepositoryEntry entry) => null;
+
+    public PluginRefusal? RefuseOfficialIdFromOtherRepository(PluginRepositoryEntry entry) => null;
 }
 
 internal sealed class NobodyIsAMember : IPluginMembership
