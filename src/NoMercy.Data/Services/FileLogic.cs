@@ -237,8 +237,6 @@ public partial class FileLogic(
                             .Replace((item.FFprobe?.Duration.ToString()).OrEmpty(), ""),
                         ""
                     ),
-                // Chapters = JsonConvert.SerializeObject(item.FFprobe?.Chapters ?? []),
-                Chapters = "",
                 Languages = JsonConvert.SerializeObject(
                     item.FFprobe?.AudioStreams.Select(stream => stream.Language)
                         .Where(stream => stream != null && stream != "und")
@@ -274,7 +272,6 @@ public partial class FileLogic(
                             Filename = vi.Filename,
                             Share = vi.Share,
                             Duration = vi.Duration,
-                            Chapters = vi.Chapters,
                             Languages = vi.Languages,
                             Quality = vi.Quality,
                             Subtitles = vi.Subtitles,

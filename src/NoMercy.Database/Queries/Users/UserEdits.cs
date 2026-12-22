@@ -58,7 +58,6 @@ public sealed class UserEdits(IDbContextFactory<MediaContext> contextFactory)
         await deleteContext.TvUser.Where(tu => tu.UserId == userId).ExecuteDeleteAsync();
         await deleteContext.CollectionUser.Where(cu => cu.UserId == userId).ExecuteDeleteAsync();
         await deleteContext.SpecialUser.Where(su => su.UserId == userId).ExecuteDeleteAsync();
-        await deleteContext.NotificationUser.Where(nu => nu.UserId == userId).ExecuteDeleteAsync();
         await deleteContext.AlbumUser.Where(au => au.UserId == userId).ExecuteDeleteAsync();
         await deleteContext.ArtistUser.Where(au => au.UserId == userId).ExecuteDeleteAsync();
         await deleteContext.TrackUser.Where(tu => tu.UserId == userId).ExecuteDeleteAsync();

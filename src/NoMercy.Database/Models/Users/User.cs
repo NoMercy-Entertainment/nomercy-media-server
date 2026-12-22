@@ -81,9 +81,6 @@ public class User : Timestamps
     [JsonProperty("special_user")]
     public virtual ICollection<SpecialUser> SpecialUser { get; set; } = [];
 
-    [JsonProperty("notification_user")]
-    public virtual ICollection<NotificationUser> NotificationUser { get; set; } = [];
-
     [JsonProperty("album_user")]
     public virtual ICollection<AlbumUser> AlbumUser { get; set; } = [];
 

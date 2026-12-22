@@ -171,36 +171,6 @@ public class UserRepositoryUncoveredTests : IDisposable
     }
 
     [Fact]
-    public async Task GetByIdWithNotificationsAsync_IncludesOnlyThatUsersNotifications()
-    {
-        Guid userId = Guid.NewGuid();
-        Guid otherUserId = Guid.NewGuid();
-        Ulid notificationId = Ulid.NewUlid();
-
-        await using MediaContext seedCtx = OpenContext();
-        seedCtx.Users.AddRange([
-            MakeUser(userId, "notif@example.com"),
-            MakeUser(otherUserId, "other@example.com"),
-        ]);
-        seedCtx.Notifications.Add(new() { Id = notificationId });
-        seedCtx.NotificationUser.Add(new(notificationId, userId));
-        await seedCtx.SaveChangesAsync();
-
-        await using MediaContext queryCtx = OpenContext();
-        UserQueries repository = new(SameDatabase.As(queryCtx));
-
-        User? result = await repository.GetByIdWithNotificationsAsync(userId);
-        User? otherResult = await repository.GetByIdWithNotificationsAsync(otherUserId);
-
-        result.Should().NotBeNull();
-        result!.NotificationUser.Should().ContainSingle(nu => nu.NotificationId == notificationId);
-        result.NotificationUser.Single().Notification.Id.Should().Be(notificationId);
-
-        otherResult.Should().NotBeNull();
-        otherResult!.NotificationUser.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task ExistsAsync_ReturnsTrueOnlyForASeededUser()
     {
         Guid userId = Guid.NewGuid();

@@ -129,10 +129,6 @@ public static class MediaSubtreeDelete
                         media.TvId == id
                         || (media.SeasonId != null && seasons.Contains(media.SeasonId.Value))
                         || (media.EpisodeId != null && episodes.Contains(media.EpisodeId.Value))
-                        || (
-                            media.VideoFileId != null
-                            && videoFiles.Contains(media.VideoFileId.Value)
-                        )
                     )
                     .ExecuteDeleteAsync(ct);
 
@@ -263,15 +259,7 @@ public static class MediaSubtreeDelete
                     )
                     .ExecuteDeleteAsync(ct);
 
-                await context
-                    .Medias.Where(media =>
-                        media.MovieId == id
-                        || (
-                            media.VideoFileId != null
-                            && videoFiles.Contains(media.VideoFileId.Value)
-                        )
-                    )
-                    .ExecuteDeleteAsync(ct);
+                await context.Medias.Where(media => media.MovieId == id).ExecuteDeleteAsync(ct);
 
                 await context.Casts.Where(cast => casts.Contains(cast.Id)).ExecuteDeleteAsync(ct);
                 await context.Crews.Where(crew => crews.Contains(crew.Id)).ExecuteDeleteAsync(ct);

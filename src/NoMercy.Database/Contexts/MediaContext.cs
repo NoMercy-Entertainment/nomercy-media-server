@@ -597,24 +597,18 @@ public class MediaContext : DbContext
     public virtual DbSet<MovieUser> MovieUser { get; init; }
     public virtual DbSet<TvUser> TvUser { get; init; }
     public virtual DbSet<SpecialUser> SpecialUser { get; init; }
-    public virtual DbSet<MediaAttachment> MediaAttachments { get; init; }
     public virtual DbSet<Media> Medias { get; init; }
-    public virtual DbSet<MediaStream> MediaStreams { get; init; }
     public virtual DbSet<VideoFileAudioTrack> VideoFileAudioTracks { get; init; }
-    public virtual DbSet<Message> Messages { get; init; }
     public virtual DbSet<Metadata> Metadata { get; init; }
     public virtual DbSet<Movie> Movies { get; init; }
     public virtual DbSet<MusicGenreTrack> MusicGenreTrack { get; init; }
     public virtual DbSet<MusicGenre> MusicGenres { get; init; }
-    public virtual DbSet<NotificationUser> NotificationUser { get; init; }
-    public virtual DbSet<Notification> Notifications { get; init; }
     public virtual DbSet<Person> People { get; init; }
     public virtual DbSet<Playlist> Playlists { get; init; }
     public virtual DbSet<PlaylistItem> PlaylistItems { get; init; }
     public virtual DbSet<UserPlaylist> UserPlaylists { get; init; }
     public virtual DbSet<Recommendation> Recommendations { get; init; }
     public virtual DbSet<Role> Roles { get; init; }
-    public virtual DbSet<RunningTask> RunningTasks { get; init; }
     public virtual DbSet<Season> Seasons { get; init; }
     public virtual DbSet<Similar> Similar { get; init; }
     public virtual DbSet<SpecialItem> SpecialItems { get; init; }
