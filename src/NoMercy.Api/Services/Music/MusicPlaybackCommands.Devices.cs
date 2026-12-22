@@ -12,7 +12,6 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Hubs;
-using NoMercy.Api.Hubs.Shared;
 using NoMercy.Api.Services.Cast;
 using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
@@ -75,23 +74,6 @@ public sealed partial class MusicPlaybackCommands
 
         _activeDeviceRegistry.Set(user.Id, caller);
         return caller;
-    }
-
-    /// <summary>
-    /// Sets the state's DeviceId and the active-device registry together.
-    /// </summary>
-    private void SetActiveDevice(User user, MusicPlayerState state, Device device)
-    {
-        if (!string.Equals(state.DeviceId, device.DeviceId, StringComparison.Ordinal))
-            _logger.LogInformation(
-                "Active music device changed user={User} from={From} to={To}",
-                UserLogText.Of(user),
-                state.DeviceId,
-                device.DeviceId
-            );
-
-        state.DeviceId = device.DeviceId;
-        _activeDeviceRegistry.Set(user.Id, device);
     }
 
     /// <summary>
@@ -163,7 +145,7 @@ public sealed partial class MusicPlaybackCommands
         {
             User? user = _users.GetUser(_caller.UserId);
             if (user is not null)
-                SetActiveDevice(user, state, device);
+                _handover.Claim(user, state, device);
             else
                 state.DeviceId = device.DeviceId;
             state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
@@ -267,7 +249,8 @@ public sealed partial class MusicPlaybackCommands
         // require it too.
         bool liveOnMusicHub = connectedDevices.Any(d =>
             d.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
-            && OwnedClients(user.Id, deviceId)
+            && _connectedClients
+                .OwnedClients(user.Id, deviceId)
                 .Any(c => c.Endpoint.Contains("musicHub", StringComparison.OrdinalIgnoreCase))
         );
         bool targetIsLive = IsTargetLive(
@@ -327,100 +310,10 @@ public sealed partial class MusicPlaybackCommands
             );
         }
 
-        Device? targetDevice = connectedDevices.FirstOrDefault(d =>
-            d.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
+        Device target = connectedDevices.First(device =>
+            device.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
         );
-
-        // A sleeping TV has no live client; its device row still names the new active.
-        Device? claimTarget = OwnedClients(user.Id, deviceId).FirstOrDefault() ?? targetDevice;
-
-        if (_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
-        {
-            if (claimTarget is not null)
-                SetActiveDevice(user, playerState, claimTarget);
-            else
-                playerState.DeviceId = deviceId;
-
-            // Volume is owned by the device: the device being transferred TO plays
-            // at its own remembered level, never at whatever the outgoing active
-            // device happened to be at. ResolveTransferVolume prefers a level
-            // already known in DeviceVolumes, then the device's own persisted
-            // VolumePercent, then the shared safe default.
-            playerState.VolumePercentage = MusicVolumeResolver.ResolveTransferVolume(
-                playerState,
-                deviceId,
-                targetDevice?.VolumePercent
-            );
-            playerState.DeviceVolumes[deviceId] = playerState.VolumePercentage;
-
-            // A manual switch always gives the newly-promoted device a fresh grace
-            // window — without this, a target that hasn't sent its first position
-            // report yet could inherit the previous device's stale heartbeat and
-            // get force-ended by MusicPlaybackService before it ever gets a chance
-            // to prove it's alive.
-            playerState.LastActiveHeartbeatUtc = DateTime.UtcNow;
-
-            // The incoming device has proven nothing yet, so it gets the longer
-            // first-report window rather than the one meant for finding a device
-            // that died mid-playback. A TV woken from sleep spends most of that
-            // window booting. See MusicPlaybackService.IsActiveDeviceStale.
-            playerState.ActiveDeviceProvenAlive = false;
-
-            // Time itself doesn't change on a transfer, but the capture instant
-            // must — the incoming device needs its own fresh drift-free reference
-            // point rather than inheriting one that predates its own handoff.
-            playerState.SetPosition(playerState.Time);
-        }
-        else
-        {
-            // No live player state yet — nothing to transfer, but the claim itself
-            // still has to land. This is exactly the sequence a local playback
-            // start uses (MusicConnectPlugin.claimActiveForLocalPlaybackStart):
-            // ChangeDeviceCommand(ownId) first, StartPlaybackCommand right after,
-            // with no player state existing in between. Returning here without
-            // touching the registry left it pointing at whatever device was
-            // active last — a TV that was only ever showing video, not playing
-            // music, but had never disconnected from MusicHub — so the
-            // StartPlaybackCommand that followed immediately resolved its
-            // GetOrPromoteActiveDevice lookup to that stale, still-connected TV
-            // instead of the caller who just explicitly asked for this device.
-            // Reported live, 2026-09-10: tapping play on the phone started the
-            // track on the living-room TV over the video it was casting.
-            if (claimTarget is not null)
-                _activeDeviceRegistry.Set(user.Id, claimTarget);
-            return;
-        }
-
-        // Relay-first: the new active device starts playing off this the moment
-        // it arrives, so it goes out before the two broadcasts below — those are
-        // pure bookkeeping (device-list refresh, old-device status notice) and
-        // don't gate anything the target needs in order to begin playback.
-        await _musicPlaybackService.UpdatePlaybackState(user, playerState);
-
-        EventPayload<BroadcastEventPayload<MusicEventType>> payload = new()
-        {
-            Events =
-            [
-                new()
-                {
-                    DeviceBroadcastStatus = new()
-                    {
-                        Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                        BroadcastStatus = MusicEventType.BroadcastUnavailable,
-                        DeviceId = deviceId,
-                    },
-                },
-            ],
-        };
-
-        await _clientMessenger.SendTo("ChangeDevice", "musicHub", user.Id, payload);
-
-        await _clientMessenger.SendTo(
-            "ConnectedDevicesState",
-            "musicHub",
-            user.Id,
-            connectedDevices
-        );
+        await _handover.MoveAsync(user, target, connectedDevices);
     }
 
     /// <summary>
@@ -560,7 +453,8 @@ public sealed partial class MusicPlaybackCommands
 
         object payload = new { volume };
         await Task.WhenAll(
-            OwnedClients(userId, deviceId)
+            _connectedClients
+                .OwnedClients(userId, deviceId)
                 .Where(client =>
                     client.Endpoint.Equals("/videoHub", StringComparison.OrdinalIgnoreCase)
                 )
@@ -592,14 +486,6 @@ public sealed partial class MusicPlaybackCommands
                 false => null,
             };
 
-        return OwnedClients(userId, deviceId).FirstOrDefault();
+        return _connectedClients.OwnedClients(userId, deviceId).FirstOrDefault();
     }
-
-    // Device ids are client-chosen, so a lookup by id alone can land on
-    // another user's client; every target lookup is scoped to the caller.
-    private IEnumerable<Client> OwnedClients(Guid userId, string deviceId) =>
-        _connectedClients.Clients.Values.Where(client =>
-            client.Sub.Equals(userId)
-            && client.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
-        );
 }

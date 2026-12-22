@@ -41,6 +41,7 @@ public sealed partial class VideoPlaybackCommands
     private readonly PlaybackCaller _caller;
     private readonly IUserCache _users;
     private readonly ILogger _logger;
+    private readonly VideoDeviceHandover _handover;
 
     public VideoPlaybackCommands(
         VideoPlaybackParts parts,
@@ -53,6 +54,12 @@ public sealed partial class VideoPlaybackCommands
         _caller = caller;
         _users = users;
         _logger = logger;
+        _handover = new(
+            messenger: parts.ClientMessenger,
+            playback: parts.PlaybackService,
+            states: parts.StateManager,
+            logger: logger
+        );
     }
 
     private List<Device> Devices() =>

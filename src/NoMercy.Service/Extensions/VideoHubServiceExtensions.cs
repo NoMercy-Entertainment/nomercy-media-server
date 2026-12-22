@@ -22,6 +22,12 @@ public static class VideoHubServiceExtensions
         services.AddSingleton<VideoPlayerStateManager>();
         services.AddSingleton<VideoPlaybackService>();
         services.AddSingleton<VideoPlaybackCommandHandler>();
+        services.AddSingleton<VideoDeviceHandover>(provider =>
+            ActivatorUtilities.CreateInstance<VideoDeviceHandover>(
+                provider,
+                provider.GetRequiredService<ILogger<VideoDeviceHandover>>()
+            )
+        );
 
         // Scoped - one instance per request
         services.AddScoped<VideoPlaylistManager>();

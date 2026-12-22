@@ -15,8 +15,12 @@ using NoMercy.Realtime.Transfer.Music;
 
 namespace NoMercy.Service.Transfer;
 
-/// <summary>The music session of an account, read from the music hub's player state.</summary>
-internal sealed class PlayerStateMusicSessions(MusicPlayerStateManager states) : IMusicSessions
+/// <summary>The music session of an account, kept in the music hub's player state.</summary>
+internal sealed class PlayerStateMusicSessions(
+    MusicPlayerStateManager states,
+    MusicDeviceHandover handover,
+    TransferTargets targets
+) : IMusicSessions
 {
     private const double MillisecondsPerSecond = 1000.0;
 
@@ -36,10 +40,13 @@ internal sealed class PlayerStateMusicSessions(MusicPlayerStateManager states) :
         return new(queue, state.Backlog.Count, state.Time / MillisecondsPerSecond);
     }
 
-    // The devices move the player state themselves over the music hub when they start or stop;
-    // writing it here as well would change the music transfer path that works today.
-    public void MoveTo(Guid ownerId, string deviceId) { }
+    public async Task MoveTo(Guid ownerId, string deviceId)
+    {
+        if (await targets.Find(ownerId, deviceId, MusicDeviceHandover.HubName) is { } target)
+            await handover.MoveAsync(target.User, target.Device, target.Devices);
+    }
 
+    // An account has one session and MoveTo renames its device: ending it on the source would end what moves.
     public void StopOn(Guid ownerId, string deviceId) { }
 
     private static MusicTrack Track(PlaylistTrackDto track) =>

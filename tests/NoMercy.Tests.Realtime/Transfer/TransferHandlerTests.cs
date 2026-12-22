@@ -38,7 +38,12 @@ public sealed class TransferHandlerTests
                 _ => null,
             };
 
-        public void MoveTo(Guid ownerId, string deviceId) => Calls.Add($"move {deviceId}");
+        // The move lands late, so a handler that does not wait for it shows no call.
+        public async Task MoveTo(Guid ownerId, string deviceId)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+            Calls.Add($"move {deviceId}");
+        }
 
         public void StopOn(Guid ownerId, string deviceId) => Calls.Add($"stop {deviceId}");
     }
@@ -54,7 +59,12 @@ public sealed class TransferHandlerTests
                 _ => null,
             };
 
-        public void MoveTo(Guid ownerId, string deviceId) => Calls.Add($"move {deviceId}");
+        // The move lands late, so a handler that does not wait for it shows no call.
+        public async Task MoveTo(Guid ownerId, string deviceId)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+            Calls.Add($"move {deviceId}");
+        }
 
         public void StopOn(Guid ownerId, string deviceId) => Calls.Add($"stop {deviceId}");
     }

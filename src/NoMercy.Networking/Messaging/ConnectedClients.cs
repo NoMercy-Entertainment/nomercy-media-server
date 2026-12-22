@@ -74,6 +74,14 @@ public class ConnectedClients
             .ToList();
     }
 
+    // Device ids are client-chosen, so a lookup by id alone can land on
+    // another user's client; every target lookup is scoped to its user.
+    /// <summary>The live connections of one device of one user, on every hub.</summary>
+    public IEnumerable<Client> OwnedClients(Guid userId, string deviceId) =>
+        Clients.Values.Where(client =>
+            client.Sub.Equals(userId) && DeviceIdentity.Same(client.DeviceId, deviceId)
+        );
+
     /// <summary>True when the device holds a live connection on the named hub.</summary>
     public bool IsDeviceOnHub(string deviceId, string hub) =>
         Clients.Values.Any(client =>

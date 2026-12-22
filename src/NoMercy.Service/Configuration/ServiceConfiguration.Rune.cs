@@ -356,6 +356,7 @@ public static partial class ServiceConfiguration
     // The old device registry also tells /realtime of a list change.
     private static void ConfigureDevices(IServiceCollection services)
     {
+        services.AddSingleton<TransferTargets>();
         services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
         services.AddSingleton<IVideoSessions, PlayerStateVideoSessions>();
         services.Replace(ServiceDescriptor.Singleton<IDeviceStore, DeviceRowStore>());
