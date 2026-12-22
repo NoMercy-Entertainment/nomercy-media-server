@@ -52,6 +52,7 @@ public sealed partial class MusicPlaybackCommands
     private readonly CastPanelWakeLauncher _castPanelWakeLauncher;
     private readonly INetworkDiscovery? _networkDiscovery;
     private readonly VideoPlayerStateManager? _videoPlayerStateManager;
+    private readonly MusicDeviceHandover _handover;
 
     public MusicPlaybackCommands(
         MusicPlaybackParts parts,
@@ -78,6 +79,14 @@ public sealed partial class MusicPlaybackCommands
         _castPanelWakeLauncher = parts.WakeLauncher;
         _networkDiscovery = parts.NetworkDiscovery;
         _videoPlayerStateManager = parts.VideoStateManager;
+        _handover = new(
+            clients: parts.ConnectedClients,
+            messenger: parts.ClientMessenger,
+            playback: parts.PlaybackService,
+            states: parts.StateManager,
+            activeDevices: parts.ActiveDevices,
+            logger: logger
+        );
     }
 
     private List<Device> Devices() =>
@@ -625,7 +634,7 @@ public sealed partial class MusicPlaybackCommands
             if (state.DeviceId == null)
                 if (_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device))
                 {
-                    SetActiveDevice(user, state, device);
+                    _handover.Claim(user, state, device);
                     state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
                 }
 

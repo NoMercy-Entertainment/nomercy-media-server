@@ -28,6 +28,12 @@ public static class MusicHubServiceExtensions
         services.AddSingleton<MusicTransitionLinks>();
         services.AddSingleton<MusicPlaybackService>();
         services.AddSingleton<MusicPlaybackCommandHandler>();
+        services.AddSingleton<MusicDeviceHandover>(provider =>
+            ActivatorUtilities.CreateInstance<MusicDeviceHandover>(
+                provider,
+                provider.GetRequiredService<ILogger<MusicDeviceHandover>>()
+            )
+        );
         // What a plugin reads and arranges of a listener's music.
         services.AddSingleton<IPluginMusicPlayerHost, PluginMusicPlayerHost>();
         // Single-flight lyric fetch coalescing across concurrent device requests.

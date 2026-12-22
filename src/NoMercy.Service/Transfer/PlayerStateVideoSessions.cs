@@ -15,8 +15,12 @@ using NoMercy.Realtime.Transfer.Video;
 
 namespace NoMercy.Service.Transfer;
 
-/// <summary>The video session of an account, read from the video hub's player state.</summary>
-internal sealed class PlayerStateVideoSessions(VideoPlayerStateManager states) : IVideoSessions
+/// <summary>The video session of an account, kept in the video hub's player state.</summary>
+internal sealed class PlayerStateVideoSessions(
+    VideoPlayerStateManager states,
+    VideoDeviceHandover handover,
+    TransferTargets targets
+) : IVideoSessions
 {
     private const double MillisecondsPerSecond = 1000.0;
 
@@ -36,8 +40,12 @@ internal sealed class PlayerStateVideoSessions(VideoPlayerStateManager states) :
         return new(item, state.Time / MillisecondsPerSecond);
     }
 
-    // The devices move the player state themselves over the video hub when they start or stop.
-    public void MoveTo(Guid ownerId, string deviceId) { }
+    public async Task MoveTo(Guid ownerId, string deviceId)
+    {
+        if (await targets.Find(ownerId, deviceId, VideoPlaybackService.HubName) is { } target)
+            await handover.MoveAsync(target.User, target.Device);
+    }
 
+    // An account has one session and MoveTo renames its device: ending it on the source would end what moves.
     public void StopOn(Guid ownerId, string deviceId) { }
 }

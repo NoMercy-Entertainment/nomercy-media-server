@@ -14,7 +14,9 @@ namespace NoMercy.Realtime.Transfer;
 /// <summary>What every session kind lets a transfer do to the sessions the server keeps, one per account.</summary>
 public interface ITransferSessions
 {
-    void MoveTo(Guid ownerId, string deviceId);
+    /// <summary>Completes once the session names the device as its player and its watchers were told.</summary>
+    Task MoveTo(Guid ownerId, string deviceId);
 
+    /// <summary>Runs on the source just before <see cref="MoveTo"/>; the session itself must survive it.</summary>
     void StopOn(Guid ownerId, string deviceId);
 }

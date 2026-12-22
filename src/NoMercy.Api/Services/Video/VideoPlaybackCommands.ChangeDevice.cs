@@ -11,7 +11,6 @@
 
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Hubs;
-using NoMercy.Api.Hubs.Shared;
 using NoMercy.Api.Services.Cast;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
@@ -74,7 +73,14 @@ public sealed partial class VideoPlaybackCommands
 
         await LaunchReceiverIfNeededAsync(user, deviceId, connectedDevices);
 
-        return await MoveActiveDeviceAsync(user, deviceId, connectedDevices);
+        Device target = connectedDevices.First(device =>
+            device.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
+        );
+        return await _handover.MoveAsync(user, target) switch
+        {
+            true => HubCommandResult.Success(),
+            false => HubCommandResult.NoPlaybackMoved(),
+        };
     }
 
     // The list holds the live clients plus the owned TVs, so the picker can hand video to a sleeping TV.
@@ -210,77 +216,6 @@ public sealed partial class VideoPlaybackCommands
         {
             true => task.Result,
             false => CastLaunchOutcome.Failed,
-        };
-
-    private async Task<HubCommandResult> MoveActiveDeviceAsync(
-        User user,
-        string deviceId,
-        List<Device> connectedDevices
-    )
-    {
-        if (!_parts.StateManager.TryGetValue(user.Id, out VideoPlayerState? playerState))
-            return await ClaimWithoutPlaybackAsync(user, deviceId, connectedDevices);
-
-        _logger.LogInformation(
-            "Active video device changed user={User} from={From} to={To}",
-            UserLogText.Of(user),
-            playerState.DeviceId,
-            deviceId
-        );
-        playerState.DeviceId = deviceId;
-
-        await _parts.ClientMessenger.SendTo(
-            "ChangeDevice",
-            VideoPlaybackService.HubName,
-            user.Id,
-            BroadcastUnavailableOf(deviceId)
-        );
-
-        return HubCommandResult.Success();
-    }
-
-    private async Task<HubCommandResult> ClaimWithoutPlaybackAsync(
-        User user,
-        string deviceId,
-        List<Device> connectedDevices
-    )
-    {
-        _logger.LogInformation(
-            "Video device {DeviceId} chosen user={User} without playback: no playback was moved",
-            deviceId,
-            UserLogText.Of(user)
-        );
-        VideoPlayerState claimed = VideoPlayerStateFactory.CreateClaimed(
-            deviceId,
-            connectedDevices
-                .FirstOrDefault(d =>
-                    d.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
-                )
-                ?.VolumePercent
-                ?? Device.DefaultVolumePercent
-        );
-        _parts.StateManager.UpdateState(user.Id, claimed);
-        await _parts.PlaybackService.UpdatePlaybackState(user, claimed);
-        return HubCommandResult.NoPlaybackMoved();
-    }
-
-    private static EventPayload<BroadcastEventPayload<VideoEventType>> BroadcastUnavailableOf(
-        string deviceId
-    ) =>
-        new()
-        {
-            Events =
-            [
-                new()
-                {
-                    DeviceBroadcastStatus = new()
-                    {
-                        Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                        BroadcastStatus = VideoEventType.BroadcastUnavailable,
-                        DeviceId = deviceId,
-                    },
-                },
-            ],
         };
 
     internal static bool ReceiverAlreadyPlaysItem(

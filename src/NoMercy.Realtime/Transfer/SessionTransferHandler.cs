@@ -33,11 +33,8 @@ public abstract class SessionTransferHandler<TSession>(ITransferSessions session
             }
         );
 
-    public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot)
-    {
+    public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot) =>
         sessions.MoveTo(ownerId, deviceId);
-        return Task.CompletedTask;
-    }
 
     public Task Stop(Guid ownerId, string deviceId)
     {
