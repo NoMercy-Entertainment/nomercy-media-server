@@ -5141,17 +5141,17 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.People.Cast", "Cast")
                         .WithMany()
                         .HasForeignKey("CastId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
                         .WithMany("Images")
                         .HasForeignKey("CollectionId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.People.Crew", "Crew")
                         .WithMany()
                         .HasForeignKey("CrewId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.TvShows.Episode", "Episode")
                         .WithMany("Images")
@@ -5279,7 +5279,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
                         .WithMany("Translations")
                         .HasForeignKey("CollectionId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.TvShows.Episode", "Episode")
                         .WithMany("Translations")
@@ -5481,7 +5481,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
                         .WithMany()
                         .HasForeignKey("CollectionId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("NoMercy.Database.Models.Libraries.Library", "Library")
@@ -5500,7 +5500,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
                         .WithMany("CollectionMovies")
                         .HasForeignKey("CollectionId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("NoMercy.Database.Models.Movies.Movie", "Movie")
@@ -5519,7 +5519,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
                         .WithMany("CollectionUser")
                         .HasForeignKey("CollectionId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("NoMercy.Database.Models.Users.User", "User")
@@ -6152,7 +6152,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.People.Role", "Role")
                         .WithOne("Cast")
                         .HasForeignKey("NoMercy.Database.Models.People.Cast", "RoleId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.TvShows.Season", "Season")
                         .WithMany("Cast")
@@ -6228,7 +6228,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.TvShows.GuestStar", "GuestStar")
                         .WithMany()
                         .HasForeignKey("GuestStarId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("GuestStar");
                 });
@@ -6633,7 +6633,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
                         .WithMany()
                         .HasForeignKey("CollectionId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.Libraries.Library", "Library")
                         .WithMany("PlaybackPreferences")
@@ -6679,7 +6679,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
                         .WithMany("UserData")
                         .HasForeignKey("CollectionId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.Movies.Movie", "Movie")
                         .WithMany("UserData")
@@ -6694,7 +6694,7 @@ namespace NoMercy.Database.Migrations
                     b.HasOne("NoMercy.Database.Models.TvShows.SpecialItem", null)
                         .WithMany("UserData")
                         .HasForeignKey("SpecialItemId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("NoMercy.Database.Models.TvShows.Tv", "Tv")
                         .WithMany("UserData")

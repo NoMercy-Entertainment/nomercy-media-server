@@ -244,13 +244,30 @@ public sealed class SpecialEdits(IDbContextFactory<MediaContext> contextFactory)
             .SpecialItems.Where(si => si.SpecialId == id)
             .ToListAsync(ct);
 
-        context.SpecialItems.RemoveRange(existing);
+        List<SpecialItem> unmatched = [.. existing];
 
-        await context.SpecialItems.AddRangeAsync(items.Select(item => ItemOf(id, item)), ct);
+        foreach (SpecialItem wanted in items.Select(item => ItemOf(id, item)))
+        {
+            SpecialItem? kept = unmatched.Find(row => IsSameMedia(row, wanted));
+
+            if (kept is null)
+            {
+                context.SpecialItems.Add(wanted);
+                continue;
+            }
+
+            kept.Order = wanted.Order;
+            unmatched.Remove(kept);
+        }
+
+        context.SpecialItems.RemoveRange(unmatched);
         await context.SaveChangesAsync(ct);
 
         return true;
     }
+
+    private static bool IsSameMedia(SpecialItem row, SpecialItem wanted) =>
+        row.MovieId == wanted.MovieId && row.EpisodeId == wanted.EpisodeId;
 
     private static SpecialItem ItemOf(Ulid specialId, SpecialItemReplacement item) =>
         new()
