@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -87,16 +88,6 @@ public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderPr
 {
     public const string SaveId = "save-encoder-profile";
 
-    private static readonly string[] SectionFields =
-    [
-        "video",
-        "audio",
-        "subtitles",
-        "ladder",
-        "hls_derivatives",
-        "subtitle_acquisition",
-    ];
-
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<EncodingPreset>]
@@ -142,11 +133,19 @@ public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderPr
     private static IEnumerable<IComponent> SectionFieldsOf(
         IReadOnlyDictionary<string, string> sections
     ) =>
-        IEncoderProfileForms.SectionNames.Select(
-            (name, index) =>
-                new NMTextField()
-                    .WithLabel(Words.Verbatim(name))
-                    .WithValue(sections[name])
-                    .WithAction(SectionFields[index])
-        );
+        [
+            SectionField("Video", "video", sections),
+            SectionField("Audio", "audio", sections),
+            SectionField("Subtitles", "subtitles", sections),
+            SectionField("Ladder", "ladder", sections),
+            SectionField("HlsDerivatives", "hls_derivatives", sections),
+            SectionField("SubtitleAcquisition", "subtitle_acquisition", sections),
+        ];
+
+    // The section names are fixed words of the app: they stay translation keys.
+    private static NMTextField SectionField(
+        [ConstantExpected] string name,
+        string action,
+        IReadOnlyDictionary<string, string> sections
+    ) => FormFields.Text(action, name, sections[name]);
 }
