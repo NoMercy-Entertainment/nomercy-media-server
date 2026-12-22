@@ -27,22 +27,8 @@ public class MetadataTrack : Timestamps
     [JsonProperty("video", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public IVideo? Video
     {
-        get =>
-            _video switch
-            {
-                not null => JsonConvert.DeserializeObject<IVideo>(_video),
-                _ => null,
-            };
-        init =>
-            _video = value switch
-            {
-                not null => JsonConvert.SerializeObject(
-                    value,
-                    Formatting.None,
-                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
-                ),
-                _ => null,
-            };
+        get => MetadataJson.Read<IVideo>(_video);
+        init => _video = MetadataJson.Write(value);
     }
 
     [Column("Audio")]
@@ -55,22 +41,8 @@ public class MetadataTrack : Timestamps
     [JsonProperty("audio", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public IAudio? Audio
     {
-        get =>
-            _audio switch
-            {
-                not null => JsonConvert.DeserializeObject<IAudio>(_audio),
-                _ => null,
-            };
-        init =>
-            _audio = value switch
-            {
-                not null => JsonConvert.SerializeObject(
-                    value,
-                    Formatting.None,
-                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
-                ),
-                _ => null,
-            };
+        get => MetadataJson.Read<IAudio>(_audio);
+        init => _audio = MetadataJson.Write(value);
     }
 
     [Column("Subtitles")]
@@ -83,21 +55,7 @@ public class MetadataTrack : Timestamps
     [JsonProperty("subtitle", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public ISubtitle? Subtitle
     {
-        get =>
-            _subtitle switch
-            {
-                not null => JsonConvert.DeserializeObject<ISubtitle>(_subtitle),
-                _ => null,
-            };
-        init =>
-            _subtitle = value switch
-            {
-                not null => JsonConvert.SerializeObject(
-                    value,
-                    Formatting.None,
-                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
-                ),
-                _ => null,
-            };
+        get => MetadataJson.Read<ISubtitle>(_subtitle);
+        init => _subtitle = MetadataJson.Write(value);
     }
 }
