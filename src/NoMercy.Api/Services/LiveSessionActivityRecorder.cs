@@ -96,24 +96,13 @@ public class LiveSessionActivityRecorder(
                 (deviceName, deviceType)
             );
 
-            PlaybackMethod method = MethodOf(decision.Action);
-            string reason = decision.Reason ?? LinkLimitReason;
-            _started[sessionId] = new(
+            await TrackStartAsync(
+                sessionId,
                 userId,
                 device,
                 file.Id,
-                DateTime.UtcNow,
-                method,
-                reason,
-                fields
-            );
-            await PublishAsync(
-                PhaseOf(startSeconds),
-                method,
-                reason,
-                userId,
-                device,
-                file.Id,
+                startSeconds,
+                decision,
                 fields
             );
         }
@@ -125,6 +114,22 @@ public class LiveSessionActivityRecorder(
                 sessionId
             );
         }
+    }
+
+    private async Task TrackStartAsync(
+        string sessionId,
+        Guid userId,
+        Ulid device,
+        Ulid fileId,
+        double startSeconds,
+        PlaybackDecision decision,
+        Dictionary<string, object?> fields
+    )
+    {
+        PlaybackMethod method = MethodOf(decision.Action);
+        string reason = decision.Reason ?? LinkLimitReason;
+        _started[sessionId] = new(userId, device, fileId, DateTime.UtcNow, method, reason, fields);
+        await PublishAsync(PhaseOf(startSeconds), method, reason, userId, device, fileId, fields);
     }
 
     private async Task<Dictionary<string, object?>> StartFieldsAsync(

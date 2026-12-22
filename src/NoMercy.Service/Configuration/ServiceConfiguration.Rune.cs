@@ -121,16 +121,21 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IIncompleteEncodeWrites,
             NoMercy.Api.DashboardWrites.IncompleteEncodeWrites
         >();
-        services.AddScoped<NoMercy.Api.DashboardWrites.UserWrites>();
-        services.AddScoped<NoMercy.Pages.Dashboard.Actions.IUserWrites>(provider =>
-            provider.GetRequiredService<NoMercy.Api.DashboardWrites.UserWrites>()
-        );
+        ConfigureUserWrites(services);
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IPluginWrites,
             NoMercy.Api.DashboardWrites.PluginWrites
         >();
         ConfigureEncoderWrites(services);
         ConfigurePluginHostWrites(services);
+    }
+
+    private static void ConfigureUserWrites(IServiceCollection services)
+    {
+        services.AddScoped<NoMercy.Api.DashboardWrites.UserWrites>();
+        services.AddScoped<NoMercy.Pages.Dashboard.Actions.IUserWrites>(provider =>
+            provider.GetRequiredService<NoMercy.Api.DashboardWrites.UserWrites>()
+        );
     }
 
     private static void ConfigureLibraryFormWrites(IServiceCollection services)
