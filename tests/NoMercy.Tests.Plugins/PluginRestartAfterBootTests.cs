@@ -172,9 +172,19 @@ public class PluginRestartAfterBootTests : IDisposable
 
         services.RegisterPluginServicesFromManifests(_pluginsDir);
 
+        PluginInfo withServices = new()
+        {
+            Id = PluginId,
+            Name = "Services",
+            Description = "",
+            Version = new(1, 0, 0),
+            Status = PluginStatus.Active,
+            ContributesServices = true,
+        };
+
         advisor
-            .Evaluate(RestOnlyPlugin(), PluginOperation.Enable)
+            .Evaluate(withServices, PluginOperation.Enable)
             .Reasons.Should()
-            .HaveFlag(PluginRestartReason.OwnsRoutes);
+            .HaveFlag(PluginRestartReason.ContributesServices);
     }
 }

@@ -70,7 +70,8 @@ public class PluginDependencyGate(
     private bool Holds(Ulid pluginId) =>
         entitlements.Current.For(pluginId, owner(), clock.GetUtcNow()) is not null;
 
-    private static string Named(PluginInfo dependent) => $"{dependent.Name} {dependent.Version}";
+    private static string Named(PluginInfo dependent) =>
+        $"{dependent.Name} {dependent.VersionLabel}";
 
     private static PluginRefusal Missing(PluginInfo dependent, PluginDependency dependency) =>
         new(

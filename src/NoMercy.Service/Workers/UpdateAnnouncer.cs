@@ -17,6 +17,7 @@ using NoMercy.Events.Media;
 using NoMercy.NmSystem.Status;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Provenance;
 
 namespace NoMercy.Service.Workers;
 
@@ -35,7 +36,8 @@ public sealed class UpdateAnnouncer(
     IPluginManager pluginManager,
     IPluginRepository repository,
     IPluginPlatformConfiguration configuration,
-    IUpdateStatus updateStatus
+    IUpdateStatus updateStatus,
+    IPluginInstallSourceStore installSources
 ) : IUpdateAnnouncer
 {
     // The start refresh, the periodic check and a manual refresh can overlap.
@@ -68,8 +70,13 @@ public sealed class UpdateAnnouncer(
         foreach (PluginRepositoryEntry entry in repository.GetAvailablePlugins())
         {
             PluginInfo? plugin = installed.FirstOrDefault(p => p.Id == entry.Id);
-            string? newest = PluginVersionRules.Newest(entry)?.Version;
-            if (plugin is null || !PluginVersionRules.IsNewer(newest, plugin.Version.ToString()))
+            if (plugin is null)
+                continue;
+
+            string? newest = PluginVersionRules
+                .UpdateFor(entry, plugin.VersionLabel, installSources.ChannelOf(entry.Id))
+                ?.Version;
+            if (newest is null)
                 continue;
 
             string key = entry.Id.ToString();

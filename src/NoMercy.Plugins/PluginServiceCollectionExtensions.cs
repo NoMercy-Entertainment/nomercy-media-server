@@ -608,7 +608,14 @@ public static class PluginServiceCollectionExtensions
                 sp.GetRequiredService<IHttpClientFactory>().CreateClient(),
                 sp.GetRequiredService<ILogger<PluginRepository>>(),
                 pluginsPath,
-                new LocalStorage(driver, new([pluginsPath], driver))
+                new LocalStorage(driver, new([pluginsPath], driver)),
+                new PluginPersonalIndex(
+                    () =>
+                        new(
+                            $"{ExternalServicesConfig.Current.ApiBaseUrl}v1/marketplace/server/plugins/index.json?id={Info.DeviceId}"
+                        ),
+                    () => sp.GetRequiredService<IAuthTokenStore>().AccessToken
+                )
             );
         });
 

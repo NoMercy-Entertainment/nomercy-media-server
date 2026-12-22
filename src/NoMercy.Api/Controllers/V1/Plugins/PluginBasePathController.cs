@@ -65,7 +65,7 @@ public class PluginBasePathController(
                     Id = plugin.Id.ToString(),
                     Name = plugin.Name,
                     Description = plugin.Description,
-                    Version = plugin.Version.ToString(),
+                    Version = plugin.VersionLabel,
                     Author = plugin.Author,
                     Status = plugin.Status.ToString().ToLowerInvariant(),
                     Sideloaded = plugin.Sideloaded,
@@ -152,7 +152,7 @@ public class PluginBasePathController(
             {
                 Data = new()
                 {
-                    InstalledVersion = plugin.Version.ToString(),
+                    InstalledVersion = plugin.VersionLabel,
                     // What the repository offers is Phase 3's answer. Said
                     // as "nothing newer" rather than guessed, because a
                     // made-up version is an owner clicking update on air.

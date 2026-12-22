@@ -22,6 +22,7 @@ using NoMercy.NmSystem.Information;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Dependencies;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Verification;
 using NoMercy.Storage;
 
@@ -58,7 +59,8 @@ public class PluginRepositoryController(
     IPluginRepositoryInstaller installer,
     IAuthTokenStore? authTokenStore = null,
     ILogger<PluginRepositoryController>? logger = null,
-    IUpdateAnnouncer? updateAnnouncer = null
+    IUpdateAnnouncer? updateAnnouncer = null,
+    IPluginInstallSourceStore? installSources = null
 ) : BaseController
 {
     private void LogRefusedInstall(
@@ -255,7 +257,7 @@ public class PluginRepositoryController(
             );
 
         PluginVersionEntry? target = string.IsNullOrWhiteSpace(version)
-            ? Newest(entry)
+            ? PluginVersionRules.Newest(entry, ChosenChannel(pluginId))
             : repository.FindVersion(pluginId, version);
 
         if (target is null && entry.Versions.Count == 0)
@@ -265,6 +267,19 @@ public class PluginRepositoryController(
 
         if (target is null)
             return NotFoundResponse("The catalogue does not carry that version");
+
+        if (
+            PluginChannels.RefuseUnknown(target.Channel, $"{entry.Name} {target.Version}") is
+            { } unknown
+        )
+        {
+            logger?.LogWarning(
+                "Plugin install refused with {Code}: {What}",
+                unknown.Code,
+                unknown.What
+            );
+            return UnprocessableEntityResponse($"{unknown.Code}: {unknown.Why} {unknown.Fix}");
+        }
 
         // AUD-1249: a repository package is a .zip, so it meets the signature,
         // the verifier and the owner's approval. Local install-from-path stays.
@@ -359,6 +374,8 @@ public class PluginRepositoryController(
                 listedBy,
                 ct
             );
+
+            RememberChannel(entry.Id, target);
         }
         // Not a failure: the new version is unpacked and verified, and the next
         // start applies it. Updating a plugin that is running is the ordinary
@@ -366,6 +383,7 @@ public class PluginRepositoryController(
         // on Windows - it used to reach the owner as a 500 with a stack trace.
         catch (PluginUpdatePendingRestartException ex)
         {
+            RememberChannel(entry.Id, target);
             return ConflictResponse(ex.Message);
         }
         catch (PluginVerificationException ex)
@@ -416,15 +434,16 @@ public class PluginRepositoryController(
         && !name.Contains('\\')
         && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 
-    private static PluginCatalogueEntryDto Describe(
+    private PluginCatalogueEntryDto Describe(
         PluginRepositoryEntry entry,
         IReadOnlyList<PluginInfo> installed
     )
     {
-        PluginVersionEntry? newest = Newest(entry);
+        string channel = ChosenChannel(entry.Id);
+        PluginVersionEntry? newest = PluginVersionRules.Newest(entry, channel);
         string? installedVersion = installed
             .FirstOrDefault(plugin => plugin.Id == entry.Id)
-            ?.Version.ToString();
+            ?.VersionLabel;
 
         return new()
         {
@@ -437,12 +456,21 @@ public class PluginRepositoryController(
             LatestVersion = newest?.Version,
             HasRelease = newest is not null,
             InstalledVersion = installedVersion,
-            UpdateAvailable = IsNewer(newest?.Version, installedVersion),
+            Channel = channel,
+            UpdateAvailable =
+                PluginVersionRules.UpdateFor(entry, installedVersion, channel) is not null,
         };
     }
 
-    private static PluginVersionEntry? Newest(PluginRepositoryEntry entry) =>
-        PluginVersionRules.Newest(entry);
+    private string ChosenChannel(Ulid pluginId) =>
+        installSources?.ChannelOf(pluginId) ?? PluginChannels.Default;
+
+    // Installing a beta by hand is the owner choosing beta for this plugin.
+    private void RememberChannel(Ulid pluginId, PluginVersionEntry installed) =>
+        installSources?.SetChannel(
+            pluginId,
+            PluginChannels.ChoiceAfterInstall(ChosenChannel(pluginId), installed.Channel)
+        );
 
     // The path decides, so a signed link with a query string still counts.
     private static bool IsZipPackage(string downloadUrl) =>
@@ -522,7 +550,4 @@ public class PluginRepositoryController(
             && !string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase)
             && header.SequenceEqual(ZipMagic);
     }
-
-    private static bool IsNewer(string? candidate, string? installed) =>
-        PluginVersionRules.IsNewer(candidate, installed);
 }

@@ -42,6 +42,10 @@ public class PluginCatalogueEntryDto
     [JsonProperty("has_release")]
     public bool HasRelease { get; init; }
 
+    /// <summary>The release channel the owner follows for this plugin; <c>stable</c> until they choose.</summary>
+    [JsonProperty("channel")]
+    public string Channel { get; init; } = null!;
+
     /// <summary>What is on this server right now, or null when nothing is.</summary>
     [JsonProperty("installed_version")]
     public string? InstalledVersion { get; init; }

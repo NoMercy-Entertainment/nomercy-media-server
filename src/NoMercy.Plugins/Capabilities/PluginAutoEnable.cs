@@ -68,5 +68,7 @@ public static class PluginAutoEnable
     /// the version is the label on it.
     /// </summary>
     private static Version InstalledVersion(PluginManifest manifest) =>
-        Version.TryParse(manifest.Version, out Version? parsed) ? parsed : new Version(0, 0);
+        PluginVersionRules.TryGetCore(manifest.Version, out Version? parsed)
+            ? parsed
+            : new Version(0, 0);
 }

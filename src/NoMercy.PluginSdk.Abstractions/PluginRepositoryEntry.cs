@@ -81,6 +81,10 @@ public class PluginVersionEntry
     [JsonPropertyName("kid")]
     public string? KeyId { get; init; }
 
+    /// <summary>The release channel. An index that names none lists a stable build.</summary>
+    [JsonPropertyName("channel")]
+    public string Channel { get; init; } = PluginChannels.Stable;
+
     /// <summary>What the marketplace signed off for this version, in its order.</summary>
     [JsonPropertyName("capabilities")]
     [JsonConverter(typeof(PluginCapabilityListJsonConverter))]

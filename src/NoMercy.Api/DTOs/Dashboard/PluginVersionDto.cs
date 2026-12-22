@@ -22,6 +22,10 @@ public class PluginVersionDto(PluginVersionEntry entry)
     [JsonProperty("target_abi")]
     public string? TargetAbi { get; } = entry.TargetAbi;
 
+    /// <summary><c>stable</c> or <c>beta</c>; a version on any other channel cannot be installed.</summary>
+    [JsonProperty("channel")]
+    public string Channel { get; } = entry.Channel;
+
     [JsonProperty("changelog")]
     public string? Changelog { get; } = entry.Changelog;
 

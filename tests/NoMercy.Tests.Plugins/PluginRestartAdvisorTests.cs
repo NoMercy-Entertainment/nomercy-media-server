@@ -89,6 +89,44 @@ public class PluginRestartAdvisorTests
             .HaveFlag(PluginRestartReason.OwnsRoutes);
 
     [Fact]
+    public void A_plugin_whose_routes_are_settled_after_boot_needs_no_restart_for_them()
+    {
+        PluginRestartAdvisor advisor = new();
+        advisor.MarkRoutesSettled(PluginId);
+
+        advisor
+            .Evaluate(Plugin(rest: true), PluginOperation.Enable)
+            .Reasons.Should()
+            .NotHaveFlag(PluginRestartReason.OwnsRoutes);
+    }
+
+    [Fact]
+    public void After_its_routes_are_detached_the_reason_is_back()
+    {
+        PluginRestartAdvisor advisor = new();
+        advisor.MarkRoutesSettled(PluginId);
+        advisor.MarkRoutesDetached(PluginId);
+
+        advisor
+            .Evaluate(Plugin(rest: true), PluginOperation.Enable)
+            .Reasons.Should()
+            .HaveFlag(PluginRestartReason.OwnsRoutes);
+    }
+
+    [Fact]
+    public void Settled_routes_do_not_excuse_a_plugin_that_contributes_services()
+    {
+        PluginRestartAdvisor advisor = new();
+        advisor.MarkRoutesSettled(PluginId);
+
+        advisor
+            .Evaluate(Plugin(contributesServices: true, rest: true), PluginOperation.Enable)
+            .Reasons.Should()
+            .HaveFlag(PluginRestartReason.ContributesServices)
+            .And.NotHaveFlag(PluginRestartReason.OwnsRoutes);
+    }
+
+    [Fact]
     public void A_plugin_already_registered_at_startup_needs_no_restart_to_enable()
     {
         // It was present when the container was built, so its services and

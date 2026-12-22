@@ -39,8 +39,23 @@ public class ConfigPluginInstallSourceStore(IPluginAtomicConfiguration configura
         });
     }
 
+    public string ChannelOf(Ulid pluginId) =>
+        configuration
+            .GetConfiguration<PluginInstallSourceRecord>()
+            ?.Channels.GetValueOrDefault(Key(pluginId))
+        ?? PluginChannels.Default;
+
+    public void SetChannel(Ulid pluginId, string channel) =>
+        Change(record =>
+        {
+            record.Channels[Key(pluginId)] = channel;
+            return true;
+        });
+
     public void Forget(Ulid pluginId) =>
-        Change(record => record.InstallSources.Remove(Key(pluginId)));
+        Change(record =>
+            record.Channels.Remove(Key(pluginId)) | record.InstallSources.Remove(Key(pluginId))
+        );
 
     public void ForgetFolder(string folder) => Change(record => RemoveFolder(record, folder));
 

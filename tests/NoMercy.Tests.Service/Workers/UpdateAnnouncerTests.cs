@@ -7,6 +7,7 @@ using NoMercy.Events.Media;
 using NoMercy.NmSystem.Status;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.Service.Workers;
 
 namespace NoMercy.Tests.Service.Workers;
@@ -109,7 +110,19 @@ public sealed class UpdateAnnouncerTests
             manager.Setup(m => m.GetInstalledPlugins()).Returns(Installed);
             Mock<IPluginRepository> repository = new();
             repository.Setup(r => r.GetAvailablePlugins()).Returns(Catalog);
-            return new(Bus, cache.Object, manager.Object, repository.Object, Config, Status);
+            Mock<IPluginInstallSourceStore> sources = new();
+            sources
+                .Setup(store => store.ChannelOf(It.IsAny<Ulid>()))
+                .Returns(PluginChannels.Stable);
+            return new(
+                Bus,
+                cache.Object,
+                manager.Object,
+                repository.Object,
+                Config,
+                Status,
+                sources.Object
+            );
         }
     }
 

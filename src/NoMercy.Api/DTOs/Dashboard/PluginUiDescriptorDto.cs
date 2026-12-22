@@ -63,7 +63,7 @@ public record PluginUiDescriptorDto
             Access = access.ToString().ToLowerInvariant(),
             Id = info.Id,
             Name = info.Name,
-            Version = info.Version.ToString(),
+            Version = info.VersionLabel,
             Verified = info.Verified,
             SupportsHub = info.Capabilities?.Ws ?? false,
             SupportsRest = info.Capabilities?.Rest ?? false,

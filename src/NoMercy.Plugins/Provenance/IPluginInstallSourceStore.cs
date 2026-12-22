@@ -30,7 +30,13 @@ public interface IPluginInstallSourceStore
     /// </summary>
     void Record(Ulid pluginId, PluginInstallSource source);
 
-    /// <summary>Drops the record, for a plugin that was uninstalled.</summary>
+    /// <summary>The release channel the owner follows for this plugin.</summary>
+    string ChannelOf(Ulid pluginId);
+
+    /// <summary>Kept beside the install source; an install or an update leaves it alone.</summary>
+    void SetChannel(Ulid pluginId, string channel);
+
+    /// <summary>Drops the record and the channel choice, for a plugin that was uninstalled.</summary>
     void Forget(Ulid pluginId);
 
     /// <summary>Drops any record about the plugin in this folder, whatever its id.</summary>
