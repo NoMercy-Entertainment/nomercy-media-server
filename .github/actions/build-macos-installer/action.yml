@@ -7,7 +7,9 @@ inputs:
   dotnet-version:
     description: '.NET version to use'
     required: false
-    default: '10.0.x'
+    default: |
+      10.0.x
+      11.0.x
   app-repo-token:
     description: 'Token for accessing the private NoMercyApp repo'
     required: false
