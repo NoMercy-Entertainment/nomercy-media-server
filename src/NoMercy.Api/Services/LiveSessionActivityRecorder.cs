@@ -88,22 +88,13 @@ public class LiveSessionActivityRecorder(
                 deviceId
             );
 
-            Dictionary<string, object?> fields = new()
-            {
-                ["session_id"] = sessionId,
-                ["media_type"] = "video",
-                ["title"] = await ResolveTitleAsync(file),
-                ["device_name"] = deviceName,
-                ["device_type"] = deviceType,
-                ["quality"] = quality.Label,
-                ["width"] = quality.Width,
-                ["height"] = quality.Height,
-                ["bitrate_kbps"] = quality.BitrateKbps,
-                ["codec"] = quality.Codec.ToString(),
-                ["encoder"] = quality.Encoder,
-                ["hardware_accelerated"] = quality.IsHardwareAccelerated,
-                ["start_seconds"] = startSeconds,
-            };
+            Dictionary<string, object?> fields = await StartFieldsAsync(
+                sessionId,
+                file,
+                quality,
+                startSeconds,
+                (deviceName, deviceType)
+            );
 
             PlaybackMethod method = MethodOf(decision.Action);
             string reason = decision.Reason ?? LinkLimitReason;
@@ -134,6 +125,32 @@ public class LiveSessionActivityRecorder(
                 sessionId
             );
         }
+    }
+
+    private async Task<Dictionary<string, object?>> StartFieldsAsync(
+        string sessionId,
+        VideoFile file,
+        LiveQuality quality,
+        double startSeconds,
+        (string? Name, string? Type) device
+    )
+    {
+        return new()
+        {
+            ["session_id"] = sessionId,
+            ["media_type"] = "video",
+            ["title"] = await ResolveTitleAsync(file),
+            ["device_name"] = device.Name,
+            ["device_type"] = device.Type,
+            ["quality"] = quality.Label,
+            ["width"] = quality.Width,
+            ["height"] = quality.Height,
+            ["bitrate_kbps"] = quality.BitrateKbps,
+            ["codec"] = quality.Codec.ToString(),
+            ["encoder"] = quality.Encoder,
+            ["hardware_accelerated"] = quality.IsHardwareAccelerated,
+            ["start_seconds"] = startSeconds,
+        };
     }
 
     public async Task OnSessionEndedAsync(string sessionId)

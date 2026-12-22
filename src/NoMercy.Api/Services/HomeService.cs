@@ -255,12 +255,7 @@ public class HomeService(
             parallelData
         );
 
-        CardData? homeCardItem = homeCarousels
-            .Genres.Where(g => !string.IsNullOrEmpty(g.Title))
-            .SelectMany(g => g.Items)
-            .Where(c => !string.IsNullOrWhiteSpace(c.Title))
-            .Randomize()
-            .FirstOrDefault();
+        CardData? homeCardItem = PickHeroItem(homeCarousels);
 
         List<ComponentEnvelope> components = [];
 

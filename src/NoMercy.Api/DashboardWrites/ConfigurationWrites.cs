@@ -157,6 +157,12 @@ public sealed class ConfigurationWrites(
 
     private async Task UpdateWorkerCounts(ServerSettings settings, Session session)
     {
+        await UpdatePipelineWorkerCounts(settings, session);
+        await UpdateBackgroundWorkerCounts(settings, session);
+    }
+
+    private async Task UpdatePipelineWorkerCounts(ServerSettings settings, Session session)
+    {
         runtimeSettings.LibraryWorkers = await Count(
             runtimeSettings.LibraryWorkers,
             settings.LibraryWorkers,
@@ -177,6 +183,10 @@ public sealed class ConfigurationWrites(
             settings.EncoderWorkers,
             session
         );
+    }
+
+    private async Task UpdateBackgroundWorkerCounts(ServerSettings settings, Session session)
+    {
         runtimeSettings.CronWorkers = await Count(
             runtimeSettings.CronWorkers,
             settings.CronWorkers,
@@ -258,15 +268,7 @@ public sealed class ConfigurationWrites(
             );
         }
 
-        if (
-            settings.UpdateChannel is { } text
-            && ReleaseChannelSelector.TryParse(text, out ReleaseChannel channel)
-        )
-        {
-            ReleaseChannel old = runtimeSettings.UpdateChannel;
-            runtimeSettings.UpdateChannel = channel;
-            await Persist("updateChannel", channel.ToString(), old, channel, session);
-        }
+        await UpdateReleaseChannel(settings, session);
 
         if (settings.Name is { } name)
             await Persist(
@@ -276,6 +278,19 @@ public sealed class ConfigurationWrites(
                 name,
                 session
             );
+    }
+
+    private async Task UpdateReleaseChannel(ServerSettings settings, Session session)
+    {
+        if (
+            settings.UpdateChannel is { } text
+            && ReleaseChannelSelector.TryParse(text, out ReleaseChannel channel)
+        )
+        {
+            ReleaseChannel old = runtimeSettings.UpdateChannel;
+            runtimeSettings.UpdateChannel = channel;
+            await Persist("updateChannel", channel.ToString(), old, channel, session);
+        }
     }
 
     private async Task LogChanges(Session session)

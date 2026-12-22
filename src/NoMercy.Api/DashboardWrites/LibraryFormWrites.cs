@@ -216,11 +216,7 @@ public sealed class LibraryFormWrites(
         try
         {
             await folderEdits.DeleteFolderAsync(folder);
-
-            // Remove the folder from the middleware immediately
-            servedFolders.Remove(folder.Id);
-            await userCache.RefreshFolderIdsAsync(mediaContextFactory);
-            await eventBus.PublishAsync(new FolderPathRemovedEvent { RequestPath = folder.Id });
+            await ForgetRuntime(folder);
 
             return WriteResult<string>.Done(
                 folder.Path,
@@ -242,6 +238,14 @@ public sealed class LibraryFormWrites(
                 ex
             );
         }
+    }
+
+    // Remove the folder from the middleware immediately.
+    private async Task ForgetRuntime(Folder folder)
+    {
+        servedFolders.Remove(folder.Id);
+        await userCache.RefreshFolderIdsAsync(mediaContextFactory);
+        await eventBus.PublishAsync(new FolderPathRemovedEvent { RequestPath = folder.Id });
     }
 
     public async Task<WriteResult<string>> Move(int itemId, Ulid folderId, CancellationToken ct)
@@ -386,6 +390,19 @@ public sealed class LibraryFormWrites(
         );
         bool isNewFolder = existing is null;
 
+        if (!await TryAddFolder(libraryId, request))
+            return (null, isNewFolder, Failed: true);
+
+        // The lookup stays on the same driver so equal sub-paths on two drivers do not cross-link.
+        Folder? found = await folderQueries.GetFolderByDriverAndPathAsync(
+            request.DriverId,
+            request.Path
+        );
+        return (found, isNewFolder, Failed: false);
+    }
+
+    private async Task<bool> TryAddFolder(Ulid libraryId, NewFolder request)
+    {
         try
         {
             await folderEdits.AddFolderAsync(
@@ -396,6 +413,7 @@ public sealed class LibraryFormWrites(
                     DriverId = request.DriverId,
                 }
             );
+            return true;
         }
         catch (Exception ex)
         {
@@ -406,15 +424,8 @@ public sealed class LibraryFormWrites(
                 request.Path,
                 ex
             );
-            return (null, isNewFolder, Failed: true);
+            return false;
         }
-
-        // The lookup stays on the same driver so equal sub-paths on two drivers do not cross-link.
-        Folder? found = await folderQueries.GetFolderByDriverAndPathAsync(
-            request.DriverId,
-            request.Path
-        );
-        return (found, isNewFolder, Failed: false);
     }
 
     private async Task RegisterRuntime(Folder folder)
