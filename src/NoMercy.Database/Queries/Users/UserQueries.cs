@@ -20,12 +20,11 @@ public sealed class UserQueries(IDbContextFactory<MediaContext> contextFactory)
     public async Task<List<User>> GetAllWithLibrariesAsync()
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
-        return await context
-            .Users.AsNoTracking()
-            .Include(user => user.LibraryUser)
-                .ThenInclude(libraryUser => libraryUser.Library)
-            .ToListAsync();
+        return await IncludeLibraries(context.Users.AsNoTracking()).ToListAsync();
     }
+
+    private static IQueryable<User> IncludeLibraries(IQueryable<User> users) =>
+        users.Include(user => user.LibraryUser).ThenInclude(libraryUser => libraryUser.Library);
 
     public async Task<User?> GetByIdAsync(Guid userId)
     {
@@ -36,10 +35,7 @@ public sealed class UserQueries(IDbContextFactory<MediaContext> contextFactory)
     public async Task<User?> GetByIdWithLibrariesAsync(Guid userId)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
-        return await context
-            .Users.AsNoTracking()
-            .Include(user => user.LibraryUser)
-                .ThenInclude(libraryUser => libraryUser.Library)
+        return await IncludeLibraries(context.Users.AsNoTracking())
             .FirstOrDefaultAsync(user => user.Id == userId);
     }
 
