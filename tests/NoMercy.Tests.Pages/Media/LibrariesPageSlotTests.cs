@@ -121,7 +121,7 @@ public class LibrariesPageSlotTests
     {
         NMSectionTabs tabs = await OneLibrary(Screen.Phone).Tabs(LibrariesGoldenTests.FilmsId);
 
-        List<PageTab> items = Assert.IsType<List<PageTab>>(tabs.Items);
+        List<TabItem> items = Assert.IsType<List<TabItem>>(tabs.Items);
         Assert.Equal(
             [
                 "/libraries/01SHOWS",
@@ -150,7 +150,7 @@ public class LibrariesPageSlotTests
             CancellationToken.None
         );
 
-        List<PageTab> items = Assert.IsType<List<PageTab>>(tabs.Items);
+        List<TabItem> items = Assert.IsType<List<TabItem>>(tabs.Items);
         Assert.All(items, tab => Assert.False(string.IsNullOrWhiteSpace(tab.Icon)));
         Assert.Equal(
             AppFrame.LibraryEntries(facts).Select(entry => entry.Icon),
@@ -172,11 +172,11 @@ public class LibrariesPageSlotTests
     {
         NMLetterIndex index = await OneLibrary(Screen.Phone).Index(LibrariesGoldenTests.FilmsId);
 
-        List<IndexLetter> letters = Assert.IsType<List<IndexLetter>>(index.Letters);
+        List<LetterEntry> letters = Assert.IsType<List<LetterEntry>>(index.Letters);
         Assert.Equal(27, letters.Count);
         Assert.Equal(
             ["F", "S"],
-            letters.Where(letter => letter.Enabled).Select(letter => letter.Letter)
+            letters.Where(letter => letter.Enabled is true).Select(letter => letter.Letter)
         );
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/_", letters[0].Link);
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/F", letters[6].Link);

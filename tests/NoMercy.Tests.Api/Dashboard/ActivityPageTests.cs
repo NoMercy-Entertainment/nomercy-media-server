@@ -188,14 +188,14 @@ public class ActivityPageTests : IDisposable
         Options(filters[0])
             .Should()
             .Equal(
-                new ActivityFilterOption(_otherUser.ToString(), "Other Person"),
-                new ActivityFilterOption(_viewer.ToString(), "Viewer Person")
+                Option(_otherUser.ToString(), "Other Person"),
+                Option(_viewer.ToString(), "Viewer Person")
             );
         Options(filters[1])
             .Should()
             .Equal(
-                new ActivityFilterOption(_otherDevice.ToString(), "Living Room"),
-                new ActivityFilterOption(_viewerDevice.ToString(), "Phone")
+                Option(_otherDevice.ToString(), "Living Room"),
+                Option(_viewerDevice.ToString(), "Phone")
             );
         filters[0].Selected.Should().BeNull();
         filters[1].Selected.Should().Be(_otherDevice.ToString());
@@ -225,19 +225,10 @@ public class ActivityPageTests : IDisposable
 
         Options(filters[1])
             .Should()
-            .Contain(
-                new ActivityFilterOption(viewerBrowser.ToString(), "Test Browser · Viewer Person")
-            )
-            .And.Contain(
-                new ActivityFilterOption(otherBrowser.ToString(), "Test Browser · Other Person · 1")
-            )
-            .And.Contain(
-                new ActivityFilterOption(
-                    secondOtherBrowser.ToString(),
-                    "Test Browser · Other Person · 2"
-                )
-            )
-            .And.Contain(new ActivityFilterOption(_viewerDevice.ToString(), "Phone"));
+            .Contain(Option(viewerBrowser.ToString(), "Test Browser · Viewer Person"))
+            .And.Contain(Option(otherBrowser.ToString(), "Test Browser · Other Person · 1"))
+            .And.Contain(Option(secondOtherBrowser.ToString(), "Test Browser · Other Person · 2"))
+            .And.Contain(Option(_viewerDevice.ToString(), "Phone"));
     }
 
     private Ulid AddDevice(string name, Guid owner)
@@ -276,8 +267,11 @@ public class ActivityPageTests : IDisposable
             .BeCloseTo(DateTime.UtcNow.AddMinutes(-5), TimeSpan.FromMinutes(1));
     }
 
-    private static IReadOnlyList<ActivityFilterOption> Options(NMActivityFilter filter) =>
-        filter.Options.Should().BeAssignableTo<IReadOnlyList<ActivityFilterOption>>().Subject;
+    private static IReadOnlyList<ActivityOption> Options(NMActivityFilter filter) =>
+        filter.Options.Should().BeAssignableTo<IReadOnlyList<ActivityOption>>().Subject;
+
+    private static ActivityOption Option(string value, string label) =>
+        new() { Value = value, Label = label };
 
     [Fact]
     public async Task Filters_Owner_EachFilterAsksTheFeedSlotAgain()

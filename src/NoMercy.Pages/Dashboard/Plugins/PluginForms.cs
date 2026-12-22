@@ -9,10 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Problems;
 using NoMercy.Rune;
 
@@ -35,21 +37,19 @@ public static class PluginForms
 
     public static NMTextField TextField(
         string name,
-        string label,
+        [ConstantExpected] string label,
         bool required,
         string? type = null
     ) =>
         new NMTextField()
-            .WithLabel(label, new { })
+            .WithLabel(FormFields.Label(label))
             .AsField(name, string.Empty, rule => rule with { Required = required, Type = type });
 
     public static NMChoiceField PluginChoice(IEnumerable<(Ulid Id, string Name)> plugins) =>
         new NMChoiceField()
-            .WithLabel("Plugin", new { })
+            .WithLabel(FormFields.Label("Plugin"))
             .WithOptions(
-                plugins
-                    .Select(plugin => new { value = plugin.Id.ToString(), label = plugin.Name })
-                    .ToList()
+                FormFields.Options(plugins.Select(plugin => (plugin.Id.ToString(), plugin.Name)))
             )
             .AsField(PluginField, null, rule => rule with { Required = true });
 

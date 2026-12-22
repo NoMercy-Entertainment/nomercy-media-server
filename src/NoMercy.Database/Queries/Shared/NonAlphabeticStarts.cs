@@ -9,24 +9,26 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Rune;
+namespace NoMercy.Database.Queries.Shared;
 
-namespace NoMercy.Pages.Media.Cards;
-
-/// <summary>What the page shows on a server with nothing to show yet.</summary>
-public sealed class NMEmptyState : Component<NMEmptyState>
+/// <summary>The characters a sort name can start with that fall under the "#" letter filter.</summary>
+internal static class NonAlphabeticStarts
 {
-    public override string Type => "NMEmptyState";
-
-    public Text? Title { get; private set; }
-
-    public Text? Message { get; private set; }
-
-    public string? Icon { get; private set; }
-
-    public NMEmptyState WithTitle(Text title) => With(() => Title = title);
-
-    public NMEmptyState WithMessage(Text message) => With(() => Message = message);
-
-    public NMEmptyState WithIcon(string icon) => With(() => Icon = icon);
+    public static readonly string[] Characters =
+    [
+        "*",
+        "#",
+        "'",
+        "\"",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0",
+    ];
 }

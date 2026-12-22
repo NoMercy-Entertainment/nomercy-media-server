@@ -14,6 +14,7 @@ using NoMercy.Authorization;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Rune;
@@ -46,8 +47,18 @@ public class PluginRepositoriesPageController(
     protected override IReadOnlyList<RowAction<PluginRepositoryInfo>> Actions =>
         [
             Manage(Remove, "Remove repository", (key, ct) => Ensured(writes.Remove(key, ct))),
-            Manage(Trust, "Trust repository", (key, ct) => Ensured(writes.SetTrust(key, true, ct)), repo => !repo.Trusted),
-            Manage(Untrust, "Stop trusting", (key, ct) => Ensured(writes.SetTrust(key, false, ct)), repo => repo.Trusted),
+            Manage(
+                Trust,
+                "Trust repository",
+                (key, ct) => Ensured(writes.SetTrust(key, true, ct)),
+                repo => !repo.Trusted
+            ),
+            Manage(
+                Untrust,
+                "Stop trusting",
+                (key, ct) => Ensured(writes.SetTrust(key, false, ct)),
+                repo => repo.Trusted
+            ),
         ];
 
     private static readonly IReadOnlyList<Column<PluginRepositoryInfo>> Columns =
@@ -87,7 +98,11 @@ public class PluginRepositoriesPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public NMButton Refresh() =>
-        PluginForms.Button("Refresh repositories", RefreshId, "/pages/dashboard/plugins/repositories/refresh");
+        PluginForms.Button(
+            "Refresh repositories",
+            RefreshId,
+            "/pages/dashboard/plugins/repositories/refresh"
+        );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -99,8 +114,11 @@ public class PluginRepositoriesPageController(
         return PluginForms.Form(
             OfflineId,
             "/pages/dashboard/plugins/repositories/offline-mode",
-            new NMToggleField().WithLabel("Offline mode", new { }).AsField("enabled", enabled),
-            PluginForms.TextField("days", "Days a bundle is good for", true, FieldTypes.Number)
+            new NMToggleField()
+                .WithLabel(FormFields.Label("Offline mode"))
+                .AsField("enabled", enabled),
+            PluginForms
+                .TextField("days", "Days a bundle is good for", true, FieldTypes.Number)
                 .WithValue(days.ToString(System.Globalization.CultureInfo.InvariantCulture))
         );
     }
@@ -108,7 +126,9 @@ public class PluginRepositoriesPageController(
     [HttpPost("add")]
     public async Task<WriteAnswer> Add([FromBody] RepositoryBody body, CancellationToken ct)
     {
-        (await writes.Add(PluginForms.Needed(body.Name), PluginForms.Needed(body.Url), ct)).Ensure();
+        (
+            await writes.Add(PluginForms.Needed(body.Name), PluginForms.Needed(body.Url), ct)
+        ).Ensure();
 
         return await Changed<PluginRepositoryInfo>("Repository added");
     }

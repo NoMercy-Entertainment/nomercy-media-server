@@ -36,29 +36,37 @@ public sealed class CollectionEdits(IDbContextFactory<MediaContext> contextFacto
             return false;
 
         if (like)
-        {
-            await context
-                .CollectionUser.Upsert(new(collection.Id, userId))
-                .On(m => new { m.CollectionId, m.UserId })
-                .WhenMatched(m => new() { CollectionId = m.CollectionId, UserId = m.UserId })
-                .RunAsync();
-        }
+            await UpsertLikeAsync(context, collection.Id, userId);
         else
-        {
-            CollectionUser? collectionUser = await context
-                .CollectionUser.Where(collectionUser =>
-                    collectionUser.CollectionId == collection.Id
-                    && collectionUser.UserId.Equals(userId)
-                )
-                .FirstOrDefaultAsync(ct);
-
-            if (collectionUser is not null)
-                context.CollectionUser.Remove(collectionUser);
-
-            await context.SaveChangesAsync(ct);
-        }
+            await RemoveLikeAsync(context, collection.Id, userId, ct);
 
         return true;
+    }
+
+    private static Task UpsertLikeAsync(MediaContext context, int collectionId, Guid userId) =>
+        context
+            .CollectionUser.Upsert(new(collectionId, userId))
+            .On(m => new { m.CollectionId, m.UserId })
+            .WhenMatched(m => new() { CollectionId = m.CollectionId, UserId = m.UserId })
+            .RunAsync();
+
+    private static async Task RemoveLikeAsync(
+        MediaContext context,
+        int collectionId,
+        Guid userId,
+        CancellationToken ct
+    )
+    {
+        CollectionUser? collectionUser = await context
+            .CollectionUser.Where(collectionUser =>
+                collectionUser.CollectionId == collectionId && collectionUser.UserId.Equals(userId)
+            )
+            .FirstOrDefaultAsync(ct);
+
+        if (collectionUser is not null)
+            context.CollectionUser.Remove(collectionUser);
+
+        await context.SaveChangesAsync(ct);
     }
 
     public async Task<bool> AddToWatchListAsync(

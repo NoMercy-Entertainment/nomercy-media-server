@@ -226,36 +226,26 @@ public sealed class UserDataEdits(IDbContextFactory<MediaContext> contextFactory
 
     private static ProgressTarget? ResolveTarget(WatchProgress progress)
     {
-        int? movieId = progress.PlaylistType switch
-        {
-            MediaTypes.MovieMediaType => progress.TmdbId,
-            _ => null,
-        };
-        int? tvId = progress.PlaylistType switch
-        {
-            MediaTypes.TvMediaType or MediaTypes.AnimeMediaType => progress.TmdbId,
-            _ => null,
-        };
-
         return progress.PlaylistType switch
         {
-            MediaTypes.MovieMediaType or MediaTypes.TvMediaType or MediaTypes.AnimeMediaType => new(
-                movieId,
-                tvId,
+            MediaTypes.MovieMediaType => new(progress.TmdbId, null, null, null),
+            MediaTypes.TvMediaType or MediaTypes.AnimeMediaType => new(
+                null,
+                progress.TmdbId,
                 null,
                 null
             ),
             MediaTypes.CollectionMediaType
                 when int.TryParse(progress.PlaylistId, out int parsedCollection) => new(
-                movieId,
-                tvId,
+                null,
+                null,
                 parsedCollection,
                 null
             ),
             MediaTypes.SpecialMediaType
                 when Ulid.TryParse(progress.PlaylistId, out Ulid parsedSpecial) => new(
-                movieId,
-                tvId,
+                null,
+                null,
                 null,
                 parsedSpecial
             ),

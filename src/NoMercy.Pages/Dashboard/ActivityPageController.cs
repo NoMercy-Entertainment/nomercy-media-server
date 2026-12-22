@@ -63,10 +63,11 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
         [
             Filter(
                 ActivityFeedRequest.UserField,
-                choices.Users.Select(user => new ActivityFilterOption(
-                    user.Id.ToString(),
-                    user.Name
-                )),
+                choices.Users.Select(user => new ActivityOption
+                {
+                    Value = user.Id.ToString(),
+                    Label = user.Name,
+                }),
                 filter?.UserId?.ToString()
             ),
             Filter(
@@ -77,14 +78,14 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             Filter(
                 ActivityFeedRequest.CategoryField,
                 Enum.GetNames<ActivityCategory>()
-                    .Select(category => new ActivityFilterOption(category, category)),
+                    .Select(category => new ActivityOption { Value = category, Label = category }),
                 filter?.Category?.ToString()
             ),
         ];
     }
 
     // A name two devices share gets its owner; still the same, the devices are numbered by id.
-    private static IEnumerable<ActivityFilterOption> DeviceOptions(
+    private static IEnumerable<ActivityOption> DeviceOptions(
         IReadOnlyList<ActivityDeviceChoice> devices
     ) =>
         devices
@@ -104,7 +105,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             { } owner => $"{device.Name} · {owner}",
         };
 
-    private static IEnumerable<ActivityFilterOption> Numbered(
+    private static IEnumerable<ActivityOption> Numbered(
         IEnumerable<IGrouping<string, ActivityDeviceChoice>> labels
     ) =>
         labels.SelectMany(label =>
@@ -117,8 +118,8 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             }
         );
 
-    private static ActivityFilterOption DeviceOption(ActivityDeviceChoice device, string label) =>
-        new(device.Id.ToString(), label);
+    private static ActivityOption DeviceOption(ActivityDeviceChoice device, string label) =>
+        new() { Value = device.Id.ToString(), Label = label };
 
     // The kit line has no tablet case yet: a tablet keeps the app's own activity list.
     [Slot]
@@ -154,10 +155,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
 
     private static NMActivityFilter Filter(
         string name,
-        IEnumerable<ActivityFilterOption> options,
+        IEnumerable<ActivityOption> options,
         string? selected
     ) => TableFilter.Of<ActivityPageController>(name, nameof(Feed), options, selected);
 }
-
-/// <summary>One choice of an activity filter: the value it sends and the label it shows.</summary>
-public sealed record ActivityFilterOption(string Value, string Label);

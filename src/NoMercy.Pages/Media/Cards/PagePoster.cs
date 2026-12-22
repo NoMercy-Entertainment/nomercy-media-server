@@ -9,10 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Newtonsoft.Json;
-using NoMercy.Database;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Shared;
+using NoMercy.Kit;
 using NoMercy.NmSystem.Configuration;
 
 namespace NoMercy.Pages.Media.Cards;
@@ -21,27 +20,22 @@ namespace NoMercy.Pages.Media.Cards;
 /// One poster on a group card, with the keys today's group card sends: the stored path, its colors,
 /// and a sized address for a client that cannot ask for a size.
 /// </summary>
-public sealed record PagePoster(
-    [property: JsonProperty("src")] string Src,
-    [property: JsonProperty("color_palette", NullValueHandling = NullValueHandling.Ignore)]
-        PaletteColors? ColorPalette,
-    [property: JsonProperty("color")] string? Color = null,
-    [property: JsonProperty("backdrop", NullValueHandling = NullValueHandling.Ignore)]
-        string? Backdrop = null
-)
+public static class PagePoster
 {
     // The card draws the poster small; the hero fills the screen width.
     public const int UrlWidth = 400;
     public const int BackdropUrlWidth = 1280;
 
-    [JsonProperty("url")]
-    public string? Url => Sized(Src, UrlWidth);
-
-    [JsonProperty("backdrop_url", NullValueHandling = NullValueHandling.Ignore)]
-    public string? BackdropUrl => Sized(Backdrop, BackdropUrlWidth);
-
-    public static PagePoster From(GroupPosterArt art) =>
-        new(art.Src, art.ColorPalette, art.Color, art.Backdrop);
+    public static ItemPoster From(GroupPosterArt art) =>
+        new()
+        {
+            Src = art.Src,
+            Color = art.Color,
+            ColorPalette = KitPalette.Of(art.ColorPalette),
+            Url = Sized(art.Src, UrlWidth),
+            Backdrop = art.Backdrop,
+            BackdropUrl = Sized(art.Backdrop, BackdropUrlWidth),
+        };
 
     private static string? Sized(string? path, int width)
     {

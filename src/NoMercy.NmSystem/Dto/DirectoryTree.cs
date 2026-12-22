@@ -48,28 +48,14 @@ public class DirectoryTree
         DirectoryInfo pathInfo = new(fullPath);
         FileInfo fileInfo = new(fullPath);
 
-        string type = pathInfo.Attributes.HasFlag(FileAttributes.Directory) switch
-        {
-            true => "folder",
-            false => "file",
-        };
+        string type = TypeOf(pathInfo);
 
-        string newPath = string.IsNullOrEmpty(pathInfo.Name) switch
+        Path = string.IsNullOrEmpty(pathInfo.Name) switch
         {
             true => path,
             false => pathInfo.Name,
         };
-
-        string parentPath = string.IsNullOrEmpty(parent) switch
-        {
-            true => "/",
-            false => System.IO.Path.Combine(fullPath, @"..\.."),
-        };
-
-        // double dirSize = Task.Run(() => pathInfo.GetDirectorySize())?.Result ?? 0.0;
-
-        Path = newPath;
-        Parent = parentPath;
+        Parent = ParentPathOf(parent, fullPath);
         FullPath = fullPath.Replace(@"..\", "");
         Mode = (int)pathInfo.Attributes;
         Size = type switch
@@ -78,5 +64,23 @@ public class DirectoryTree
             _ => null,
         };
         Type = type;
+    }
+
+    private static string TypeOf(DirectoryInfo pathInfo)
+    {
+        return pathInfo.Attributes.HasFlag(FileAttributes.Directory) switch
+        {
+            true => "folder",
+            false => "file",
+        };
+    }
+
+    private static string ParentPathOf(string parent, string fullPath)
+    {
+        return string.IsNullOrEmpty(parent) switch
+        {
+            true => "/",
+            false => System.IO.Path.Combine(fullPath, @"..\.."),
+        };
     }
 }

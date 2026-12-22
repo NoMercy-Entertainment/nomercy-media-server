@@ -243,22 +243,25 @@ public class SpecialController(
             ct
         );
 
-        return Ok(
-            new StatusResponseDto<string>
+        return Ok(LikedStatus(special, request.Value));
+    }
+
+    private static StatusResponseDto<string> LikedStatus(Special special, bool liked)
+    {
+        return new()
+        {
+            Status = "ok",
+            Message = "{0} {1}",
+            Args = new object[]
             {
-                Status = "ok",
-                Message = "{0} {1}",
-                Args = new object[]
+                special.Title.OrEmpty(),
+                liked switch
                 {
-                    special.Title.OrEmpty(),
-                    request.Value switch
-                    {
-                        true => "liked",
-                        false => "unliked",
-                    },
+                    true => "liked",
+                    false => "unliked",
                 },
-            }
-        );
+            },
+        };
     }
 
     [HttpPost]

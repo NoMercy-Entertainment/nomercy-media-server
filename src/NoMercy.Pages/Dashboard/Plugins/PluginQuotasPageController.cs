@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -36,7 +37,8 @@ public sealed record QuotaBody(
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugins")]
 [Page("pages/dashboard/plugins/quotas", Title = "Plugin limits")]
-public class PluginQuotasPageController(IPluginManager plugins, IPluginQuotaWrites quotas) : MediaPage
+public class PluginQuotasPageController(IPluginManager plugins, IPluginQuotaWrites quotas)
+    : MediaPage
 {
     public const string SetId = "set-quota";
 
@@ -47,14 +49,16 @@ public class PluginQuotasPageController(IPluginManager plugins, IPluginQuotaWrit
         PluginForms.Form(
             SetId,
             "/pages/dashboard/plugins/quotas/set",
-            PluginForms.PluginChoice(plugins.GetInstalledPlugins().Select(plugin => (plugin.Id, plugin.Name))),
+            PluginForms.PluginChoice(
+                plugins.GetInstalledPlugins().Select(plugin => (plugin.Id, plugin.Name))
+            ),
             Number("cpuPercent", "Processor limit (percent)"),
             Number("memoryBytes", "Memory limit (bytes)"),
             Number("diskBytes", "Disk limit (bytes)"),
             Number("uploadBytesPerSecond", "Upload limit (bytes per second)")
         );
 
-    private static NMTextField Number(string name, string label) =>
+    private static NMTextField Number(string name, [ConstantExpected] string label) =>
         PluginForms.TextField(name, label, true, FieldTypes.Number);
 
     [HttpPost("set")]

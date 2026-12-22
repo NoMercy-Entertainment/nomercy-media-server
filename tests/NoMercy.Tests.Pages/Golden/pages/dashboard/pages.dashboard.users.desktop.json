@@ -251,10 +251,7 @@
                 "component": "NMToggleField",
                 "props": {
                   "action": "library_<id-3>",
-                  "label": {
-                    "key": "Films",
-                    "values": {}
-                  },
+                  "label": "Films",
                   "value": false,
                   "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~7"
                 }
@@ -263,10 +260,7 @@
                 "component": "NMToggleField",
                 "props": {
                   "action": "library_<id-4>",
-                  "label": {
-                    "key": "Songs",
-                    "values": {}
-                  },
+                  "label": "Songs",
                   "value": false,
                   "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~8"
                 }

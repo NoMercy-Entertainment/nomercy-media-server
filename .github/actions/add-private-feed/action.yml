@@ -1,0 +1,20 @@
+name: 'Add the private SDUI feed'
+description: 'Adds the org NuGet feed as nuget-local and gives the job its login. NoMercy.Rune and NoMercy.Kit restore from it. The job needs packages: read.'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Add the feed source
+      shell: bash
+      run: |
+        if ! dotnet nuget list source --configfile nuget.config | grep -F "nuget-local" > /dev/null; then
+          dotnet nuget add source https://nuget.pkg.github.com/NoMercy-Entertainment/index.json -n nuget-local --configfile nuget.config
+        fi
+
+    # NuGet reads the feed login from the environment, so no password is written to disk.
+    # GITHUB_ENV carries it to every later step of the job, and the run masks the token.
+    - name: Give the job the feed login
+      shell: bash
+      env:
+        FEED_LOGIN: Username=${{ github.actor }};Password=${{ github.token }}
+      run: echo "NuGetPackageSourceCredentials_nuget-local=$FEED_LOGIN" >> "$GITHUB_ENV"

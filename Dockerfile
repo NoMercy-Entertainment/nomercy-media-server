@@ -15,7 +15,10 @@ COPY NoMercy.Server.sln Directory.Build.props Directory.Packages.props nuget.con
 COPY src/ src/
 COPY assets/ assets/
 COPY libs/ libs/
-RUN dotnet restore src/NoMercy.Service/NoMercy.Service.csproj
+RUN --mount=type=secret,id=nuget_feed_login,required=false \
+    dotnet nuget add source https://nuget.pkg.github.com/NoMercy-Entertainment/index.json -n nuget-local --configfile nuget.config \
+    && env "NuGetPackageSourceCredentials_nuget-local=$(cat /run/secrets/nuget_feed_login 2>/dev/null)" \
+    dotnet restore src/NoMercy.Service/NoMercy.Service.csproj
 
 # Build and publish
 RUN dotnet publish src/NoMercy.Service/NoMercy.Service.csproj \

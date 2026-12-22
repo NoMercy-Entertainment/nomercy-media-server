@@ -28,13 +28,22 @@ public sealed class LogsPageTests
 
     private sealed class FixedLog(List<LogEntry> entries) : ILogSource
     {
-        public Task<List<LogEntry>> Newest(int limit, Func<LogEntry, bool> match, CancellationToken ct) =>
-            Task.FromResult(entries.Where(match).Take(limit).ToList());
+        public Task<List<LogEntry>> Newest(
+            int limit,
+            Func<LogEntry, bool> match,
+            CancellationToken ct
+        ) => Task.FromResult(entries.Where(match).Take(limit).ToList());
 
-        public IReadOnlyList<Logger.LogType> Types() => [.. Logger.LogTypes.Values.Where(t => t.Type != "spacer")];
+        public IReadOnlyList<Logger.LogType> Types() =>
+            [.. Logger.LogTypes.Values.Where(t => t.Type != "spacer")];
     }
 
-    private static LogEntry Line(string type, LogEventLevel level, string message, int minutesAgo) =>
+    private static LogEntry Line(
+        string type,
+        LogEventLevel level,
+        string message,
+        int minutesAgo
+    ) =>
         new()
         {
             Type = type,
@@ -51,7 +60,10 @@ public sealed class LogsPageTests
     ];
 
     private static LogsPageController Page(params string[] rights) =>
-        new(new FixedLog(Lines), DashboardPages.Settings()) { ControllerContext = DashboardPages.As(rights) };
+        new(new FixedLog(Lines), DashboardPages.Settings())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
 
     [Fact]
     public async Task Logs_Reader_ListsTheLinesOfTheLogSourceNewestFirstWithRawCells()
@@ -79,7 +91,10 @@ public sealed class LogsPageTests
         NMDataTable? table = await Page(MediaPermissionKeys.LogsRead)
             .Logs(new() { Key = "message", Descending = false });
 
-        DashboardPages.Column(table, "message").Should().Equal("disk is full", "job started", "scan done");
+        DashboardPages
+            .Column(table, "message")
+            .Should()
+            .Equal("disk is full", "job started", "scan done");
     }
 
     [Fact]
@@ -96,12 +111,16 @@ public sealed class LogsPageTests
         List<NMActivityFilter> filters = [.. Page(MediaPermissionKeys.LogsRead).Filters(null)];
 
         filters.Select(filter => filter.Name).Should().Equal("level", "type");
-        ((IEnumerable<ActivityFilterOption>)filters[0].Options!)
-            .Select(option => option.Value)
+        filters[0]
+            .Options.Should()
+            .NotBeNull()
+            .And.Subject.Select(option => option.Value)
             .Should()
             .Equal(Enum.GetNames<LogEventLevel>());
-        ((IEnumerable<ActivityFilterOption>)filters[1].Options!)
-            .Select(option => option.Value)
+        filters[1]
+            .Options.Should()
+            .NotBeNull()
+            .And.Subject.Select(option => option.Value)
             .Should()
             .NotContain("spacer")
             .And.Contain("encoder");

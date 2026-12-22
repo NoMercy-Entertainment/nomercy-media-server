@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Overview;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 
@@ -780,15 +781,7 @@ public sealed class SpecialCatalogQueries(IDbContextFactory<MediaContext> contex
 
     // A special that holds at least one movie or episode with a file in a library folder.
     private static IQueryable<Special> PlayableSpecials(MediaContext context) =>
-        context
-            .Specials.AsNoTracking()
-            .AsSingleQuery()
-            .Where(special =>
-                special.Items.Any(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
-                )
-            );
+        context.Specials.AsNoTracking().AsSingleQuery().Playable();
 
     private static IQueryable<Special> InShelfOrder(IQueryable<Special> query) =>
         query

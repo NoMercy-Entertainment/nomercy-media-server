@@ -201,7 +201,10 @@ public static class ManageForms
                 FormFields.Toggle("manage", "Manager"),
                 FormFields.Toggle("owner", "Owner"),
                 .. libraries.Select(library =>
-                    FormFields.Toggle(UserForm.LibraryPrefix + library.Value, library.Label)
+                    new NMToggleField()
+                        .WithLabel(Words.Verbatim(library.Label))
+                        .WithValue(false)
+                        .WithAction(UserForm.LibraryPrefix + library.Value)
                 ),
             ]
         );

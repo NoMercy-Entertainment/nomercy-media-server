@@ -19,6 +19,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 
@@ -237,13 +238,7 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                 )
                 || (
                     ud.Special != null
-                    && ud.Special.Items.Any(item =>
-                        (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                        || (
-                            item.Episode != null
-                            && item.Episode.VideoFiles.Any(v => v.Folder != null)
-                        )
-                    )
+                    && ud.Special.Items.AsQueryable().Any(OverviewBricks.HasPlacedFile)
                 )
             )
             .OrderByDescending(ud => ud.LastPlayedDate)
@@ -669,12 +664,7 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
             .Specials.AsNoTracking()
             .AsSplitQuery()
             .Where(special => special.SpecialUser.Any(su => su.UserId == userId))
-            .Where(special =>
-                special.Items.Any(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
-                )
-            )
+            .Playable()
             .Include(special => special.Items)
                 .ThenInclude(item => item.Movie)
                     .ThenInclude(m => m!.VideoFiles)

@@ -9,12 +9,16 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Kit = NoMercy.Kit;
+
 namespace NoMercy.Pages.Media.Watch;
 
 /// <summary>Where a plugin loads, as only the app can know it (SPEC 12.3). Empty means everywhere.</summary>
 public sealed record PlayerWhen(IReadOnlyList<string> Screen, IReadOnlyList<string> Input)
 {
     public static readonly PlayerWhen Always = new([], []);
+
+    public Kit.PlayerWhen ToKit() => new() { Screen = Screen, Input = Input };
 }
 
 /// <summary>One entry of a setup: a registry plugin ID with pure-data settings and named services.</summary>
@@ -23,10 +27,33 @@ public sealed record PlayerPluginEntry(
     IReadOnlyDictionary<string, object>? Settings = null,
     IReadOnlyList<string>? Services = null,
     PlayerWhen? When = null
-);
+)
+{
+    public Kit.PlayerPlugin ToKit() =>
+        new()
+        {
+            Id = Id,
+            Settings = Settings,
+            Services = Services,
+            When = When?.ToKit(),
+        };
+}
 
 /// <summary>A component tree placed in a player slot, with data bindings only (SPEC 12.4).</summary>
-public sealed record PlayerOverlay(string Slot, object Tree, object? When = null);
+public sealed record PlayerOverlay(
+    string Slot,
+    IReadOnlyDictionary<string, object> Tree,
+    IReadOnlyDictionary<string, object>? When = null
+)
+{
+    public Kit.PlayerOverlay ToKit() =>
+        new()
+        {
+            Slot = Slot,
+            When = When,
+            Tree = Tree,
+        };
+}
 
 /// <summary>The player setup the server sends on an NMPlayerHost: plugins in load order, plus overlays.</summary>
 public sealed record PlayerSetup(
@@ -35,6 +62,15 @@ public sealed record PlayerSetup(
     IReadOnlyList<PlayerOverlay> Overlays
 )
 {
+    /// <summary>The setup as the kit's player host carries it.</summary>
+    public Kit.PlayerSetup ToKit() =>
+        new()
+        {
+            Name = Name,
+            Plugins = [.. Plugins.Select(plugin => plugin.ToKit())],
+            Overlays = [.. Overlays.Select(overlay => overlay.ToKit())],
+        };
+
     /// <summary>The engine alone: no plugins, no overlays.</summary>
     public static PlayerSetup Bare() => new("bare", [], []);
 

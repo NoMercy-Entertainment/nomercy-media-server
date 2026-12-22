@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   build:
@@ -46,4 +47,6 @@ jobs:
           fetch-tags: false
 
       - name: Build the root Dockerfile (no push)
-        run: docker build -f Dockerfile -t nomercy-root-dockerfile-check:ci .
+        env:
+          NUGET_FEED_LOGIN: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+        run: docker build --secret id=nuget_feed_login,env=NUGET_FEED_LOGIN -f Dockerfile -t nomercy-root-dockerfile-check:ci .

@@ -88,41 +88,21 @@ public class LiveSessionActivityRecorder(
                 deviceId
             );
 
-            Dictionary<string, object?> fields = new()
-            {
-                ["session_id"] = sessionId,
-                ["media_type"] = "video",
-                ["title"] = await ResolveTitleAsync(file),
-                ["device_name"] = deviceName,
-                ["device_type"] = deviceType,
-                ["quality"] = quality.Label,
-                ["width"] = quality.Width,
-                ["height"] = quality.Height,
-                ["bitrate_kbps"] = quality.BitrateKbps,
-                ["codec"] = quality.Codec.ToString(),
-                ["encoder"] = quality.Encoder,
-                ["hardware_accelerated"] = quality.IsHardwareAccelerated,
-                ["start_seconds"] = startSeconds,
-            };
-
-            PlaybackMethod method = MethodOf(decision.Action);
-            string reason = decision.Reason ?? LinkLimitReason;
-            _started[sessionId] = new(
-                userId,
-                device,
-                file.Id,
-                DateTime.UtcNow,
-                method,
-                reason,
-                fields
+            Dictionary<string, object?> fields = await StartFieldsAsync(
+                sessionId,
+                file,
+                quality,
+                startSeconds,
+                (deviceName, deviceType)
             );
-            await PublishAsync(
-                PhaseOf(startSeconds),
-                method,
-                reason,
+
+            await TrackStartAsync(
+                sessionId,
                 userId,
                 device,
                 file.Id,
+                startSeconds,
+                decision,
                 fields
             );
         }
@@ -134,6 +114,48 @@ public class LiveSessionActivityRecorder(
                 sessionId
             );
         }
+    }
+
+    private async Task TrackStartAsync(
+        string sessionId,
+        Guid userId,
+        Ulid device,
+        Ulid fileId,
+        double startSeconds,
+        PlaybackDecision decision,
+        Dictionary<string, object?> fields
+    )
+    {
+        PlaybackMethod method = MethodOf(decision.Action);
+        string reason = decision.Reason ?? LinkLimitReason;
+        _started[sessionId] = new(userId, device, fileId, DateTime.UtcNow, method, reason, fields);
+        await PublishAsync(PhaseOf(startSeconds), method, reason, userId, device, fileId, fields);
+    }
+
+    private async Task<Dictionary<string, object?>> StartFieldsAsync(
+        string sessionId,
+        VideoFile file,
+        LiveQuality quality,
+        double startSeconds,
+        (string? Name, string? Type) device
+    )
+    {
+        return new()
+        {
+            ["session_id"] = sessionId,
+            ["media_type"] = "video",
+            ["title"] = await ResolveTitleAsync(file),
+            ["device_name"] = device.Name,
+            ["device_type"] = device.Type,
+            ["quality"] = quality.Label,
+            ["width"] = quality.Width,
+            ["height"] = quality.Height,
+            ["bitrate_kbps"] = quality.BitrateKbps,
+            ["codec"] = quality.Codec.ToString(),
+            ["encoder"] = quality.Encoder,
+            ["hardware_accelerated"] = quality.IsHardwareAccelerated,
+            ["start_seconds"] = startSeconds,
+        };
     }
 
     public async Task OnSessionEndedAsync(string sessionId)

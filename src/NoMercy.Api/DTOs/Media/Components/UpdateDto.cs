@@ -33,23 +33,19 @@ public record UpdateDto
 
     public static UpdateDto OnPageLoad(string link, Ulid? replaceId = null)
     {
-        return new()
-        {
-            When = "pageLoad",
-            Link = new(link, UriKind.Relative),
-            Body = replaceId.HasValue switch
-            {
-                true => new { replace_id = replaceId.Value },
-                false => null,
-            },
-        };
+        return ForTrigger("pageLoad", link, replaceId);
     }
 
     public static UpdateDto OnInterval(string link, int intervalMs, Ulid? replaceId = null)
     {
+        return ForTrigger($"interval:{intervalMs}", link, replaceId);
+    }
+
+    private static UpdateDto ForTrigger(string when, string link, Ulid? replaceId)
+    {
         return new()
         {
-            When = $"interval:{intervalMs}",
+            When = when,
             Link = new(link, UriKind.Relative),
             Body = replaceId.HasValue switch
             {

@@ -116,22 +116,12 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.ILibraryWrites,
             NoMercy.Api.DashboardWrites.LibraryWrites
         >();
-        services.AddScoped<NoMercy.Pages.Dashboard.Actions.ILibraryFormWrites>(provider =>
-            ActivatorUtilities.CreateInstance<NoMercy.Api.DashboardWrites.LibraryFormWrites>(
-                provider,
-                provider.GetRequiredService<
-                    ILogger<NoMercy.Api.DashboardWrites.LibraryFormWrites>
-                >()
-            )
-        );
+        ConfigureLibraryFormWrites(services);
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IIncompleteEncodeWrites,
             NoMercy.Api.DashboardWrites.IncompleteEncodeWrites
         >();
-        services.AddScoped<NoMercy.Api.DashboardWrites.UserWrites>();
-        services.AddScoped<NoMercy.Pages.Dashboard.Actions.IUserWrites>(provider =>
-            provider.GetRequiredService<NoMercy.Api.DashboardWrites.UserWrites>()
-        );
+        ConfigureUserWrites(services);
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IPluginWrites,
             NoMercy.Api.DashboardWrites.PluginWrites
@@ -140,7 +130,27 @@ public static partial class ServiceConfiguration
         ConfigurePluginHostWrites(services);
     }
 
-    private static void ConfigureEncoderWrites(IServiceCollection services)
+    private static void ConfigureUserWrites(IServiceCollection services)
+    {
+        services.AddScoped<NoMercy.Api.DashboardWrites.UserWrites>();
+        services.AddScoped<NoMercy.Pages.Dashboard.Actions.IUserWrites>(provider =>
+            provider.GetRequiredService<NoMercy.Api.DashboardWrites.UserWrites>()
+        );
+    }
+
+    private static void ConfigureLibraryFormWrites(IServiceCollection services)
+    {
+        services.AddScoped<NoMercy.Pages.Dashboard.Actions.ILibraryFormWrites>(provider =>
+            ActivatorUtilities.CreateInstance<NoMercy.Api.DashboardWrites.LibraryFormWrites>(
+                provider,
+                provider.GetRequiredService<
+                    ILogger<NoMercy.Api.DashboardWrites.LibraryFormWrites>
+                >()
+            )
+        );
+    }
+
+    private static void ConfigureEncoderProfileWrites(IServiceCollection services)
     {
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IEncoderProfileWrites,
@@ -150,6 +160,28 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IEncoderProfileForms,
             NoMercy.Api.DashboardWrites.EncoderProfileFormWrites
         >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderProfileAdds,
+            NoMercy.Api.DashboardWrites.EncoderProfileAdds
+        >();
+    }
+
+    private static void ConfigureRipperWrites(IServiceCollection services)
+    {
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IRipperWrites,
+            NoMercy.Api.DashboardWrites.RipperWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IRipperDiscs,
+            NoMercy.Api.DashboardWrites.RipperDiscs
+        >();
+    }
+
+    private static void ConfigureEncoderWrites(IServiceCollection services)
+    {
+        ConfigureEncoderProfileWrites(services);
+        ConfigureRipperWrites(services);
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IEncodingQueueWrites,
             NoMercy.Api.DashboardWrites.EncodingQueueWrites
@@ -167,10 +199,6 @@ public static partial class ServiceConfiguration
             NoMercy.Api.DashboardWrites.ContentAnalysisWrites
         >();
         services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.IRipperWrites,
-            NoMercy.Api.DashboardWrites.RipperWrites
-        >();
-        services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IDistributionWrites,
             NoMercy.Pages.Dashboard.Actions.DistributionWrites
         >();
@@ -179,16 +207,8 @@ public static partial class ServiceConfiguration
             NoMercy.Api.DashboardWrites.PluginGrantWrites
         >();
         services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.IRipperDiscs,
-            NoMercy.Api.DashboardWrites.RipperDiscs
-        >();
-        services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IRecommendationAdds,
             NoMercy.Api.DashboardWrites.RecommendationAdds
-        >();
-        services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.IEncoderProfileAdds,
-            NoMercy.Api.DashboardWrites.EncoderProfileAdds
         >();
     }
 
@@ -210,6 +230,16 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IPluginLanDeviceWrites,
             NoMercy.Api.DashboardWrites.PluginLanDeviceWrites
         >();
+        ConfigurePluginRuntimeWrites(services);
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.INotificationWrites,
+            NoMercy.Api.DashboardWrites.NotificationWrites
+        >();
+        ConfigureServerWrites(services);
+    }
+
+    private static void ConfigurePluginRuntimeWrites(IServiceCollection services)
+    {
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IPluginUserDataWrites,
             NoMercy.Api.DashboardWrites.PluginUserDataWrites
@@ -222,11 +252,6 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IPluginOfflineWrites,
             NoMercy.Api.DashboardWrites.PluginOfflineWrites
         >();
-        services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.INotificationWrites,
-            NoMercy.Api.DashboardWrites.NotificationWrites
-        >();
-        ConfigureServerWrites(services);
     }
 
     private static void ConfigureServerWrites(IServiceCollection services)
@@ -349,20 +374,7 @@ public static partial class ServiceConfiguration
     // The old dashboard and drive hubs' messages also go to /realtime; the dashboard streams run while either side reads them.
     private static void ConfigureDashboard(IServiceCollection services)
     {
-        services.Replace(
-            ServiceDescriptor.Singleton<IClientMessenger>(provider => new SessionMirror(
-                new DashboardMirror(
-                    new DriveMirror(
-                        ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
-                        provider.GetRequiredService<IRealtimePublisher>()
-                    ),
-                    provider.GetRequiredService<IRealtimePublisher>()
-                ),
-                provider.GetRequiredService<IRealtimePublisher>(),
-                provider.GetRequiredService<ConnectedClients>(),
-                userId => provider.GetRequiredService<DeviceRegistry>().OnlineOf(userId)
-            ))
-        );
+        ConfigureClientMessengerMirrors(services);
         services.AddSingleton<NotifyRealtime>();
         services.AddSingleton<ResourceMonitorService>();
         services.AddSingleton<LogBroadcastService>();
@@ -384,6 +396,24 @@ public static partial class ServiceConfiguration
         );
         services.AddSingleton<IRoomWatcher>(provider =>
             provider.GetRequiredService<DashboardBroadcasts>().Logs.For(RoomNames.DashboardLogs)
+        );
+    }
+
+    private static void ConfigureClientMessengerMirrors(IServiceCollection services)
+    {
+        services.Replace(
+            ServiceDescriptor.Singleton<IClientMessenger>(provider => new SessionMirror(
+                new DashboardMirror(
+                    new DriveMirror(
+                        ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
+                        provider.GetRequiredService<IRealtimePublisher>()
+                    ),
+                    provider.GetRequiredService<IRealtimePublisher>()
+                ),
+                provider.GetRequiredService<IRealtimePublisher>(),
+                provider.GetRequiredService<ConnectedClients>(),
+                userId => provider.GetRequiredService<DeviceRegistry>().OnlineOf(userId)
+            ))
         );
     }
 

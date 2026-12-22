@@ -74,6 +74,8 @@ public class TasksController(
     IEncodingQueueWrites encodingQueueWrites
 ) : BaseController
 {
+    private const string RunningStatus = "running";
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -370,7 +372,7 @@ public class TasksController(
                         Type = j.GetType().Name,
                         Status = IsEncodeInFlight(entry.Row.ReservedAt) switch
                         {
-                            true => "running",
+                            true => RunningStatus,
                             false => "pending",
                         },
                         InputFile = j.InputFile,
@@ -397,7 +399,7 @@ public class TasksController(
                 // ahead of everything still waiting — a row that has merely
                 // decomposed is not "is running", so that can never be the
                 // ranking key.
-                .ThenByDescending(dto => dto.Status == "running")
+                .ThenByDescending(dto => dto.Status == RunningStatus)
                 // The row's own id is the true original dispatch position and
                 // never changes across the encode's whole lifetime — one job,
                 // one row, from decompose through the last bundle.
@@ -555,7 +557,7 @@ public class TasksController(
                     ProgressData = new
                     {
                         id = dto.PayloadId.ToInt(),
-                        status = "running",
+                        status = RunningStatus,
                         title = dto.Title,
                         message = "Encoding video",
                     },
@@ -725,7 +727,7 @@ public class TasksController(
                         Type = nameof(MusicEncodeJob),
                         Status = group.Any(row => row.Row.ReservedAt is not null) switch
                         {
-                            true => "running",
+                            true => RunningStatus,
                             false => "pending",
                         },
                         InputFile = current.Job.InputFile,
@@ -803,7 +805,7 @@ public class TasksController(
             Kind = kind,
             Status = row.ReservedAt switch
             {
-                not null => "running",
+                not null => RunningStatus,
                 _ => "pending",
             },
             // A season or movie key is for the list, not for a reader.
@@ -847,11 +849,11 @@ public class TasksController(
                 continue;
             }
 
-            MaintenanceJob lead = rows.FirstOrDefault(row => row.Dto.Status == "running")
+            MaintenanceJob lead = rows.FirstOrDefault(row => row.Dto.Status == RunningStatus)
                 ?? rows[0];
             lead.Dto.Languages = [.. rows.SelectMany(row => row.Dto.Languages ?? []).Distinct()];
-            if (rows.Any(row => row.Dto.Status == "running"))
-                lead.Dto.Status = "running";
+            if (rows.Any(row => row.Dto.Status == RunningStatus))
+                lead.Dto.Status = RunningStatus;
             merged.Add(lead);
         }
 
@@ -1294,7 +1296,11 @@ public class TasksController(
         await queueTaskRepository.SetPrioritiesAsync(priorityByJobId);
 
         // Return the new ordering of ALL jobs for the queue.
-        List<QueueJobModel> resultJobs = [.. runningJobs, .. reordered];
+        List<QueueJobModel> resultJobs =
+        [
+            .. runningJobs,
+            .. reordered,
+        ];
 
         QueueJobDto[] result =
         [
@@ -1305,7 +1311,7 @@ public class TasksController(
                 PayloadId = string.Empty,
                 Status = j.ReservedAt switch
                 {
-                    not null => "running",
+                    not null => RunningStatus,
                     _ => "pending",
                 },
             }),

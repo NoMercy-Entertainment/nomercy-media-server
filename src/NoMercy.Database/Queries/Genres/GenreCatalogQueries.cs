@@ -307,16 +307,7 @@ public sealed class GenreCatalogQueries(IDbContextFactory<MediaContext> contextF
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .Genres.AsNoTracking()
-            .Where(genre =>
-                genre.GenreMovies.Any(g =>
-                    g.Movie.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-                || genre.GenreTvShows.Any(g =>
-                    g.Tv.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-            )
+        IQueryable<Genre> genres = InLibrariesOfUser(context.Genres.AsNoTracking(), userId)
             .Include(genre => genre.Translations.Where(t => t.Iso6391 == language))
             .Include(genre =>
                 genre.GenreMovies.Where(gm =>
@@ -327,13 +318,18 @@ public sealed class GenreCatalogQueries(IDbContextFactory<MediaContext> contextF
                 genre.GenreTvShows.Where(gt =>
                     gt.Tv.Library.LibraryUsers.Any(u => u.UserId == userId)
                 )
-            )
-            .OrderBy(genre => genre.Name)
-            .ThenBy(genre => genre.Id)
-            .Skip(page * take)
-            .Take(take)
-            .ToListAsync(ct);
+            );
+        return await OrderedPage(genres, take, page).ToListAsync(ct);
     }
+
+    private static IQueryable<Genre> InLibrariesOfUser(IQueryable<Genre> genres, Guid userId) =>
+        genres.Where(genre =>
+            genre.GenreMovies.Any(g => g.Movie.Library.LibraryUsers.Any(u => u.UserId == userId))
+            || genre.GenreTvShows.Any(g => g.Tv.Library.LibraryUsers.Any(u => u.UserId == userId))
+        );
+
+    private static IQueryable<Genre> OrderedPage(IQueryable<Genre> genres, int take, int page) =>
+        genres.OrderBy(genre => genre.Name).ThenBy(genre => genre.Id).Skip(page * take).Take(take);
 
     public async Task<List<GenreWithCountsDto>> GetGenresWithCountsAsync(
         Guid userId,
@@ -348,20 +344,11 @@ public sealed class GenreCatalogQueries(IDbContextFactory<MediaContext> contextF
         // Instead, page the genres first, then aggregate their counts with grouped
         // queries. Do not fold this back into a single projection.
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        var genres = await context
-            .Genres.AsNoTracking()
-            .Where(genre =>
-                genre.GenreMovies.Any(g =>
-                    g.Movie.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-                || genre.GenreTvShows.Any(g =>
-                    g.Tv.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
+        var genres = await OrderedPage(
+                InLibrariesOfUser(context.Genres.AsNoTracking(), userId),
+                take,
+                page
             )
-            .OrderBy(genre => genre.Name)
-            .ThenBy(genre => genre.Id)
-            .Skip(page * take)
-            .Take(take)
             .Select(genre => new
             {
                 genre.Id,

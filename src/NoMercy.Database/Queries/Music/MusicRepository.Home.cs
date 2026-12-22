@@ -60,12 +60,8 @@ public partial class MusicRepository
         await using MediaContext mediaContext = await contextFactory.CreateDbContextAsync(ct);
         return await mediaContext
             .MusicGenres.AsNoTracking()
-            .Where(genre =>
-                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
+            .WithPlayableTracksOnly()
+            .IncludePlayableTracks()
             .OrderByDescending(genre =>
                 genre.MusicGenreTracks.AsQueryable().Count(TrackAvailability.GenreTrackIsPlayable)
             )

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
 
@@ -43,14 +44,14 @@ public static class ListNameFields
             .WithConfirm(DeleteConfirm);
 
     private static NMTextField Field(
-        string label,
+        [ConstantExpected] string label,
         string value,
         string id,
         HttpMethod method,
         string address
     ) =>
         new NMTextField()
-            .WithLabel(label, new { })
+            .WithLabel(new Text(label, new { }))
             .WithValue(value)
             .WithAction(id)
             .WithOn(

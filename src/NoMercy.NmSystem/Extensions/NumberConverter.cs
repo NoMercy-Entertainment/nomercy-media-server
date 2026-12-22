@@ -66,50 +66,26 @@ public partial class NumberConverter
         return number switch
         {
             < 20 => UnitsMap[number],
-            < 100 => TensMap[number / 10]
-                + (
-                    (number % 10) switch
-                    {
-                        not 0 => " " + UnitsMap[number % 10],
-                        _ => "",
-                    }
-                ),
-            < 1000 => UnitsMap[number / 100]
-                + " hundred"
-                + (
-                    (number % 100) switch
-                    {
-                        not 0 => " " + NumberToWordsRecursive(number % 100),
-                        _ => "",
-                    }
-                ),
+            < 100 => TensMap[number / 10] + RemainderWords(number % 10),
+            < 1000 => UnitsMap[number / 100] + " hundred" + RemainderWords(number % 100),
             < 1000000 => NumberToWordsRecursive(number / 1000)
                 + " thousand"
-                + (
-                    (number % 1000) switch
-                    {
-                        not 0 => " " + NumberToWordsRecursive(number % 1000),
-                        _ => "",
-                    }
-                ),
+                + RemainderWords(number % 1000),
             < 1000000000 => NumberToWordsRecursive(number / 1000000)
                 + " million"
-                + (
-                    (number % 1000000) switch
-                    {
-                        not 0 => " " + NumberToWordsRecursive(number % 1000000),
-                        _ => "",
-                    }
-                ),
+                + RemainderWords(number % 1000000),
             _ => NumberToWordsRecursive(number / 1000000000)
                 + " billion"
-                + (
-                    (number % 1000000000) switch
-                    {
-                        not 0 => " " + NumberToWordsRecursive(number % 1000000000),
-                        _ => "",
-                    }
-                ),
+                + RemainderWords(number % 1000000000),
+        };
+    }
+
+    private static string RemainderWords(int remainder)
+    {
+        return remainder switch
+        {
+            not 0 => " " + NumberToWordsRecursive(remainder),
+            _ => "",
         };
     }
 
