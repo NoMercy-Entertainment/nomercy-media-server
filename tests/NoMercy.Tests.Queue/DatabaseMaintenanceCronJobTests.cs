@@ -107,23 +107,29 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
         );
     }
 
-    private static async Task SeedFailedJobAsync(
+    private static Task SeedFailedJobAsync(IDbContextFactory<QueueContext> factory, int ageDays) =>
+        SeedFailedJobsAsync(factory, ageDays, count: 1, payloadLength: 10);
+
+    // One save for all rows: a save per row waits on the disk each time and hangs on a slow runner.
+    private static async Task SeedFailedJobsAsync(
         IDbContextFactory<QueueContext> factory,
         int ageDays,
-        int payloadLength = 10
+        int count,
+        int payloadLength
     )
     {
         await using QueueContext context = await factory.CreateDbContextAsync();
-        context.FailedJobs.Add(
-            new()
-            {
-                Uuid = Guid.NewGuid(),
-                Queue = "encoder",
-                Payload = new string('p', payloadLength),
-                Exception = new string('e', payloadLength),
-                FailedAt = DateTime.UtcNow.AddDays(-ageDays),
-            }
-        );
+        for (int added = 0; added < count; added++)
+            context.FailedJobs.Add(
+                new()
+                {
+                    Uuid = Guid.NewGuid(),
+                    Queue = "encoder",
+                    Payload = new string('p', payloadLength),
+                    Exception = new string('e', payloadLength),
+                    FailedAt = DateTime.UtcNow.AddDays(-ageDays),
+                }
+            );
         await context.SaveChangesAsync();
     }
 
@@ -200,8 +206,7 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
     {
         _settingValues[DatabaseMaintenanceSettings.MinFreeMegabytesKey] = "0";
         IDbContextFactory<QueueContext> queue = CreateQueueFactory("shrink.db");
-        for (int i = 0; i < 300; i++)
-            await SeedFailedJobAsync(queue, 60, 3000);
+        await SeedFailedJobsAsync(queue, ageDays: 60, count: 300, payloadLength: 3000);
         await SeedFailedJobAsync(queue, 1);
         long sizeBefore = new FileInfo(Path.Combine(_directory, "shrink.db")).Length;
 
@@ -218,8 +223,7 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
     {
         _settingValues[DatabaseMaintenanceSettings.MinFreeMegabytesKey] = "0";
         IDbContextFactory<QueueContext> queue = CreateQueueFactory("report.db");
-        for (int i = 0; i < 300; i++)
-            await SeedFailedJobAsync(queue, 60, 3000);
+        await SeedFailedJobsAsync(queue, ageDays: 60, count: 300, payloadLength: 3000);
         await SeedFailedJobAsync(queue, 1);
 
         DatabaseMaintenanceResult result = await CreateJob(CreateMediaFactory(), queue)
