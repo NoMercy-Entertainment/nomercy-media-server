@@ -12,7 +12,9 @@ on:
         description: '.NET version to use'
         required: false
         type: string
-        default: '10.0.x'
+        default: |
+          10.0.x
+          11.0.x
       version:
         description: 'Version to inject into Directory.Build.props before building (optional)'
         required: false
