@@ -17,48 +17,15 @@ namespace NoMercy.Database.Queries.Music;
 /// <summary>The music genre reads behind the music genre routes. The covers are added elsewhere.</summary>
 public sealed class MusicGenreQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    private static readonly string[] Letters =
-    [
-        "*",
-        "#",
-        "'",
-        "\"",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "0",
-    ];
-
     public async Task<List<MusicGenre>> GetMusicGenresAsync(
         Guid userId,
         CancellationToken ct = default
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .MusicGenres.AsNoTracking()
-            .Where(genre =>
-                genre.AlbumMusicGenres.Any(g =>
-                    g.Album.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-                || genre.ArtistMusicGenres.Any(g =>
-                    g.Artist.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-            )
-            .Where(genre =>
-                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .OrderBy(genre => genre.Name)
-            .ThenBy(genre => genre.Id)
+        return await PlayableGenres(context, userId)
+            .IncludePlayableTracks()
+            .OrderedByName()
             .ToListAsync(ct);
     }
 
@@ -68,29 +35,9 @@ public sealed class MusicGenreQueries(IDbContextFactory<MediaContext> contextFac
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .MusicGenres.AsNoTracking()
-            .Where(genre =>
-                genre.AlbumMusicGenres.Any(g =>
-                    g.Album.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-                || genre.ArtistMusicGenres.Any(g =>
-                    g.Artist.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-            )
-            .Where(genre =>
-                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .OrderBy(genre => genre.Name)
-            .ThenBy(genre => genre.Id)
-            .Select(genre => new MusicGenreCardRow
-            {
-                Id = genre.Id,
-                Name = genre.Name,
-                TrackCount = genre
-                    .MusicGenreTracks.AsQueryable()
-                    .Count(TrackAvailability.GenreTrackIsPlayable),
-            })
+        return await PlayableGenres(context, userId)
+            .OrderedByName()
+            .SelectCardRows()
             .ToListAsync(ct);
     }
 
@@ -103,31 +50,11 @@ public sealed class MusicGenreQueries(IDbContextFactory<MediaContext> contextFac
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .MusicGenres.AsNoTracking()
-            .Where(genre =>
-                genre.AlbumMusicGenres.Any(g =>
-                    g.Album.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-                || genre.ArtistMusicGenres.Any(g =>
-                    g.Artist.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-            )
-            .Where(genre =>
-                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .Where(genre =>
-                (letter == "_" || letter == "#")
-                    ? Letters.Any(p => genre.Name.StartsWith(p.ToLower()))
-                    : genre.Name.StartsWith(letter.ToLower())
-            )
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .OrderBy(genre => genre.Name)
-            .ThenBy(genre => genre.Id)
-            .Skip(page * take)
-            .Take(take)
+        return await PlayableGenres(context, userId)
+            .StartingWithLetter(letter)
+            .IncludePlayableTracks()
+            .OrderedByName()
+            .Page(take, page)
             .ToListAsync(ct);
     }
 
@@ -140,36 +67,11 @@ public sealed class MusicGenreQueries(IDbContextFactory<MediaContext> contextFac
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .MusicGenres.AsNoTracking()
-            .Where(genre =>
-                genre.AlbumMusicGenres.Any(g =>
-                    g.Album.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-                || genre.ArtistMusicGenres.Any(g =>
-                    g.Artist.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-            )
-            .Where(genre =>
-                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .Where(genre =>
-                (letter == "_" || letter == "#")
-                    ? Letters.Any(p => genre.Name.StartsWith(p.ToLower()))
-                    : genre.Name.StartsWith(letter.ToLower())
-            )
-            .OrderBy(genre => genre.Name)
-            .ThenBy(genre => genre.Id)
-            .Skip(page * take)
-            .Take(take)
-            .Select(genre => new MusicGenreCardRow
-            {
-                Id = genre.Id,
-                Name = genre.Name,
-                TrackCount = genre
-                    .MusicGenreTracks.AsQueryable()
-                    .Count(TrackAvailability.GenreTrackIsPlayable),
-            })
+        return await PlayableGenres(context, userId)
+            .StartingWithLetter(letter)
+            .OrderedByName()
+            .Page(take, page)
+            .SelectCardRows()
             .ToListAsync(ct);
     }
 
@@ -182,53 +84,17 @@ public sealed class MusicGenreQueries(IDbContextFactory<MediaContext> contextFac
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         return await context
             .MusicGenres.AsNoTracking()
-            .Where(genre =>
-                genre.AlbumMusicGenres.Any(g =>
-                    g.Album.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-                || genre.ArtistMusicGenres.Any(g =>
-                    g.Artist.Library.LibraryUsers.Any(u => u.UserId == userId)
-                )
-            )
+            .InLibrariesOfUser(userId)
             .Where(genre => genre.Id == genreId)
-            .Where(genre =>
-                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
-            )
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
-                .ThenInclude(mgt => mgt.Track)
-                    .ThenInclude(track => track.TrackUser.Where(tu => tu.UserId == userId))
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
-                .ThenInclude(mgt => mgt.Track)
-                    .ThenInclude(track => track.ArtistTrack)
-                        .ThenInclude(at => at.Artist)
-                            .ThenInclude(artist => artist.Translations)
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
-                .ThenInclude(mgt => mgt.Track)
-                    .ThenInclude(track => track.ArtistTrack)
-                        .ThenInclude(at => at.Artist)
-                            .ThenInclude(artist => artist.Images)
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
-                .ThenInclude(mgt => mgt.Track)
-                    .ThenInclude(track => track.AlbumTrack)
-                        .ThenInclude(at => at.Album)
-                            .ThenInclude(album => album.Translations)
-            .Include(genre =>
-                genre.MusicGenreTracks.AsQueryable().Where(TrackAvailability.GenreTrackIsPlayable)
-            )
-                .ThenInclude(mgt => mgt.Track)
-                    .ThenInclude(track => track.AlbumTrack)
-                        .ThenInclude(at => at.Album)
-                            .ThenInclude(album => album.AlbumArtist)
-                                .ThenInclude(aa => aa.Artist)
-                                    .ThenInclude(artist => artist.Images)
+            .WithPlayableTracksOnly()
+            .IncludeTrackUserData(userId)
+            .IncludeTrackArtistTranslations()
+            .IncludeTrackArtistImages()
+            .IncludeTrackAlbumTranslations()
+            .IncludeTrackAlbumArtistImages()
             .FirstOrDefaultAsync(ct);
     }
+
+    private static IQueryable<MusicGenre> PlayableGenres(MediaContext context, Guid userId) =>
+        context.MusicGenres.AsNoTracking().InLibrariesOfUser(userId).WithPlayableTracksOnly();
 }
