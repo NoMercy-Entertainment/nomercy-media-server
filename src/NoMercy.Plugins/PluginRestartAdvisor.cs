@@ -31,12 +31,31 @@ public interface IPluginRestartAdvisor
     /// pass, which is the only time they can be.
     /// </summary>
     void MarkRegisteredAtStartup(Ulid pluginId);
+
+    /// <summary>Records that MVC now serves this plugin's routes, or that it has none to serve.</summary>
+    void MarkRoutesSettled(Ulid pluginId);
+
+    /// <summary>Records that this plugin's routes were removed from MVC.</summary>
+    void MarkRoutesDetached(Ulid pluginId);
 }
 
 public class PluginRestartAdvisor(IPluginAssemblyTracker? tracker = null) : IPluginRestartAdvisor
 {
     private readonly HashSet<Ulid> _registeredAtStartup = [];
+    private readonly HashSet<Ulid> _routesSettled = [];
     private readonly Lock _gate = new();
+
+    public void MarkRoutesSettled(Ulid pluginId)
+    {
+        lock (_gate)
+            _routesSettled.Add(pluginId);
+    }
+
+    public void MarkRoutesDetached(Ulid pluginId)
+    {
+        lock (_gate)
+            _routesSettled.Remove(pluginId);
+    }
 
     public void MarkRegisteredAtStartup(Ulid pluginId)
     {
@@ -60,7 +79,7 @@ public class PluginRestartAdvisor(IPluginAssemblyTracker? tracker = null) : IPlu
                 if (plugin.ContributesServices && !WasRegisteredAtStartup(plugin.Id))
                     reasons |= PluginRestartReason.ContributesServices;
 
-                if (plugin.Capabilities?.Rest == true && !WasRegisteredAtStartup(plugin.Id))
+                if (plugin.Capabilities?.Rest == true && !RoutesAreServed(plugin.Id))
                     reasons |= PluginRestartReason.OwnsRoutes;
 
                 break;
@@ -86,6 +105,12 @@ public class PluginRestartAdvisor(IPluginAssemblyTracker? tracker = null) : IPlu
         }
 
         return new(reasons);
+    }
+
+    private bool RoutesAreServed(Ulid pluginId)
+    {
+        lock (_gate)
+            return _registeredAtStartup.Contains(pluginId) || _routesSettled.Contains(pluginId);
     }
 
     private bool WasRegisteredAtStartup(Ulid pluginId)

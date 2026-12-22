@@ -13,6 +13,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Logging;
+using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Mvc;
 
@@ -31,7 +32,8 @@ namespace NoMercy.Api.Plugins;
 public class PluginApplicationPartRegistrar(
     ApplicationPartManager partManager,
     PluginActionDescriptorChangeProvider changeProvider,
-    ILogger<PluginApplicationPartRegistrar> logger
+    ILogger<PluginApplicationPartRegistrar> logger,
+    IPluginRestartAdvisor? restartAdvisor = null
 ) : IPluginAssemblyCatalog
 {
     private readonly ConcurrentDictionary<Ulid, AttachedPlugin> _attached = new();
@@ -95,14 +97,24 @@ public class PluginApplicationPartRegistrar(
 
         Assembly? assembly = pluginManager.GetPluginInstance(info.Id)?.GetType().Assembly;
 
-        if (assembly is null || !CarriesControllers(assembly))
+        if (assembly is null)
             return false;
+
+        // Nothing to attach is also a settled answer: no route is waiting on a restart.
+        if (!CarriesControllers(assembly))
+        {
+            restartAdvisor?.MarkRoutesSettled(info.Id);
+            return false;
+        }
 
         if (_attached.TryGetValue(info.Id, out AttachedPlugin? attached))
         {
             // The running copy's controllers are already served: nothing to do.
             if (ReferenceEquals(attached.Assembly, assembly))
+            {
+                restartAdvisor?.MarkRoutesSettled(info.Id);
                 return false;
+            }
 
             // An update loaded a new copy beside the old one. Serve the new
             // copy's controllers, and let go of the old assembly so its load
@@ -112,6 +124,7 @@ public class PluginApplicationPartRegistrar(
 
         partManager.ApplicationParts.Add(new AssemblyPart(assembly));
         _attached[info.Id] = new(assembly, info.Capabilities?.RestAnonymous ?? false);
+        restartAdvisor?.MarkRoutesSettled(info.Id);
 
         logger.LogInformation(
             "Attached controllers from plugin {PluginName} ({PluginId}).",
@@ -124,6 +137,8 @@ public class PluginApplicationPartRegistrar(
 
     public void Detach(Ulid pluginId)
     {
+        restartAdvisor?.MarkRoutesDetached(pluginId);
+
         if (!_attached.TryRemove(pluginId, out AttachedPlugin? attached))
             return;
 
