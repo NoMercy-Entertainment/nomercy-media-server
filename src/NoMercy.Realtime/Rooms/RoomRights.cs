@@ -37,11 +37,11 @@ public sealed class RoomRights(
         if (kind == RoomNames.PluginKind)
             return PluginAllows(caller, RoomNames.IdOf(room));
 
-        // A kind with its own rule decides for guests too (a party's playback rooms).
+        // A kind with its own rule decides for guests too (a guest group's playback rooms).
         if (_kinds.TryGetValue(kind, out IRoomAccess? access))
             return access.CanJoin(caller, RoomNames.IdOf(room));
 
-        // A guest reaches only the rooms of its own party.
+        // A guest reaches only the rooms of its own group.
         if (caller.IsGuest)
             return false;
 

@@ -200,7 +200,7 @@ public sealed class RoomRightsParityTests
     {
         RealtimeCaller guest = RealtimeCaller.Guest(
             "grant-1",
-            "party-7",
+            "group-7",
             GuestPermission.Grantable
         );
 

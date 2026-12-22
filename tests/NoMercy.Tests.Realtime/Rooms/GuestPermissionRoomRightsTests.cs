@@ -21,7 +21,7 @@ public sealed class GuestPermissionRoomRightsTests
 {
     private static readonly RealtimeCaller EverythingGranted = RealtimeCaller.Guest(
         "grant-1",
-        "party-7",
+        "group-7",
         GuestPermission.Grantable
     );
 

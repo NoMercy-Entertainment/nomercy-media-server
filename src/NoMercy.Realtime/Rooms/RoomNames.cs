@@ -55,7 +55,7 @@ public static class RoomNames
 
     public static string MusicSession(string sessionId) => $"{MusicSessionKind}:{sessionId}";
 
-    /// <summary>The playback of one user, or of one watch party for its guests; the id is the user id or the party id.</summary>
+    /// <summary>The playback of one user, or of one guest group; the id is the user id or the group id.</summary>
     public static string VideoSession(string sessionId) => $"{VideoSessionKind}:{sessionId}";
 
     public static string PluginEvents(string pluginId) => Plugin(pluginId, PluginEventsRoom);
@@ -63,7 +63,7 @@ public static class RoomNames
     /// <summary>The room of one queued job, by its queue id.</summary>
     public static string Job(int jobId) => $"{JobKind}:{jobId}";
 
-    /// <summary>A room a plugin owns: "plugin:watch-party:party:7". The plugin's access hook decides who joins.</summary>
+    /// <summary>A room a plugin owns: "plugin:example:room:7". The plugin's access hook decides who joins.</summary>
     public static string Plugin(string pluginId, string room) => $"{PluginKind}:{pluginId}:{room}";
 
     /// <summary>The kind of every room name written above.</summary>

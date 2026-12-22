@@ -61,7 +61,7 @@ public sealed class TranscodeRoomAccessTests
 
         Rights().CanJoin(Member(Me), room).Should().BeTrue();
         Rights().CanJoin(Member(Other), room).Should().BeFalse();
-        Rights().CanJoin(RealtimeCaller.Guest("grant-1", "party-7"), room).Should().BeFalse();
+        Rights().CanJoin(RealtimeCaller.Guest("grant-1", "group-7"), room).Should().BeFalse();
         Rights().CanJoin(Member(Me), RoomNames.Transcode("live-2")).Should().BeFalse();
     }
 

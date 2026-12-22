@@ -11,7 +11,8 @@
 
 namespace NoMercy.Realtime.Playback;
 
-internal sealed class NoPartyHosts : IPartyHosts
+/// <summary>The host that runs a guest group. A guest's request acts on the host's session.</summary>
+public interface IGuestGroupHosts
 {
-    public Guid? HostOf(string partyId) => null;
+    Guid? HostOf(string groupId);
 }

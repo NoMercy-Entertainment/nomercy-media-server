@@ -56,14 +56,14 @@ public sealed class InstalledPluginRoomAccessTests
     }
 
     [Fact]
-    public void CanJoin_PartyGuest_IsRefusedWithoutAskingTheResolver()
+    public void CanJoin_GroupGuest_IsRefusedWithoutAskingTheResolver()
     {
         Mock<IPluginAccessResolver> access = new(MockBehavior.Strict);
         RoomRights rights = new([], [new InstalledPluginRoomAccess(access.Object)]);
 
         rights
             .CanJoin(
-                RealtimeCaller.Guest("grant-1", "party-7"),
+                RealtimeCaller.Guest("grant-1", "group-7"),
                 RoomNames.PluginEvents(Plugin.ToString())
             )
             .Should()

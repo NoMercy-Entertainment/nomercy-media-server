@@ -339,10 +339,10 @@ public sealed class RealtimeHubTests
     {
         Mock<IHubContext<RealtimeHub>> hub = new();
         hub.SetupGet(context => context.Groups).Returns(_groups.Object);
-        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", "party-7");
+        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", "group-7");
         RealtimeHub realtime = new(
             new FixedCallers(guest),
-            new RoomRights([new PartyRooms()]),
+            new RoomRights([new GroupRooms()]),
             _versions,
             _connections,
             _devices,
@@ -352,7 +352,7 @@ public sealed class RealtimeHubTests
             Context = _context.Object,
             Groups = _groups.Object,
         };
-        string room = RoomNames.Plugin("watch-party", "party:party-7");
+        string room = RoomNames.Plugin("guest-room", "room:group-7");
         await realtime.OnConnectedAsync();
         await realtime.Join(RuneJson.Write(new[] { room }));
 
@@ -377,8 +377,8 @@ public sealed class RealtimeHubTests
         Mock<HubCallerContext> memberContext = new();
         memberContext.SetupGet(context => context.ConnectionId).Returns("connection-2");
         RealtimeHub guest = new(
-            new FixedCallers(RealtimeCaller.Guest("grant-1", "party-7")),
-            new RoomRights([new PartyRooms()]),
+            new FixedCallers(RealtimeCaller.Guest("grant-1", "group-7")),
+            new RoomRights([new GroupRooms()]),
             _versions,
             _connections,
             _devices,
@@ -416,11 +416,10 @@ public sealed class RealtimeHubTests
         stop.Payload["sessionId"]!.Value<string>().Should().Be("grant-1");
     }
 
-    private sealed class PartyRooms : IPluginRoomAccess
+    private sealed class GroupRooms : IPluginRoomAccess
     {
-        public string PluginId => "watch-party";
+        public string PluginId => "guest-room";
 
-        public bool CanJoin(RealtimeCaller caller, string room) =>
-            room == $"party:{caller.PartyId}";
+        public bool CanJoin(RealtimeCaller caller, string room) => room == $"room:{caller.GroupId}";
     }
 }

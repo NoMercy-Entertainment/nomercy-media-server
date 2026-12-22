@@ -18,11 +18,11 @@ using NoMercy.Rune.Realtime;
 
 namespace NoMercy.Realtime.Playback;
 
-/// <summary>The playback requests of one room kind (video or music) on /realtime, for the user's own session or a party's.</summary>
+/// <summary>The playback requests of one room kind (video or music) on /realtime, for the user's own session or a guest group's.</summary>
 public sealed class PlaybackRealtime(
     PlaybackKind playback,
     IPlaybackCommands commands,
-    IPartyHosts parties,
+    IGuestGroupHosts groupHosts,
     IRealtimePublisher publisher
 ) : IRealtimeFeature
 {
@@ -47,7 +47,7 @@ public sealed class PlaybackRealtime(
             return Refusal.Of(403, "A request acts only on the caller's own session", null);
 
         if (OwnerOf(caller, sessionId) is not { } owner)
-            return Refusal.Of(403, "This party has no host on this server", null);
+            return Refusal.Of(403, "This group has no host on this server", null);
 
         PlaybackResult result = await commands.Run(
             playback,
@@ -94,7 +94,7 @@ public sealed class PlaybackRealtime(
     private static string? SessionOf(RealtimeCaller caller) =>
         caller switch
         {
-            { IsGuest: true } => caller.PartyId,
+            { IsGuest: true } => caller.GroupId,
             { UserId: { } userId } => userId.ToString(),
             _ => null,
         };
@@ -102,7 +102,7 @@ public sealed class PlaybackRealtime(
     private Guid? OwnerOf(RealtimeCaller caller, string sessionId) =>
         caller.IsGuest switch
         {
-            true => parties.HostOf(sessionId),
+            true => groupHosts.HostOf(sessionId),
             false => caller.UserId,
         };
 }

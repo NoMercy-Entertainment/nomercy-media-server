@@ -36,7 +36,7 @@ public sealed class PlaybackRightsTests
         return new(
             PlaybackKind.Video,
             _commands.Object,
-            Mock.Of<IPartyHosts>(),
+            Mock.Of<IGuestGroupHosts>(),
             new RecordingPublisher()
         );
     }

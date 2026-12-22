@@ -15,7 +15,7 @@ using NoMercy.Realtime.Callers;
 namespace NoMercy.Realtime.Guests;
 
 /// <summary>
-/// Reads a guest's party grant from its sign-in. The watch party fills it; with no grant source every guest is refused.
+/// Reads a guest's group grant from its sign-in. A plugin fills it; with no grant source every guest is refused.
 /// </summary>
 public interface IGuestGrants
 {

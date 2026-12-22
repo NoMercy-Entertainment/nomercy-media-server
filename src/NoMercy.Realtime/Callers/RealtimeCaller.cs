@@ -15,14 +15,14 @@ namespace NoMercy.Realtime.Callers;
 
 /// <summary>
 /// Who is on the other end of a connection. A member is an account with server access;
-/// a guest holds one temporary party grant and is never a member, so it never reaches library rooms.
+/// a guest holds one temporary group grant and is never a member, so it never reaches library rooms.
 /// </summary>
 public sealed record RealtimeCaller
 {
     public Guid? UserId { get; private init; }
     public string? DeviceId { get; private init; }
     public string? GrantId { get; private init; }
-    public string? PartyId { get; private init; }
+    public string? GroupId { get; private init; }
 
     public bool IsGuest => GrantId is not null;
 
@@ -72,13 +72,13 @@ public sealed record RealtimeCaller
 
     public static RealtimeCaller Guest(
         string grantId,
-        string partyId,
+        string groupId,
         IReadOnlySet<string>? permissions = null
     ) =>
         new()
         {
             GrantId = grantId,
-            PartyId = partyId,
+            GroupId = groupId,
             Permissions = permissions ?? NoPermissions,
         };
 }
