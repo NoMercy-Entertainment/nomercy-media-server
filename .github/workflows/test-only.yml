@@ -41,7 +41,9 @@ jobs:
       - name: Setup .NET Environment
         uses: ./.github/actions/setup-dotnet
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Fetch nomercy-ffmpeg fork (real-encode integration tests)
         env:

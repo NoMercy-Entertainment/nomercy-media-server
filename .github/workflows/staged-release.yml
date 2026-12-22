@@ -29,7 +29,10 @@ jobs:
       - name: Setup .NET Environment
         uses: ./.github/actions/setup-dotnet
         with:
-          dotnet-version: 10.0.x
+          # The projects target net10.0 and compile as C# 15, which only the .NET 11 SDK has.
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Get version from csproj
         id: version
@@ -55,14 +58,18 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
     with:
-      dotnet-version: "10.0.x"
+      dotnet-version: |
+        10.0.x
+        11.0.x
 
   build_executables:
     needs: prepare
     uses: ./.github/workflows/build-executables.yml
     secrets: inherit
     with:
-      dotnet-version: "10.0.x"
+      dotnet-version: |
+        10.0.x
+        11.0.x
       ref: ${{ needs.prepare.outputs.branch }}
 
   build_packages:
