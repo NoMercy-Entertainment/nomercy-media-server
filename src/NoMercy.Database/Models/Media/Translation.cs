@@ -27,16 +27,6 @@ namespace NoMercy.Database.Models.Media;
 [Index(nameof(ArtistId), nameof(Iso31661), IsUnique = true)]
 [Index(nameof(AlbumId), nameof(Iso31661), IsUnique = true)]
 [Index(nameof(GenreId), nameof(Iso6391), IsUnique = true)]
-[Index(nameof(TvId))]
-[Index(nameof(SeasonId))]
-[Index(nameof(EpisodeId))]
-[Index(nameof(MovieId))]
-[Index(nameof(CollectionId))]
-[Index(nameof(PersonId))]
-[Index(nameof(ReleaseGroupId))]
-[Index(nameof(ArtistId))]
-[Index(nameof(AlbumId))]
-[Index(nameof(GenreId))]
 public class Translation : Timestamps
 {
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

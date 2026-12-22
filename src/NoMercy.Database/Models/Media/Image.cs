@@ -27,7 +27,6 @@ namespace NoMercy.Database.Models.Media;
 [Index(nameof(FilePath), nameof(ArtistId), IsUnique = true)]
 [Index(nameof(FilePath), nameof(AlbumId), IsUnique = true)]
 [Index(nameof(FilePath), nameof(TrackId), IsUnique = true)]
-[Index(nameof(FilePath))]
 // The single-column owner-FK indexes (TvId, SeasonId, EpisodeId, MovieId,
 // CollectionId, PersonId, CastCreditId, CrewCreditId, ArtistId, AlbumId, TrackId)
 // are declared in MediaContext.ConfigureImageForeignKeyIndexes as partial indexes

@@ -16,7 +16,6 @@ namespace NoMercy.Database.Models.Libraries;
 
 [PrimaryKey(nameof(LibraryId), nameof(UserId))]
 [Index(nameof(UserId))]
-[Index(nameof(LibraryId))]
 public class LibraryUser
 {
     [JsonProperty("library_id")]

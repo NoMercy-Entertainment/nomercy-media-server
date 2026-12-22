@@ -37,7 +37,6 @@ public enum ContentSegmentType
 /// both.
 /// </summary>
 [PrimaryKey(nameof(Id))]
-[Index(nameof(EpisodeId))]
 [Index(nameof(MovieId))]
 [Index(nameof(EpisodeId), nameof(SegmentType))]
 public class ContentSegment

@@ -15,7 +15,6 @@ using Newtonsoft.Json;
 namespace NoMercy.Database.Models.Movies;
 
 [PrimaryKey(nameof(GenreId), nameof(MovieId))]
-[Index(nameof(GenreId))]
 [Index(nameof(MovieId))]
 public class GenreMovie
 {

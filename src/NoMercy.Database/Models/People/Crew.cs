@@ -21,7 +21,6 @@ namespace NoMercy.Database.Models.People;
 [Index(nameof(CreditId), [nameof(TvId), nameof(JobId)], IsUnique = true)]
 [Index(nameof(CreditId), [nameof(SeasonId), nameof(JobId)], IsUnique = true)]
 [Index(nameof(CreditId), [nameof(EpisodeId), nameof(JobId)], IsUnique = true)]
-[Index(nameof(CreditId))]
 [Index(nameof(PersonId))]
 [Index(nameof(JobId), IsUnique = false)]
 // The single-column owner-FK indexes (MovieId, TvId, SeasonId, EpisodeId) are declared

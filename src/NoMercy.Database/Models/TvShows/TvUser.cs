@@ -15,7 +15,6 @@ using Newtonsoft.Json;
 namespace NoMercy.Database.Models.TvShows;
 
 [PrimaryKey(nameof(TvId), nameof(UserId))]
-[Index(nameof(TvId))]
 [Index(nameof(UserId))]
 public class TvUser
 {

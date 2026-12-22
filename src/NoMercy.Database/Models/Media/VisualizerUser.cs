@@ -20,7 +20,6 @@ namespace NoMercy.Database.Models.Media;
 /// is the current choice. A row with none of the three is removed.
 /// </summary>
 [PrimaryKey(nameof(VisualizerId), nameof(UserId))]
-[Index(nameof(VisualizerId))]
 [Index(nameof(UserId))]
 public class VisualizerUser
 {

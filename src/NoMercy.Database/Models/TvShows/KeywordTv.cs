@@ -15,7 +15,6 @@ using Newtonsoft.Json;
 namespace NoMercy.Database.Models.TvShows;
 
 [PrimaryKey(nameof(KeywordId), nameof(TvId))]
-[Index(nameof(KeywordId))]
 [Index(nameof(TvId))]
 public class KeywordTv
 {

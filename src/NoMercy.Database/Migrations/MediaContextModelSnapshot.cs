@@ -350,8 +350,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("FolderId", "LibraryId");
 
-                    b.HasIndex("FolderId");
-
                     b.HasIndex("LibraryId");
 
                     b.ToTable("FolderLibrary");
@@ -538,8 +536,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("LanguageId", "LibraryId");
 
-                    b.HasIndex("LanguageId");
-
                     b.HasIndex("LibraryId");
 
                     b.ToTable("LanguageLibrary");
@@ -640,8 +636,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("LibraryId", "UserId");
 
-                    b.HasIndex("LibraryId");
-
                     b.HasIndex("UserId");
 
                     b.ToTable("LibraryUser");
@@ -724,8 +718,6 @@ namespace NoMercy.Database.Migrations
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("EpisodeId");
 
                     b.HasIndex("MovieId");
 
@@ -1026,8 +1018,6 @@ namespace NoMercy.Database.Migrations
                     b.HasIndex("EpisodeId")
                         .HasDatabaseName("IX_Images_EpisodeId")
                         .HasFilter("EpisodeId IS NOT NULL");
-
-                    b.HasIndex("FilePath");
 
                     b.HasIndex("MovieId")
                         .HasDatabaseName("IX_Images_MovieId")
@@ -1411,29 +1401,9 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AlbumId");
-
                     b.HasIndex("AnimeDemographicId");
 
                     b.HasIndex("AnimeThemeId");
-
-                    b.HasIndex("ArtistId");
-
-                    b.HasIndex("CollectionId");
-
-                    b.HasIndex("EpisodeId");
-
-                    b.HasIndex("GenreId");
-
-                    b.HasIndex("MovieId");
-
-                    b.HasIndex("PersonId");
-
-                    b.HasIndex("ReleaseGroupId");
-
-                    b.HasIndex("SeasonId");
-
-                    b.HasIndex("TvId");
 
                     b.HasIndex("AlbumId", "Iso31661")
                         .IsUnique();
@@ -1580,13 +1550,9 @@ namespace NoMercy.Database.Migrations
 
                     b.HasIndex("Duration");
 
-                    b.HasIndex("EpisodeId");
-
                     b.HasIndex("Folder");
 
                     b.HasIndex("MetadataId");
-
-                    b.HasIndex("MovieId");
 
                     b.HasIndex("Quality");
 
@@ -1785,8 +1751,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex("VisualizerId");
-
                     b.ToTable("VisualizerUsers");
                 });
 
@@ -1799,8 +1763,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("AnimeDemographicId", "MovieId");
-
-                    b.HasIndex("AnimeDemographicId");
 
                     b.HasIndex("MovieId");
 
@@ -1817,8 +1779,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("AnimeSeasonId", "MovieId");
 
-                    b.HasIndex("AnimeSeasonId");
-
                     b.HasIndex("MovieId");
 
                     b.ToTable("AnimeSeasonMovie");
@@ -1834,8 +1794,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("AnimeThemeId", "MovieId");
 
-                    b.HasIndex("AnimeThemeId");
-
                     b.HasIndex("MovieId");
 
                     b.ToTable("AnimeThemeMovie");
@@ -1850,8 +1808,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("CertificationId", "MovieId");
-
-                    b.HasIndex("CertificationId");
 
                     b.HasIndex("MovieId");
 
@@ -1936,8 +1892,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("CollectionId", "LibraryId");
 
-                    b.HasIndex("CollectionId");
-
                     b.HasIndex("LibraryId");
 
                     b.ToTable("CollectionLibrary");
@@ -1953,10 +1907,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("CollectionId", "MovieId");
 
-                    b.HasIndex("CollectionId");
-
-                    b.HasIndex("MovieId");
-
                     b.HasIndex("MovieId", "CollectionId");
 
                     b.ToTable("CollectionMovie");
@@ -1971,8 +1921,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("CollectionId", "UserId");
-
-                    b.HasIndex("CollectionId");
 
                     b.HasIndex("UserId");
 
@@ -2022,8 +1970,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("GenreId", "MovieId");
 
-                    b.HasIndex("GenreId");
-
                     b.HasIndex("MovieId");
 
                     b.ToTable("GenreMovie");
@@ -2039,8 +1985,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("KeywordId", "MovieId");
 
-                    b.HasIndex("KeywordId");
-
                     b.HasIndex("MovieId");
 
                     b.ToTable("KeywordMovie");
@@ -2055,8 +1999,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("LibraryId", "MovieId");
-
-                    b.HasIndex("LibraryId");
 
                     b.HasIndex("MovieId");
 
@@ -2187,8 +2129,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasIndex("ImdbId");
 
-                    b.HasIndex("LibraryId");
-
                     b.HasIndex("ReleaseDate");
 
                     b.HasIndex("Title");
@@ -2218,8 +2158,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("MovieId", "UserId");
-
-                    b.HasIndex("MovieId");
 
                     b.HasIndex("UserId");
 
@@ -2602,8 +2540,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("AlbumId", "ArtistId");
 
-                    b.HasIndex("AlbumId");
-
                     b.HasIndex("ArtistId");
 
                     b.ToTable("AlbumArtist");
@@ -2618,8 +2554,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("AlbumId", "LibraryId");
-
-                    b.HasIndex("AlbumId");
 
                     b.HasIndex("LibraryId");
 
@@ -2636,8 +2570,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("AlbumId", "MusicGenreId");
 
-                    b.HasIndex("AlbumId");
-
                     b.HasIndex("MusicGenreId");
 
                     b.ToTable("AlbumMusicGenre");
@@ -2652,8 +2584,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("AlbumId", "ReleaseGroupId");
-
-                    b.HasIndex("AlbumId");
 
                     b.HasIndex("ReleaseGroupId");
 
@@ -2670,8 +2600,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("AlbumId", "TrackId");
 
-                    b.HasIndex("AlbumId");
-
                     b.HasIndex("TrackId");
 
                     b.ToTable("AlbumTrack");
@@ -2686,8 +2614,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("AlbumId", "UserId");
-
-                    b.HasIndex("AlbumId");
 
                     b.HasIndex("UserId");
 
@@ -2793,8 +2719,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("ArtistId", "LibraryId");
 
-                    b.HasIndex("ArtistId");
-
                     b.HasIndex("LibraryId");
 
                     b.ToTable("ArtistLibrary");
@@ -2809,8 +2733,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("ArtistId", "MusicGenreId");
-
-                    b.HasIndex("ArtistId");
 
                     b.HasIndex("MusicGenreId");
 
@@ -2827,8 +2749,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("ArtistId", "ReleaseGroupId");
 
-                    b.HasIndex("ArtistId");
-
                     b.HasIndex("ReleaseGroupId");
 
                     b.ToTable("ArtistReleaseGroup");
@@ -2843,8 +2763,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("ArtistId", "TrackId");
-
-                    b.HasIndex("ArtistId");
 
                     b.HasIndex("TrackId");
 
@@ -2861,8 +2779,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("ArtistId", "UserId");
 
-                    b.HasIndex("ArtistId");
-
                     b.HasIndex("UserId");
 
                     b.ToTable("ArtistUser");
@@ -2877,8 +2793,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("LibraryId", "TrackId");
-
-                    b.HasIndex("LibraryId");
 
                     b.HasIndex("TrackId");
 
@@ -2912,8 +2826,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("GenreId", "ReleaseGroupId");
 
-                    b.HasIndex("GenreId");
-
                     b.HasIndex("ReleaseGroupId");
 
                     b.ToTable("MusicGenreReleaseGroup");
@@ -2928,8 +2840,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("GenreId", "TrackId");
-
-                    b.HasIndex("GenreId");
 
                     b.HasIndex("TrackId");
 
@@ -3041,8 +2951,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("PlaylistId", "TrackId");
-
-                    b.HasIndex("PlaylistId");
 
                     b.HasIndex("TrackId");
 
@@ -3201,8 +3109,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasIndex("DiscNumber");
 
-                    b.HasIndex("Filename");
-
                     b.HasIndex("Folder");
 
                     b.HasIndex("FolderId");
@@ -3234,8 +3140,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("TrackId", "UserId");
-
-                    b.HasIndex("TrackId");
 
                     b.HasIndex("UserId");
 
@@ -3271,8 +3175,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CreditId");
 
                     b.HasIndex("EpisodeId")
                         .HasDatabaseName("IX_Casts_EpisodeId")
@@ -3338,8 +3240,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CreditId");
 
                     b.HasIndex("EpisodeId")
                         .HasDatabaseName("IX_Crews_EpisodeId")
@@ -3770,8 +3670,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("AnimeDemographicId", "TvId");
 
-                    b.HasIndex("AnimeDemographicId");
-
                     b.HasIndex("TvId");
 
                     b.ToTable("AnimeDemographicTv");
@@ -3786,8 +3684,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("AnimeSeasonId", "TvId");
-
-                    b.HasIndex("AnimeSeasonId");
 
                     b.HasIndex("TvId");
 
@@ -3804,8 +3700,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("AnimeThemeId", "TvId");
 
-                    b.HasIndex("AnimeThemeId");
-
                     b.HasIndex("TvId");
 
                     b.ToTable("AnimeThemeTv");
@@ -3820,8 +3714,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("CertificationId", "TvId");
-
-                    b.HasIndex("CertificationId");
 
                     b.HasIndex("TvId");
 
@@ -3964,8 +3856,6 @@ namespace NoMercy.Database.Migrations
                         .HasDatabaseName("IX_Episodes_ColorPalette_pending")
                         .HasFilter("ColorPalette IS NULL OR ColorPalette = ''");
 
-                    b.HasIndex("TvId", "SeasonNumber");
-
                     b.HasIndex("TvId", "SeasonNumber", "EpisodeNumber");
 
                     b.ToTable("Episodes", t =>
@@ -3983,8 +3873,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("GenreId", "TvId");
-
-                    b.HasIndex("GenreId");
 
                     b.HasIndex("TvId");
 
@@ -4009,8 +3897,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CreditId");
-
                     b.HasIndex("EpisodeId");
 
                     b.HasIndex("PersonId");
@@ -4030,8 +3916,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("KeywordId", "TvId");
-
-                    b.HasIndex("KeywordId");
 
                     b.HasIndex("TvId");
 
@@ -4055,8 +3939,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("LibraryId", "TvId");
-
-                    b.HasIndex("LibraryId");
 
                     b.HasIndex("TvId");
 
@@ -4464,8 +4346,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasIndex("ImdbId");
 
-                    b.HasIndex("LibraryId");
-
                     b.HasIndex("Title");
 
                     b.HasIndex("TitleSort");
@@ -4495,8 +4375,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("TvId", "UserId");
-
-                    b.HasIndex("TvId");
 
                     b.HasIndex("UserId");
 
@@ -4785,8 +4663,6 @@ namespace NoMercy.Database.Migrations
 
                     b.HasKey("NotificationId", "UserId");
 
-                    b.HasIndex("NotificationId");
-
                     b.HasIndex("UserId");
 
                     b.ToTable("NotificationUser");
@@ -5049,10 +4925,6 @@ namespace NoMercy.Database.Migrations
                     b.HasIndex("SpecialItemId");
 
                     b.HasIndex("TvId");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("VideoFileId");
 
                     b.HasIndex("UserId", "LastPlayedDate");
 

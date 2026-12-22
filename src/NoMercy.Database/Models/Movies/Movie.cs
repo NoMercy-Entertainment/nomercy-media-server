@@ -21,7 +21,6 @@ namespace NoMercy.Database.Models.Movies;
 [PrimaryKey(nameof(Id))]
 [Index(nameof(Title))]
 [Index(nameof(TitleSort))]
-[Index(nameof(LibraryId))]
 [Index(nameof(ImdbId))]
 [Index(nameof(ReleaseDate))]
 [Index(nameof(LibraryId), nameof(TitleSort))]
