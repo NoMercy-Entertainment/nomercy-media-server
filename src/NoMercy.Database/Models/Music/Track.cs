@@ -21,7 +21,6 @@ namespace NoMercy.Database.Models.Music;
 [PrimaryKey(nameof(Id))]
 [Index(nameof(Name))]
 [Index(nameof(Folder))]
-[Index(nameof(Filename))]
 [Index(nameof(TrackNumber))]
 [Index(nameof(DiscNumber))]
 // Non-unique on purpose: a unique constraint would fail to apply on existing

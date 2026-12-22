@@ -23,7 +23,6 @@ namespace NoMercy.Database.Models.People;
 [Index(nameof(CreditId), [nameof(EpisodeId), nameof(RoleId)], IsUnique = true)]
 [Index(nameof(RoleId), IsUnique = false)]
 [Index(nameof(PersonId))]
-[Index(nameof(CreditId))]
 // The single-column owner-FK indexes (MovieId, TvId, SeasonId, EpisodeId) are declared
 // in MediaContext.ConfigureCreditForeignKeyIndexes as partial indexes (WHERE col IS NOT
 // NULL). Each cast credit belongs to exactly one owner, so every FK column is NULL on

@@ -15,7 +15,6 @@ using Newtonsoft.Json;
 namespace NoMercy.Database.Models.Libraries;
 
 [PrimaryKey(nameof(LanguageId), nameof(LibraryId))]
-[Index(nameof(LanguageId))]
 [Index(nameof(LibraryId))]
 public class LanguageLibrary
 {

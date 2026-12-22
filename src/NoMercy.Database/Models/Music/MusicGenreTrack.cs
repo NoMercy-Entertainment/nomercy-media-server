@@ -15,7 +15,6 @@ using Newtonsoft.Json;
 namespace NoMercy.Database.Models.Music;
 
 [PrimaryKey(nameof(GenreId), nameof(TrackId))]
-[Index(nameof(GenreId))]
 [Index(nameof(TrackId))]
 public class MusicGenreTrack
 {

@@ -20,12 +20,10 @@ namespace NoMercy.Database.Models.Users;
 [Index(nameof(VideoFileId), [nameof(UserId), nameof(TvId)], IsUnique = true)]
 [Index(nameof(VideoFileId), [nameof(UserId), nameof(CollectionId)], IsUnique = true)]
 [Index(nameof(VideoFileId), [nameof(UserId), nameof(SpecialId)], IsUnique = true)]
-[Index(nameof(UserId))]
 [Index(nameof(MovieId))]
 [Index(nameof(TvId))]
 [Index(nameof(CollectionId))]
 [Index(nameof(SpecialId))]
-[Index(nameof(VideoFileId))]
 [Index(nameof(UserId), nameof(LastPlayedDate))]
 public class UserData : Timestamps
 {

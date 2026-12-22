@@ -15,7 +15,6 @@ using Newtonsoft.Json;
 namespace NoMercy.Database.Models.Libraries;
 
 [PrimaryKey(nameof(FolderId), nameof(LibraryId))]
-[Index(nameof(FolderId))]
 [Index(nameof(LibraryId))]
 public class FolderLibrary
 {

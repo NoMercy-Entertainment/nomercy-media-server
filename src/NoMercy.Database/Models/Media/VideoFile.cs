@@ -18,8 +18,6 @@ namespace NoMercy.Database.Models.Media;
 
 [PrimaryKey(nameof(Id))]
 [Index(nameof(Filename), nameof(HostFolder), IsUnique = true)]
-[Index(nameof(EpisodeId))]
-[Index(nameof(MovieId))]
 [Index(nameof(Folder))]
 [Index(nameof(Quality))]
 [Index(nameof(Duration))]
