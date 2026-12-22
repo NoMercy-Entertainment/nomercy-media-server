@@ -437,6 +437,8 @@ public class MediaContext : DbContext
             .ToList()
             .ForEach(fk => fk.DeleteBehavior = DeleteBehavior.Cascade);
 
+        ConfigureTitleDeleteCascades(modelBuilder);
+
         // Server-orchestrated cast: device fingerprint uniqueness scoped to
         // owner; SET NULL on owner delete so devices survive but become unowned.
         modelBuilder
@@ -650,6 +652,34 @@ public class MediaContext : DbContext
     public virtual DbSet<EncodeTaskOutcome> EncodeTaskOutcomes { get; init; }
     public virtual DbSet<IncompleteEncode> IncompleteEncodes { get; init; }
     public virtual DbSet<InboxItem> InboxItems { get; init; }
+
+    // A title is deleted by deleting its one row; a single Restrict key under it would stop
+    // that delete. UserData.SpecialItemId is a shadow key, so it is found by column name.
+    private static void ConfigureTitleDeleteCascades(ModelBuilder modelBuilder)
+    {
+        (Type Child, string Column)[] keys =
+        [
+            (typeof(Image), nameof(Image.CastId)),
+            (typeof(Image), nameof(Image.CrewId)),
+            (typeof(Image), nameof(Image.CollectionId)),
+            (typeof(Role), nameof(Role.GuestStarId)),
+            (typeof(Cast), nameof(Cast.RoleId)),
+            (typeof(UserData), "SpecialItemId"),
+            (typeof(UserData), "CollectionId"),
+            (typeof(PlaybackPreference), nameof(PlaybackPreference.CollectionId)),
+            (typeof(Translation), nameof(Translation.CollectionId)),
+            (typeof(CollectionLibrary), "CollectionId"),
+            (typeof(CollectionMovie), "CollectionId"),
+            (typeof(CollectionUser), "CollectionId"),
+        ];
+
+        foreach ((Type child, string column) in keys)
+            modelBuilder
+                .Entity(child)
+                .Metadata.GetForeignKeys()
+                .Single(key => key.Properties.Single().Name == column)
+                .DeleteBehavior = DeleteBehavior.Cascade;
+    }
 
     // PlaylistItem is polymorphic: exactly one of its four owner-FK columns is set per
     // row, so every column is NULL on at least 3/4 of the table (the same sparse-FK
