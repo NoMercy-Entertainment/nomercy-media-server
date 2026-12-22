@@ -125,8 +125,10 @@ public class AddWatchListItemsMigrationTests : IDisposable
 
     private async Task<Ulid> SeedMovieAsync(int movieId)
     {
-        await using MediaContext context = OpenContext();
-        await context.GetService<IMigrator>().MigrateAsync(PreviousMigration);
+        await using MediaContext context = await BeforeVideoFileFolderContext.OpenAtAsync(
+            _databasePath,
+            PreviousMigration
+        );
 
         if (!await context.Users.AnyAsync(u => u.Id == _userId))
         {
@@ -165,7 +167,10 @@ public class AddWatchListItemsMigrationTests : IDisposable
 
     private async Task<Ulid> AddVideoFileAsync(int movieId)
     {
-        await using MediaContext context = OpenContext();
+        await using MediaContext context = await BeforeVideoFileFolderContext.OpenAtAsync(
+            _databasePath,
+            PreviousMigration
+        );
         Ulid id = Ulid.NewUlid();
         context.VideoFiles.Add(
             new()

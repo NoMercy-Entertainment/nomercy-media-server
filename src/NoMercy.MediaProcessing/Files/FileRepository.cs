@@ -19,6 +19,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Streams;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs.Dto;
@@ -65,7 +66,7 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         if (existing is null)
         {
             context.VideoFiles.Add(videoFile);
-            await context.SaveChangesAsync();
+            await context.SaveWithStreamsAsync([videoFile]);
             Logger.App(
                 $"[StoreVideoFile] inserted {videoFile.Filename}",
                 LogEventLevel.Information
@@ -79,6 +80,7 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         existing.Folder = videoFile.Folder;
         existing.HostFolder = videoFile.HostFolder;
         existing.Filename = videoFile.Filename;
+        existing.FolderId = videoFile.FolderId;
         existing.Share = videoFile.Share;
         existing.Duration = videoFile.Duration;
         existing.Languages = videoFile.Languages;
@@ -87,7 +89,7 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         existing._tracks = videoFile._tracks;
         existing.MetadataId = videoFile.MetadataId;
 
-        await context.SaveChangesAsync();
+        await context.SaveWithStreamsAsync([existing]);
         Logger.App($"[StoreVideoFile] updated {videoFile.Filename}", LogEventLevel.Information);
     }
 
@@ -133,7 +135,11 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         existing._subtitles = metadata._subtitles;
         existing._video = metadata._video;
 
-        await context.SaveChangesAsync();
+        List<VideoFile> files = await context
+            .VideoFiles.AsNoTracking()
+            .Where(file => file.MetadataId == existing.Id)
+            .ToListAsync();
+        await context.SaveWithStreamsAsync(files);
         Logger.App(
             $"[StoreMetadata] updated {metadata.Filename} (id={existing.Id})",
             LogEventLevel.Information
@@ -878,12 +884,16 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         CancellationToken ct = default
     )
     {
-        return await context
-            .VideoFiles.Where(vf => vf.Id == videoFileId)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(vf => vf.Subtitles, subtitlesJson),
-                ct
-            );
+        VideoFile? videoFile = await context.VideoFiles.FirstOrDefaultAsync(
+            file => file.Id == videoFileId,
+            ct
+        );
+        if (videoFile is null)
+            return 0;
+
+        videoFile.Subtitles = subtitlesJson;
+        await context.SaveWithStreamsAsync([videoFile], ct);
+        return 1;
     }
 
     /// <inheritdoc />
@@ -903,7 +913,7 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             .Where(videoFile => videoFile.HostFolder == folder)
             .ToListAsync(ct);
 
-        int repointed = 0;
+        List<VideoFile> repointed = [];
 
         foreach (VideoFile videoFile in videoFiles)
         {
@@ -952,13 +962,13 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
                 continue;
 
             videoFile.Tracks = tracks;
-            repointed++;
+            repointed.Add(videoFile);
         }
 
-        if (repointed > 0)
-            await context.SaveChangesAsync(ct);
+        if (repointed.Count > 0)
+            await context.SaveWithStreamsAsync(repointed, ct);
 
-        return repointed;
+        return repointed.Count;
     }
 
     private static bool RepointPreviewMetadata(

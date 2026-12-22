@@ -19,6 +19,7 @@ namespace NoMercy.Database.Models.Media;
 [PrimaryKey(nameof(Id))]
 [Index(nameof(Filename), nameof(HostFolder), IsUnique = true)]
 [Index(nameof(Folder))]
+[Index(nameof(FolderId))]
 [Index(nameof(Quality))]
 [Index(nameof(Duration))]
 [Index(nameof(MovieId), nameof(Folder))]
@@ -58,6 +59,10 @@ public class VideoFile : VideoTracks
 
     [JsonProperty("quality")]
     public string Quality { get; set; } = string.Empty;
+
+    /// <summary>The library folder <see cref="Share"/> names; null once that folder is gone.</summary>
+    [JsonIgnore]
+    public Ulid? FolderId { get; set; }
 
     [JsonProperty("share")]
     public string Share { get; set; } = string.Empty;

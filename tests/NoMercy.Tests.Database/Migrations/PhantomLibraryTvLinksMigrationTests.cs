@@ -351,8 +351,10 @@ public class PhantomLibraryTvLinksMigrationTests : IDisposable
 
     private async Task<MediaContext> OpenAtPreviousMigrationAsync()
     {
-        MediaContext context = OpenContext();
-        await context.GetService<IMigrator>().MigrateAsync(PreviousMigration);
+        MediaContext context = await BeforeVideoFileFolderContext.OpenAtAsync(
+            _databasePath,
+            PreviousMigration
+        );
 
         context.Add(
             new Driver

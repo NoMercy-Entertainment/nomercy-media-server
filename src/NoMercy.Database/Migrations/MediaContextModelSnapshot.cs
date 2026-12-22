@@ -1470,6 +1470,9 @@ namespace NoMercy.Database.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("FolderId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("HostFolder")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -1520,6 +1523,8 @@ namespace NoMercy.Database.Migrations
                     b.HasIndex("Duration");
 
                     b.HasIndex("Folder");
+
+                    b.HasIndex("FolderId");
 
                     b.HasIndex("MetadataId");
 
@@ -1592,6 +1597,100 @@ namespace NoMercy.Database.Migrations
                     b.HasIndex("Codec", "Channels");
 
                     b.ToTable("VideoFileAudioTracks");
+                });
+
+            modelBuilder.Entity("NoMercy.Database.Models.Media.VideoFileStream", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("BitRate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ChannelLayout")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("Channels")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codec")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EndTime")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Ext")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("FileSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("MetadataPosition")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("SampleRate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("StartTime")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VideoFileId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VideoFilePosition")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VideoFileId", "Kind");
+
+                    b.ToTable("VideoFileStreams");
                 });
 
             modelBuilder.Entity("NoMercy.Database.Models.Media.Visualizer", b =>
@@ -5344,6 +5443,11 @@ namespace NoMercy.Database.Migrations
                         .HasForeignKey("EpisodeId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("NoMercy.Database.Models.Libraries.Folder", null)
+                        .WithMany()
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("NoMercy.Database.Models.Media.Metadata", "Metadata")
                         .WithMany()
                         .HasForeignKey("MetadataId")
@@ -5362,6 +5466,15 @@ namespace NoMercy.Database.Migrations
                 });
 
             modelBuilder.Entity("NoMercy.Database.Models.Media.VideoFileAudioTrack", b =>
+                {
+                    b.HasOne("NoMercy.Database.Models.Media.VideoFile", null)
+                        .WithMany()
+                        .HasForeignKey("VideoFileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NoMercy.Database.Models.Media.VideoFileStream", b =>
                 {
                     b.HasOne("NoMercy.Database.Models.Media.VideoFile", null)
                         .WithMany()

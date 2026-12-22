@@ -12,13 +12,16 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.Database;
+using NoMercy.Database.Infrastructure;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Streams;
 using NoMercy.Encoder.Subtitles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Dto;
@@ -230,6 +233,7 @@ public partial class FileLogic(
                 HostFolder = hostFolder.Replace("\\", "/"),
                 Filename = fileName.Replace("\\", "/"),
 
+                FolderId = folder.Id,
                 Share = folder.Id.ToString(),
                 Duration = LeadingZeroHoursRegex()
                     .Replace(
@@ -255,29 +259,7 @@ public partial class FileLogic(
                 return;
             }
 
-            // The only unique index on VideoFiles is (Filename, HostFolder);
-            // SQLite refuses a conflict target that names anything else. The
-            // matched row keeps its Id, which UserData rows point at.
-            await mediaContext
-                .VideoFiles.Upsert(videoFile)
-                .On(vf => new { vf.Filename, vf.HostFolder })
-                .WhenMatched(
-                    (vs, vi) =>
-                        new()
-                        {
-                            EpisodeId = vi.EpisodeId,
-                            MovieId = vi.MovieId,
-                            Folder = vi.Folder,
-                            HostFolder = vi.HostFolder,
-                            Filename = vi.Filename,
-                            Share = vi.Share,
-                            Duration = vi.Duration,
-                            Languages = vi.Languages,
-                            Quality = vi.Quality,
-                            Subtitles = vi.Subtitles,
-                        }
-                )
-                .RunAsync();
+            await UpsertWithStreamsAsync(videoFile);
         }
         catch (Exception e)
         {
@@ -287,6 +269,50 @@ public partial class FileLogic(
             throw;
         }
     }
+
+    private async Task UpsertWithStreamsAsync(VideoFile videoFile)
+    {
+        await using IDbContextTransaction? transaction = await mediaContext.BeginUnlessOpenAsync(
+            CancellationToken.None
+        );
+        await UpsertAsync(videoFile);
+
+        VideoFile stored = await mediaContext
+            .VideoFiles.AsNoTracking()
+            .FirstAsync(file =>
+                file.Filename == videoFile.Filename && file.HostFolder == videoFile.HostFolder
+            );
+        await mediaContext.SaveWithStreamsAsync([stored]);
+
+        if (transaction is not null)
+            await transaction.CommitAsync();
+    }
+
+    // The only unique index on VideoFiles is (Filename, HostFolder);
+    // SQLite refuses a conflict target that names anything else. The
+    // matched row keeps its Id, which UserData rows point at.
+    private Task UpsertAsync(VideoFile videoFile) =>
+        mediaContext
+            .VideoFiles.Upsert(videoFile)
+            .On(vf => new { vf.Filename, vf.HostFolder })
+            .WhenMatched(
+                (vs, vi) =>
+                    new()
+                    {
+                        EpisodeId = vi.EpisodeId,
+                        MovieId = vi.MovieId,
+                        Folder = vi.Folder,
+                        HostFolder = vi.HostFolder,
+                        Filename = vi.Filename,
+                        FolderId = vi.FolderId,
+                        Share = vi.Share,
+                        Duration = vi.Duration,
+                        Languages = vi.Languages,
+                        Quality = vi.Quality,
+                        Subtitles = vi.Subtitles,
+                    }
+            )
+            .RunAsync();
 
     private async Task MediaType()
     {

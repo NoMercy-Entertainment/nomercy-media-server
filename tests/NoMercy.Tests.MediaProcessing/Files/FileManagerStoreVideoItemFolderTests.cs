@@ -306,5 +306,6 @@ public sealed class FileManagerStoreVideoItemFolderTests : IDisposable
 
         stored.Should().NotBeNull();
         stored!.Share.Should().Be(realShare.ToString());
+        stored.FolderId.Should().Be(realShare);
     }
 }
