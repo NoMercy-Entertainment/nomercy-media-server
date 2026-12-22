@@ -119,7 +119,9 @@ jobs:
       - name: Set up .NET for packing
         uses: ./.github/actions/setup-dotnet
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Pack the plugin contract
         run: |

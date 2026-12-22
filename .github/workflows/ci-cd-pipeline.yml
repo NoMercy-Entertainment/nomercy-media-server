@@ -44,7 +44,9 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[test-only]') }}
     uses: ./.github/workflows/test.yml
     with:
-      dotnet-version: "10.0.x"
+      dotnet-version: |
+        10.0.x
+        11.0.x
 
   # Step 2: Calculate next version (no commits or pushes). It reads tags and
   # commits only on a hosted runner, so it starts with the tests.
@@ -61,7 +63,9 @@ jobs:
     uses: ./.github/workflows/build-executables.yml
     secrets: inherit
     with:
-      dotnet-version: "10.0.x"
+      dotnet-version: |
+        10.0.x
+        11.0.x
       version: ${{ needs.version_management.outputs.version }}
 
   # Step 4: Build Linux Packages (before release so packages are included)
@@ -137,7 +141,9 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       # Third-party plugin authors restore these from nuget.org — there is no
       # other distribution path. All four are packed together because a version
