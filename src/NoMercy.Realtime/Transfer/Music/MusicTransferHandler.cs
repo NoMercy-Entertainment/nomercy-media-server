@@ -12,13 +12,9 @@
 namespace NoMercy.Realtime.Transfer.Music;
 
 /// <summary>The music sessions the server keeps, one per account. The server host implements it over its player state.</summary>
-public interface IMusicSessions
+public interface IMusicSessions : ITransferSessions
 {
     MusicSession? ActiveOn(Guid ownerId, string deviceId);
-
-    void MoveTo(Guid ownerId, string deviceId);
-
-    void StopOn(Guid ownerId, string deviceId);
 }
 
 public sealed record MusicSession(
@@ -36,33 +32,16 @@ public sealed record MusicTransferState(
     double Position
 );
 
-public sealed class MusicTransferHandler(IMusicSessions sessions) : ITransferHandler
+public sealed class MusicTransferHandler(IMusicSessions sessions)
+    : SessionTransferHandler<MusicSession>(sessions)
 {
     public const string SessionKind = "music";
 
-    public string Kind => SessionKind;
+    public override string Kind => SessionKind;
 
-    public Task<TransferSnapshot?> Read(Guid ownerId, string deviceId) =>
-        Task.FromResult(
-            sessions.ActiveOn(ownerId, deviceId) switch
-            {
-                null => null,
-                { } session => new TransferSnapshot(
-                    $"{SessionKind}:{ownerId}",
-                    new MusicTransferState(session.Queue, session.Index, session.PositionSeconds)
-                ),
-            }
-        );
+    protected override MusicSession? ActiveOn(Guid ownerId, string deviceId) =>
+        sessions.ActiveOn(ownerId, deviceId);
 
-    public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot)
-    {
-        sessions.MoveTo(ownerId, deviceId);
-        return Task.CompletedTask;
-    }
-
-    public Task Stop(Guid ownerId, string deviceId)
-    {
-        sessions.StopOn(ownerId, deviceId);
-        return Task.CompletedTask;
-    }
+    protected override object StateOf(MusicSession session) =>
+        new MusicTransferState(session.Queue, session.Index, session.PositionSeconds);
 }

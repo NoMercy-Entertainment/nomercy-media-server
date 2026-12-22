@@ -12,13 +12,9 @@
 namespace NoMercy.Realtime.Transfer.Video;
 
 /// <summary>The video sessions the server keeps, one per account. The server host implements it over its player state.</summary>
-public interface IVideoSessions
+public interface IVideoSessions : ITransferSessions
 {
     VideoSession? ActiveOn(Guid ownerId, string deviceId);
-
-    void MoveTo(Guid ownerId, string deviceId);
-
-    void StopOn(Guid ownerId, string deviceId);
 }
 
 /// <summary>A playing video. Setup is the player setup the device plays with, as the server sent it; null for an old client.</summary>
@@ -30,33 +26,16 @@ public sealed record VideoItem(string Type, string Id, int? Season, int? Episode
 /// <summary>The video state a target receives: item, position in seconds, and the player setup to build (SPEC 12.6).</summary>
 public sealed record VideoTransferState(VideoItem Item, double Position, object? Setup = null);
 
-public sealed class VideoTransferHandler(IVideoSessions sessions) : ITransferHandler
+public sealed class VideoTransferHandler(IVideoSessions sessions)
+    : SessionTransferHandler<VideoSession>(sessions)
 {
     public const string SessionKind = "video";
 
-    public string Kind => SessionKind;
+    public override string Kind => SessionKind;
 
-    public Task<TransferSnapshot?> Read(Guid ownerId, string deviceId) =>
-        Task.FromResult(
-            sessions.ActiveOn(ownerId, deviceId) switch
-            {
-                null => null,
-                { } session => new TransferSnapshot(
-                    $"{SessionKind}:{ownerId}",
-                    new VideoTransferState(session.Item, session.PositionSeconds, session.Setup)
-                ),
-            }
-        );
+    protected override VideoSession? ActiveOn(Guid ownerId, string deviceId) =>
+        sessions.ActiveOn(ownerId, deviceId);
 
-    public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot)
-    {
-        sessions.MoveTo(ownerId, deviceId);
-        return Task.CompletedTask;
-    }
-
-    public Task Stop(Guid ownerId, string deviceId)
-    {
-        sessions.StopOn(ownerId, deviceId);
-        return Task.CompletedTask;
-    }
+    protected override object StateOf(VideoSession session) =>
+        new VideoTransferState(session.Item, session.PositionSeconds, session.Setup);
 }

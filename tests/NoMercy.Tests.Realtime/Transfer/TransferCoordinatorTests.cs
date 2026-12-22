@@ -289,7 +289,10 @@ public sealed class TransferCoordinatorTests
         );
 
         _music.Calls.Should().Equal($"stop {Phone}", $"start {Speaker}");
-        _publisher.Of(TransferEvents.Done).Single().Payload!["to"]!.Value<string>().Should().Be(Speaker);
+        _publisher.Of(TransferEvents.Done).Single().Payload!["to"]!
+            .Value<string>()
+            .Should()
+            .Be(Speaker);
     }
 
     [Fact]
@@ -428,6 +431,75 @@ public sealed class TransferCoordinatorTests
 
         reply.Problem!.Status.Should().Be(400);
         reply.Problem.Detail.Should().Be("targetDeviceId");
+    }
+
+    [Fact]
+    public async Task A_request_without_a_transfer_id_is_refused_with_the_field()
+    {
+        await Online(Phone, "music");
+        Envelope request = Request(Tv);
+        ((JObject)request.Payload!).Remove("transferId");
+
+        RealtimeReply reply = await Coordinator().Handle(On(Phone), request);
+
+        reply.Problem!.Status.Should().Be(400);
+        reply.Problem.Detail.Should().Be("transferId");
+    }
+
+    [Fact]
+    public async Task A_request_naming_another_source_than_its_topic_is_refused_with_the_field()
+    {
+        await Online(Phone, "music");
+        Envelope request = Request(Tv);
+        ((JObject)request.Payload!)["sourceDeviceId"] = Speaker;
+
+        RealtimeReply reply = await Coordinator().Handle(On(Phone), request);
+
+        reply.Problem!.Status.Should().Be(400);
+        reply.Problem.Detail.Should().Be("sourceDeviceId");
+        _publisher.Of(TransferEvents.Start).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_running_transfer_id_is_refused_with_409_and_starts_the_target_once()
+    {
+        TransferCoordinator transfers = await Requested();
+
+        RealtimeReply again = await transfers.Handle(On(Phone), Request(Tv));
+
+        again.Problem!.Status.Should().Be(409);
+        again.Problem.Detail.Should().Be("tr-1");
+        _publisher.Of(TransferEvents.Start).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_second_transfer_of_one_session_sends_the_next_version()
+    {
+        TransferCoordinator transfers = await Requested();
+
+        (await transfers.Handle(On(Phone), Request(Tv, "tr-2"))).Status.Should().Be("accepted");
+
+        _publisher
+            .Of(TransferEvents.Start)
+            .Select(sent => sent.Payload!["session"]!["version"]!.Value<long>())
+            .Should()
+            .Equal(1, 2);
+    }
+
+    [Fact]
+    public async Task A_fail_without_a_reason_tells_the_source_start_failed()
+    {
+        TransferCoordinator transfers = await Requested();
+
+        await transfers.Handle(
+            On(Tv),
+            FromTarget(TransferEvents.Fail, new JObject { ["transferId"] = "tr-1" })
+        );
+
+        _publisher.Of(TransferEvents.Failed).Should().ContainSingle().Subject.Payload!["reason"]!
+            .Value<string>()
+            .Should()
+            .Be("start_failed");
     }
 
     [Fact]
