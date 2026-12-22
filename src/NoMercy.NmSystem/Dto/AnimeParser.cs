@@ -47,38 +47,32 @@ public partial class AnimeParser
             FileName = filename,
             Group = match.Groups[1].Value,
             Name = match.Groups[2].Value.Replace("_", " "),
-            Season = match.Groups[3].Success switch
-            {
-                true => int.Parse(match.Groups[3].Value),
-                false => null,
-            },
-            Episode = match.Groups[4].Success switch
-            {
-                true => int.Parse(match.Groups[4].Value),
-                false => null,
-            },
-            Title = match.Groups[5].Success switch
-            {
-                true => match.Groups[5].Value,
-                false => null,
-            },
-            ExtraInfo = match.Groups[6].Success switch
-            {
-                true => match.Groups[6].Value,
-                false => null,
-            },
-            Checksum = match.Groups[7].Success switch
-            {
-                true => match.Groups[7].Value,
-                false => null,
-            },
-            Extension = match.Groups[8].Success switch
-            {
-                true => match.Groups[8].Value,
-                false => null,
-            },
+            Season = OptionalNumber(match, 3),
+            Episode = OptionalNumber(match, 4),
+            Title = OptionalText(match, 5),
+            ExtraInfo = OptionalText(match, 6),
+            Checksum = OptionalText(match, 7),
+            Extension = OptionalText(match, 8),
         };
 
         return info;
+    }
+
+    private static string? OptionalText(Match match, int groupIndex)
+    {
+        return match.Groups[groupIndex].Success switch
+        {
+            true => match.Groups[groupIndex].Value,
+            false => null,
+        };
+    }
+
+    private static int? OptionalNumber(Match match, int groupIndex)
+    {
+        return match.Groups[groupIndex].Success switch
+        {
+            true => int.Parse(match.Groups[groupIndex].Value),
+            false => null,
+        };
     }
 }

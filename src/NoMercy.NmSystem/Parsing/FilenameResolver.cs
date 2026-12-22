@@ -58,24 +58,9 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         return resolved;
     }
 
-    /// <summary>The show name hidden behind a leading number, "Episode N" or "(2001)".</summary>
-    private static string? TitleFromNameShape(string rawFileName)
+    /// <summary>Where the title ends: the first separator, bracket, episode marker or release token.</summary>
+    private static int EarliestTitleCut(string text)
     {
-        string text = LeadingGroupOrYear().Replace(rawFileName, string.Empty);
-        if (
-            text.Length < rawFileName.Length
-            && rawFileName.StartsWith('[')
-            && NumberTitleBeforeEpisode().Match(text) is { Success: true } numbered
-        )
-            return numbered.Groups["t"].Value;
-
-        Match prefix = LeadingEpisodePrefix().Match(text);
-        bool bareTitleAllowed = prefix.Success switch
-        {
-            true => !prefix.Value.Contains(" -") && !prefix.Value.Contains("- "),
-            false => rawFileName.StartsWith('('),
-        };
-        text = LeadingEpisodePrefix().Replace(text, string.Empty);
         int cut = text.Length;
         foreach (
             int at in new[]
@@ -98,6 +83,29 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             if (at >= 0 && at < cut)
                 cut = at;
         }
+
+        return cut;
+    }
+
+    /// <summary>The show name hidden behind a leading number, "Episode N" or "(2001)".</summary>
+    private static string? TitleFromNameShape(string rawFileName)
+    {
+        string text = LeadingGroupOrYear().Replace(rawFileName, string.Empty);
+        if (
+            text.Length < rawFileName.Length
+            && rawFileName.StartsWith('[')
+            && NumberTitleBeforeEpisode().Match(text) is { Success: true } numbered
+        )
+            return numbered.Groups["t"].Value;
+
+        Match prefix = LeadingEpisodePrefix().Match(text);
+        bool bareTitleAllowed = prefix.Success switch
+        {
+            true => !prefix.Value.Contains(" -") && !prefix.Value.Contains("- "),
+            false => rawFileName.StartsWith('('),
+        };
+        text = LeadingEpisodePrefix().Replace(text, string.Empty);
+        int cut = EarliestTitleCut(text);
 
         if (cut == text.Length && !bareTitleAllowed)
             return null;
@@ -921,28 +929,21 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             true => ChineseNumber(season.Groups["s"].Value),
             false => null,
         };
-        return new(
-            seasonNumber,
-            episode,
-            Math.Min(
-                match.Index,
-                season.Success switch
-                {
-                    true => season.Index,
-                    false => match.Index,
-                }
-            ),
-            true,
-            Math.Max(
-                match.Index + match.Length,
-                season.Success switch
-                {
-                    true => season.Index + season.Length,
-                    false => 0,
-                }
-            )
-        );
+        int matchEnd = match.Index + match.Length;
+        int start = season.Success switch
+        {
+            true => Math.Min(match.Index, season.Index),
+            false => match.Index,
+        };
+        int end = season.Success switch
+        {
+            true => Math.Max(matchEnd, season.Index + season.Length),
+            false => matchEnd,
+        };
+        return new(seasonNumber, episode, start, true, end);
     }
+
+    private const string ChineseDigits = "零一二三四五六七八九";
 
     /// <summary>1 to 99 in Chinese numerals: 二, 十, 十一, 二十三.</summary>
     private static int? ChineseNumber(string text)
@@ -950,33 +951,37 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int plain))
             return plain;
 
-        const string Digits = "零一二三四五六七八九";
         int tens = text.IndexOf('十');
         if (tens < 0)
-            return text.Length switch
-            {
-                1 => Digits.IndexOf(text[0]) switch
-                {
-                    >= 0 and var one => one,
-                    _ => null,
-                },
-                _ => null,
-            };
+            return SingleChineseDigit(text);
 
         int high = tens switch
         {
             0 => 1,
-            _ => Digits.IndexOf(text[0]),
+            _ => ChineseDigits.IndexOf(text[0]),
         };
         int low = (tens + 1 < text.Length) switch
         {
-            true => Digits.IndexOf(text[tens + 1]),
+            true => ChineseDigits.IndexOf(text[tens + 1]),
             false => 0,
         };
         return (high < 0 || low < 0) switch
         {
             true => null,
             false => high * 10 + low,
+        };
+    }
+
+    private static int? SingleChineseDigit(string text)
+    {
+        return text.Length switch
+        {
+            1 => ChineseDigits.IndexOf(text[0]) switch
+            {
+                >= 0 and var one => one,
+                _ => null,
+            },
+            _ => null,
         };
     }
 
