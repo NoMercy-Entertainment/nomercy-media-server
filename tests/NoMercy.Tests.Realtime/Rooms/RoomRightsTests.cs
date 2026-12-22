@@ -31,14 +31,14 @@ public sealed class RoomRightsTests
         "device-1",
         TestRoles.Owner
     );
-    private static readonly RealtimeCaller Guest = RealtimeCaller.Guest("grant-1", "party-7");
+    private static readonly RealtimeCaller Guest = RealtimeCaller.Guest("grant-1", "group-7");
 
-    private sealed class WatchParty : IPluginRoomAccess
+    private sealed class GuestRoomAccess : IPluginRoomAccess
     {
-        public string PluginId => "watch-party";
+        public string PluginId => "guest-room";
 
         public bool CanJoin(RealtimeCaller caller, string room) =>
-            caller.PartyId is not null && room == $"party:{caller.PartyId}";
+            caller.GroupId is not null && room == $"room:{caller.GroupId}";
     }
 
     private static RoomRights Rights(params IPluginRoomAccess[] plugins) => new(plugins);
@@ -121,25 +121,22 @@ public sealed class RoomRightsTests
     [Fact]
     public void A_plugin_room_is_refused_without_the_plugins_access_hook()
     {
-        Rights()
-            .CanJoin(Owner, RoomNames.Plugin("watch-party", "party:party-7"))
-            .Should()
-            .BeFalse();
+        Rights().CanJoin(Owner, RoomNames.Plugin("guest-room", "room:group-7")).Should().BeFalse();
     }
 
     [Fact]
     public void The_plugins_access_hook_decides_a_plugin_room()
     {
-        RoomRights rights = Rights(new WatchParty());
+        RoomRights rights = Rights(new GuestRoomAccess());
 
-        rights.CanJoin(Guest, RoomNames.Plugin("watch-party", "party:party-7")).Should().BeTrue();
-        rights.CanJoin(Guest, RoomNames.Plugin("watch-party", "party:party-8")).Should().BeFalse();
+        rights.CanJoin(Guest, RoomNames.Plugin("guest-room", "room:group-7")).Should().BeTrue();
+        rights.CanJoin(Guest, RoomNames.Plugin("guest-room", "room:group-8")).Should().BeFalse();
     }
 
     [Fact]
-    public void A_guest_joins_only_its_own_party_rooms()
+    public void A_guest_joins_only_its_own_group_rooms()
     {
-        RoomRights rights = Rights(new WatchParty());
+        RoomRights rights = Rights(new GuestRoomAccess());
 
         rights.CanJoin(Guest, RoomNames.Server).Should().BeFalse();
         rights.CanJoin(Guest, RoomNames.Page("/pages/home")).Should().BeFalse();

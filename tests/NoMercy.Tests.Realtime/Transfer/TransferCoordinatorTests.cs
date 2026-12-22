@@ -296,13 +296,13 @@ public sealed class TransferCoordinatorTests
     }
 
     [Fact]
-    public async Task A_party_guest_cannot_move_the_hosts_session()
+    public async Task A_group_guest_cannot_move_the_hosts_session()
     {
         await Online(Phone, "music");
         await Online(Tv, "music");
         RealtimeCaller guest = RealtimeCaller.Guest(
             "grant-1",
-            "party-1",
+            "group-1",
             GuestPermission.Grantable.ToHashSet()
         );
 
@@ -413,7 +413,7 @@ public sealed class TransferCoordinatorTests
 
         RealtimeReply stranger = await Coordinator().Handle(On("device-x", Other), Request(Tv));
         RealtimeReply guest = await Coordinator()
-            .Handle(RealtimeCaller.Guest("grant-1", "party-1"), Request(Tv));
+            .Handle(RealtimeCaller.Guest("grant-1", "group-1"), Request(Tv));
 
         stranger.Problem!.Status.Should().Be(403);
         guest.Problem!.Status.Should().Be(403);

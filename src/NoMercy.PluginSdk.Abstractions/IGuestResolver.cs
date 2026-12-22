@@ -21,5 +21,5 @@ public interface IGuestResolver : IPlugin
     GuestTicket? Resolve(Guid subject);
 }
 
-/// <summary>One guest's grant and the party it joins. Both are the plugin's own ids.</summary>
-public sealed record GuestTicket(string GrantId, string PartyId);
+/// <summary>One guest's grant and the guest group it joins. Both are the plugin's own ids.</summary>
+public sealed record GuestTicket(string GrantId, string GroupId);

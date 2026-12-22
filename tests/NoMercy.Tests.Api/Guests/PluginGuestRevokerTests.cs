@@ -23,7 +23,7 @@ namespace NoMercy.Tests.Api.Guests;
 [Trait("Category", "Authorization")]
 public sealed class PluginGuestRevokerTests
 {
-    private static readonly Ulid PartyPlugin = Ulid.NewUlid();
+    private static readonly Ulid GuestPlugin = Ulid.NewUlid();
     private static readonly Ulid OtherPlugin = Ulid.NewUlid();
 
     private readonly RealtimeConnections _connections = new();
@@ -48,20 +48,20 @@ public sealed class PluginGuestRevokerTests
     }
 
     private static RealtimeCaller GuestOf(Ulid plugin, string ticketGrantId) =>
-        RealtimeCaller.Guest(PluginGuestGrantId.Of(plugin, ticketGrantId), "party-7");
+        RealtimeCaller.Guest(PluginGuestGrantId.Of(plugin, ticketGrantId), "group-7");
 
     [Fact]
     public async Task RevokeAsync_ClosesOnlyTheGuestsOfThatPlugin()
     {
-        Mock<HubCallerContext> mine = Open("c-1", GuestOf(PartyPlugin, "friend-1"));
-        Mock<HubCallerContext> alsoMine = Open("c-2", GuestOf(PartyPlugin, "friend-2"));
+        Mock<HubCallerContext> mine = Open("c-1", GuestOf(GuestPlugin, "friend-1"));
+        Mock<HubCallerContext> alsoMine = Open("c-2", GuestOf(GuestPlugin, "friend-2"));
         Mock<HubCallerContext> theirs = Open("c-3", GuestOf(OtherPlugin, "friend-1"));
         Mock<HubCallerContext> member = Open(
             "c-4",
             RealtimeCaller.Member(Guid.NewGuid(), "device-1", MediaRole.Viewer.Keys)
         );
 
-        await _revoker.RevokeAsync(PartyPlugin);
+        await _revoker.RevokeAsync(GuestPlugin);
 
         mine.Verify(context => context.Abort(), Times.Once);
         alsoMine.Verify(context => context.Abort(), Times.Once);
@@ -72,10 +72,10 @@ public sealed class PluginGuestRevokerTests
     [Fact]
     public async Task RevokeAsync_DoesNotMarkTheGrantRevokedForeverSoAReconsentedPluginWorks()
     {
-        RealtimeCaller guest = GuestOf(PartyPlugin, "friend-1");
+        RealtimeCaller guest = GuestOf(GuestPlugin, "friend-1");
         Open("c-1", guest);
 
-        await _revoker.RevokeAsync(PartyPlugin);
+        await _revoker.RevokeAsync(GuestPlugin);
 
         _connections.IsRevoked(guest).Should().BeFalse();
     }
@@ -83,10 +83,10 @@ public sealed class PluginGuestRevokerTests
     [Fact]
     public void OwnedBy_APluginIdThatOnlySharesThePrefixText_DoesNotMatch()
     {
-        Func<string, bool> owned = PluginGuestGrantId.OwnedBy(PartyPlugin);
+        Func<string, bool> owned = PluginGuestGrantId.OwnedBy(GuestPlugin);
 
-        owned(PluginGuestGrantId.Of(PartyPlugin, "friend-1")).Should().BeTrue();
+        owned(PluginGuestGrantId.Of(GuestPlugin, "friend-1")).Should().BeTrue();
         owned(PluginGuestGrantId.Of(OtherPlugin, "friend-1")).Should().BeFalse();
-        owned($"{PartyPlugin}x:friend-1").Should().BeFalse();
+        owned($"{GuestPlugin}x:friend-1").Should().BeFalse();
     }
 }

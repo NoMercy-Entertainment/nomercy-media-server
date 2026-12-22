@@ -14,8 +14,8 @@ using NoMercy.Realtime.Callers;
 namespace NoMercy.Realtime.Rooms;
 
 /// <summary>
-/// The playback rooms of a user (the user id) and of a watch party (the party id). A member joins their own;
-/// a guest joins only the room of the party their grant names.
+/// The playback rooms of a user (the user id) and of a guest group (the group id). A member joins their own;
+/// a guest joins only the room of the group their grant names.
 /// </summary>
 public sealed class SessionRoomAccess(string kind) : IRoomAccess
 {
@@ -24,7 +24,7 @@ public sealed class SessionRoomAccess(string kind) : IRoomAccess
     public bool CanJoin(RealtimeCaller caller, string id) =>
         caller switch
         {
-            { IsGuest: true } => caller.PartyId == id,
+            { IsGuest: true } => caller.GroupId == id,
             { UserId: { } userId } => userId.ToString() == id,
             _ => false,
         };

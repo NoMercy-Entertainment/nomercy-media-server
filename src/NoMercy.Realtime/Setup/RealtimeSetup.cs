@@ -100,7 +100,7 @@ public static class RealtimeSetup
     private static void AddPlayback(IServiceCollection services)
     {
         services.TryAddSingleton<IPlaybackCommands, NoPlaybackCommands>();
-        services.TryAddSingleton<IPartyHosts, NoPartyHosts>();
+        services.TryAddSingleton<IGuestGroupHosts, NoGuestGroupHosts>();
         services.AddSingleton<IRoomAccess>(new SessionRoomAccess(RoomNames.VideoSessionKind));
         services.AddSingleton<IRoomAccess>(new SessionRoomAccess(RoomNames.MusicSessionKind));
         AddPlaybackKind(services, PlaybackKind.Video);
@@ -111,7 +111,7 @@ public static class RealtimeSetup
         services.AddSingleton<IRealtimeFeature>(provider => new PlaybackRealtime(
             kind,
             provider.GetRequiredService<IPlaybackCommands>(),
-            provider.GetRequiredService<IPartyHosts>(),
+            provider.GetRequiredService<IGuestGroupHosts>(),
             provider.GetRequiredService<IRealtimePublisher>()
         ));
 

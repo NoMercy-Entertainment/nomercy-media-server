@@ -25,7 +25,7 @@ public sealed class PlaybackRealtimeTests
 {
     private static readonly Guid Me = Guid.Parse("00000000-0000-4000-8000-000000000001");
     private static readonly Guid Other = Guid.Parse("00000000-0000-4000-8000-000000000002");
-    private const string Party = "party-7";
+    private const string Group = "group-7";
 
     private sealed class RecordingCommands : IPlaybackCommands
     {
@@ -39,12 +39,12 @@ public sealed class PlaybackRealtimeTests
         }
     }
 
-    private sealed class Hosts(Guid? host) : IPartyHosts
+    private sealed class Hosts(Guid? host) : IGuestGroupHosts
     {
-        public Guid? HostOf(string partyId) =>
-            partyId switch
+        public Guid? HostOf(string groupId) =>
+            groupId switch
             {
-                Party => host,
+                Group => host,
                 _ => null,
             };
     }
@@ -107,27 +107,27 @@ public sealed class PlaybackRealtimeTests
     [Theory]
     [InlineData("video")]
     [InlineData("music")]
-    public void A_guest_joins_only_the_session_room_of_its_own_party(string which)
+    public void A_guest_joins_only_the_session_room_of_its_own_group(string which)
     {
         PlaybackKind kind = KindOf(which);
-        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
+        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Group);
 
-        Rights().CanJoin(guest, Room(kind, Party)).Should().BeTrue();
-        Rights().CanJoin(guest, Room(kind, "party-8")).Should().BeFalse();
+        Rights().CanJoin(guest, Room(kind, Group)).Should().BeTrue();
+        Rights().CanJoin(guest, Room(kind, "group-8")).Should().BeFalse();
         Rights().CanJoin(guest, Room(kind, Me.ToString())).Should().BeFalse();
     }
 
     private static RealtimeCaller GuestHolding(params string[] permissions) =>
-        RealtimeCaller.Guest("grant-1", Party, permissions.ToHashSet());
+        RealtimeCaller.Guest("grant-1", Group, permissions.ToHashSet());
 
     [Fact]
-    public async Task A_guest_request_acts_on_the_session_of_the_party_host()
+    public async Task A_guest_request_acts_on_the_session_of_the_group_host()
     {
         PlaybackKind kind = PlaybackKind.Video;
         RealtimeCaller guest = GuestHolding(GuestPermission.HistoryWrite);
 
         RealtimeReply reply = await Feature(kind, host: Me)
-            .Handle(guest, "c-9", Request(Room(kind, Party), "video.SetTime"));
+            .Handle(guest, "c-9", Request(Room(kind, Group), "video.SetTime"));
 
         reply.Status.Should().Be("accepted");
         _commands.Calls.Should().ContainSingle().Which.OwnerId.Should().Be(Me);
@@ -142,7 +142,7 @@ public sealed class PlaybackRealtimeTests
             .Handle(
                 GuestHolding(GuestPermission.PlaybackControl),
                 "c-9",
-                Request(Room(kind, Party), "video.PlaybackCommand")
+                Request(Room(kind, Group), "video.PlaybackCommand")
             );
 
         reply.Status.Should().Be("accepted");
@@ -164,7 +164,7 @@ public sealed class PlaybackRealtimeTests
             .Handle(
                 GuestHolding(GuestPermission.PlaybackControl),
                 "c-9",
-                Request(Room(kind, Party), @event)
+                Request(Room(kind, Group), @event)
             );
 
         reply.Problem!.Status.Should().Be(403);
@@ -183,7 +183,7 @@ public sealed class PlaybackRealtimeTests
         PlaybackKind kind = KindOf(which);
 
         RealtimeReply reply = await Feature(kind, host: Me)
-            .Handle(GuestHolding(), "c-9", Request(Room(kind, Party), @event));
+            .Handle(GuestHolding(), "c-9", Request(Room(kind, Group), @event));
 
         reply.Problem!.Status.Should().Be(403);
         _commands.Calls.Should().BeEmpty();
@@ -202,7 +202,7 @@ public sealed class PlaybackRealtimeTests
             .Handle(
                 GuestHolding([.. GuestPermission.Grantable]),
                 "c-9",
-                Request(Room(kind, Party), @event)
+                Request(Room(kind, Group), @event)
             );
 
         reply.Status.Should().Be("accepted");
@@ -221,7 +221,7 @@ public sealed class PlaybackRealtimeTests
     }
 
     [Fact]
-    public async Task A_guest_of_a_party_without_a_host_is_refused()
+    public async Task A_guest_of_a_group_without_a_host_is_refused()
     {
         RealtimeCaller guest = GuestHolding(GuestPermission.PlaybackControl);
 
@@ -229,7 +229,7 @@ public sealed class PlaybackRealtimeTests
             .Handle(
                 guest,
                 "c-9",
-                Request(Room(PlaybackKind.Music, Party), "music.PlaybackCommand")
+                Request(Room(PlaybackKind.Music, Group), "music.PlaybackCommand")
             );
 
         reply.Status.Should().Be("refused");

@@ -11,8 +11,7 @@
 
 namespace NoMercy.Realtime.Playback;
 
-/// <summary>The host that runs a watch party. A guest's request acts on the host's session.</summary>
-public interface IPartyHosts
+internal sealed class NoGuestGroupHosts : IGuestGroupHosts
 {
-    Guid? HostOf(string partyId);
+    public Guid? HostOf(string groupId) => null;
 }

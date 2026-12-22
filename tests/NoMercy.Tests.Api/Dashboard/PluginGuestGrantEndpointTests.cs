@@ -40,7 +40,7 @@ public class PluginGuestGrantEndpointTests
                 new()
                 {
                     Id = PluginId,
-                    Name = "Watch Party",
+                    Name = "Guest Plugin",
                     Description = "",
                     Version = new(1, 0, 0),
                     Status = PluginStatus.Active,

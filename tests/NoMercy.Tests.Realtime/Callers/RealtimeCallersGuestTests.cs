@@ -50,10 +50,10 @@ public sealed class RealtimeCallersGuestTests
         return new RealtimeCallers(_policy.Object, _grants.Object).Of(context.Object);
     }
 
-    private static RealtimeCaller PartyGuest() =>
+    private static RealtimeCaller GroupGuest() =>
         RealtimeCaller.Guest(
             "grant-1",
-            "party-7",
+            "group-7",
             new HashSet<string> { GuestPermission.PlaybackRead }
         );
 
@@ -63,7 +63,7 @@ public sealed class RealtimeCallersGuestTests
         _policy
             .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.ServerInfo))
             .Returns(true);
-        _grants.Setup(g => g.GuestOf(It.IsAny<ClaimsPrincipal>())).Returns(PartyGuest());
+        _grants.Setup(g => g.GuestOf(It.IsAny<ClaimsPrincipal>())).Returns(GroupGuest());
 
         RealtimeCaller? caller = Open();
 
@@ -75,7 +75,7 @@ public sealed class RealtimeCallersGuestTests
     [Fact]
     public void Of_ANonMemberWithAGuestGrant_IsThatGuestWithItsPermissions()
     {
-        _grants.Setup(g => g.GuestOf(It.IsAny<ClaimsPrincipal>())).Returns(PartyGuest());
+        _grants.Setup(g => g.GuestOf(It.IsAny<ClaimsPrincipal>())).Returns(GroupGuest());
 
         RealtimeCaller? caller = Open();
 

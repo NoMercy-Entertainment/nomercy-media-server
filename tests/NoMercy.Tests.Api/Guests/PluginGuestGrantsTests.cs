@@ -46,7 +46,7 @@ public sealed class PluginGuestGrantsTests : IDisposable
         _resolver.SetupGet(resolver => resolver.Id).Returns(PluginId);
         _resolver
             .Setup(resolver => resolver.Resolve(Friend))
-            .Returns(new GuestTicket("friend-1", "party-7"));
+            .Returns(new GuestTicket("friend-1", "group-7"));
         _plugins
             .Setup(plugins => plugins.GetPluginsOfType<IGuestResolver>())
             .Returns(new[] { _resolver.Object });
@@ -91,7 +91,7 @@ public sealed class PluginGuestGrantsTests : IDisposable
         guest!.IsGuest.Should().BeTrue();
         guest.Permissions.Should().BeEquivalentTo(["playback.control"]);
         guest.GrantId.Should().Be($"{PluginId}:friend-1");
-        guest.PartyId.Should().Be("party-7");
+        guest.GroupId.Should().Be("group-7");
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class PluginGuestGrantsTests : IDisposable
         Consent(PluginGrantKind.GuestAccess, "playback.control");
         _resolver
             .Setup(resolver => resolver.Resolve(Friend))
-            .Returns(new GuestTicket("", "party-7"));
+            .Returns(new GuestTicket("", "group-7"));
 
         Grants().GuestOf(Principal(Friend)).Should().BeNull();
     }

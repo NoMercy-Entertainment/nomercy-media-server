@@ -336,7 +336,7 @@ public sealed class DeviceRealtimeTests
             )
             .Should()
             .BeFalse();
-        _devices.Owns(RealtimeCaller.Guest("grant-1", "party-1"), Tv).Should().BeFalse();
+        _devices.Owns(RealtimeCaller.Guest("grant-1", "group-1"), Tv).Should().BeFalse();
     }
 
     [Fact]

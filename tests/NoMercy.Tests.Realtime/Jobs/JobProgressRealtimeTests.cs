@@ -249,7 +249,7 @@ public sealed class JobProgressRealtimeTests
             .Should()
             .BeFalse();
         rights
-            .CanJoin(RealtimeCaller.Guest("grant-1", "party-7"), RoomNames.Job(7))
+            .CanJoin(RealtimeCaller.Guest("grant-1", "group-7"), RoomNames.Job(7))
             .Should()
             .BeFalse();
     }

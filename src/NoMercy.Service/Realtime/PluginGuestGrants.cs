@@ -42,7 +42,7 @@ internal sealed class PluginGuestGrants(
             if (TicketOf(resolver, subject) is { } ticket)
                 return RealtimeCaller.Guest(
                     PluginGuestGrantId.Of(resolver.Id, ticket.GrantId),
-                    ticket.PartyId,
+                    ticket.GroupId,
                     held
                 );
         }
@@ -62,7 +62,7 @@ internal sealed class PluginGuestGrants(
         {
             return resolver.Resolve(subject) switch
             {
-                { GrantId: not (null or ""), PartyId: not (null or "") } ticket => ticket,
+                { GrantId: not (null or ""), GroupId: not (null or "") } ticket => ticket,
                 _ => null,
             };
         }
