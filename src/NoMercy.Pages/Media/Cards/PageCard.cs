@@ -14,6 +14,7 @@ using NoMercy.Database.Models;
 using NoMercy.Database.Queries.Continue;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -39,21 +40,39 @@ public sealed record PageCard
     public DateTime? Added { get; init; }
 
     public static PageCard From(TitleCardRow row) =>
+        Faced(
+            row,
+            kind: row.Kind,
+            id: row.Id.ToString(),
+            title: row.Title,
+            link: $"/{row.Kind}/{row.Id}"
+        ) with
+        {
+            TitleSort = row.TitleSort,
+            Added = row.Added,
+        };
+
+    // The words, art and counts every card row carries.
+    private static PageCard Faced(
+        CardFace face,
+        string kind,
+        string id,
+        string title,
+        string link
+    ) =>
         new()
         {
-            Kind = row.Kind,
-            Id = row.Id.ToString(),
-            Title = row.Title,
-            TitleSort = row.TitleSort,
-            Link = $"/{row.Kind}/{row.Id}",
-            Overview = row.Overview,
-            Poster = row.Poster,
-            Backdrop = row.Backdrop,
-            Logo = row.Logo,
-            ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette),
-            HaveItems = row.HaveItems,
-            NumberOfItems = row.NumberOfItems,
-            Added = row.Added,
+            Kind = kind,
+            Id = id,
+            Title = title,
+            Link = link,
+            Overview = face.Overview,
+            Poster = face.Poster,
+            Backdrop = face.Backdrop,
+            Logo = face.Logo,
+            ColorPalette = ColorPalette.FromJsonOrNull(face.ColorPalette),
+            HaveItems = face.HaveItems,
+            NumberOfItems = face.NumberOfItems,
         };
 
     public static PageCard From(PersonRow row) =>
@@ -101,41 +120,27 @@ public sealed record PageCard
 
     // A list opens on /lists.
     public static PageCard From(OverviewCardRow row) =>
-        new()
-        {
-            Kind = row.Kind,
-            Id = row.Id,
-            Title = CardTitle(row.Kind, row.Title),
-            Link = row.Kind switch
+        Faced(
+            row,
+            kind: row.Kind,
+            id: row.Id,
+            title: CardTitle(row.Kind, row.Title),
+            link: row.Kind switch
             {
                 OverviewCardRow.PlaylistKind => $"/lists/{row.Id}",
                 _ => $"/{row.Kind}/{row.Id}",
-            },
-            Overview = row.Overview,
-            Poster = row.Poster,
-            Backdrop = row.Backdrop,
-            Logo = row.Logo,
-            ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette),
-            HaveItems = row.HaveItems,
-            NumberOfItems = row.NumberOfItems,
-        };
+            }
+        );
 
     // A continue card opens the player of its title.
     public static PageCard From(ContinueRow row) =>
-        new()
-        {
-            Kind = row.Kind,
-            Id = row.Id,
-            Title = CardTitle(row.Kind, row.Title),
-            Link = $"/{row.Kind}/{row.Id}/watch",
-            Overview = row.Overview,
-            Poster = row.Poster,
-            Backdrop = row.Backdrop,
-            Logo = row.Logo,
-            ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette),
-            HaveItems = row.HaveItems,
-            NumberOfItems = row.NumberOfItems,
-        };
+        Faced(
+            row,
+            kind: row.Kind,
+            id: row.Id,
+            title: CardTitle(row.Kind, row.Title),
+            link: $"/{row.Kind}/{row.Id}/watch"
+        );
 }
 
 /// <summary>The one title a home card or a hero leads with.</summary>
