@@ -265,8 +265,6 @@ public partial class FileManager
                         .Replace((item.FFprobe?.Duration.ToString()).OrEmpty(), ""),
                     ""
                 ),
-            // Chapters = JsonConvert.SerializeObject(item.FFprobe?.Chapters ?? []),
-            Chapters = "",
             // Derive languages from the encoded audio tracks (the audio_<lang>_<codec>
             // dirs parsed into metadata.Audio), not the source ffprobe: a scan skips
             // ffprobe on remote drivers, so item.FFprobe is empty over NFS and this

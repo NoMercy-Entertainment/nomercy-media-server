@@ -21,7 +21,6 @@ namespace NoMercy.Database.Models.Media;
 [Index(nameof(EpisodeId), nameof(Src), IsUnique = true)]
 [Index(nameof(MovieId), nameof(Src), IsUnique = true)]
 [Index(nameof(PersonId), nameof(Src), IsUnique = true)]
-[Index(nameof(VideoFileId), nameof(Src), IsUnique = true)]
 [Index(nameof(Type))]
 [Index(nameof(Site))]
 [Index(nameof(Name))]
@@ -68,8 +67,4 @@ public class Media : ColorPaletteTimeStamps
     [JsonProperty("person_id")]
     public int? PersonId { get; set; }
     public Person? Person { get; set; }
-
-    [JsonProperty("video_file_id")]
-    public Ulid? VideoFileId { get; set; }
-    public VideoFile? VideoFile { get; set; }
 }

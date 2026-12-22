@@ -65,9 +65,6 @@ public class VideoFile : VideoTracks
     [JsonProperty("subtitles")]
     public string? Subtitles { get; set; }
 
-    [JsonProperty("chapters")]
-    public string? Chapters { get; set; }
-
     [JsonProperty("episode_id")]
     public int? EpisodeId { get; set; }
     public Episode? Episode { get; set; }

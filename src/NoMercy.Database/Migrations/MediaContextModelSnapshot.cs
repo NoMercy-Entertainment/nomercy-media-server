@@ -1146,9 +1146,6 @@ namespace NoMercy.Database.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<string>("VideoFileId")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("_colorPalette")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT")
@@ -1177,34 +1174,10 @@ namespace NoMercy.Database.Migrations
                     b.HasIndex("TvId", "Src")
                         .IsUnique();
 
-                    b.HasIndex("VideoFileId", "Src")
-                        .IsUnique();
-
                     b.ToTable("Medias", t =>
                         {
                             t.HasTrigger("update_Medias_updated_at");
                         });
-                });
-
-            modelBuilder.Entity("NoMercy.Database.Models.Media.MediaAttachment", b =>
-                {
-                    b.Property<string>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("MediaAttachments");
-                });
-
-            modelBuilder.Entity("NoMercy.Database.Models.Media.MediaStream", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("MediaStreams");
                 });
 
             modelBuilder.Entity("NoMercy.Database.Models.Media.Metadata", b =>
@@ -1473,10 +1446,6 @@ namespace NoMercy.Database.Migrations
             modelBuilder.Entity("NoMercy.Database.Models.Media.VideoFile", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Chapters")
-                        .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
@@ -3551,16 +3520,6 @@ namespace NoMercy.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("NoMercy.Database.Models.Queue.RunningTask", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("RunningTasks");
-                });
-
             modelBuilder.Entity("NoMercy.Database.Models.Security.IpBan", b =>
                 {
                     b.Property<int>("Id")
@@ -4633,41 +4592,6 @@ namespace NoMercy.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("NoMercy.Database.Models.Users.Message", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Messages");
-                });
-
-            modelBuilder.Entity("NoMercy.Database.Models.Users.Notification", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Notifications");
-                });
-
-            modelBuilder.Entity("NoMercy.Database.Models.Users.NotificationUser", b =>
-                {
-                    b.Property<string>("NotificationId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("NotificationId", "UserId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("NotificationUser");
-                });
-
             modelBuilder.Entity("NoMercy.Database.Models.Users.PlaybackPreference", b =>
                 {
                     b.Property<string>("Id")
@@ -5309,11 +5233,6 @@ namespace NoMercy.Database.Migrations
                         .HasForeignKey("TvId")
                         .OnDelete(DeleteBehavior.Cascade);
 
-                    b.HasOne("NoMercy.Database.Models.Media.VideoFile", "VideoFile")
-                        .WithMany()
-                        .HasForeignKey("VideoFileId")
-                        .OnDelete(DeleteBehavior.Cascade);
-
                     b.Navigation("Episode");
 
                     b.Navigation("Movie");
@@ -5323,8 +5242,6 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("Season");
 
                     b.Navigation("Tv");
-
-                    b.Navigation("VideoFile");
                 });
 
             modelBuilder.Entity("NoMercy.Database.Models.Media.Metadata", b =>
@@ -6711,25 +6628,6 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("OwnerUser");
                 });
 
-            modelBuilder.Entity("NoMercy.Database.Models.Users.NotificationUser", b =>
-                {
-                    b.HasOne("NoMercy.Database.Models.Users.Notification", "Notification")
-                        .WithMany()
-                        .HasForeignKey("NotificationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("NoMercy.Database.Models.Users.User", "User")
-                        .WithMany("NotificationUser")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Notification");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("NoMercy.Database.Models.Users.PlaybackPreference", b =>
                 {
                     b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
@@ -7263,8 +7161,6 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("LibraryUser");
 
                     b.Navigation("MovieUser");
-
-                    b.Navigation("NotificationUser");
 
                     b.Navigation("PlaybackPreferences");
 

@@ -81,8 +81,10 @@ public class User : Timestamps
     [JsonProperty("special_user")]
     public virtual ICollection<SpecialUser> SpecialUser { get; set; } = [];
 
+    // The table is gone; old clients still get the key, always empty as before.
+    [NotMapped]
     [JsonProperty("notification_user")]
-    public virtual ICollection<NotificationUser> NotificationUser { get; set; } = [];
+    public IReadOnlyList<object> NotificationUser { get; } = [];
 
     [JsonProperty("album_user")]
     public virtual ICollection<AlbumUser> AlbumUser { get; set; } = [];

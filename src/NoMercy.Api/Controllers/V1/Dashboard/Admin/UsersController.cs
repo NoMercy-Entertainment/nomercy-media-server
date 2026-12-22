@@ -218,9 +218,7 @@ public class UsersController(
                 "You do not have permission to update notification settings"
             );
 
-        User? user = await userRepository.GetByIdWithNotificationsAsync(userId);
-
-        if (user is null)
+        if (!await userRepository.ExistsAsync(userId))
             return NotFoundResponse("User not found");
 
         return NotImplementedResponse("Notification settings are not implemented yet.");

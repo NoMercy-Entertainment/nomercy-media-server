@@ -39,18 +39,6 @@ public sealed class UserQueries(IDbContextFactory<MediaContext> contextFactory)
             .FirstOrDefaultAsync(user => user.Id == userId);
     }
 
-    public async Task<User?> GetByIdWithNotificationsAsync(Guid userId)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync();
-        return await context
-            .Users.AsNoTracking()
-            .Where(user => user.Id == userId)
-            .Include(user => user.LibraryUser)
-            .Include(user => user.NotificationUser)
-                .ThenInclude(notificationUser => notificationUser.Notification)
-            .FirstOrDefaultAsync(user => user.Id == userId);
-    }
-
     public async Task<bool> ExistsAsync(Guid userId)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();

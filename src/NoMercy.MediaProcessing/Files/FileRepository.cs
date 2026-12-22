@@ -81,7 +81,6 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         existing.Filename = videoFile.Filename;
         existing.Share = videoFile.Share;
         existing.Duration = videoFile.Duration;
-        existing.Chapters = videoFile.Chapters;
         existing.Languages = videoFile.Languages;
         existing.Quality = videoFile.Quality;
         existing.Subtitles = videoFile.Subtitles;

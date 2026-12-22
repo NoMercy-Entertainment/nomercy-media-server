@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -9,16 +9,23 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NoMercy.Database.Models.Users;
 
-namespace NoMercy.Database.Models.Media;
+namespace NoMercy.Tests.Database;
 
-[PrimaryKey(nameof(Id))]
-public class MediaStream
+public class UserWireShapeTests
 {
-    [DatabaseGenerated(DatabaseGeneratedOption.None)]
-    [JsonProperty("id")]
-    public required Ulid Id { get; set; } = Ulid.NewUlid();
+    [Fact]
+    public void AUser_StillSendsAnEmptyNotificationList()
+    {
+        JObject wire = JObject.Parse(JsonConvert.SerializeObject(new User()));
+
+        JToken? notifications = wire["notification_user"];
+
+        Assert.NotNull(notifications);
+        Assert.Equal(JTokenType.Array, notifications.Type);
+        Assert.Empty(notifications);
+    }
 }
