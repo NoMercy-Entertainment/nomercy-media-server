@@ -26,61 +26,21 @@ using NoMercy.NmSystem.Domain;
 namespace NoMercy.Database.Queries.Libraries;
 
 // Lightweight DTOs for library card display - only what's needed for NmCardDto
-public class MovieCardDto
+public class MovieCardDto : TitleCardDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string TitleSort { get; set; } = string.Empty;
-    public string? Overview { get; set; }
-    public string? Poster { get; set; }
-    public string? Backdrop { get; set; }
-    public string? Logo { get; set; }
     public DateTime? ReleaseDate { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public string? ColorPalette { get; set; }
     public int VideoFileCount { get; set; }
-    public string? CertificationRating { get; set; }
-    public string? CertificationCountry { get; set; }
 }
 
-public class TvCardDto
+public class TvCardDto : TitleCardDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string TitleSort { get; set; } = string.Empty;
-    public string? Overview { get; set; }
-    public string? Poster { get; set; }
-    public string? Backdrop { get; set; }
-    public string? Logo { get; set; }
     public DateTime? FirstAirDate { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public string? ColorPalette { get; set; }
     public int NumberOfEpisodes { get; set; }
     public int EpisodesWithVideo { get; set; }
-    public string? CertificationRating { get; set; }
-    public string? CertificationCountry { get; set; }
 }
 
 public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) : ILibraryRepository
 {
-    private static readonly string[] Letters =
-    [
-        "*",
-        "#",
-        "'",
-        "\"",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "0",
-    ];
-
     public Task<List<Library>> GetLibraries(Guid userId, CancellationToken ct = default) =>
         QueryLibraries(userId, includeInbox: false, ct);
 
@@ -774,7 +734,9 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .Where(movie => movie.VideoFiles.Any(v => v.Folder != null))
             .Where(movie =>
                 (letter == "_" || letter == "#")
-                    ? Letters.Any(p => movie.TitleSort.StartsWith(p.ToLower()))
+                    ? NonAlphabeticStarts.Characters.Any(p =>
+                        movie.TitleSort.StartsWith(p.ToLower())
+                    )
                     : movie.TitleSort.StartsWith(letter.ToLower())
             )
             .Include(movie => movie.Translations.Where(t => t.Iso6391 == language))
@@ -823,7 +785,7 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .ListedInLibrary()
             .Where(tv =>
                 (letter == "_" || letter == "#")
-                    ? Letters.Any(p => tv.TitleSort.StartsWith(p.ToLower()))
+                    ? NonAlphabeticStarts.Characters.Any(p => tv.TitleSort.StartsWith(p.ToLower()))
                     : tv.TitleSort.StartsWith(letter.ToLower())
             )
             .Include(tv => tv.Translations.Where(t => t.Iso6391 == language))
@@ -885,7 +847,9 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .Where(movie => movie.VideoFiles.Any(v => v.Folder != null))
             .Where(movie =>
                 (letter == "_" || letter == "#")
-                    ? Letters.Any(p => movie.TitleSort.StartsWith(p.ToLower()))
+                    ? NonAlphabeticStarts.Characters.Any(p =>
+                        movie.TitleSort.StartsWith(p.ToLower())
+                    )
                     : movie.TitleSort.StartsWith(letter.ToLower())
             )
             .OrderBy(movie => movie.TitleSort)
@@ -951,7 +915,7 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .ListedInLibrary()
             .Where(tv =>
                 (letter == "_" || letter == "#")
-                    ? Letters.Any(p => tv.TitleSort.StartsWith(p.ToLower()))
+                    ? NonAlphabeticStarts.Characters.Any(p => tv.TitleSort.StartsWith(p.ToLower()))
                     : tv.TitleSort.StartsWith(letter.ToLower())
             )
             .OrderBy(tv => tv.TitleSort)
