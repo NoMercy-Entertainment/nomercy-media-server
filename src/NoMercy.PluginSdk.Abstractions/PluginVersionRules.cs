@@ -45,6 +45,18 @@ public static class PluginVersionRules
             : ComparePrerelease(leftParsed.Prerelease, rightParsed.Prerelease);
     }
 
+    /// <summary>The version to offer as an update, or null when the chosen channel has nothing newer.</summary>
+    public static PluginVersionEntry? UpdateFor(
+        PluginRepositoryEntry entry,
+        string? installed,
+        string channel
+    )
+    {
+        PluginVersionEntry? newest = Newest(entry, channel);
+
+        return IsNewer(newest?.Version, installed) ? newest : null;
+    }
+
     public static bool IsNewer(string? candidate, string? installed) =>
         Parse(candidate) is not null
         && Parse(installed) is not null

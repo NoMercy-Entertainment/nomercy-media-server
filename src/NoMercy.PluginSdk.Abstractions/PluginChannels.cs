@@ -34,6 +34,10 @@ public static class PluginChannels
             _ => false,
         };
 
+    /// <summary>Installing a beta build by hand is the owner choosing beta; a stable build changes nothing.</summary>
+    public static string ChoiceAfterInstall(string current, string installedVersionChannel) =>
+        installedVersionChannel == Beta ? Beta : current;
+
     /// <summary>Null when the channel is one this server knows.</summary>
     public static PluginRefusal? RefuseUnknown(string? channel, string subject) =>
         IsInstallable(channel)

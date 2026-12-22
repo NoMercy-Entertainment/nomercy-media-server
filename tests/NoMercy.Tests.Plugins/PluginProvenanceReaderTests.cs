@@ -34,6 +34,10 @@ public class PluginProvenanceReaderTests
 
         public void Forget(Ulid pluginId) { }
 
+        public string ChannelOf(Ulid pluginId) => PluginChannels.Default;
+
+        public void SetChannel(Ulid pluginId, string channel) { }
+
         public void ForgetFolder(string folder) { }
 
         public void Stage(string folder, Ulid pluginId, PluginInstallSource staged) { }
