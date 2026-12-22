@@ -54,20 +54,23 @@ public sealed class PlaybackRealtime(
             CallOf(owner, caller, connectionId, method, envelope)
         );
 
-        if (result.State is not null)
-            await publisher.ToConnection(
-                connectionId,
-                envelope.Topic,
-                playback.StateEvent,
-                result.State
-            );
+        await PublishState(connectionId, envelope.Topic, result);
 
-        return result.Status switch
+        return ReplyOf(result, method);
+    }
+
+    private async Task PublishState(string connectionId, string topic, PlaybackResult result)
+    {
+        if (result.State is not null)
+            await publisher.ToConnection(connectionId, topic, playback.StateEvent, result.State);
+    }
+
+    private static RealtimeReply ReplyOf(PlaybackResult result, string method) =>
+        result.Status switch
         {
             < 300 => RealtimeReply.Accepted(),
             _ => Refusal.Of(result.Status, result.Detail ?? "The request failed", method),
         };
-    }
 
     private static PlaybackCall CallOf(
         Guid owner,
