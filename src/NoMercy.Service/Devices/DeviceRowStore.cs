@@ -39,19 +39,10 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
             context.Devices.Add(row);
         }
 
-        DeviceCapabilities capabilities = hello.Capabilities!;
         row.OwnerUserId = ownerId;
         row.Name = hello.Name!;
         row.Kind = hello.Kind;
-        row.Kinds = [.. capabilities.Kinds];
-        row.Screen = capabilities.Screen;
-        row.Input = [.. capabilities.Input];
-        row.AudioCodecs = [.. capabilities.Audio?.Codecs ?? []];
-        row.AudioChannels = capabilities.Audio?.Channels;
-        row.VideoMaxHeight = capabilities.Video?.MaxHeight;
-        row.Hdr = [.. capabilities.Video?.Hdr ?? []];
-        row.VideoCodecs = [.. capabilities.Video?.Codecs ?? []];
-        row.CastTarget = capabilities.CastTarget;
+        ApplyCapabilities(row, hello.Capabilities!);
         row.LastSeen = seen.UtcDateTime;
 
         if (hello.Lan is { } lan)
@@ -61,6 +52,19 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
         }
 
         await context.SaveChangesAsync();
+    }
+
+    private static void ApplyCapabilities(Device row, DeviceCapabilities capabilities)
+    {
+        row.Kinds = [.. capabilities.Kinds];
+        row.Screen = capabilities.Screen;
+        row.Input = [.. capabilities.Input];
+        row.AudioCodecs = [.. capabilities.Audio?.Codecs ?? []];
+        row.AudioChannels = capabilities.Audio?.Channels;
+        row.VideoMaxHeight = capabilities.Video?.MaxHeight;
+        row.Hdr = [.. capabilities.Video?.Hdr ?? []];
+        row.VideoCodecs = [.. capabilities.Video?.Codecs ?? []];
+        row.CastTarget = capabilities.CastTarget;
     }
 
     public async Task Seen(string deviceId, DateTimeOffset at)

@@ -255,12 +255,7 @@ public class HomeService(
             parallelData
         );
 
-        CardData? homeCardItem = homeCarousels
-            .Genres.Where(g => !string.IsNullOrEmpty(g.Title))
-            .SelectMany(g => g.Items)
-            .Where(c => !string.IsNullOrWhiteSpace(c.Title))
-            .Randomize()
-            .FirstOrDefault();
+        CardData? homeCardItem = PickHeroItem(homeCarousels);
 
         List<ComponentEnvelope> components = [];
 
@@ -970,27 +965,33 @@ public class HomeService(
                     .ContinueWatching.Select(item => new CardData(item, country))
                     .DistinctBy(card => card.Link),
             ],
-            [
-                .. carousels.Libraries.Select(library => new HomeRow(
-                    $"library_{library.Id}",
-                    new Text(
-                        Pages.Media.Home.HomePageController.LatestInTitle,
-                        new { library = library.Title }
-                    ),
-                    library.MoreLink,
-                    library.Items
-                )),
-            ],
-            [
-                .. carousels.Genres.Select(genre => new HomeRow(
-                    $"genre_{genre.Id}",
-                    Words.Verbatim(genre.Title),
-                    genre.MoreLink,
-                    genre.Items
-                )),
-            ]
+            LibraryRowsOf(carousels),
+            GenreRowsOf(carousels)
         );
     }
+
+    private static List<HomeRow> LibraryRowsOf(HomeCarousels carousels) =>
+        [
+            .. carousels.Libraries.Select(library => new HomeRow(
+                $"library_{library.Id}",
+                new Text(
+                    Pages.Media.Home.HomePageController.LatestInTitle,
+                    new { library = library.Title }
+                ),
+                library.MoreLink,
+                library.Items
+            )),
+        ];
+
+    private static List<HomeRow> GenreRowsOf(HomeCarousels carousels) =>
+        [
+            .. carousels.Genres.Select(genre => new HomeRow(
+                $"genre_{genre.Id}",
+                Words.Verbatim(genre.Title),
+                genre.MoreLink,
+                genre.Items
+            )),
+        ];
 
     private static HomeContent EmptyContent(List<Library> libraries) =>
         true switch
