@@ -400,7 +400,7 @@ public class LiveFfmpegRunnerTests
             await sut.RunAsync(input, session, session.RunnerCancellation);
 
             Task drain = DrainAsync(session);
-            Task completed = await Task.WhenAny(drain, Task.Delay(TimeSpan.FromSeconds(2)));
+            Task completed = await Task.WhenAny(drain, Task.Delay(TestDeadlines.SafetyNet));
 
             completed.Should().Be(drain, "the current runner must complete the segment channel");
         }

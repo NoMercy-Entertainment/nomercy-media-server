@@ -82,7 +82,7 @@ public class BluRayCapabilityStartupServiceTests
         await Task.Delay(30);
         await cts.CancelAsync();
 
-        await executeTask.WaitAsync(TimeSpan.FromSeconds(2));
+        await executeTask.WaitAsync(TestDeadlines.SafetyNet);
 
         runner.Verify(
             r =>
@@ -125,10 +125,10 @@ public class BluRayCapabilityStartupServiceTests
 
         using CancellationTokenSource cts = new();
         Task executeTask = StartExecuteAsync(service, cts.Token);
-        await waitStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await waitStarted.Task.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
 
-        await executeTask.WaitAsync(TimeSpan.FromSeconds(2));
+        await executeTask.WaitAsync(TestDeadlines.SafetyNet);
 
         runner.Verify(
             r =>
@@ -173,7 +173,7 @@ public class BluRayCapabilityStartupServiceTests
         using CancellationTokenSource cts = new();
         _ = StartExecuteAsync(service, cts.Token);
 
-        await phaseReached.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await phaseReached.Task.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     [Fact]

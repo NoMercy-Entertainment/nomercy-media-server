@@ -49,9 +49,9 @@ public sealed class ToolFolderTests
     {
         string line = Installer()
             .Split('\n')
-            .Single(entry => entry.Contains("icacls.exe", StringComparison.Ordinal));
+            .Single(entry => entry.Contains(@"{app}\binaries", StringComparison.Ordinal));
 
-        Assert.Contains(@"{app}\binaries", line, StringComparison.Ordinal);
+        Assert.Contains("icacls.exe", line, StringComparison.Ordinal);
         Assert.Contains("/reset /T /C /L", line, StringComparison.Ordinal);
         Assert.Contains("runhidden", line, StringComparison.Ordinal);
     }

@@ -91,7 +91,10 @@ public sealed class ServerRegistrationHostSwapTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.Init(maxRetries: 1));
         Assert.Equal(0, assignRequests);
 
-        await using ServiceProvider secondHost = BuildHost(new FakeLifetime(), out DbContextOptions<MediaContext> media);
+        await using ServiceProvider secondHost = BuildHost(
+            new FakeLifetime(),
+            out DbContextOptions<MediaContext> media
+        );
         await secondHost.GetRequiredService<ServerRegistrationService>().Init(maxRetries: 1);
 
         Assert.Equal(1, assignRequests);
@@ -115,14 +118,19 @@ public sealed class ServerRegistrationHostSwapTests : IDisposable
         lifetime.StopApplication();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            init.WaitAsync(TimeSpan.FromSeconds(3))
+            init.WaitAsync(TestDeadlines.SafetyNet)
         );
     }
 
-    private ServiceProvider BuildHost(FakeLifetime lifetime, out DbContextOptions<MediaContext> mediaOptions)
+    private ServiceProvider BuildHost(
+        FakeLifetime lifetime,
+        out DbContextOptions<MediaContext> mediaOptions
+    )
     {
         SqliteConnection mediaConnection = OpenConnection();
-        mediaOptions = new DbContextOptionsBuilder<MediaContext>().UseSqlite(mediaConnection).Options;
+        mediaOptions = new DbContextOptionsBuilder<MediaContext>()
+            .UseSqlite(mediaConnection)
+            .Options;
         using (MediaContext init = new(mediaOptions))
             init.Database.EnsureCreated();
 

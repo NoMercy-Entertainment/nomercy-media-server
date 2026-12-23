@@ -234,6 +234,31 @@ public class PluginChannelApiTests
     }
 
     [Fact]
+    public void Available_ListingWithOnlyABeta_OffersThatBeta()
+    {
+        PluginRepositoryEntry entry = Entry(("0.10.0", "beta"), ("0.11.0", "beta"));
+
+        JObject listed = (JObject)
+            Wire(((OkObjectResult)Repository(entry).Available()).Value)["data"]![0]!;
+
+        listed["latest_version"]!.Value<string>().Should().Be("0.11.0");
+        listed["has_release"]!.Value<bool>().Should().BeTrue();
+        listed["channel"]!.Value<string>().Should().Be("beta");
+    }
+
+    [Fact]
+    public async Task Install_ListingWithOnlyABetaAndNoVersionNamed_InstallsThatBeta()
+    {
+        PluginRepositoryEntry entry = Entry(("0.11.0", "beta"));
+
+        IActionResult result = await Repository(entry)
+            .Install(PluginId, version: null, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        _choices[PluginId].Should().Be("beta");
+    }
+
+    [Fact]
     public async Task Install_BetaVersionChosenByHand_SetsTheChoiceToBeta()
     {
         PluginRepositoryEntry entry = Entry(("1.0.0", "stable"), ("1.1.0-beta.1", "beta"));

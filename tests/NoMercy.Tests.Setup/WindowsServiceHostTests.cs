@@ -105,6 +105,25 @@ public class WindowsServiceHostTests
     }
 
     [Fact]
+    public void InstallerReadsTheDesktopUser_ThroughAFolderThatUserMayWrite()
+    {
+        // An elevated setup gives the desktop user read access only on {tmp}.
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        string function = iss[
+            iss.IndexOf("function OriginalUserSid", StringComparison.Ordinal)..iss.IndexOf(
+                "function WebView2Version",
+                StringComparison.Ordinal
+            )
+        ];
+
+        Assert.DoesNotContain(@"{tmp}\nomercy-user-sid.txt", function, StringComparison.Ordinal);
+        Assert.Contains("/grant *S-1-5-4:(OI)(CI)M", function, StringComparison.Ordinal);
+        Assert.Contains(@"{sys}\whoami.exe", function, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void InstallerSkipsTheWebView2Setup_OnlyWhenTheRuntimeFileIsReallyThere()
     {
         // A registry version alone once said "installed" while WebView2 could not start (b023383f0),
@@ -112,8 +131,18 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string usable = iss[iss.IndexOf("function WebView2Usable", StringComparison.Ordinal)..iss.IndexOf("procedure CancelButtonClick", StringComparison.Ordinal)];
-        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+        string usable = iss[
+            iss.IndexOf("function WebView2Usable", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CancelButtonClick",
+                StringComparison.Ordinal
+            )
+        ];
+        string proc = iss[
+            iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CurStepChanged",
+                StringComparison.Ordinal
+            )
+        ];
 
         Assert.Contains("msedgewebview2.exe", usable, StringComparison.Ordinal);
         Assert.Contains("FileExists", usable, StringComparison.Ordinal);
@@ -126,7 +155,12 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+        string proc = iss[
+            iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CurStepChanged",
+                StringComparison.Ordinal
+            )
+        ];
 
         Assert.Contains("WebView2SetupRunning", proc, StringComparison.Ordinal);
         Assert.DoesNotContain("not WebView2Installed", proc, StringComparison.Ordinal);
@@ -138,9 +172,18 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string runSection = iss[iss.IndexOf("[Run]", StringComparison.Ordinal)..iss.IndexOf("[UninstallRun]", StringComparison.Ordinal)];
+        string runSection = iss[
+            iss.IndexOf("[Run]", StringComparison.Ordinal)..iss.IndexOf(
+                "[UninstallRun]",
+                StringComparison.Ordinal
+            )
+        ];
 
-        Assert.DoesNotContain("MicrosoftEdgeWebview2Setup.exe", runSection, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "MicrosoftEdgeWebview2Setup.exe",
+            runSection,
+            StringComparison.Ordinal
+        );
         Assert.Contains("npbstMarquee", iss, StringComparison.Ordinal);
         Assert.Contains("WizardForm.StatusLabel.Caption", iss, StringComparison.Ordinal);
         Assert.Contains("WizardForm.FilenameLabel.Caption", iss, StringComparison.Ordinal);
@@ -152,7 +195,12 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+        string proc = iss[
+            iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CurStepChanged",
+                StringComparison.Ordinal
+            )
+        ];
 
         Assert.DoesNotContain("ewWaitUntilTerminated", proc, StringComparison.Ordinal);
         Assert.Contains("ewNoWait", proc, StringComparison.Ordinal);

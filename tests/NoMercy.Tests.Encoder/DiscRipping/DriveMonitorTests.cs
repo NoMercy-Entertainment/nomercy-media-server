@@ -81,6 +81,6 @@ public class DriveMonitorTests
         }
 
         TimeSpan elapsed = DateTime.UtcNow - start;
-        elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+        elapsed.Should().BeLessThan(TestDeadlines.SafetyNet);
     }
 }

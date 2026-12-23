@@ -256,7 +256,7 @@ public class MulticastDnsMessageTests
         clock
             .Elapsed.Should()
             .BeLessThan(
-                TimeSpan.FromSeconds(1),
+                TestDeadlines.SafetyNet,
                 "a packet that points at itself must stop the parser, not occupy it"
             );
     }

@@ -271,10 +271,11 @@ public class MusicPlaybackServiceLivenessTests
     {
         MusicPlayerState state = MakePlayingState("device-a", DateTime.UtcNow.AddSeconds(-10));
 
+        DateTime refreshedAt = DateTime.UtcNow;
         bool result = MusicPlaybackService.TryRefreshHeartbeat(state, "device-a");
 
         result.Should().BeTrue();
-        state.LastActiveHeartbeatUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));
+        state.LastActiveHeartbeatUtc.Should().BeOnOrAfter(refreshedAt);
     }
 
     [Fact]
@@ -496,9 +497,10 @@ public class MusicPlaybackServiceLivenessTests
         MusicPlayerState state = MakePlayingState("device-a", DateTime.UtcNow.AddHours(-1));
         stateManager.UpdateState(userId, state);
 
+        DateTime startedAt = DateTime.UtcNow;
         service.BeginPlaybackStart(userId);
 
-        state.LastActiveHeartbeatUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
+        state.LastActiveHeartbeatUtc.Should().BeOnOrAfter(startedAt);
 
         service.EndPlaybackStart(userId);
     }

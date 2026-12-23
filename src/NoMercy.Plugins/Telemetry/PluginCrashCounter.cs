@@ -24,18 +24,19 @@ namespace NoMercy.PluginSdk.Telemetry;
 public class PluginCrashCounter : IPluginCrashCounter
 {
     private readonly ConcurrentDictionary<Ulid, int> _crashes = new();
-    private readonly ConcurrentDictionary<Ulid, int> _ceilings = new();
+    private readonly ConcurrentDictionary<(Ulid PluginId, PluginCeiling Ceiling), int> _ceilings =
+        new();
 
     public void RecordCrash(Ulid pluginId) =>
         _crashes.AddOrUpdate(pluginId, 1, (_, seen) => seen + 1);
 
-    public void RecordCeilingHit(Ulid pluginId) =>
-        _ceilings.AddOrUpdate(pluginId, 1, (_, seen) => seen + 1);
+    public void RecordCeilingHit(Ulid pluginId, PluginCeiling ceiling) =>
+        _ceilings.AddOrUpdate((pluginId, ceiling), 1, (_, seen) => seen + 1);
 
     public int CrashesFor(Ulid pluginId) => _crashes.TryGetValue(pluginId, out int seen) ? seen : 0;
 
-    public int CeilingHitsFor(Ulid pluginId) =>
-        _ceilings.TryGetValue(pluginId, out int seen) ? seen : 0;
+    public int CeilingHitsFor(Ulid pluginId, PluginCeiling ceiling) =>
+        _ceilings.TryGetValue((pluginId, ceiling), out int seen) ? seen : 0;
 
     public void Reset()
     {

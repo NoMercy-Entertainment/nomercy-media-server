@@ -133,7 +133,9 @@ public class PluginBasePathController(
                 {
                     Status = plugin.Status.ToString().ToLowerInvariant(),
                     Crashes = crashes.CrashesFor(plugin.Id),
-                    CeilingHits = crashes.CeilingHitsFor(plugin.Id),
+                    CeilingHits =
+                        crashes.CeilingHitsFor(plugin.Id, PluginCeiling.Cpu)
+                        + crashes.CeilingHitsFor(plugin.Id, PluginCeiling.Memory),
                     Refusals = Counted(plugin.Id),
                     Quota = Allowance(plugin.Id),
                     LastRefusal = watchdog.LastRefusal(plugin.Id) is { } last

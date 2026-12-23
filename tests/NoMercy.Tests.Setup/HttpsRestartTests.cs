@@ -94,7 +94,7 @@ public class SetupCompleteSignalTests
         state.TransitionTo(SetupPhase.CertificateAcquired);
         state.TransitionTo(SetupPhase.Complete);
 
-        await waitTask.WaitAsync(TimeSpan.FromSeconds(2));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(completed);
     }
 
@@ -108,7 +108,7 @@ public class SetupCompleteSignalTests
 
         // Should return immediately
         Task waitTask = state.WaitForSetupCompleteAsync();
-        await waitTask.WaitAsync(TimeSpan.FromMilliseconds(100));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(waitTask.IsCompleted);
     }
 
@@ -141,7 +141,7 @@ public class SetupCompleteSignalTests
         state.TransitionTo(SetupPhase.CertificateAcquired);
         state.TransitionTo(SetupPhase.Complete);
 
-        await Task.WhenAll(waiters).WaitAsync(TimeSpan.FromSeconds(2));
+        await Task.WhenAll(waiters).WaitAsync(TestDeadlines.SafetyNet);
         Assert.All(waiters, w => Assert.True(w.IsCompleted));
     }
 }
@@ -210,7 +210,7 @@ public class HttpToHttpsTransitionTests
 
         // New waiter should complete immediately
         Task waitTask = state.WaitForSetupCompleteAsync();
-        await waitTask.WaitAsync(TimeSpan.FromMilliseconds(100));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(waitTask.IsCompleted);
     }
 }

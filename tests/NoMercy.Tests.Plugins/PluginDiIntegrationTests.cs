@@ -75,6 +75,21 @@ public class PluginDiIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void AddPluginSystem_ThePersonalIndexIsReadWhereTheServerRoutesAre()
+    {
+        ServiceCollection services = new();
+        services.AddSingleton<IEventBus, InMemoryEventBus>();
+        services.AddLogging();
+        services.AddSingleton(TestStorageHelper.CreateBackend());
+        services.AddPluginSystem(_tempPluginsDir);
+        ServiceProvider provider = BuildProvider(services);
+
+        Uri address = provider.GetRequiredService<PluginPersonalIndex>().Address();
+
+        address.AbsolutePath.Should().Be("/v1/server/plugins/index.json");
+    }
+
+    [Fact]
     public void AddPluginSystem_AStaleRevocationListOnlyWarnsByDefault()
     {
         ServiceCollection services = new();

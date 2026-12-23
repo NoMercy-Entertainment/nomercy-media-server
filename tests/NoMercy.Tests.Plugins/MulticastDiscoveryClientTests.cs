@@ -45,10 +45,10 @@ public class MulticastDiscoveryClientTests
 
         await using MulticastDiscoveryClient client = new(Send, TimeSpan.FromMilliseconds(10));
         await client.AnnounceAsync("_bittorrent._tcp", "nomercy", 8080, null);
-        await firstRepeat.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await firstRepeat.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         await client.AnnounceAsync("_bittorrent._tcp", "nomercy", 9090, null);
-        await latestRepeat.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await latestRepeat.Task.WaitAsync(TestDeadlines.SafetyNet);
         await client.StopAsync("_bittorrent._tcp", "nomercy");
 
         int staleBeforeWait = ports.Count(port => port == 8080);

@@ -36,6 +36,8 @@ public class BrowserLaunchAuditTests
             "generic executor, its UseShellExecute option is opt-in and no caller sets it",
         ["NoMercy.Launcher/Services/InstallerUpdater.cs"] =
             "starts the downloaded installer elevated, not a URL",
+        ["NoMercy.Networking/Discovery/WindowsServerService.cs"] =
+            "starts the installed Windows service elevated, not a URL",
     };
 
     [Fact]

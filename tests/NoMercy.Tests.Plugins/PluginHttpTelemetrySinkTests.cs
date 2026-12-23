@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.NmSystem.Auth;
@@ -48,24 +49,107 @@ public class PluginHttpTelemetrySinkTests
             throw new TaskCanceledException("The request timed out.", new TimeoutException());
     }
 
-    [Fact]
-    public async Task SendAsync_WhenHttpClientTimesOut_DoesNotThrow_WhenCallerTokenIsNotCancelled()
+    private sealed class RecordingHandler(HttpStatusCode answer) : HttpMessageHandler
     {
-        using HttpClient http = new(new TimingOutHandler()) { BaseAddress = new("https://nomercy.tv") };
+        public string? Path { get; private set; }
+        public string? Body { get; private set; }
+        public string? Accept { get; private set; }
 
-        PluginHttpTelemetrySink sink = new(
-            http,
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            Path = request.RequestUri?.AbsolutePath;
+            Accept = request.Headers.Accept.ToString();
+            Body = await (
+                request.Content?.ReadAsStringAsync(cancellationToken) ?? Task.FromResult("")
+            );
+
+            return new(answer);
+        }
+    }
+
+    private static readonly Guid Server = Guid.Parse("00000000-0000-4000-8000-000000000001");
+    private static readonly Ulid Listing = Ulid.Parse("01J9ZK5V8Y0000000000000009");
+    private static readonly DateOnly Day = new(2026, 9, 20);
+
+    private static PluginHttpTelemetrySink SinkFor(HttpMessageHandler handler) =>
+        new(
+            new(handler) { BaseAddress = new("https://api.example.test/v1/server/") },
             new StubTokens(),
             NullLogger<PluginHttpTelemetrySink>.Instance
         );
 
-        PluginTelemetryReport report = new(Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, []);
+    [Fact]
+    public async Task SendCountersAsync_WhenHttpClientTimesOut_AnswersNotDelivered()
+    {
+        PluginHttpTelemetrySink sink = SinkFor(new TimingOutHandler());
 
-        // The caller's token (CancellationToken.None) was never asked to cancel;
-        // only the HttpClient timeout fired. That must be swallowed and logged,
-        // never rethrown.
-        Func<Task> act = () => sink.SendAsync(report, CancellationToken.None);
+        // Only the HttpClient timeout fired, never the caller's own token.
+        bool delivered = await sink.SendCountersAsync(new(Server, []), CancellationToken.None);
 
-        await act.Should().NotThrowAsync();
+        delivered.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SendCountersAsync_SendsTheFieldsTheSiteReads()
+    {
+        RecordingHandler handler = new(HttpStatusCode.OK);
+
+        bool delivered = await SinkFor(handler)
+            .SendCountersAsync(new(Server, [new(Listing, Day, "1.0.0", 2, 3, 4)]));
+
+        delivered.Should().BeTrue();
+        handler.Path.Should().Be("/v1/server/plugins/telemetry");
+        handler
+            .Body.Should()
+            .Be(
+                """{"server_id":"00000000-0000-4000-8000-000000000001","entries":[{"listing_id":"01J9ZK5V8Y0000000000000009","day":"2026-09-20","version":"1.0.0","crash_count":2,"cpu_ceiling_hits":3,"memory_ceiling_hits":4}]}"""
+            );
+    }
+
+    [Fact]
+    public async Task SendRefusalsAsync_SendsTheFieldsTheSiteReads()
+    {
+        RecordingHandler handler = new(HttpStatusCode.OK);
+
+        await SinkFor(handler)
+            .SendRefusalsAsync(new(Server, [new(Listing, Day, "1.0.0", "PLUGIN_X", 5)]));
+
+        handler.Path.Should().Be("/v1/server/plugins/refusals");
+        handler
+            .Body.Should()
+            .Be(
+                """{"server_id":"00000000-0000-4000-8000-000000000001","entries":[{"listing_id":"01J9ZK5V8Y0000000000000009","day":"2026-09-20","version":"1.0.0","code":"PLUGIN_X","count":5}]}"""
+            );
+    }
+
+    [Fact]
+    public async Task SendInstallAsync_SendsTheFieldsTheSiteReads()
+    {
+        RecordingHandler handler = new(HttpStatusCode.OK);
+
+        await SinkFor(handler)
+            .SendInstallAsync(new(Server, Listing, "1.0.0", "server", "installed"));
+
+        handler.Path.Should().Be("/v1/server/plugins/installs");
+        handler
+            .Body.Should()
+            .Be(
+                """{"server_id":"00000000-0000-4000-8000-000000000001","listing_id":"01J9ZK5V8Y0000000000000009","version":"1.0.0","scope":"server","action":"installed"}"""
+            );
+    }
+
+    [Fact]
+    public async Task ARefusedReportIsNotDelivered_AndAsksForJson()
+    {
+        RecordingHandler handler = new(HttpStatusCode.UnprocessableEntity);
+
+        bool delivered = await SinkFor(handler)
+            .SendInstallAsync(new(Server, Listing, "1.0.0", "server", "installed"));
+
+        delivered.Should().BeFalse();
+        handler.Accept.Should().Be("application/json");
     }
 }

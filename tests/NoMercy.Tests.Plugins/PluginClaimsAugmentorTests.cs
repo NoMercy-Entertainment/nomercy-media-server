@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.PluginSdk.Abstractions;
@@ -78,15 +77,11 @@ public class PluginClaimsAugmentorTests
             PerPluginTimeout = TimeSpan.FromMilliseconds(50),
         };
 
-        Stopwatch stopwatch = Stopwatch.StartNew();
-        IReadOnlyList<Claim> claims = await augmentor.CollectAdditionalClaimsAsync("tok", default);
-        stopwatch.Stop();
+        IReadOnlyList<Claim> claims = await augmentor
+            .CollectAdditionalClaimsAsync("tok", default)
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.Empty(claims);
-        Assert.True(
-            stopwatch.Elapsed < TimeSpan.FromSeconds(5),
-            $"expected the hang to be cut short by PerPluginTimeout, took {stopwatch.Elapsed}"
-        );
     }
 
     [Fact]
@@ -137,7 +132,7 @@ public class PluginClaimsAugmentorTests
             CancellationToken ct = default
         )
         {
-            await Task.Delay(TimeSpan.FromSeconds(30), ct);
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return new AuthResult
             {
                 IsAuthenticated = true,

@@ -30,25 +30,37 @@ public class PluginHttpTelemetrySink(
     ILogger<PluginHttpTelemetrySink> logger
 ) : IPluginTelemetrySink
 {
-    public Task SendAsync(PluginTelemetryReport report, CancellationToken ct = default) =>
-        PostAsync("plugins/telemetry", report, ct);
+    public Task<bool> SendCountersAsync(
+        PluginTelemetryReport<PluginCounterEntry> report,
+        CancellationToken ct = default
+    ) => PostAsync("plugins/telemetry", report, ct);
 
-    public Task SendInstallAsync(PluginInstallReport report, CancellationToken ct = default) =>
-        PostAsync("plugins/installs", report, ct);
+    public Task<bool> SendRefusalsAsync(
+        PluginTelemetryReport<PluginRefusalEntry> report,
+        CancellationToken ct = default
+    ) => PostAsync("plugins/refusals", report, ct);
 
-    private async Task PostAsync<T>(string path, T body, CancellationToken ct)
+    public Task<bool> SendInstallAsync(
+        PluginInstallReport report,
+        CancellationToken ct = default
+    ) => PostAsync("plugins/installs", report, ct);
+
+    private async Task<bool> PostAsync<T>(string path, T body, CancellationToken ct)
     {
         if (tokens.AccessToken is not { Length: > 0 } token)
-            return;
+            return false;
 
         try
         {
-            HttpRequestMessage message = new(HttpMethod.Post, path)
+            using HttpRequestMessage message = new(HttpMethod.Post, path)
             {
                 Content = JsonContent.Create(body),
             };
 
             message.Headers.Authorization = new("Bearer", token);
+
+            // Without this a refused report is answered with a redirect, which reads as success.
+            message.Headers.Accept.Add(new("application/json"));
 
             using HttpResponseMessage response = await http.SendAsync(message, ct);
 
@@ -58,6 +70,8 @@ public class PluginHttpTelemetrySink(
                     path,
                     response.StatusCode
                 );
+
+            return response.IsSuccessStatusCode;
         }
         catch (Exception exception)
             when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -67,6 +81,8 @@ public class PluginHttpTelemetrySink(
             // cancellation may escape here — a timeout must not, or it ends the
             // BackgroundService that reports this telemetry and stops the host.
             logger.LogDebug(exception, "Plugin telemetry to {Path} did not reach NoMercy.", path);
+
+            return false;
         }
     }
 }

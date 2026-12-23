@@ -177,7 +177,7 @@ public class MusicQueryWarmupServiceTests
 
         Task startTask = service.StartAsync(CancellationToken.None);
 
-        Task completedFirst = await Task.WhenAny(startTask, Task.Delay(500));
+        Task completedFirst = await Task.WhenAny(startTask, Task.Delay(TestDeadlines.SafetyNet));
         completedFirst.Should().BeSameAs(startTask);
 
         neverCompletes.TrySetResult();

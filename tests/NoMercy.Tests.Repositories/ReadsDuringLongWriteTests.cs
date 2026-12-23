@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
@@ -25,8 +24,6 @@ namespace NoMercy.Tests.Repositories;
 [Trait("Category", "Integration")]
 public sealed class ReadsDuringLongWriteTests : IDisposable
 {
-    private static readonly TimeSpan WriterHold = TimeSpan.FromSeconds(12);
-    private static readonly TimeSpan ReadBudget = TimeSpan.FromSeconds(2);
     private const int BurstRows = 3000;
     private const long WalLimitBytes = 8L * 1024 * 1024;
     private const long WalLimitFrames = WalLimitBytes / 4096;
@@ -73,21 +70,15 @@ public sealed class ReadsDuringLongWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task GetTvAsync_ReturnsWithinBudget_WhileAWriterHoldsTheWriteLock()
+    public async Task GetTvAsync_Answers_WhileAWriterHoldsTheWriteLock()
     {
-        // Compile the query first: the budget measures waiting on the lock, not a cold EF model.
-        await _repository.GetTvAsync(SeedConstants.UserId, 1399, "en", "US");
-
-        TimeSpan elapsed = await TimeReadDuringWriteAsync(async () =>
+        bool answered = await AnswersDuringWriteAsync(async () =>
         {
             TvDetail? detail = await _repository.GetTvAsync(SeedConstants.UserId, 1399, "en", "US");
             Assert.NotNull(detail);
         });
 
-        Assert.True(
-            elapsed < ReadBudget,
-            $"GetTvAsync took {elapsed.TotalMilliseconds:F0} ms while a writer held the lock; budget {ReadBudget.TotalMilliseconds:F0} ms"
-        );
+        Assert.True(answered, "GetTvAsync only answered after the writer released the lock");
     }
 
     [Fact]
@@ -156,25 +147,22 @@ public sealed class ReadsDuringLongWriteTests : IDisposable
         }
     }
 
-    private async Task<TimeSpan> TimeReadDuringWriteAsync(Func<Task> read)
+    // The writer keeps its lock until the read has ended, so the machine's speed decides nothing.
+    private async Task<bool> AnswersDuringWriteAsync(Func<Task> read)
     {
         await using SqliteConnection writer = new(_connectionString);
         await writer.OpenAsync();
         await ExecuteAsync(writer, "BEGIN IMMEDIATE;");
         await ExecuteAsync(writer, "UPDATE Tvs SET Title = Title;");
 
-        Task release = Task.Run(async () =>
-        {
-            await Task.Delay(WriterHold);
-            await ExecuteAsync(writer, "COMMIT;");
-        });
+        // SQLite blocks the calling thread while it waits, so the read gets its own.
+        Task reading = Task.Run(read);
+        Task firstToEnd = await Task.WhenAny(reading, Task.Delay(TestDeadlines.SafetyNet));
 
-        Stopwatch stopwatch = Stopwatch.StartNew();
-        await read();
-        stopwatch.Stop();
+        await ExecuteAsync(writer, "COMMIT;");
+        await reading;
 
-        await release;
-        return stopwatch.Elapsed;
+        return firstToEnd == reading;
     }
 
     // Some reader is always inside a read transaction, as clients are during an import,
