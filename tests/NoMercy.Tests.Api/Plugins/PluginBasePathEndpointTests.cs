@@ -200,14 +200,15 @@ public class PluginBasePathEndpointTests
     public void Health_reports_counts_and_what_the_plugin_is_allowed()
     {
         _crashes.RecordCrash(PluginId);
-        _crashes.RecordCeilingHit(PluginId);
+        _crashes.RecordCeilingHit(PluginId, PluginCeiling.Cpu);
+        _crashes.RecordCeilingHit(PluginId, PluginCeiling.Memory);
 
         PluginBasePathController controller = Build(Owner, owner: true, PluginAccess.Owned);
 
         PluginHealthPageDto page = Page<PluginHealthPageDto>(controller.Health(PluginId));
 
         page.Crashes.Should().Be(1);
-        page.CeilingHits.Should().Be(1);
+        page.CeilingHits.Should().Be(2);
         page.Quota.DiskBytes.Should().Be(5L * 1024 * 1024 * 1024);
     }
 

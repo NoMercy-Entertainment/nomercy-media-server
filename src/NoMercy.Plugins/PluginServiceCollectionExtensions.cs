@@ -500,6 +500,7 @@ public static class PluginServiceCollectionExtensions
                 sp.GetRequiredService<IPluginRefusalCounter>(),
                 sp.GetRequiredService<IPluginCrashCounter>(),
                 sp.GetRequiredService<IPluginInstallFacts>(),
+                sp.GetRequiredService<IPluginInstallSourceStore>(),
                 sp.GetRequiredService<IPluginTelemetrySink>(),
                 // Read every window rather than once at startup, so an owner
                 // changing their mind takes effect without a restart.

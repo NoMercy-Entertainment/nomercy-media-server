@@ -22,31 +22,35 @@ namespace NoMercy.PluginSdk.Telemetry;
 /// see what they are agreeing to.
 /// </para>
 /// </summary>
-public record PluginTelemetryReport(
+public record PluginTelemetryReport<TEntry>(
     [property: JsonPropertyName("server_id")] Guid ServerId,
-    [property: JsonPropertyName("window_start")] DateTimeOffset WindowStart,
-    [property: JsonPropertyName("window_end")] DateTimeOffset WindowEnd,
-    [property: JsonPropertyName("plugins")] IReadOnlyList<PluginTelemetryEntry> Plugins
+    [property: JsonPropertyName("entries")] IReadOnlyList<TEntry> Entries
 );
 
-/// <summary>One plugin's window. Null counters are the owner not having opted in.</summary>
-public record PluginTelemetryEntry(
-    [property: JsonPropertyName("plugin_id")] Ulid PluginId,
-    [property: JsonPropertyName("source")] string Source,
-    [property: JsonPropertyName("refusals")] IReadOnlyList<PluginTelemetryRefusal> Refusals,
-    [property: JsonPropertyName("crashes")] int? Crashes,
-    [property: JsonPropertyName("ceiling_hits")] int? CeilingHits
+/// <summary>One plugin's day so far. Sent only when the owner opted in.</summary>
+public record PluginCounterEntry(
+    [property: JsonPropertyName("listing_id")] Ulid ListingId,
+    [property: JsonPropertyName("day")] DateOnly Day,
+    [property: JsonPropertyName("version")] string Version,
+    [property: JsonPropertyName("crash_count")] int Crashes,
+    [property: JsonPropertyName("cpu_ceiling_hits")] int CpuCeilingHits,
+    [property: JsonPropertyName("memory_ceiling_hits")] int MemoryCeilingHits
 );
 
-/// <summary>How often one refusal fired. The code, never what was being done.</summary>
-public record PluginTelemetryRefusal(
+/// <summary>How often one refusal fired since the last report. The code, never what was being done.</summary>
+public record PluginRefusalEntry(
+    [property: JsonPropertyName("listing_id")] Ulid ListingId,
+    [property: JsonPropertyName("day")] DateOnly Day,
+    [property: JsonPropertyName("version")] string Version,
     [property: JsonPropertyName("code")] string Code,
-    [property: JsonPropertyName("total")] int Total
+    [property: JsonPropertyName("count")] int Count
 );
 
 /// <summary>A plugin arriving, changing or leaving. Never sent for a sideload.</summary>
 public record PluginInstallReport(
-    [property: JsonPropertyName("plugin_id")] Ulid PluginId,
+    [property: JsonPropertyName("server_id")] Guid ServerId,
+    [property: JsonPropertyName("listing_id")] Ulid ListingId,
     [property: JsonPropertyName("version")] string Version,
-    [property: JsonPropertyName("event")] string Event
+    [property: JsonPropertyName("scope")] string Scope,
+    [property: JsonPropertyName("action")] string Action
 );

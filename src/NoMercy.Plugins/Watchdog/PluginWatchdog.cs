@@ -87,6 +87,7 @@ public class PluginWatchdog(
                 PluginRefusalSeverity.Degraded
             );
 
+            counter?.RecordCeilingHit(pluginId, PluginCeiling.Cpu);
             lifecycle.Throttle(pluginId);
 
             return PluginWatchdogAction.ThrottleCpu;
@@ -136,6 +137,7 @@ public class PluginWatchdog(
             PluginRefusalSeverity.Degraded
         );
 
+        counter?.RecordCeilingHit(pluginId, PluginCeiling.Memory);
         lifecycle.Restart(pluginId);
 
         return PluginWatchdogAction.Restart;
@@ -148,13 +150,7 @@ public class PluginWatchdog(
         string why,
         string fix,
         PluginRefusalSeverity severity
-    )
-    {
-        _refusals[pluginId] = new(code, pluginId.ToString(), what, why, fix, severity);
-
-        if (code == PluginRefusalCodes.ResourceCeiling)
-            counter?.RecordCeilingHit(pluginId);
-    }
+    ) => _refusals[pluginId] = new(code, pluginId.ToString(), what, why, fix, severity);
 }
 
 /// <summary>Where the ceilings for one plugin come from.</summary>

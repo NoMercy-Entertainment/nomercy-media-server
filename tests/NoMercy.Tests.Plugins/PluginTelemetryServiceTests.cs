@@ -12,8 +12,10 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Capabilities;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Telemetry;
 using Xunit;
 
@@ -33,7 +35,20 @@ public class PluginTelemetryServiceTests
     {
         public int Calls;
 
-        public Task SendAsync(PluginTelemetryReport report, CancellationToken ct = default)
+        public Task<bool> SendCountersAsync(
+            PluginTelemetryReport<PluginCounterEntry> report,
+            CancellationToken ct = default
+        ) => Task.FromResult(true);
+
+        public Task<bool> SendRefusalsAsync(
+            PluginTelemetryReport<PluginRefusalEntry> report,
+            CancellationToken ct = default
+        ) => Task.FromResult(true);
+
+        public Task<bool> SendInstallAsync(
+            PluginInstallReport report,
+            CancellationToken ct = default
+        )
         {
             Interlocked.Increment(ref Calls);
 
@@ -42,21 +57,35 @@ public class PluginTelemetryServiceTests
             // untouched.
             throw new TaskCanceledException("timeout", new TimeoutException());
         }
-
-        public Task SendInstallAsync(PluginInstallReport report, CancellationToken ct = default) =>
-            Task.CompletedTask;
     }
 
     private static PluginTelemetryReporter MakeReporter(IPluginTelemetrySink sink)
     {
         Mock<IPluginManifestSource> plugins = new();
-        plugins.Setup(p => p.All()).Returns([]);
+        plugins
+            .Setup(source => source.All())
+            .Returns([
+                new()
+                {
+                    Id = Ulid.Parse("01J9ZK5V8Y0000000000000009"),
+                    Name = "Sample",
+                    Description = "d",
+                    Version = new(1, 0, 0),
+                    Status = PluginStatus.Active,
+                },
+            ]);
+
+        Mock<IPluginInstallSourceStore> sources = new();
+        sources
+            .Setup(store => store.Find(It.IsAny<Ulid>()))
+            .Returns(new PluginInstallSource { FromOfficialMarketplace = true });
 
         return new(
             plugins.Object,
             Mock.Of<IPluginRefusalCounter>(),
             Mock.Of<IPluginCrashCounter>(),
             Mock.Of<IPluginInstallFacts>(),
+            sources.Object,
             sink,
             () => new(false),
             TimeProvider.System,
