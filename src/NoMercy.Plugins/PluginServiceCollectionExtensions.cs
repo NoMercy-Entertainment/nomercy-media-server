@@ -386,7 +386,7 @@ public static class PluginServiceCollectionExtensions
             )
         );
 
-        // The five questions asked before a plugin runs. Registration fixes
+        // The questions asked before a plugin runs. Registration fixes
         // the order once, here, so no caller can ask them in an order that
         // tells an owner to buy a build that was withdrawn.
         services.AddSingleton<PluginRevocationRunCheck>(sp =>
@@ -397,6 +397,12 @@ public static class PluginServiceCollectionExtensions
                     sp.GetRequiredService<PluginTrustMode>()
                 ),
                 sp.GetRequiredService<IPluginRevocationStore>()
+            )
+        );
+        services.AddSingleton<PluginSigningKeyRunCheck>(sp =>
+            new(
+                sp.GetRequiredService<IPluginInstallSourceStore>(),
+                sp.GetRequiredService<IPluginTrustedKeys>()
             )
         );
         services.AddSingleton<PluginEntitlementRunCheck>(sp =>
@@ -431,6 +437,7 @@ public static class PluginServiceCollectionExtensions
         services.AddSingleton<IPluginRunGate>(sp => new PluginRunGate(
             [
                 sp.GetRequiredService<PluginRevocationRunCheck>(),
+                sp.GetRequiredService<PluginSigningKeyRunCheck>(),
                 sp.GetRequiredService<PluginEntitlementRunCheck>(),
                 sp.GetRequiredService<PluginDependencyRunCheck>(),
                 // Before consent: an enable is the owner's answer to consent and

@@ -55,6 +55,13 @@ public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
 
     public bool Any => _current.Count > 0;
 
+    /// <summary>A key the owner configured stays theirs, whatever the network says about its id.</summary>
+    public bool IsRevoked(string keyId)
+    {
+        lock (_gate)
+            return _revoked.Contains(keyId) && !_configured.ContainsKey(keyId);
+    }
+
     /// <summary>The UTF-8 text a trusted key signs to endorse a new kid, one field per line.</summary>
     public static string EndorsedContent(string keyId, string publicKey) =>
         $"{EndorsementTag}\n{keyId}\nEd25519\n{publicKey}";

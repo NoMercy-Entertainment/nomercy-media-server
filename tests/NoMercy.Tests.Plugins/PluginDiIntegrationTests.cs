@@ -22,6 +22,7 @@ using NoMercy.NmSystem.Logging;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.OutOfProcess;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Revocation;
 using NoMercy.PluginSdk.Verification;
 using Xunit;
@@ -145,6 +146,37 @@ public class PluginDiIntegrationTests : IDisposable
 
         refusal!.Code.Should().Be(PluginRefusalCodes.OutOfProcessUnsupported);
         refusal.Why.Should().Contain(nameof(IPluginContext.AudioTools));
+    }
+
+    [Fact]
+    public void AddPluginSystem_TheRunGateStopsAPluginWhoseSigningKeyWasRevoked()
+    {
+        ServiceCollection services = new();
+        services.AddSingleton<IEventBus, InMemoryEventBus>();
+        services.AddLogging();
+        services.AddSingleton(TestStorageHelper.CreateBackend());
+        services.AddHttpClient();
+        services.AddPluginSystem(_tempPluginsDir);
+        ServiceProvider provider = BuildProvider(services);
+        PluginInfo signed = new()
+        {
+            Id = Ulid.NewUlid(),
+            Name = "Signed",
+            Description = "A signed plugin.",
+            Version = new(1, 0, 0),
+            Status = PluginStatus.Active,
+        };
+        provider
+            .GetRequiredService<IPluginInstallSourceStore>()
+            .Record(signed.Id, new() { KeyId = "mk_2026_09" });
+        IPluginRunGate gate = provider.GetRequiredService<IPluginRunGate>();
+        gate.MayRun(signed).Should().BeNull("its key is still good");
+
+        provider
+            .GetRequiredService<PluginMarketplaceKeys>()
+            .Apply("""{"keys":[{"kid":"mk_2026_09","revoked":true}]}""");
+
+        gate.MayRun(signed)!.Code.Should().Be(PluginRefusalCodes.Revoked);
     }
 
     private sealed class EverythingElsewhere : IPluginRemoteLoader

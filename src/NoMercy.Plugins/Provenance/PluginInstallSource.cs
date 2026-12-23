@@ -57,5 +57,8 @@ public class PluginInstallSource
     /// <summary>The publisher the signature names. Null unless the signature held.</summary>
     public string? PublisherId { get; init; }
 
+    /// <summary>The digest of the file record this install wrote. Null for an older install or a bare assembly.</summary>
+    public string? FilesDigest { get; init; }
+
     public DateTime RecordedAt { get; init; }
 }
