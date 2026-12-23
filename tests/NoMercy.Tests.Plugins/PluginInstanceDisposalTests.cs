@@ -40,7 +40,8 @@ public class PluginInstanceDisposalTests
         bool disposed = PluginInstanceDisposal.TryDispose(
             new ThrowingDisposable(),
             pluginId,
-            logger
+            logger,
+            TestDeadlines.SafetyNet
         );
 
         disposed.Should().BeFalse();
@@ -57,7 +58,12 @@ public class PluginInstanceDisposalTests
         ListLogger logger = new();
         CountingDisposable instance = new();
 
-        bool disposed = PluginInstanceDisposal.TryDispose(instance, Ulid.NewUlid(), logger);
+        bool disposed = PluginInstanceDisposal.TryDispose(
+            instance,
+            Ulid.NewUlid(),
+            logger,
+            TestDeadlines.SafetyNet
+        );
 
         disposed.Should().BeTrue();
         instance.Calls.Should().Be(1);
@@ -67,6 +73,43 @@ public class PluginInstanceDisposalTests
     [Fact]
     public void TryDispose_NoInstance_ReturnsTrue()
     {
-        PluginInstanceDisposal.TryDispose(null, Ulid.NewUlid(), new ListLogger()).Should().BeTrue();
+        PluginInstanceDisposal
+            .TryDispose(instance: null, Ulid.NewUlid(), new ListLogger(), TestDeadlines.SafetyNet)
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public void TryDispose_PluginHangs_GoesOnWithoutIt()
+    {
+        ListLogger logger = new();
+        using HangingDisposable instance = new();
+
+        bool disposed = PluginInstanceDisposal.TryDispose(
+            instance.Plugin,
+            Ulid.NewUlid(),
+            logger,
+            TimeSpan.FromMilliseconds(50)
+        );
+
+        disposed.Should().BeFalse();
+        logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning);
+    }
+
+    /// <summary>A plugin that hangs until the test is over, so no thread stays behind.</summary>
+    private sealed class HangingDisposable : IDisposable
+    {
+        private readonly ManualResetEventSlim _over = new();
+
+        public HangingDisposable() => Plugin = new Hanging(_over);
+
+        public IDisposable Plugin { get; }
+
+        public void Dispose() => _over.Set();
+
+        private sealed class Hanging(ManualResetEventSlim over) : IDisposable
+        {
+            public void Dispose() => over.Wait();
+        }
     }
 }

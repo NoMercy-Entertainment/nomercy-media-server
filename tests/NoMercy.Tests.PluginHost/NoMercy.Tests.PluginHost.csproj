@@ -20,8 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\NoMercy.PluginHost\NoMercy.PluginHost.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.PluginSdk.Ipc\NoMercy.PluginSdk.Ipc.csproj" />
-    <!-- The endpoint under test is the server half; this suite is the only
-         place both halves meet without a real plugin process. -->
+    <!-- The server half; this suite is where both halves meet. -->
     <ProjectReference Include="..\..\src\NoMercy.Plugins\NoMercy.Plugins.csproj" />
+    <ProjectReference Include="..\NoMercy.Plugin.Samples.OwnProcess\NoMercy.Plugin.Samples.OwnProcess.csproj" />
   </ItemGroup>
 </Project>

@@ -77,7 +77,8 @@ public class PluginRemoteLoaderTests
     {
         FakeLauncher launcher = new();
 
-        IPlugin? plugin = await Loader(launcher, hostPath: null).LoadAsync(Described());
+        IPlugin? plugin = await Loader(launcher, hostPath: null)
+            .LoadAsync(Described(), NobodyListens);
 
         plugin.Should().BeNull();
         launcher.Launches.Should().Be(0);
@@ -86,7 +87,8 @@ public class PluginRemoteLoaderTests
     [Fact]
     public async Task AProcessThatWouldNotStartAnswersNothing()
     {
-        IPlugin? plugin = await Loader(new FailingLauncher(), "host.exe").LoadAsync(Described());
+        IPlugin? plugin = await Loader(new FailingLauncher(), "host.exe")
+            .LoadAsync(Described(), NobodyListens);
 
         plugin.Should().BeNull();
     }
@@ -96,7 +98,7 @@ public class PluginRemoteLoaderTests
     {
         FakeLauncher launcher = new();
 
-        IPlugin? plugin = await Loader(launcher, "host.exe").LoadAsync(Described());
+        IPlugin? plugin = await Loader(launcher, "host.exe").LoadAsync(Described(), NobodyListens);
 
         plugin.Should().BeOfType<RemotePlugin>();
         plugin!.Name.Should().Be("Echo");
@@ -114,7 +116,8 @@ public class PluginRemoteLoaderTests
         RecordingLoggers loggers = new();
         OrderedLauncher launcher = new(loggers);
 
-        await Loader(launcher, "host.exe", pluginLoggers: loggers).LoadAsync(Described());
+        await Loader(launcher, "host.exe", pluginLoggers: loggers)
+            .LoadAsync(Described(), NobodyListens);
 
         loggers.Registered.Should().Equal((PluginId, "Echo"));
         launcher.NamesSeenAtLaunch.Should().Be(1);
@@ -165,14 +168,5 @@ public class PluginRemoteLoaderTests
         ) => throw new InvalidOperationException("nothing started");
     }
 
-    private sealed class FakeProcess(Ulid pluginId) : IPluginHostProcess
-    {
-        public Ulid PluginId => pluginId;
-
-        public bool IsRunning => true;
-
-        public string Token => "3F2A9C01B7E84D6A";
-
-        public Task StopAsync(CancellationToken ct = default) => Task.CompletedTask;
-    }
+    private static Task NobodyListens() => Task.CompletedTask;
 }

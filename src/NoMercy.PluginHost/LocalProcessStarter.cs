@@ -54,6 +54,8 @@ public sealed class LocalProcessStarter : ILocalProcessStarter
             // arguments and reintroduce the PATH search the approved-binary
             // check exists to remove.
             UseShellExecute = false,
+            // Its own, closed at once: this process's input is the server's lifeline.
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
@@ -75,6 +77,8 @@ public sealed class LocalProcessStarter : ILocalProcessStarter
             ?? throw new InvalidOperationException(
                 $"The operating system started no process for {request.ResolvedPath}."
             );
+
+        process.StandardInput.Close();
 
         return new LocalProcessHandle(process);
     }

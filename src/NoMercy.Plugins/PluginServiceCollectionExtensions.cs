@@ -344,14 +344,28 @@ public static class PluginServiceCollectionExtensions
             sp.GetRequiredService<IPluginQuotaSource>(),
             sp.GetRequiredService<IPluginHostExecutable>(),
             sp.GetRequiredService<IPluginSandboxFactory>(),
-            sp.GetRequiredService<IPluginLoggers>()
+            sp.GetRequiredService<IPluginLoggers>(),
+            sp.GetRequiredService<IOptions<PluginHostOptions>>().Value,
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("plugins.runtime")
         ));
-        services.TryAddSingleton<IPluginRemoteLoader>(sp => new PluginRemoteLoader(
-            new PluginProcessSupervisor(sp.GetRequiredService<IPluginProcessLauncher>()),
-            sp.GetRequiredService<IPluginHostExecutable>(),
-            sp.GetRequiredService<ILoggerFactory>().CreateLogger("plugins.runtime"),
-            pluginLoggers: sp.GetRequiredService<IPluginLoggers>()
-        ));
+        services.TryAddSingleton<IPluginRemoteLoader>(sp =>
+        {
+            ILogger logger = sp.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("plugins.runtime");
+
+            return new PluginRemoteLoader(
+                new PluginProcessSupervisor(
+                    sp.GetRequiredService<IPluginProcessLauncher>(),
+                    restartDelay: sp.GetRequiredService<
+                        IOptions<PluginHostOptions>
+                    >().Value.RestartDelay,
+                    logger: logger
+                ),
+                sp.GetRequiredService<IPluginHostExecutable>(),
+                logger,
+                pluginLoggers: sp.GetRequiredService<IPluginLoggers>()
+            );
+        });
         // What a plugin would lose in a process of its own, so the dashboard
         // can say so before the owner moves it there.
         services.TryAddSingleton<IPluginIsolationFit, PluginIsolationFit>();

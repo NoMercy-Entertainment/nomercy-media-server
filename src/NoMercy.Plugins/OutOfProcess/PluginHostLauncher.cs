@@ -10,8 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using System.Diagnostics;
+using System.Globalization;
+using Microsoft.Extensions.Logging;
 using NoMercy.NmSystem.Information;
-using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Ipc;
 using NoMercy.PluginSdk.Logging;
 using NoMercy.PluginSdk.Quotas;
@@ -55,29 +56,23 @@ public sealed class PluginHostLauncher(
     IPluginQuotaSource quotas,
     IPluginHostExecutable executable,
     IPluginSandboxFactory sandboxes,
-    IPluginLoggers pluginLoggers
+    IPluginLoggers pluginLoggers,
+    PluginHostOptions options,
+    ILogger logger
 ) : IPluginProcessLauncher
 {
     public async Task<IPluginHostProcess> LaunchAsync(Ulid pluginId, CancellationToken ct = default)
     {
-        string? host = executable.Path;
-
-        if (host is null)
-            throw new PluginRefusedException(
-                new PluginRefusal(
-                    PluginRefusalCodes.HostServicesRemoved,
-                    pluginId.ToString(),
-                    "The owner asked for this plugin to run in a process of its own.",
-                    "This install has no NoMercy.PluginHost beside the server, so there is nothing to start.",
-                    "Run the plugin in the server's own process, or reinstall the server so the host ships with it. Docs: "
-                        + PluginDocs.RuntimeAndIsolation,
-                    PluginRefusalSeverity.Blocked
-                )
+        string host =
+            executable.Path
+            ?? throw PluginHostFailure.Because(
+                pluginId,
+                "This install has no NoMercy.PluginHost beside the server, so there is nothing to start.",
+                "Run the plugin in the server's own process, or reinstall the server so the host ships with it."
             );
 
         PluginFileLocation placement = assemblies.For(pluginId);
         PluginQuota quota = quotas.For(pluginId);
-
         PluginProcessLaunchPlan plan = PluginProcessLaunchPlan.For(
             pluginId,
             placement.AssemblyPath,
@@ -85,25 +80,90 @@ public sealed class PluginHostLauncher(
             quota
         );
 
-        PluginBrokerEndpoint endpoint = new(pluginId, plan.Token, brokers.For(pluginId));
-
-        await endpoint.StartAsync(ct);
-
-        PluginLocalTransport.ClearStaleEndpoint(PluginChannelEndpoints.HostFor(pluginId));
+        // The process starts in this folder, and a new plugin has none yet.
+        Directory.CreateDirectory(placement.DataFolder);
 
         IPluginSandbox sandbox = sandboxes.Create(
             new PluginSandboxGrants(placement.DataFolder, placement.AllowsSpawn)
         );
+        PluginBrokerEndpoint endpoint = new(pluginId, plan.Token, brokers.For(pluginId));
+        HostedPluginProcess? hosted = null;
 
-        PluginSandboxLaunch launch = sandbox.Wrap(new PluginSandboxLaunch(host, []));
+        try
+        {
+            await endpoint.StartAsync(ct);
+            PluginLocalTransport.ClearStaleEndpoint(PluginChannelEndpoints.HostFor(pluginId));
 
+            Process process =
+                Process.Start(
+                    StartInfo(
+                        sandbox.Wrap(new PluginSandboxLaunch(host, [])),
+                        placement.DataFolder,
+                        plan
+                    )
+                )
+                ?? throw PluginHostFailure.Because(
+                    pluginId,
+                    "The operating system refused to start the plugin host."
+                );
+
+            PluginHostChannel channel = new(pluginId, plan.Token);
+            hosted = new HostedPluginProcess(
+                pluginId: pluginId,
+                process: process,
+                output: new PluginHostOutputPump(pluginLoggers.For(pluginId)).DrainAsync(
+                    process.StandardOutput,
+                    process.StandardError
+                ),
+                endpoint: endpoint,
+                sandbox: sandbox,
+                channel: channel,
+                shutdownTimeout: options.ShutdownTimeout,
+                logger: logger
+            );
+
+            Confine(pluginId, sandbox, process, quota);
+
+            await PluginHostHandshake.InitializeAsync(
+                host: channel,
+                pluginId: pluginId,
+                exited: hosted.Exited,
+                timeout: options.InitializeTimeout,
+                ct: ct
+            );
+
+            return hosted;
+        }
+        catch
+        {
+            if (hosted is not null)
+            {
+                await hosted.EndAsync();
+            }
+            else
+            {
+                sandbox.Dispose();
+                await endpoint.DisposeAsync();
+            }
+
+            throw;
+        }
+    }
+
+    private ProcessStartInfo StartInfo(
+        PluginSandboxLaunch launch,
+        string dataFolder,
+        PluginProcessLaunchPlan plan
+    )
+    {
         ProcessStartInfo start = new()
         {
             FileName = launch.FileName,
             UseShellExecute = false,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            WorkingDirectory = placement.DataFolder,
+            WorkingDirectory = dataFolder,
         };
 
         foreach (string argument in launch.Arguments)
@@ -112,111 +172,26 @@ public sealed class PluginHostLauncher(
         foreach ((string key, string value) in plan.Environment)
             start.Environment[key] = value;
 
-        Process process =
-            Process.Start(start)
-            ?? throw new PluginRefusedException(
-                new PluginRefusal(
-                    PluginRefusalCodes.HostServicesRemoved,
-                    pluginId.ToString(),
-                    "The owner asked for this plugin to run in a process of its own.",
-                    "The operating system refused to start the plugin host.",
-                    "Read the server log around this line, then start the plugin again from its health page. Docs: "
-                        + PluginDocs.RuntimeAndIsolation,
-                    PluginRefusalSeverity.Blocked
-                )
+        // Standard input closes when the server is gone, however it went.
+        start.Environment[PluginChannelEnvironment.ServerLifeline] =
+            options.ShutdownTimeout.ToString("c", CultureInfo.InvariantCulture);
+
+        return start;
+    }
+
+    private void Confine(Ulid pluginId, IPluginSandbox sandbox, Process process, PluginQuota quota)
+    {
+        if (!sandbox.Available)
+        {
+            logger.LogWarning(
+                "Plugin {PluginId} runs in its own process without limits: this system has no way to confine it.",
+                [pluginId]
             );
 
-        Task output = new PluginHostOutputPump(pluginLoggers.For(pluginId)).DrainAsync(
-            process.StandardOutput,
-            process.StandardError
-        );
-
-        sandbox.Confine(process, quota);
-
-        return new HostedPluginProcess(pluginId, process, output, endpoint, sandbox, plan.Token);
-    }
-}
-
-/// <summary>
-/// One running plugin, and everything that has to go away with it.
-/// <para>
-/// The endpoint closes after the process, not before. Closed first, a plugin
-/// shutting down cleanly makes its last calls into a socket that is already
-/// gone and reports refusals on its way out.
-/// </para>
-/// <para>
-/// The output is read to its end before the process is disposed. Disposed
-/// first, the last lines the plugin wrote on its way out, which are the ones
-/// that say why it stopped, are cut off.
-/// </para>
-/// </summary>
-internal sealed class HostedPluginProcess(
-    Ulid pluginId,
-    Process process,
-    Task output,
-    PluginBrokerEndpoint endpoint,
-    IPluginSandbox sandbox,
-    string token
-) : IPluginHostProcess
-{
-    private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
-
-    public Ulid PluginId => pluginId;
-
-    public string Token => token;
-
-    public bool IsRunning
-    {
-        get
-        {
-            try
-            {
-                return !process.HasExited;
-            }
-            catch (InvalidOperationException)
-            {
-                return false;
-            }
+            return;
         }
-    }
 
-    public async Task StopAsync(CancellationToken ct = default)
-    {
-        try
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-                await process.WaitForExitAsync(ct);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            // Already gone. Nothing to stop, and nothing worth saying.
-        }
-        finally
-        {
-            await DrainOutputAsync();
-            process.Dispose();
-            sandbox.Dispose();
-            await endpoint.DisposeAsync();
-        }
-    }
-
-    /// <summary>
-    /// Bounded, because a child the plugin started can hold the pipes open
-    /// after the host itself is gone. Stopping the plugin must not wait on it.
-    /// </summary>
-    private async Task DrainOutputAsync()
-    {
-        try
-        {
-            await output.WaitAsync(OutputDrainTimeout);
-        }
-        catch (Exception)
-        {
-            // Best effort. What was read is logged, the rest goes with the
-            // process, and a failure here must not keep it from being disposed.
-        }
+        if (!sandbox.Confine(process, quota))
+            throw PluginHostFailure.Because(pluginId, "The process could not be confined.");
     }
 }

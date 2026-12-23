@@ -37,6 +37,7 @@ public sealed class PluginRemoteLoader(
 
     public async Task<IPlugin?> LoadAsync(
         PluginDescription description,
+        Func<Task> onGaveUp,
         CancellationToken ct = default
     )
     {
@@ -57,7 +58,7 @@ public sealed class PluginRemoteLoader(
         // host writes already carries the plugin's name.
         pluginLoggers?.Register(description.Id, description.Name);
 
-        if (!await supervisor.StartAsync(description.Id, ct))
+        if (!await supervisor.StartAsync(description.Id, onGaveUp, ct))
         {
             logger.LogWarning(
                 "Plugin {PluginId} could not be started in its own process. The plugin is refused.",
@@ -67,16 +68,6 @@ public sealed class PluginRemoteLoader(
             return null;
         }
 
-        PluginHostChannel channel = new(description.Id, supervisor.TokenFor(description.Id));
-
-        return new RemotePlugin(
-            description,
-            channel,
-            async () =>
-            {
-                await supervisor.StopAsync(description.Id, CancellationToken.None);
-                channel.Dispose();
-            }
-        );
+        return new RemotePlugin(description, () => supervisor.StopAsync(description.Id));
     }
 }

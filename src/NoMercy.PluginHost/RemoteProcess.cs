@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.ComponentModel;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Ipc;
 
@@ -30,10 +31,32 @@ public sealed class RemoteProcess(
     RemoteCall call,
     PluginHostLaunch launch,
     ILocalProcessStarter starter
-) : IPluginProcess
+) : IPluginProcess, IDisposable
 {
     private readonly List<IPluginProcessHandle> _running = [];
     private readonly Lock _gate = new();
+
+    /// <summary>A child the plugin left running does not outlive the plugin.</summary>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            foreach (IPluginProcessHandle handle in _running)
+            {
+                try
+                {
+                    handle.Kill();
+                }
+                catch (Exception exception)
+                    when (exception is InvalidOperationException or Win32Exception)
+                {
+                    // Already gone, or already let go by the plugin itself.
+                }
+            }
+
+            _running.Clear();
+        }
+    }
 
     public IReadOnlyList<IPluginProcessHandle> Running
     {

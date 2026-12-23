@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.PluginSdk.Abstractions;
-using NoMercy.PluginSdk.Ipc;
 
 namespace NoMercy.PluginSdk.OutOfProcess;
 
@@ -28,11 +27,7 @@ namespace NoMercy.PluginSdk.OutOfProcess;
 /// plugin nameless on the very screen offering to start it.
 /// </para>
 /// </summary>
-public sealed class RemotePlugin(
-    PluginDescription description,
-    IPluginHostService host,
-    Func<Task>? stop = null
-) : IPlugin
+public sealed class RemotePlugin(PluginDescription description, Func<Task> stop) : IPlugin
 {
     public string Name => description.Name;
 
@@ -42,68 +37,11 @@ public sealed class RemotePlugin(
 
     public Version Version => description.Version;
 
-    /// <summary>
-    /// Tells the other process to start, and does not hand it this context.
-    /// <para>
-    /// The context here belongs to the server's heap. The plugin already holds
-    /// its own, built against the broker, and an object cannot cross a process
-    /// boundary: passing this one would hand the plugin a reference into the
-    /// server it is being isolated from.
-    /// </para>
-    /// </summary>
-    public void Initialize(IPluginContext context)
-    {
-        PluginCallResponse response = host.InitializeAsync(
-                new PluginCallRequest(Id.ToString(), "plugin", nameof(Initialize), "null", null)
-            )
-            .GetAwaiter()
-            .GetResult();
+    /// <summary>Nothing to do: the plugin runs before the server gets this object.</summary>
+    public void Initialize(IPluginContext context) { }
 
-        if (response.Ok)
-        {
-            return;
-        }
-
-        throw new PluginRefusedException(
-            new PluginRefusal(
-                response.Refusal?.Code ?? PluginRefusalCodes.HostServicesRemoved,
-                Id.ToString(),
-                response.Refusal?.What ?? "The server started this plugin in a process of its own.",
-                response.Refusal?.Why ?? "The plugin process refused to initialize.",
-                response.Refusal?.Fix
-                    ?? "Read the server log around this line, then start the plugin again from its health page. Docs: "
-                        + PluginDocs.RuntimeAndIsolation,
-                PluginRefusalSeverity.Blocked
-            )
-        );
-    }
-
-    /// <summary>
-    /// Asks the process to stop, then makes sure it did.
-    /// <para>
-    /// A plugin gets to run its own shutdown, because it may be holding a
-    /// recording or a half-written import. Killed outright it would leave both
-    /// behind. The kill still happens afterwards: a plugin that ignores the
-    /// request does not get to outlive the server that started it.
-    /// </para>
-    /// </summary>
-    public void Dispose()
-    {
-        try
-        {
-            host.ShutdownAsync(
-                    new PluginCallRequest(Id.ToString(), "plugin", nameof(Dispose), "null", null)
-                )
-                .GetAwaiter()
-                .GetResult();
-        }
-        catch (Exception)
-        {
-            // The channel is already gone, which is the thing being asked for.
-        }
-
-        stop?.Invoke().GetAwaiter().GetResult();
-    }
+    /// <summary>Stops the process: asked first, ended when it does not listen.</summary>
+    public void Dispose() => stop().GetAwaiter().GetResult();
 }
 
 /// <summary>What the manifest says about a plugin, with no process needed to say it.</summary>
