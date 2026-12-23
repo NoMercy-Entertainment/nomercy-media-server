@@ -31,5 +31,8 @@ public static class PluginChannelEnvironment
     public const string CpuQuotaPercent = "NOMERCY_PLUGIN_QUOTA_CPU";
     public const string SeccompDescriptor = "NOMERCY_PLUGIN_SECCOMP";
 
+    /// <summary>The time the plugin gets to stop once standard input, held open by the server, ends.</summary>
+    public const string ServerLifeline = "NOMERCY_PLUGIN_SERVER_LIFELINE";
+
     public const string TokenHeader = "x-nomercy-plugin-token";
 }

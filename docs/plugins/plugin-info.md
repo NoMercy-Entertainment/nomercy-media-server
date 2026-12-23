@@ -31,6 +31,9 @@ and casing. A server from before this change sends neither `source` nor
     },
     "official_marketplace": true,
     "checksum_verified": true,
+    "signature": "verified",
+    "key_id": "mk_2026_10",
+    "publisher_id": "00000000-0000-4000-8000-0000000000aa",
     "version": "1.2.0",
     "recorded_at": "2026-11-17T10:00:00Z"
   },
@@ -57,6 +60,9 @@ sent; a fact the server does not know is `null`, never `false`.
 | `repository.removed` | boolean | The repository is no longer on this server's list. |
 | `official_marketplace` | boolean \| `null` | The official NoMercy marketplace listed this entry when it was installed. `false` for an upload. |
 | `checksum_verified` | boolean \| `null` | The repository published a checksum and the package matched it. `false` when the repository published none, and for an upload. |
+| `signature` | `"verified"` \| `"failed"` \| `"unsigned"` \| `null` | What the signature check found at install. `verified`: a key this server trusts signed exactly this package. `failed`: there was a signature and it did not hold, and the server allowed the install because it only warns. `unsigned`: the repository published no signature. `null` for an upload, and for an install from before this key existed. |
+| `key_id` | string \| `null` | The trusted key that signed it. Only set when `signature` is `"verified"`. |
+| `publisher_id` | string \| `null` | The publisher the signature names. Only set when `signature` is `"verified"`. |
 | `version` | string \| `null` | The version that install put in place. |
 | `recorded_at` | ISO 8601 UTC \| `null` | When the install or update was recorded. |
 
@@ -81,6 +87,9 @@ The three kinds:
   "repository": null,
   "official_marketplace": null,
   "checksum_verified": null,
+  "signature": null,
+  "key_id": null,
+  "publisher_id": null,
   "version": null,
   "recorded_at": null
 }
@@ -91,6 +100,20 @@ the marketplace reads `"kind": "repository"`. An update that waits for the next
 server start keeps the old source until that start applies it; if another
 install replaces the staged copy first, the waiting source goes with it.
 Uninstalling drops the record, also when the plugin's data is kept.
+
+### The same facts before an install
+
+`GET /api/v1/dashboard/plugins/repositories/available` answers them per entry,
+so the owner can read them before choosing. Older servers leave the keys out.
+
+| key | type | meaning |
+|---|---|---|
+| `repository_name` | string \| `null` | The repository that lists this entry, by the name the owner gave it. |
+| `official_marketplace` | boolean | The official NoMercy marketplace lists this entry. |
+| `publisher_id` | string \| `null` | The publisher the index names. It is a claim until a version reads `"signature": "verified"`. |
+| `versions[].signature` | `"verified"` \| `"failed"` \| `"unsigned"` | The index's signature checked against the keys this server trusts now. |
+| `versions[].key_id` | string \| `null` | The key that signed it, only with `"verified"`. |
+| `versions[].verified` | boolean | Unchanged: the repository published a **checksum**. It says nothing about the signature; do not show it as "verified publisher". |
 
 ### `grants`
 

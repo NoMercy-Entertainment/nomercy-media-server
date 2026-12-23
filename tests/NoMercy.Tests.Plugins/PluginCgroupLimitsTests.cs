@@ -62,6 +62,18 @@ public class PluginCgroupLimitsTests
         Value(new PluginQuota(0, 1, 0, 0), "cpu.max").Should().Be("max");
     }
 
+    [Fact]
+    public void AnUnlimitedCpuShareIsWrittenAsMax()
+    {
+        Value(PluginQuota.Unlimited, "cpu.max").Should().Be("max");
+    }
+
+    [Fact]
+    public void ACpuShareBelowWhatTheKernelAcceptsIsRaisedToItsMinimum()
+    {
+        Value(new PluginQuota(0.25, 1, 0, 0), "cpu.max").Should().Be("1000 100000");
+    }
+
     /// <summary>
     /// pids.max counts every thread, not only every process. Sixteen there,
     /// the number the Windows job object uses for processes, left a .NET

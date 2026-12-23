@@ -111,10 +111,41 @@ public sealed class PluginHostLoadContext(string assemblyPath)
                 )
             );
 
+        if (IsSharedByTheHost(assemblyName.Name) && HostCopy(assemblyName) is { } shared)
+            return shared;
+
         string? path = _resolver.ResolveAssemblyToPath(assemblyName);
 
         return path is null ? null : LoadFromAssemblyPath(path);
     }
+
+    /// <summary>Null when this process ships none, or an older one than the plugin asks for.</summary>
+    private static Assembly? HostCopy(AssemblyName assemblyName)
+    {
+        try
+        {
+            return Default.LoadFromAssemblyName(assemblyName);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or FileLoadException)
+        {
+            return null;
+        }
+    }
+
+    // The other names the server shares in process: their types are in the
+    // contract (ILogger, Ulid), so a plugin's own copy would not fit it.
+    private static readonly HashSet<string> ContractAssemblies = new(StringComparer.Ordinal)
+    {
+        "Microsoft.Extensions.Logging",
+        "Microsoft.Extensions.Logging.Abstractions",
+        "Microsoft.Extensions.DependencyInjection",
+        "Microsoft.Extensions.DependencyInjection.Abstractions",
+        "Newtonsoft.Json",
+        "Ulid",
+    };
+
+    public static bool IsSharedByTheHost(string? name) =>
+        name is not null && ContractAssemblies.Contains(name);
 
     // The NoMercy.* names the server shares in process
     // (PluginHostOptions.DefaultSharedAssemblies). A plugin built against the

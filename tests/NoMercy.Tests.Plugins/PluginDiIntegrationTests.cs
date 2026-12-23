@@ -153,6 +153,7 @@ public class PluginDiIntegrationTests : IDisposable
 
         public Task<IPlugin?> LoadAsync(
             PluginDescription description,
+            Func<Task> onGaveUp,
             CancellationToken ct = default
         ) => Task.FromResult<IPlugin?>(null);
     }

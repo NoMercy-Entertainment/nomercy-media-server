@@ -143,6 +143,18 @@ public class ProcessSpawnTests
         process.Running.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task AChildThePluginLeftRunningEndsWithThePlugin()
+    {
+        RecordingStarter starter = new();
+        RemoteProcess process = Build(Permitting("/usr/bin/ffmpeg"), starter);
+        await process.SpawnAsync("ffmpeg", []);
+
+        process.Dispose();
+
+        starter.Handle!.HasExited.Should().BeTrue();
+    }
+
     private static RemoteProcess Build(IPluginBrokerService broker, ILocalProcessStarter starter) =>
         new(
             PluginId,

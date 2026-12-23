@@ -24,12 +24,47 @@ namespace NoMercy.PluginHost;
 /// pipe, and it is checked before the plugin is touched rather than after.
 /// </para>
 /// </summary>
-public sealed class PluginHostService(IHostedPlugin plugin, string token) : IPluginHostService
+public sealed class PluginHostService(
+    Lazy<IHostedPlugin> plugin,
+    string token,
+    ILogger? logger = null
+) : IPluginHostService
 {
+    /// <summary>Starts the plugin, and answers with the reason when it does not start.</summary>
     public Task<PluginCallResponse> InitializeAsync(
         PluginCallRequest request,
         CallContext context = default
-    ) => Authorized(context) ? Task.FromResult(PluginCallResponse.Value("{}")) : Refuse();
+    )
+    {
+        if (!Authorized(context))
+            return Refuse();
+
+        try
+        {
+            _ = plugin.Value;
+
+            return Task.FromResult(PluginCallResponse.Value("{}"));
+        }
+        catch (Exception exception)
+        {
+            logger?.LogError(exception, "The plugin did not start.");
+            Exception cause = exception.GetBaseException();
+
+            return Task.FromResult(
+                PluginCallResponse.Refused(
+                    new(
+                        PluginRefusalCodes.HostUnavailable,
+                        request.PluginId,
+                        "The plugin was started in a process of its own.",
+                        $"It failed while starting. {cause.GetType().Name}: {cause.Message}",
+                        "Read the server log around this line. Docs: "
+                            + PluginDocs.RuntimeAndIsolation,
+                        "blocked"
+                    )
+                )
+            );
+        }
+    }
 
     public async Task<PluginCallResponse> InvokeAsync(
         PluginCallRequest request,
@@ -39,7 +74,7 @@ public sealed class PluginHostService(IHostedPlugin plugin, string token) : IPlu
         if (!Authorized(context))
             return await Refuse();
 
-        string result = await plugin.InvokeAsync(
+        string result = await plugin.Value.InvokeAsync(
             request.Member,
             request.PayloadJson,
             context.CancellationToken

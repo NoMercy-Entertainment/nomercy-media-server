@@ -60,7 +60,8 @@ public class PluginRepositoryController(
     IAuthTokenStore? authTokenStore = null,
     ILogger<PluginRepositoryController>? logger = null,
     IUpdateAnnouncer? updateAnnouncer = null,
-    IPluginInstallSourceStore? installSources = null
+    IPluginInstallSourceStore? installSources = null,
+    IPluginTrustedKeys? trustedKeys = null
 ) : BaseController
 {
     private void LogRefusedInstall(
@@ -452,7 +453,15 @@ public class PluginRepositoryController(
             Description = entry.Description,
             Author = entry.Author,
             ProjectUrl = entry.ProjectUrl,
-            Versions = entry.Versions.Select(version => new PluginVersionDto(version)).ToList(),
+            RepositoryName = origin.ListedBy(entry)?.Name,
+            OfficialMarketplace = origin.IsFromOfficialMarketplace(entry),
+            PublisherId = entry.PublisherId,
+            Versions = entry
+                .Versions.Select(version => new PluginVersionDto(
+                    version,
+                    SignatureOf(entry, version)
+                ))
+                .ToList(),
             LatestVersion = newest?.Version,
             HasRelease = newest is not null,
             InstalledVersion = installedVersion,
@@ -461,6 +470,14 @@ public class PluginRepositoryController(
                 PluginVersionRules.UpdateFor(entry, installedVersion, channel) is not null,
         };
     }
+
+    private PluginSignatureFacts? SignatureOf(
+        PluginRepositoryEntry entry,
+        PluginVersionEntry version
+    ) =>
+        trustedKeys is null
+            ? null
+            : PluginSignatureFacts.Listed(PluginIndexSignature.From(entry, version), trustedKeys);
 
     private string ChosenChannel(Ulid pluginId) =>
         installSources?.ChannelOf(pluginId) ?? PluginChannels.Default;

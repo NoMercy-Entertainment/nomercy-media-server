@@ -69,6 +69,8 @@ public class PluginManager
     // the next full server start.
     private readonly Action<Ulid>? _registerScheduledWork;
 
+    private readonly PluginHostOptions _options;
+
     internal PluginManager(
         IEventBus eventBus,
         IServiceProvider serviceProvider,
@@ -120,6 +122,7 @@ public class PluginManager
         _dropGate = new(_approvals);
         _assemblyTracker = assemblyTracker;
         _registerScheduledWork = registerScheduledWork;
+        _options = hostOptions ?? new PluginHostOptions();
 
         // Built here only when DI did not supply one, which is the test and
         // direct-construction path. Its protector is ephemeral, so a secret
@@ -150,7 +153,7 @@ public class PluginManager
             _verifier,
             _consentService,
             factory,
-            hostOptions,
+            _options,
             // Null on a host that registered none, which is every host outside
             // the server itself, and then every plugin loads in this process
             // exactly as it always did.
@@ -175,7 +178,8 @@ public class PluginManager
             _consentService,
             assemblyTracker,
             releaseScheduledWork,
-            registerScheduledWork
+            registerScheduledWork,
+            _options
         );
         _accessChanged = _eventBus.Subscribe<PluginAccessChangedEvent>(
             (_, changed) => _lifecycle.StopRevokedAsync(changed)
@@ -575,6 +579,9 @@ public class PluginManager
         // Every check that can refuse the package itself has passed, so these
         // are the facts of this install. A published checksum that reaches
         // this line matched: it is enforced before the archive is opened.
+        PluginSignatureFacts? signed = fromMarketplace
+            ? PluginSignatureFacts.Installed(signature, manifest.Manifest.Signature, indexSignature)
+            : null;
         PluginInstallSource source = new()
         {
             Kind = KindOf(fromMarketplace, listedBy),
@@ -585,6 +592,9 @@ public class PluginManager
             ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
             Version = manifest.Manifest.Version,
             SignedTier = indexSignature?.Tier,
+            Signature = signed?.Status,
+            KeyId = signed?.KeyId,
+            PublisherId = signed?.PublisherId,
             RecordedAt = DateTime.UtcNow,
         };
 
@@ -1895,7 +1905,12 @@ public class PluginManager
 
         foreach (LoadedPlugin loaded in _registry.Values)
         {
-            PluginInstanceDisposal.TryDispose(loaded.Instance, loaded.Info.Id, _logger);
+            PluginInstanceDisposal.TryDispose(
+                loaded.Instance,
+                loaded.Info.Id,
+                _logger,
+                _options.ShutdownTimeout
+            );
             loaded.LoadContext?.Unload();
         }
 

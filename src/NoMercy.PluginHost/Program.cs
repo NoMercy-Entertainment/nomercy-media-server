@@ -33,6 +33,7 @@ if (!PluginHostLaunch.TryRead(environment, out PluginHostLaunch? launch, out Wir
 }
 
 SelfLimits.Apply(environment);
+ServerLifeline.Watch(environment);
 
 WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
 
@@ -83,9 +84,10 @@ builder.Services.AddSingleton<IHostedPlugin>(provider => new HostedPlugin(
     launch!,
     provider.GetRequiredService<RemotePluginContext>()
 ));
-builder.Services.AddSingleton<IPluginHostService>(provider => new PluginHostService(
-    provider.GetRequiredService<IHostedPlugin>(),
-    launch!.Token
+builder.Services.AddSingleton(provider => new PluginHostService(
+    new Lazy<IHostedPlugin>(provider.GetRequiredService<IHostedPlugin>),
+    launch!.Token,
+    provider.GetRequiredService<ILoggerFactory>().CreateLogger("plugin")
 ));
 
 WebApplication app = builder.Build();

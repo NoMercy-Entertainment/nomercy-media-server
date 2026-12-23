@@ -34,6 +34,15 @@ public record PluginHostOptions
     /// </summary>
     public List<string> AdditionalSharedAssemblies { get; init; } = [];
 
+    /// <summary>How long a plugin may take to start. Generous, for a database on a slow NAS disk.</summary>
+    public TimeSpan InitializeTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long a plugin gets to finish what it is doing when it is stopped.</summary>
+    public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>The wait before a crashed plugin process comes back, times its recent crashes.</summary>
+    public TimeSpan RestartDelay { get; init; } = TimeSpan.FromSeconds(1);
+
     private readonly IReadOnlySet<string>? _sharedAssemblies;
 
     /// <summary>
