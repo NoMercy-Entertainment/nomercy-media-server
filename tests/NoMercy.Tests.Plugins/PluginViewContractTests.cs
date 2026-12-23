@@ -212,7 +212,12 @@ public class PluginViewContractTests
         PluginComponent table = PluginViews.Table(
             "downloads",
             [
-                new() { Key = "name", Label = "Name", Sortable = true },
+                new()
+                {
+                    Key = "name",
+                    Label = "Name",
+                    Sortable = true,
+                },
                 new() { Key = "state", Label = "State" },
             ],
             [],
@@ -238,7 +243,14 @@ public class PluginViewContractTests
     {
         PluginComponent table = PluginViews.Table(
             "downloads",
-            [new() { Key = "name", Label = "Name", Sortable = true }],
+            [
+                new()
+                {
+                    Key = "name",
+                    Label = "Name",
+                    Sortable = true,
+                },
+            ],
             [],
             searchable: true,
             paging: new PluginTablePaging
