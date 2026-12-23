@@ -231,25 +231,54 @@ public class InfoHeroBaselineTests
 
         Assert.True(play.IsDisabled);
         Assert.Equal("library.base.not_available", play.Title!.Key);
+        Assert.Equal("playUnavailable", play.Icon);
     }
 
     [Fact]
-    public async Task InfoHero_Trailer_PlaysTheYoutubeVideosOfTheTitle()
+    public async Task InfoHero_Trailer_AsksTheCatalogFirstAndThenTheYoutubeVideos()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
 
         ActionData trailer = Control(hero, "trailer").Action;
 
         Assert.Equal("play", trailer.Kind);
-        Assert.Equal([new MediaSource("youtube", "yt601")], trailer.Sources);
+        Assert.Equal(
+            [
+                new MediaSource("tmdb", "movie/601"),
+                new MediaSource("youtube", "yt601"),
+            ],
+            trailer.Sources
+        );
     }
 
     [Fact]
-    public async Task InfoHero_WithoutVideos_LeavesTheTrailerOut()
+    public async Task InfoHero_Trailer_OfATitleWithoutVideosAsksTheCatalog()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.OfflineFilmId);
 
-        Assert.DoesNotContain(hero.Actions!, action => action.Id == "trailer");
+        Assert.Equal(
+            [new MediaSource("tmdb", "movie/602")],
+            Control(hero, "trailer").Action.Sources
+        );
+    }
+
+    [Fact]
+    public void Trailer_PutsTheVideosNamedATrailerBeforeTheOthers()
+    {
+        UiAction trailer = TitleActions.Trailer(
+            TvKind,
+            9,
+            [
+                new("teaser", "Trailer", "First look", "YouTube"),
+                new("elsewhere", "Trailer", "Main Trailer", "Vimeo"),
+                new("main", "Trailer", "Main Trailer", "YouTube"),
+            ]
+        );
+
+        Assert.Equal(
+            ["tv/9", "main", "teaser"],
+            trailer.Action.Sources!.Select(source => source.Key)
+        );
     }
 
     [Fact]
@@ -530,6 +559,7 @@ public class InfoHeroBaselineTests
                 "components.cards.watch",
                 "components.buttons.resume",
                 "library.base.not_available",
+                "info.unavailable",
                 "library.base.watch_options",
                 "library.base.watch_trailer",
                 "components.cards.mark_as_watched",

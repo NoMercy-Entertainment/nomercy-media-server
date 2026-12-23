@@ -40,6 +40,8 @@ public sealed class SeasonPickerTests
         Episode(season: 2, number: 1),
     ];
 
+    private static readonly DateTime Now = new(2026, 12, 10, 20, 0, 0, DateTimeKind.Utc);
+
     private static EpisodeRow Episode(int season, int number, bool available = true) =>
         new()
         {
@@ -63,7 +65,7 @@ public sealed class SeasonPickerTests
         );
 
     private static NMRowPicker? Picker(ShowSeasons show, Screen screen = Screen.Phone) =>
-        SeasonPicker.From(show, screen, RolloverPercent);
+        SeasonPicker.From(show, screen, RolloverPercent, Now);
 
     private static List<NMCarousel> Rows(NMRowPicker? picker) =>
         [.. picker?.Rows.Select(row => Assert.IsType<NMCarousel>(row.Props)) ?? []];
@@ -100,6 +102,29 @@ public sealed class SeasonPickerTests
                 )
             )?.Selected
         );
+
+    // A viewer who wants the latest season gets the newest one that has aired, never one that is only announced.
+    [Theory]
+    [InlineData(-1, 2)]
+    [InlineData(1, 1)]
+    public void LatestSeason_IsTheHighestThatHasAired(int daysUntilSeasonTwo, int expected)
+    {
+        EpisodeRow last = Episode(season: 2, number: 1, available: false) with
+        {
+            AirDate = Now.AddDays(daysUntilSeasonTwo),
+        };
+        List<EpisodeRow> episodes =
+        [
+            .. OnePerSeason.Take(2),
+            last,
+        ];
+
+        Assert.Equal(expected, Picker(new(SpecialsAndTwoSeasons, episodes, null))?.Latest);
+    }
+
+    [Fact]
+    public void LatestSeason_WithNothingAired_IsTheHighestAndNotTheSpecials() =>
+        Assert.Equal(2, Picker(new(SpecialsAndTwoSeasons, [OnePerSeason[0]], null))?.Latest);
 
     [Fact]
     public void NextEpisode_OpensItsSeasonAndCarriesTheOnlyMark()

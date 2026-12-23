@@ -223,6 +223,10 @@
                   "target": "",
                   "sources": [
                     {
+                      "provider": "tmdb",
+                      "key": "movie/601"
+                    },
+                    {
                       "provider": "youtube",
                       "key": "yt601"
                     }

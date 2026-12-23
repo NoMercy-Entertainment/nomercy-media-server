@@ -40,6 +40,7 @@ public sealed record PageCard
     public int? NumberOfItems { get; init; }
     public string? Subtitle { get; init; }
     public DateTime? Added { get; init; }
+    public bool HasDied { get; init; }
 
     public static PageCard From(TitleCardRow row) =>
         Faced(
@@ -91,6 +92,7 @@ public sealed record PageCard
             Poster = row.Profile,
             ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette),
             Subtitle = CreditOf(row),
+            HasDied = row.HasDied,
         };
 
     // A voice role is named by its character alone.

@@ -88,16 +88,18 @@ public class InfoHeroScreenTests
             play.Action.Items!.Select(item => (item.Title!.Key, item.Action.Target!))
         );
         Assert.All(play.Action.Items!, item => Assert.False(item.Title!.Translate));
+        Assert.Equal(["/second.png", null], play.Action.Items!.Select(item => item.Image));
     }
 
     [Theory]
     [InlineData(Screen.Phone)]
     [InlineData(Screen.Tv)]
-    public async Task InfoHero_WithoutAFileOnAnotherScreen_ReadsNotAvailable(Screen screen)
+    public async Task InfoHero_WithoutAFileOnAnotherScreen_StaysTheMainButton(Screen screen)
     {
         UiAction play = PlayOf(await Film(InfoBaselineCatalog.OfflineFilmId, screen));
 
-        Assert.Equal("library.base.not_available", play.Title!.Key);
+        Assert.Equal("info.unavailable", play.Title!.Key);
+        Assert.True(play.IsPrimary);
         Assert.True(play.IsDisabled);
     }
 

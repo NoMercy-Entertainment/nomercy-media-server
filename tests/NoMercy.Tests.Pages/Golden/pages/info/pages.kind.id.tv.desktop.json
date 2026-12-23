@@ -214,6 +214,23 @@
                 }
               },
               {
+                "id": "trailer",
+                "title": {
+                  "key": "library.base.watch_trailer"
+                },
+                "icon": "film",
+                "action": {
+                  "kind": "play",
+                  "target": "",
+                  "sources": [
+                    {
+                      "provider": "tmdb",
+                      "key": "tv/2001"
+                    }
+                  ]
+                }
+              },
+              {
                 "id": "seen",
                 "title": {
                   "key": "components.cards.mark_as_watched"

@@ -31,7 +31,8 @@ namespace NoMercy.Pages.Media.Info;
 [Page("pages/{kind:regex(^(movie|tv)$)}/{id}")]
 public class InfoPageController(
     InfoPageProvider infoPageProvider,
-    WatchResumeSettings resumeSettings
+    WatchResumeSettings resumeSettings,
+    TimeProvider time
 ) : MediaPage
 {
     public const string WriterAndDirectorTitle = "Writer & Director";
@@ -59,6 +60,7 @@ public class InfoPageController(
         TitleActions.PlayTitle,
         TitleActions.ResumeTitle,
         TitleActions.NotAvailableTitle,
+        TitleActions.UnavailableTitle,
         TitleActions.WatchOptionsTitle,
         TitleActions.TrailerTitle,
         TitleActions.SeenTitle,
@@ -107,7 +109,12 @@ public class InfoPageController(
             Aborted
         );
 
-        return SeasonPicker.From(show, screen, resumeSettings.RolloverPercent);
+        return SeasonPicker.From(
+            show,
+            screen,
+            resumeSettings.RolloverPercent,
+            time.GetUtcNow().UtcDateTime
+        );
     }
 
     // The TV hero has no tag lists, so its makers have a row of their own.

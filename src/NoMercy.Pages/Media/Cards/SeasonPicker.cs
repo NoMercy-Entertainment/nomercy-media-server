@@ -26,7 +26,12 @@ public static class SeasonPicker
     private const int FirstSeason = 1;
 
     /// <summary>A TV lists only what plays; the other screens list every season and episode.</summary>
-    public static NMRowPicker? From(ShowSeasons show, Screen screen, int rolloverPercent)
+    public static NMRowPicker? From(
+        ShowSeasons show,
+        Screen screen,
+        int rolloverPercent,
+        DateTime now
+    )
     {
         ILookup<int, EpisodeRow> episodes = show
             .Episodes.Where(episode => episode.Available || screen != Screen.Tv)
@@ -43,6 +48,7 @@ public static class SeasonPicker
             0 => null,
             _ => new NMRowPicker()
                 .WithSelected(OpenSeason(seasons, show.NextUp))
+                .WithLatest(LatestSeason(seasons, episodes, now))
                 .WithRows(
                     seasons.Select(season =>
                         Row(
@@ -66,6 +72,25 @@ public static class SeasonPicker
             >= 0 => next,
             _ => Math.Max(first, 0),
         };
+    }
+
+    // The highest season that has aired; the specials and an announced season count only when there is nothing else.
+    private static int LatestSeason(
+        List<SeasonRow> seasons,
+        ILookup<int, EpisodeRow> episodes,
+        DateTime now
+    )
+    {
+        SeasonRow latest = seasons
+            .OrderByDescending(season => season.SeasonNumber > 0)
+            .ThenByDescending(season =>
+                episodes[season.SeasonNumber]
+                    .Any(episode => episode.Available || episode.AirDate <= now)
+            )
+            .ThenByDescending(season => season.SeasonNumber)
+            .First();
+
+        return seasons.IndexOf(latest);
     }
 
     // The row has an id of its own, so a pick stays on its season when the list changes.

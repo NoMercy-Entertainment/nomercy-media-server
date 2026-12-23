@@ -26,6 +26,7 @@ public static class TitleActions
     public const string PlayTitle = "components.cards.watch";
     public const string ResumeTitle = "components.buttons.resume";
     public const string NotAvailableTitle = "library.base.not_available";
+    public const string UnavailableTitle = "info.unavailable";
     public const string WatchOptionsTitle = "library.base.watch_options";
     public const string SeenTitle = "components.cards.mark_as_watched";
     public const string TrailerTitle = "library.base.watch_trailer";
@@ -74,12 +75,14 @@ public static class TitleActions
     private const string IdField = "id";
     private const string TypeField = "type";
     private const string NoAction = "none";
+    private const string CatalogSource = "tmdb";
     private const string YoutubeSource = "youtube";
     private const string YoutubeSite = "YouTube";
 
     // Icons.
     public const string TvTrailerIcon = "playCircle";
     private const string PlayIcon = "play";
+    private const string NotAvailableIcon = "playUnavailable";
     private const string FilmIcon = "film";
     private const string CheckIcon = "check";
     private const string ShareIcon = "share";
@@ -99,9 +102,16 @@ public static class TitleActions
         return available switch
         {
             true => Titled(play, nextUp).Primary(),
-            false => play.WithTitle(NotAvailableTitle).Disabled(),
+            false => play.WithTitle(NotAvailableTitle).WithIcon(NotAvailableIcon).Disabled(),
         };
     }
+
+    /// <summary>The main button of a title no file can play, as today's phone and TV app show it.</summary>
+    public static UiAction Unavailable(Uri link) =>
+        Play(link, available: false, nextUp: null)
+            .WithTitle(UnavailableTitle)
+            .WithIcon(PlayIcon)
+            .Primary();
 
     /// <summary>One link per streaming service that has the title; null when none has a link.</summary>
     public static UiAction? WatchOptions(IEnumerable<HeadProvider> providers)
@@ -113,7 +123,9 @@ public static class TitleActions
                 {
                     true => new[]
                     {
-                        UiActions.Navigate($"{provider.ProviderId}", page) with
+                        UiActions
+                            .Navigate($"{provider.ProviderId}", page)
+                            .WithImage(provider.Logo) with
                         {
                             Title = Words.Verbatim(provider.Name),
                         },
@@ -141,24 +153,26 @@ public static class TitleActions
             _ => play.WithTitle(PlayTitle),
         };
 
-    /// <summary>Plays the YouTube videos of the title; null when it has none.</summary>
-    public static UiAction? Trailer(IEnumerable<HeadVideo> videos)
+    // The catalog knows trailers of titles without a video of their own, so every title has the button.
+    /// <summary>Plays the trailer the catalog has of the title, else one of its YouTube videos, named trailers first.</summary>
+    public static UiAction Trailer(string kind, int id, IEnumerable<HeadVideo> videos)
     {
         MediaSource[] sources =
         [
+            new(CatalogSource, $"{kind}/{id}"),
             .. videos
                 .Where(video =>
                     string.Equals(video.Site, YoutubeSite, StringComparison.OrdinalIgnoreCase)
                 )
+                .OrderByDescending(IsNamedTrailer)
                 .Select(video => new MediaSource(YoutubeSource, video.Src)),
         ];
 
-        return sources.Length switch
-        {
-            0 => null,
-            _ => UiActions.Play(TrailerId, sources).WithTitle(TrailerTitle).WithIcon(FilmIcon),
-        };
+        return UiActions.Play(TrailerId, sources).WithTitle(TrailerTitle).WithIcon(FilmIcon);
     }
+
+    private static bool IsNamedTrailer(HeadVideo video) =>
+        video.Name?.Contains(TrailerId, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Puts the whole title in the viewer's watch history, and takes it out again.</summary>
     public static UiAction Seen(string kind, int id, bool isWatched) =>

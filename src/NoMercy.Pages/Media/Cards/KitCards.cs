@@ -40,6 +40,8 @@ public static class KitCards
             card = card.WithSubtitle(data.Subtitle);
         if (!string.IsNullOrEmpty(data.Overview))
             card = card.WithOverview(data.Overview);
+        if (data.HasDied)
+            card = card.WithHasDied();
 
         return card;
     }

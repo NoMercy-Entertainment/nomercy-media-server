@@ -145,6 +145,7 @@ public sealed class InfoPeopleRowTests : IDisposable
             ["First Star", "Second Voice", "Last Extra †", "No Photo Lead"],
             cards.Select(card => card.Title)
         );
+        Assert.Equal("Last Extra †", Assert.Single(cards, card => card.HasDied == true).Title);
     }
 
     [Fact]

@@ -186,6 +186,7 @@ internal static class InfoBaselineCatalog
             {
                 Id = 63,
                 Name = "Second Stream",
+                Logo = "/second.png",
                 DisplayPriority = 2,
             }
         );

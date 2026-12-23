@@ -48,7 +48,11 @@ internal static class InfoPages
         Guid? user = null,
         params string[] rights
     ) =>
-        new(provider, new WatchResumeSettings(Moq.Mock.Of<IConfigurationStore>()))
+        new(
+            provider,
+            new WatchResumeSettings(Moq.Mock.Of<IConfigurationStore>()),
+            TimeProvider.System
+        )
         {
             ControllerContext = PageDatabases.ContextFor(screen, user: user, rights: rights),
         };

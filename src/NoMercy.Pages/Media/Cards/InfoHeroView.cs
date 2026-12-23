@@ -63,19 +63,21 @@ public static class InfoHeroView
 
         return viewer.Screen switch
         {
-            Screen.Tv => TvButtons(hero, link),
+            Screen.Tv => TvButtons(hero, link, kind),
             _ => FullHero(hero, card, link, kind, viewer),
         };
     }
 
     // A TV button shows its words, so the watch list one names what a press does now.
-    private static NMInfoHero TvButtons(InfoHeroRow hero, Uri link)
+    private static NMInfoHero TvButtons(InfoHeroRow hero, Uri link, string kind)
     {
         UiAction watchList = TitleActions.WatchList(link, hero.OnWatchList);
 
         return new NMInfoHero().WithControls(
             PlayFor(Screen.Tv, hero, link),
-            TitleActions.Trailer(hero.Facts.Videos)?.WithIcon(TitleActions.TvTrailerIcon),
+            TitleActions
+                .Trailer(kind, hero.Title.Id, hero.Facts.Videos)
+                .WithIcon(TitleActions.TvTrailerIcon),
             hero.OnWatchList switch
             {
                 true => watchList.WithTitle(TitleActions.RemoveWatchListTitle),
@@ -101,7 +103,7 @@ public static class InfoHeroView
             .WithTitle(NMTitle.From(card.Title))
             .WithControls(
                 PlayFor(viewer.Screen, hero, link),
-                TitleActions.Trailer(hero.Facts.Videos),
+                TitleActions.Trailer(kind, id, hero.Facts.Videos),
                 SeenFor(viewer, hero, kind),
                 TitleActions.Share(link),
                 TitleActions.Like(link, hero.Liked),
@@ -136,6 +138,7 @@ public static class InfoHeroView
         return (screen, hero.Available) switch
         {
             (Screen.Desktop, false) => TitleActions.WatchOptions(hero.Facts.Providers) ?? play,
+            (_, false) => TitleActions.Unavailable(link),
             _ => play,
         };
     }
