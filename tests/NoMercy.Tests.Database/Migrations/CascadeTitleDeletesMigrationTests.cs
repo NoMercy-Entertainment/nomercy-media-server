@@ -30,6 +30,7 @@ namespace NoMercy.Tests.Database.Migrations;
 public class CascadeTitleDeletesMigrationTests : IDisposable
 {
     private const string PreviousMigration = "20261222122600_RemoveUnusedTablesAndColumns";
+    private const string ThisMigration = "20261222161218_CascadeTitleDeletes";
 
     private static readonly (string Table, string Column)[] CascadingKeys =
     [
@@ -169,7 +170,7 @@ public class CascadeTitleDeletesMigrationTests : IDisposable
 
         await using (MediaContext upgradeContext = OpenContext())
         {
-            await upgradeContext.Database.MigrateAsync();
+            await upgradeContext.GetService<IMigrator>().MigrateAsync(ThisMigration);
         }
 
         await using MediaContext readContext = OpenContext();

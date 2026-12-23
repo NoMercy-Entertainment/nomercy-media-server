@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using NoMercy.Database.Infrastructure;
 using NoMercy.Database.Models.Media;
 
 namespace NoMercy.Database.Segments;
@@ -36,16 +37,7 @@ public static class ContentSegmentStore
         if (work.Count == 0)
             return 0;
 
-        // A transaction the caller already opened stays the caller's to commit.
-        // A provider without transactions (the in-memory one tests use) has no
-        // window to close.
-        await using IDbContextTransaction? transaction = (
-            context.Database.CurrentTransaction is null && context.Database.IsRelational()
-        ) switch
-        {
-            true => await context.Database.BeginTransactionAsync(ct),
-            false => null,
-        };
+        await using IDbContextTransaction? transaction = await context.BeginUnlessOpenAsync(ct);
 
         List<ContentSegment> manual = await ManualRowsAsync(context, work, ct);
         HashSet<Ulid> manualIds = [.. manual.Select(row => row.Id)];

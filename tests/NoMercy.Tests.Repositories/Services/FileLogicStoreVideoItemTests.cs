@@ -152,6 +152,36 @@ public sealed class FileLogicStoreVideoItemTests : IDisposable
     }
 
     [Fact]
+    public async Task A_rescan_stores_the_folder_and_replaces_the_stream_rows()
+    {
+        await ScanAsync();
+        await using (MediaContext firstScan = new(_options))
+        {
+            VideoFile file = await firstScan.VideoFiles.SingleAsync();
+            file.Metadata = new()
+            {
+                Filename = file.Filename,
+                Folder = "/" + MovieFolderName,
+                HostFolder = file.HostFolder,
+                _chapters_file =
+                    """{"file_name":"/chapters.vtt","file_hash":"0a1b","file_size":64}""",
+            };
+            await firstScan.SaveChangesAsync();
+        }
+
+        await ScanAsync();
+        await ScanAsync();
+
+        await using MediaContext ctx = new(_options);
+        VideoFile stored = await ctx.VideoFiles.AsNoTracking().SingleAsync();
+        stored.FolderId.Should().Be(FolderId);
+        VideoFileStream row = await ctx.VideoFileStreams.AsNoTracking().SingleAsync();
+        (row.VideoFileId, row.Kind, row.FileName)
+            .Should()
+            .Be((stored.Id, "chapters", "/chapters.vtt"));
+    }
+
+    [Fact]
     public async Task A_write_the_database_refuses_fails_the_scan()
     {
         // Reads keep working, so the scan reaches the write and the write is

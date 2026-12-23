@@ -29,6 +29,7 @@ namespace NoMercy.Tests.Database.Migrations;
 public class RemoveUnusedTablesAndColumnsMigrationTests : IDisposable
 {
     private const string PreviousMigration = "20261222072050_RemoveRedundantPrefixIndexes";
+    private const string ThisMigration = "20261222122600_RemoveUnusedTablesAndColumns";
 
     private static readonly string[] RemovedTables =
     [
@@ -140,7 +141,7 @@ public class RemoveUnusedTablesAndColumnsMigrationTests : IDisposable
 
         await using (MediaContext upgradeContext = OpenContext())
         {
-            await upgradeContext.Database.MigrateAsync();
+            await upgradeContext.GetService<IMigrator>().MigrateAsync(ThisMigration);
         }
 
         await using MediaContext readContext = OpenContext();

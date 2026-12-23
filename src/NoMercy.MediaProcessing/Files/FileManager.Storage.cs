@@ -258,6 +258,7 @@ public partial class FileManager
             HostFolder = hostFolder.Replace("\\", "/"),
             Filename = fileName.Replace("\\", "/"),
 
+            FolderId = folder.Id,
             Share = folder.Id.ToString(),
             Duration = DurationLeadingZeroRegex()
                 .Replace(
@@ -285,22 +286,23 @@ public partial class FileManager
         await fileRepository.StoreVideoFile(videoFile);
 
         _storedVideoFileKeys.Add(new(videoFile.Share, videoFile.HostFolder, videoFile.Filename));
-        DispatchAudioTrackBackfillOnce();
+        DispatchRowBackfillsOnce();
         return true;
     }
 
-    // One sweep per pass is enough: it fills every file that has no track rows.
-    private void DispatchAudioTrackBackfillOnce()
+    // One sweep per pass is enough: each fills every file that has no rows yet.
+    private void DispatchRowBackfillsOnce()
     {
-        if (_audioTrackBackfillQueued)
+        if (_rowBackfillsQueued)
             return;
 
         QueueJobDispatcher? dispatcher = QueueRunner.Current?.Dispatcher;
         if (dispatcher is null)
             return;
 
-        _audioTrackBackfillQueued = true;
+        _rowBackfillsQueued = true;
         dispatcher.Dispatch(new VideoFileAudioTrackBackfillJob(), "file", 1);
+        dispatcher.Dispatch(new VideoFileStreamBackfillJob(), "file", 1);
     }
 
     /// <summary>

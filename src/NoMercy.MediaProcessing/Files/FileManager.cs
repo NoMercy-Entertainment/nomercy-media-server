@@ -44,8 +44,8 @@ public partial class FileManager(
     Func<IStorage, IChapterWriter>? chapterWriterFor = null
 ) : IFileManager
 {
-    private readonly Func<IStorage, IChapterWriter> _chapterWriterFor =
-        chapterWriterFor ?? (storage => new ChapterWriter(storage));
+    private readonly Func<IStorage, IChapterWriter> _chapterWriterFor = chapterWriterFor
+        ?? (storage => new ChapterWriter(storage));
 
     private readonly FilenameResolver _resolver = new(filenameParser);
 
@@ -159,7 +159,7 @@ public partial class FileManager(
     /// </summary>
     private readonly HashSet<RecordedVideoFileLocation> _storedVideoFileKeys = [];
 
-    private bool _audioTrackBackfillQueued;
+    private bool _rowBackfillsQueued;
 
     /// <summary>
     /// The Share (Folders.Id) of every folder that had at least one item
@@ -297,7 +297,7 @@ public partial class FileManager(
         _itemOriginFolder.Clear();
         _storedVideoFileKeys.Clear();
         _sharesWithSkippedItems.Clear();
-        _audioTrackBackfillQueued = false;
+        _rowBackfillsQueued = false;
         _scanStorage = null;
 
         await MediaType(id, library);

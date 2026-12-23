@@ -115,8 +115,10 @@ public class AddWatchHistoryTableMigrationTests : IDisposable
 
     private async Task<Ulid> SeedMovieAsync(int movieId, string? duration)
     {
-        await using MediaContext context = OpenContext();
-        await context.GetService<IMigrator>().MigrateAsync(PreviousMigration);
+        await using MediaContext context = await BeforeVideoFileFolderContext.OpenAtAsync(
+            _databasePath,
+            PreviousMigration
+        );
 
         if (!await context.Users.AnyAsync(u => u.Id == _userId))
         {

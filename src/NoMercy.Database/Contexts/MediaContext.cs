@@ -473,12 +473,7 @@ public class MediaContext : DbContext
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder
-            .Entity<VideoFileAudioTrack>()
-            .HasOne<VideoFile>()
-            .WithMany()
-            .HasForeignKey(track => track.VideoFileId)
-            .OnDelete(DeleteBehavior.Cascade);
+        ConfigureVideoFileRelations(modelBuilder);
 
         modelBuilder.Entity<EncodingPresetFolder>(b =>
         {
@@ -622,6 +617,7 @@ public class MediaContext : DbContext
     public virtual DbSet<WatchListItem> WatchListItems { get; init; }
     public virtual DbSet<User> Users { get; init; }
     public virtual DbSet<VideoFile> VideoFiles { get; init; }
+    public virtual DbSet<VideoFileStream> VideoFileStreams { get; init; }
     public virtual DbSet<Company> Companies { get; init; }
     public virtual DbSet<CompanyMovie> CompanyMovie { get; init; }
     public virtual DbSet<CompanyTv> CompanyTv { get; init; }
@@ -703,6 +699,31 @@ public class MediaContext : DbContext
                 .HasIndex(column)
                 .HasDatabaseName(name)
                 .HasFilter($"{column} IS NOT NULL");
+    }
+
+    private static void ConfigureVideoFileRelations(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .Entity<VideoFileAudioTrack>()
+            .HasOne<VideoFile>()
+            .WithMany()
+            .HasForeignKey(track => track.VideoFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
+            .Entity<VideoFileStream>()
+            .HasOne<VideoFile>()
+            .WithMany()
+            .HasForeignKey(row => row.VideoFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // A video file has always outlived its folder: Share was text without a key.
+        modelBuilder
+            .Entity<VideoFile>()
+            .HasOne<Folder>()
+            .WithMany()
+            .HasForeignKey(file => file.FolderId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 
     private static void ConfigureImageForeignKeyIndexes(ModelBuilder modelBuilder)
