@@ -174,7 +174,7 @@ public class HomePageController(
             cards[library.Id] = await queries.NewestInLibrary(
                 library.Id,
                 ClientInfo.Language,
-                NMCarousel.MostItems(ClientInfo.Device.Screen),
+                UiLimits.MaximumCardsInCarousel,
                 Aborted
             );
 

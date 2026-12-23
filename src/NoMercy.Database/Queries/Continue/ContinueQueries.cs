@@ -20,6 +20,7 @@ using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.Continue;
 
@@ -65,16 +66,77 @@ public sealed class ContinueQueries(ViewerContexts contexts)
             .AsNoTracking()
             .ToListAsync(ct);
         List<ContinueRow> specials = await Specials(mine).AsNoTracking().ToListAsync(ct);
+        HashSet<int> ended = EndedShows(await ShowPlays(mine).AsNoTracking().ToListAsync(ct));
 
         return
         [
             .. titles
+                .Where(card => card.Kind != MediaTypes.TvMediaType || !ended.Contains(card.Id))
                 .Select(card => new ContinueRow(card))
                 .Concat(specials)
                 .OrderByDescending(row => row.LastPlayed)
                 .DistinctBy(row => (row.Kind, row.TitleId, row.SpecialId)),
         ];
     }
+
+    private sealed record ShowPlay(
+        int ShowId,
+        string? LastPlayed,
+        int Seconds,
+        string? Duration,
+        bool HasNext
+    );
+
+    private static IQueryable<ShowPlay> ShowPlays(IQueryable<UserData> mine) =>
+        ShowsOf(mine)
+            .Where(row => row.VideoFile.Episode != null)
+            .Select(row => new ShowPlay(
+                row.TvId!.Value,
+                row.LastPlayedDate,
+                row.Time ?? 0,
+                row.VideoFile.Duration,
+                row.Tv!.Episodes.AsQueryable()
+                    .Where(HasPlayableFile)
+                    .Any(later =>
+                        later.SeasonNumber > row.VideoFile.Episode!.SeasonNumber
+                        || (
+                            later.SeasonNumber == row.VideoFile.Episode.SeasonNumber
+                            && later.EpisodeNumber
+                                > (
+                                    row.VideoFile.LastEpisodeNumber
+                                    ?? row.VideoFile.Episode.EpisodeNumber
+                                )
+                        )
+                    )
+            ));
+
+    /// <summary>The shows whose newest play finished the last episode that can play: nothing is left to continue.</summary>
+    private static HashSet<int> EndedShows(List<ShowPlay> plays) =>
+        [
+            .. plays
+                .GroupBy(play => play.ShowId)
+                .Select(show =>
+                    show.OrderByDescending(play => play.LastPlayed, StringComparer.Ordinal).First()
+                )
+                .Where(newest =>
+                    !newest.HasNext
+                    && WatchedRules.IsFinished(
+                        isMovie: false,
+                        newest.Seconds,
+                        newest.Duration.ToSeconds()
+                    )
+                )
+                .Select(newest => newest.ShowId),
+        ];
+
+    private static IQueryable<UserData> ShowsOf(IQueryable<UserData> mine) =>
+        mine.Where(row =>
+            row.SpecialId == null
+            && row.CollectionId == null
+            && row.MovieId == null
+            && row.Tv != null
+            && row.Tv.Episodes.AsQueryable().Any(HasPlayableFile)
+        );
 
     private static IQueryable<TitleCardRow> Movies(IQueryable<UserData> mine) =>
         Cards(
@@ -104,17 +166,7 @@ public sealed class ContinueQueries(ViewerContexts contexts)
         episode.SeasonNumber > 0 && episode.VideoFiles.AsQueryable().Any(EpisodeBricks.IsPlaced);
 
     private static IQueryable<TitleCardRow> Shows(IQueryable<UserData> mine) =>
-        Cards(
-            mine.Where(row =>
-                row.SpecialId == null
-                && row.CollectionId == null
-                && row.MovieId == null
-                && row.Tv != null
-                && row.Tv.Episodes.AsQueryable().Any(HasPlayableFile)
-            ),
-            row => row.Tv!,
-            CardSources.Show
-        );
+        Cards(ShowsOf(mine), row => row.Tv!, CardSources.Show);
 
     private static IQueryable<TitleCardRow> Collections(IQueryable<UserData> mine) =>
         Cards(

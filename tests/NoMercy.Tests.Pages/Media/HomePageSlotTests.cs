@@ -352,6 +352,18 @@ public class HomePageSlotTests
         Assert.Single(row.Items);
     }
 
+    // Today's library rows hold as many cards as the genre rows below them.
+    [Fact]
+    public async Task LatestInLibraries_OnADesktop_FillsTheRowToTheCarouselLimit()
+    {
+        using BudgetDatabase database = new(movies: 40, shows: 0);
+
+        IEnumerable<NMCarousel> rows = await PageFor(Screen.Desktop, over: database)
+            .LatestInLibraries();
+
+        Assert.Equal(UiLimits.MaximumCardsInCarousel, Assert.Single(rows).Items.Count);
+    }
+
     // The home card draws the like state of the hero, so a like reloads it.
     [Fact]
     public void HomeCard_ReloadsWhenAVideoLikeChanges() =>
