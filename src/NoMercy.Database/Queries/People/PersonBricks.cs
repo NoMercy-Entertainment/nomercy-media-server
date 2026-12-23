@@ -56,20 +56,10 @@ internal static class PersonBricks
             .ThenBy(crew => crew.Id)
             .Select(crew => new PersonCredit { Person = crew.Person, Text = crew.Job.Task });
 
-    /// <summary>Each person once, with their first credit: first the people with a picture, then the others.</summary>
+    /// <summary>The credits as a row of people, each once.</summary>
     public static async Task<List<PersonRow>> EachOnce(
         this IQueryable<PersonCredit> credits,
         int limit,
         CancellationToken ct
-    )
-    {
-        List<PersonRow> rows = await credits.Select(Card).AsNoTracking().ToListAsync(ct);
-
-        return
-        [
-            .. rows.DistinctBy(row => row.Id)
-                .OrderBy(row => string.IsNullOrEmpty(row.Profile))
-                .Take(limit),
-        ];
-    }
+    ) => (await credits.Select(Card).AsNoTracking().ToListAsync(ct)).EachOnce(limit);
 }

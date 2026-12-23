@@ -19,6 +19,7 @@ using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Pages.Media.Info;
+using NoMercy.Pages.Media.Info.Remote;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Movies;
 using NoMercy.Providers.TMDB.Models.TV;
@@ -106,16 +107,19 @@ public class InfoTmdbFallbackTests
             new TitleQueries(Source.Viewing()),
             new TitleHeadQueries(Source.Viewing()),
             new SeasonEpisodeQueries(Source.Viewing()),
-            tmdb.Object,
-            shows ?? NoTmdb.Shows,
-            Mock.Of<IServerConfiguration>(config => config.ShowAdultContent == allowAdult)
+            new RemoteTitles(
+                tmdb.Object,
+                shows ?? NoTmdb.Shows,
+                Mock.Of<IServerConfiguration>(config => config.ShowAdultContent == allowAdult),
+                Source.Viewing().Viewer
+            )
         );
 
     [Fact]
     public async Task Hero_ForAMovieTheServerDoesNotHold_IsReadFromTmdb()
     {
         InfoHeroRow? hero = await Provider(Tmdb(Appends(false)))
-            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, default);
 
         Assert.NotNull(hero);
         Assert.Equal("Made Up Remote Film", hero.Title.Title);
@@ -128,7 +132,7 @@ public class InfoTmdbFallbackTests
     public async Task Hero_ForAnAdultMovieTheServerDoesNotHold_IsRefusedWhenAdultIsOff()
     {
         InfoHeroRow? hero = await Provider(Tmdb(Appends(true)), allowAdult: false)
-            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, default);
 
         Assert.Null(hero);
     }
@@ -137,7 +141,7 @@ public class InfoTmdbFallbackTests
     public async Task Hero_ForAnAdultMovieTheServerDoesNotHold_IsShownWhenAdultIsOn()
     {
         InfoHeroRow? hero = await Provider(Tmdb(Appends(true)), allowAdult: true)
-            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, default);
 
         Assert.Equal("Made Up Remote Film", hero?.Title.Title);
     }
@@ -146,7 +150,7 @@ public class InfoTmdbFallbackTests
     public async Task Hero_ForAMovieTmdbDoesNotKnow_IsNothing()
     {
         InfoHeroRow? hero = await Provider(Tmdb(null))
-            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, default);
 
         Assert.Null(hero);
     }
@@ -157,7 +161,7 @@ public class InfoTmdbFallbackTests
         Mock<IMovieMetadataProvider> tmdb = Tmdb(Appends(false));
 
         InfoHeroRow? hero = await Provider(tmdb)
-            .Hero(MediaTypes.MovieMediaType, HeldMovie, "en", default);
+            .Hero(MediaTypes.MovieMediaType, HeldMovie, default);
 
         Assert.NotNull(hero);
         tmdb.Verify(
@@ -176,8 +180,7 @@ public class InfoTmdbFallbackTests
     {
         Mock<IMovieMetadataProvider> tmdb = Tmdb(Appends(false));
 
-        InfoHeroRow? hero = await Provider(tmdb)
-            .Hero(MediaTypes.TvMediaType, UnheldMovie, "en", default);
+        InfoHeroRow? hero = await Provider(tmdb).Hero(MediaTypes.TvMediaType, UnheldMovie, default);
 
         Assert.Null(hero);
         tmdb.Verify(
@@ -210,7 +213,7 @@ public class InfoTmdbFallbackTests
         try
         {
             InfoHeroRow? hero = await Provider(tmdb)
-                .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+                .Hero(MediaTypes.MovieMediaType, UnheldMovie, default);
 
             Assert.Null(hero);
         }
@@ -231,13 +234,13 @@ public class InfoTmdbFallbackTests
     public async Task Hero_ForAShowTheServerDoesNotHold_IsReadFromTmdb()
     {
         InfoHeroRow? hero = await Provider(Tmdb(null), shows: Shows(ShowAppends(false)))
-            .Hero(MediaTypes.TvMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.TvMediaType, UnheldMovie, default);
 
         Assert.Equal("The Remote Show", hero?.Title.Title);
         Assert.Equal(MediaTypes.TvMediaType, hero?.Title.Kind);
         Assert.Equal("remote.show", hero?.Title.TitleSort);
         Assert.Equal(24, hero?.Title.NumberOfItems);
-        Assert.Equal(2400, hero?.Facts.DurationSeconds);
+        Assert.Equal(24 * 2400, hero?.Facts.DurationSeconds);
         Assert.Equal("tt0000042", hero?.Facts.ImdbId);
         Assert.Equal("77", hero?.Facts.TvdbId);
         Assert.False(hero?.Available);
@@ -251,7 +254,7 @@ public class InfoTmdbFallbackTests
                 allowAdult: false,
                 shows: Shows(ShowAppends(true))
             )
-            .Hero(MediaTypes.TvMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.TvMediaType, UnheldMovie, default);
 
         Assert.Null(hero);
     }
@@ -263,7 +266,7 @@ public class InfoTmdbFallbackTests
         movie.Title = "The Remote Film";
 
         InfoHeroRow? hero = await Provider(Tmdb(movie))
-            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, default);
 
         Assert.Equal("The Remote Film".TitleSort(movie.ReleaseDate), hero?.Title.TitleSort);
         Assert.Equal("remote.film", hero?.Title.TitleSort);
@@ -280,7 +283,7 @@ public class InfoTmdbFallbackTests
         ];
 
         InfoHeroRow? hero = await Provider(Tmdb(movie))
-            .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
+            .Hero(MediaTypes.MovieMediaType, UnheldMovie, default);
 
         Assert.Equal(["Drama"], hero?.Facts.Genres.Select(genre => genre.Name));
     }

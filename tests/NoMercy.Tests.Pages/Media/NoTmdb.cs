@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Moq;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Information;
+using NoMercy.Pages.Media.Info.Remote;
 using NoMercy.Providers.TMDB.Client;
 
 namespace NoMercy.Tests.Pages.Media;
@@ -24,4 +26,6 @@ internal static class NoTmdb
 
     public static IServerConfiguration Config =>
         Mock.Of<IServerConfiguration>(config => config.ShowAdultContent == false);
+
+    public static RemoteTitles Titles(Viewer viewer) => new(Movies, Shows, Config, viewer);
 }

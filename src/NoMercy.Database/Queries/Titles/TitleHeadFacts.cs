@@ -49,4 +49,16 @@ public sealed record TitleHeadFacts
     public List<HeadVideo> Videos { get; init; } = [];
     public List<string> Backdrops { get; init; } = [];
     public List<HeadProvider> Providers { get; init; } = [];
+
+    /// <summary>The facts with each service of the country once, however many offers it has.</summary>
+    public TitleHeadFacts InCountry(string country) =>
+        this with
+        {
+            Providers =
+            [
+                .. Providers
+                    .Where(provider => provider.CountryCode == country)
+                    .DistinctBy(provider => provider.ProviderId),
+            ],
+        };
 }

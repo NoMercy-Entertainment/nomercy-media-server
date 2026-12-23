@@ -120,9 +120,7 @@ public sealed class ViewerAccessTests : IDisposable
             new TitleQueries(_database.Viewing(user)),
             new TitleHeadQueries(_database.Viewing(user)),
             new SeasonEpisodeQueries(_database.Viewing(user)),
-            NoTmdb.Movies,
-            NoTmdb.Shows,
-            NoTmdb.Config
+            NoTmdb.Titles(_database.Viewing(user).Viewer)
         );
 
     private InfoPageProvider Member => Provider(BudgetDatabase.Caller);

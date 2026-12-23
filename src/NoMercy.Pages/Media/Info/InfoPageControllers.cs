@@ -40,7 +40,7 @@ public class InfoPageController(
 
     // One query for the page: the title, its facts, the viewer's lists and the like and watch list state.
     private Task<InfoHeroRow?> HeroLoad(string kind, string id) =>
-        _hero ??= infoPageProvider.Hero(kind, RouteId.Number(id), ClientInfo.Language, Aborted);
+        _hero ??= infoPageProvider.Hero(kind, RouteId.Number(id), Aborted);
 
     // The big picture of a TV page stands still, as on its home; the buttons are the first row under it.
     [Slot]
@@ -149,13 +149,13 @@ public class InfoPageController(
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad)]
     public Task<NMCarousel?> Posters(string kind, string id) =>
-        Pictures(RowKind.Posters, kind, id, "poster", KitCards.Poster);
+        Pictures(RowKind.Posters, kind, id, InfoPageProvider.PosterType, KitCards.Poster);
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad)]
     public Task<NMCarousel?> Backdrops(string kind, string id) =>
-        Pictures(RowKind.Backdrops, kind, id, "backdrop", KitCards.Backdrop);
+        Pictures(RowKind.Backdrops, kind, id, InfoPageProvider.BackdropType, KitCards.Backdrop);
 
     // An empty row is left out by its definition, so a title without pictures has no row.
     private async Task<NMCarousel?> Pictures(

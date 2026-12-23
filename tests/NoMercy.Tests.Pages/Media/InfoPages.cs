@@ -35,9 +35,7 @@ internal static class InfoPages
                 new TitleQueries(source.Viewing(user)),
                 new TitleHeadQueries(source.Viewing(user)),
                 new SeasonEpisodeQueries(source.Viewing(user)),
-                NoTmdb.Movies,
-                NoTmdb.Shows,
-                NoTmdb.Config
+                NoTmdb.Titles(source.Viewing(user).Viewer)
             ),
             screen,
             user,

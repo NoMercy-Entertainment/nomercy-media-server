@@ -34,10 +34,6 @@ public sealed record SeasonRow(int SeasonNumber, string? Title);
 /// <summary>The blocks of one movie or show page. The viewer's context holds only the titles the viewer can see.</summary>
 public sealed class TitleInfoQueries(ViewerContexts contexts)
 {
-    // How many people a row holds, as today's info page.
-    private const int CastLimit = 150;
-    private const int CrewLimit = 50;
-
     private Guid UserId => contexts.Viewer.UserId;
 
     private string? Language => contexts.Viewer.Language;
@@ -86,7 +82,7 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
 
         return new InfoHeroRow(
             core.Title,
-            OfCountry(facts, contexts.Viewer.Country),
+            facts.InCountry(contexts.Viewer.Country),
             core.OnWatchList,
             core.Watched,
             await CanPlay(context, kind, id, ct),
@@ -172,18 +168,6 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             _ => context.Movies.Playable().AnyAsync(movie => movie.Id == id, ct),
         };
 
-    // The hero names each service of the viewer's country once, however many offers it has.
-    private static TitleHeadFacts OfCountry(TitleHeadFacts facts, string country) =>
-        facts with
-        {
-            Providers =
-            [
-                .. facts
-                    .Providers.Where(provider => provider.CountryCode == country)
-                    .DistinctBy(provider => provider.ProviderId),
-            ],
-        };
-
     private static Task<List<HeroList>> ListsOf(
         MediaContext context,
         Guid userId,
@@ -235,12 +219,12 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
                     kind == MediaTypes.TvMediaType ? cast.TvId == id : cast.MovieId == id
                 )
                 .ByRole()
-                .EachOnce(CastLimit, ct)
+                .EachOnce(PersonRows.CastLimit, ct)
         );
 
     /// <summary>The people who made the title, by the order of their job, each once.</summary>
     public Task<List<PersonRow>> Crew(string kind, int id, CancellationToken ct) =>
-        Read(ct, context => CrewOf(context, kind, id).ByJob().EachOnce(CrewLimit, ct));
+        Read(ct, context => CrewOf(context, kind, id).ByJob().EachOnce(PersonRows.CrewLimit, ct));
 
     /// <summary>The first writer, then the first director; one card when that is the same person.</summary>
     public Task<List<PersonRow>> WriterAndDirector(string kind, int id, CancellationToken ct) =>

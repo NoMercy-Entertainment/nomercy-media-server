@@ -152,6 +152,8 @@ internal static class GoldenPages
             return supplied;
         if (type == typeof(ViewerContexts))
             return database.Viewing(user, "en");
+        if (type == typeof(Viewer))
+            return database.Viewing(user, "en").Viewer;
         if (type.IsInstanceOfType(database))
             return database;
         if (type == typeof(IDbContextFactory<QueueContext>))
