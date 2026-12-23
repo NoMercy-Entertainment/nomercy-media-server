@@ -23,8 +23,13 @@ using Xunit;
 
 namespace NoMercy.Tests.Launcher.Views;
 
+// Avalonia has one UI thread per process: a test beside this one that touches it first takes it away.
+[CollectionDefinition(CollectionName, DisableParallelization = true)]
+[Collection(CollectionName)]
 public sealed class LauncherLookRenderTests
 {
+    private const string CollectionName = "LauncherLook";
+
     private static readonly Lazy<HeadlessUnitTestSession> Session = new(() =>
         HeadlessUnitTestSession.StartNew(typeof(ThemeApp))
     );
@@ -81,8 +86,16 @@ public sealed class LauncherLookRenderTests
     {
         for (int step = 1; step <= 12; step++)
         {
-            yield return [$"Nm-Accent-{step}", $"Nm-Violet-{step}"];
-            yield return [$"Nm-Accent-A{step}", $"Nm-Violet-A{step}"];
+            yield return
+            [
+                $"Nm-Accent-{step}",
+                $"Nm-Violet-{step}",
+            ];
+            yield return
+            [
+                $"Nm-Accent-A{step}",
+                $"Nm-Violet-A{step}",
+            ];
         }
 
         yield return ["Nm-Accent", "Nm-Violet-9"];
@@ -95,7 +108,12 @@ public sealed class LauncherLookRenderTests
     public void AccentKey_ResolvesToItsVioletTwin(string accent, string violet)
     {
         Color[] colors = OnUiThread(() =>
-            new[] { Resolve(accent), Resolve(accent + "-Brush"), Resolve(violet) }
+            new[]
+            {
+                Resolve(accent),
+                Resolve(accent + "-Brush"),
+                Resolve(violet),
+            }
         );
 
         colors[0].Should().Be(colors[2]);
@@ -481,7 +499,11 @@ public sealed class LauncherLookRenderTests
                 NoMercy.Launcher.Services.ServerState.Running
             );
             // The straight left and bottom edges, clear of the mark and the dot.
-            return [.. Region(icon, 0, 28, 3, 36), .. Region(icon, 20, 61, 30, 64)];
+            return
+            [
+                .. Region(icon, 0, 28, 3, 36),
+                .. Region(icon, 20, 61, 30, 64),
+            ];
         });
 
         // The taskbar shows through: no backdrop behind the mark (decision 2026-12-06).
