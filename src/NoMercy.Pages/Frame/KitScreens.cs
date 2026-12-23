@@ -29,8 +29,8 @@ public static class KitScreens
         [nameof(NMSidebar)] = [Screen.Desktop],
         [nameof(NMBottomBar)] = [Screen.Phone],
         [nameof(NMProfileMenu)] = [Screen.Desktop, Screen.Phone],
-        [nameof(NMActivityFilter)] = [Screen.Desktop, Screen.Phone, Screen.Tv],
-        [nameof(NMActivityItem)] = [Screen.Desktop, Screen.Phone, Screen.Tv],
+        [nameof(NMActivityFilter)] = [Screen.Desktop, Screen.Phone, Screen.Tablet, Screen.Tv],
+        [nameof(NMActivityItem)] = [Screen.Desktop, Screen.Phone, Screen.Tablet, Screen.Tv],
         [nameof(NMJobItem)] = [Screen.Desktop, Screen.Phone, Screen.Tv],
     };
 

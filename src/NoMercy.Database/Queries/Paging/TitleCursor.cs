@@ -9,8 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Buffers.Text;
-using System.Text;
 using NoMercy.Database.Queries.Titles;
 
 namespace NoMercy.Database.Queries.Paging;
@@ -34,30 +32,17 @@ public sealed record TitleCursor(string TitleSort, string Kind, int Id)
 
     public static TitleCursor Of(TitleCardRow row) => new(row.TitleSort, row.Kind, row.Id);
 
-    public string ToMark() =>
-        Base64Url.EncodeToString(Encoding.UTF8.GetBytes($"{Kind}\n{Id}\n{TitleSort}"));
+    public string ToMark() => PageMark.Of($"{Kind}\n{Id}\n{TitleSort}");
 
     /// <summary>The cursor of a mark; no mark, or one this server did not make, is the start.</summary>
     public static TitleCursor FromMark(string? mark)
     {
-        if (string.IsNullOrEmpty(mark))
-            return Start;
+        string[] parts = PageMark.PlaceOf(mark).Split('\n', 3);
 
-        try
+        return (parts.Length, int.TryParse(parts.ElementAtOrDefault(1), out int id)) switch
         {
-            string[] parts = Encoding
-                .UTF8.GetString(Base64Url.DecodeFromChars(mark))
-                .Split('\n', 3);
-
-            return (parts.Length, int.TryParse(parts.ElementAtOrDefault(1), out int id)) switch
-            {
-                (3, true) => new(parts[2], parts[0], id),
-                _ => Start,
-            };
-        }
-        catch (FormatException)
-        {
-            return Start;
-        }
+            (3, true) => new(parts[2], parts[0], id),
+            _ => Start,
+        };
     }
 }

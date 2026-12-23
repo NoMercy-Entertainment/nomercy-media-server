@@ -50,93 +50,107 @@
       ],
       "components": [
         {
-          "component": "NMActivityFilter",
+          "component": "NMContainer",
           "props": {
-            "action": {
-              "kind": "request",
-              "target": "/pages/dashboard/activity/Feed",
-              "method": "QUERY"
+            "layout": "column",
+            "properties": {
+              "horizontalPadding": 0,
+              "verticalPadding": 0,
+              "spacing": 0
             },
-            "name": "user_id",
-            "options": [
+            "items": [
               {
-                "value": "<id-1>",
-                "label": "Made Up"
+                "component": "NMActivityFilter",
+                "props": {
+                  "action": {
+                    "kind": "request",
+                    "target": "/pages/dashboard/activity/Feed",
+                    "method": "QUERY"
+                  },
+                  "name": "user_id",
+                  "options": [
+                    {
+                      "value": "<id-1>",
+                      "label": "Made Up"
+                    },
+                    {
+                      "value": "<id-2>",
+                      "label": "Other Person"
+                    }
+                  ],
+                  "id": "/pages/dashboard/activity/Filters#filters/user_id"
+                }
               },
               {
-                "value": "<id-2>",
-                "label": "Other Person"
+                "component": "NMActivityFilter",
+                "props": {
+                  "action": {
+                    "kind": "request",
+                    "target": "/pages/dashboard/activity/Feed",
+                    "method": "QUERY"
+                  },
+                  "name": "device_id",
+                  "options": [
+                    {
+                      "value": "<id-3>",
+                      "label": "Living Room"
+                    },
+                    {
+                      "value": "<id-4>",
+                      "label": "Phone"
+                    }
+                  ],
+                  "id": "/pages/dashboard/activity/Filters#filters/device_id"
+                }
+              },
+              {
+                "component": "NMActivityFilter",
+                "props": {
+                  "action": {
+                    "kind": "request",
+                    "target": "/pages/dashboard/activity/Feed",
+                    "method": "QUERY"
+                  },
+                  "name": "category",
+                  "options": [
+                    {
+                      "value": "Auth",
+                      "label": "Auth"
+                    },
+                    {
+                      "value": "Connection",
+                      "label": "Connection"
+                    },
+                    {
+                      "value": "Playback",
+                      "label": "Playback"
+                    },
+                    {
+                      "value": "Configuration",
+                      "label": "Configuration"
+                    },
+                    {
+                      "value": "Failure",
+                      "label": "Failure"
+                    },
+                    {
+                      "value": "Encoder",
+                      "label": "Encoder"
+                    },
+                    {
+                      "value": "Library",
+                      "label": "Library"
+                    },
+                    {
+                      "value": "Security",
+                      "label": "Security"
+                    }
+                  ],
+                  "id": "/pages/dashboard/activity/Filters#filters/category"
+                }
               }
             ],
-            "id": "/pages/dashboard/activity/Filters#user_id"
-          }
-        },
-        {
-          "component": "NMActivityFilter",
-          "props": {
-            "action": {
-              "kind": "request",
-              "target": "/pages/dashboard/activity/Feed",
-              "method": "QUERY"
-            },
-            "name": "device_id",
-            "options": [
-              {
-                "value": "<id-3>",
-                "label": "Living Room"
-              },
-              {
-                "value": "<id-4>",
-                "label": "Phone"
-              }
-            ],
-            "id": "/pages/dashboard/activity/Filters#device_id"
-          }
-        },
-        {
-          "component": "NMActivityFilter",
-          "props": {
-            "action": {
-              "kind": "request",
-              "target": "/pages/dashboard/activity/Feed",
-              "method": "QUERY"
-            },
-            "name": "category",
-            "options": [
-              {
-                "value": "Auth",
-                "label": "Auth"
-              },
-              {
-                "value": "Connection",
-                "label": "Connection"
-              },
-              {
-                "value": "Playback",
-                "label": "Playback"
-              },
-              {
-                "value": "Configuration",
-                "label": "Configuration"
-              },
-              {
-                "value": "Failure",
-                "label": "Failure"
-              },
-              {
-                "value": "Encoder",
-                "label": "Encoder"
-              },
-              {
-                "value": "Library",
-                "label": "Library"
-              },
-              {
-                "value": "Security",
-                "label": "Security"
-              }
-            ],
-            "id": "/pages/dashboard/activity/Filters#category"
+            "id": "/pages/dashboard/activity/Filters#filters"
           }
         }
       ]
@@ -160,90 +174,104 @@
       ],
       "components": [
         {
-          "component": "NMActivityItem",
+          "component": "NMContainer",
           "props": {
-            "category": "Library",
-            "details": "{\"library\":\"Films\",\"items\":12,\"duration_seconds\":90}",
-            "kind": "library.scan_completed",
-            "success": true,
-            "time": "2026-12-10T19:07:00Z",
-            "id": "/pages/dashboard/activity/Feed#activity_2"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Library",
-            "details": "{\"library\":\"Films\"}",
-            "kind": "library.scan_started",
-            "success": true,
-            "time": "2026-12-10T19:06:00Z",
-            "id": "/pages/dashboard/activity/Feed#activity_1"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"media_type\":\"audio\",\"list_type\":\"radio\",\"list_id\":\"radio-1\",\"first_track\":\"Track Three\"}",
-            "deviceName": "Living Room",
-            "kind": "music.radio_started",
-            "success": true,
-            "time": "2026-12-10T19:05:00Z",
-            "userName": "Other Person",
-            "id": "/pages/dashboard/activity/Feed#activity_7"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"media_type\":\"audio\",\"list_type\":\"playlist\",\"list_id\":\"playlist-1\",\"first_track\":\"Track Two\"}",
-            "deviceName": "Phone",
-            "kind": "music.playlist_started",
-            "success": true,
-            "time": "2026-12-10T19:04:00Z",
-            "userName": "Made Up",
-            "id": "/pages/dashboard/activity/Feed#activity_5"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"media_type\":\"audio\",\"list_type\":\"album\",\"list_id\":\"album-1\",\"first_track\":\"Track One\"}",
-            "deviceName": "Phone",
-            "kind": "music.album_started",
-            "success": true,
-            "time": "2026-12-10T19:03:00Z",
-            "userName": "Made Up",
-            "id": "/pages/dashboard/activity/Feed#activity_4"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"method\":\"transcode\",\"reason\":\"video codec not supported by the device\"}",
-            "deviceName": "Living Room",
-            "kind": "playback.stream_started",
-            "success": true,
-            "time": "2026-12-10T19:02:00Z",
-            "userName": "Other Person",
-            "id": "/pages/dashboard/activity/Feed#activity_6"
-          }
-        },
-        {
-          "component": "NMActivityItem",
-          "props": {
-            "category": "Playback",
-            "details": "{\"method\":\"direct_play\",\"reason\":null}",
-            "deviceName": "Phone",
-            "kind": "playback.stream_started",
-            "success": true,
-            "time": "2026-12-10T19:01:00Z",
-            "userName": "Made Up",
-            "id": "/pages/dashboard/activity/Feed#activity_3"
+            "layout": "column",
+            "properties": {
+              "horizontalPadding": 0,
+              "verticalPadding": 0,
+              "spacing": 8
+            },
+            "items": [
+              {
+                "component": "NMActivityItem",
+                "props": {
+                  "category": "Library",
+                  "details": "{\"library\":\"Films\",\"items\":12,\"duration_seconds\":90}",
+                  "kind": "library.scan_completed",
+                  "success": true,
+                  "time": "2026-12-10T19:07:00Z",
+                  "id": "/pages/dashboard/activity/Feed#activity/activity_2"
+                }
+              },
+              {
+                "component": "NMActivityItem",
+                "props": {
+                  "category": "Library",
+                  "details": "{\"library\":\"Films\"}",
+                  "kind": "library.scan_started",
+                  "success": true,
+                  "time": "2026-12-10T19:06:00Z",
+                  "id": "/pages/dashboard/activity/Feed#activity/activity_1"
+                }
+              },
+              {
+                "component": "NMActivityItem",
+                "props": {
+                  "category": "Playback",
+                  "details": "{\"media_type\":\"audio\",\"list_type\":\"radio\",\"list_id\":\"radio-1\",\"first_track\":\"Track Three\"}",
+                  "deviceName": "Living Room",
+                  "kind": "music.radio_started",
+                  "success": true,
+                  "time": "2026-12-10T19:05:00Z",
+                  "userName": "Other Person",
+                  "id": "/pages/dashboard/activity/Feed#activity/activity_7"
+                }
+              },
+              {
+                "component": "NMActivityItem",
+                "props": {
+                  "category": "Playback",
+                  "details": "{\"media_type\":\"audio\",\"list_type\":\"playlist\",\"list_id\":\"playlist-1\",\"first_track\":\"Track Two\"}",
+                  "deviceName": "Phone",
+                  "kind": "music.playlist_started",
+                  "success": true,
+                  "time": "2026-12-10T19:04:00Z",
+                  "userName": "Made Up",
+                  "id": "/pages/dashboard/activity/Feed#activity/activity_5"
+                }
+              },
+              {
+                "component": "NMActivityItem",
+                "props": {
+                  "category": "Playback",
+                  "details": "{\"media_type\":\"audio\",\"list_type\":\"album\",\"list_id\":\"album-1\",\"first_track\":\"Track One\"}",
+                  "deviceName": "Phone",
+                  "kind": "music.album_started",
+                  "success": true,
+                  "time": "2026-12-10T19:03:00Z",
+                  "userName": "Made Up",
+                  "id": "/pages/dashboard/activity/Feed#activity/activity_4"
+                }
+              },
+              {
+                "component": "NMActivityItem",
+                "props": {
+                  "category": "Playback",
+                  "details": "{\"method\":\"transcode\",\"reason\":\"video codec not supported by the device\"}",
+                  "deviceName": "Living Room",
+                  "kind": "playback.stream_started",
+                  "success": true,
+                  "time": "2026-12-10T19:02:00Z",
+                  "userName": "Other Person",
+                  "id": "/pages/dashboard/activity/Feed#activity/activity_6"
+                }
+              },
+              {
+                "component": "NMActivityItem",
+                "props": {
+                  "category": "Playback",
+                  "details": "{\"method\":\"direct_play\",\"reason\":null}",
+                  "deviceName": "Phone",
+                  "kind": "playback.stream_started",
+                  "success": true,
+                  "time": "2026-12-10T19:01:00Z",
+                  "userName": "Made Up",
+                  "id": "/pages/dashboard/activity/Feed#activity/activity_3"
+                }
+              }
+            ],
+            "id": "/pages/dashboard/activity/Feed#activity"
           }
         }
       ]

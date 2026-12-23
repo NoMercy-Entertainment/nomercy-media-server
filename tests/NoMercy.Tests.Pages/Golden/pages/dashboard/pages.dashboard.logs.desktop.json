@@ -78,54 +78,68 @@
       ],
       "components": [
         {
-          "component": "NMActivityFilter",
+          "component": "NMContainer",
           "props": {
-            "action": {
-              "kind": "request",
-              "target": "/pages/dashboard/logs/Logs",
-              "method": "QUERY"
+            "layout": "column",
+            "properties": {
+              "horizontalPadding": 0,
+              "verticalPadding": 0,
+              "spacing": 0
             },
-            "name": "level",
-            "options": [
+            "items": [
               {
-                "value": "Verbose",
-                "label": "Verbose"
+                "component": "NMActivityFilter",
+                "props": {
+                  "action": {
+                    "kind": "request",
+                    "target": "/pages/dashboard/logs/Logs",
+                    "method": "QUERY"
+                  },
+                  "name": "level",
+                  "options": [
+                    {
+                      "value": "Verbose",
+                      "label": "Verbose"
+                    },
+                    {
+                      "value": "Debug",
+                      "label": "Debug"
+                    },
+                    {
+                      "value": "Information",
+                      "label": "Information"
+                    },
+                    {
+                      "value": "Warning",
+                      "label": "Warning"
+                    },
+                    {
+                      "value": "Error",
+                      "label": "Error"
+                    },
+                    {
+                      "value": "Fatal",
+                      "label": "Fatal"
+                    }
+                  ],
+                  "id": "/pages/dashboard/logs/Filters#filters/level"
+                }
               },
               {
-                "value": "Debug",
-                "label": "Debug"
-              },
-              {
-                "value": "Information",
-                "label": "Information"
-              },
-              {
-                "value": "Warning",
-                "label": "Warning"
-              },
-              {
-                "value": "Error",
-                "label": "Error"
-              },
-              {
-                "value": "Fatal",
-                "label": "Fatal"
+                "component": "NMActivityFilter",
+                "props": {
+                  "action": {
+                    "kind": "request",
+                    "target": "/pages/dashboard/logs/Logs",
+                    "method": "QUERY"
+                  },
+                  "name": "type",
+                  "options": [],
+                  "id": "/pages/dashboard/logs/Filters#filters/type"
+                }
               }
             ],
-            "id": "/pages/dashboard/logs/Filters#level"
-          }
-        },
-        {
-          "component": "NMActivityFilter",
-          "props": {
-            "action": {
-              "kind": "request",
-              "target": "/pages/dashboard/logs/Logs",
-              "method": "QUERY"
-            },
-            "name": "type",
-            "options": [],
-            "id": "/pages/dashboard/logs/Filters#type"
+            "id": "/pages/dashboard/logs/Filters#filters"
           }
         }
       ]

@@ -63,13 +63,13 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<LogEntry>]
-    public IEnumerable<NMActivityFilter> Filters([FromBody] LogsRequest? request)
+    public NMContainer? Filters([FromBody] LogsRequest? request)
     {
         if (!ClientInfo.Account.Can(MediaPermissionKeys.LogsRead))
-            return [];
+            return null;
 
-        return
-        [
+        return TableFilter.Group(
+            ClientInfo.Device.Screen,
             TableFilter.Of<LogsPageController>(
                 LogsRequest.LevelField,
                 nameof(Logs),
@@ -88,7 +88,7 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
                         Label = type.DisplayName,
                     }),
                 request?.Type
-            ),
-        ];
+            )
+        );
     }
 }

@@ -19,6 +19,7 @@ using NoMercy.Pages.Media.Activity;
 using NoMercy.Pages.Media.Libraries;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
+using NoMercy.Tests.Api.Dashboard;
 using NoMercy.Tests.Api.Media;
 using NoMercy.Tests.Database.Queries.Budget;
 using NoMercyQueue.Core.Interfaces;
@@ -116,7 +117,7 @@ public class LibraryAndActivityDataTests
     {
         MyActivityPageController page = ActivityPage(Activity);
 
-        List<NMActivityItem> feed = [.. await page.Feed()];
+        List<NMActivityItem> feed = (await page.Feed()).ItemsOf<NMActivityItem>();
 
         Assert.Equal(
             ["playback.stream_resumed", "playback.stream_started"],
@@ -130,6 +131,6 @@ public class LibraryAndActivityDataTests
     {
         MyActivityPageController page = ActivityPage(NoTitles);
 
-        Assert.Empty(await page.Feed());
+        Assert.Empty((await page.Feed()).Items);
     }
 }

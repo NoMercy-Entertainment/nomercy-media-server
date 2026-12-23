@@ -24,8 +24,7 @@ namespace NoMercy.Pages.Media.Activity;
 public class MyActivityPageController(ActivityFeedReader feed) : MediaPage
 {
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
-    public Task<IEnumerable<NMActivityItem>> Feed() =>
-        feed.Read(ClientInfo.Account.UserId(), viewerIsOwner: false, filter: null, Aborted);
+    public Task<NMContainer> Feed(string? after = null) => feed.OwnPart(ClientInfo, after, Aborted);
 }
