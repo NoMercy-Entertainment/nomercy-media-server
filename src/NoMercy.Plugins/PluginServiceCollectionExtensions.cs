@@ -597,7 +597,17 @@ public static class PluginServiceCollectionExtensions
                     sp.GetService<IConfiguration>()?.GetSection("Plugins:Host").Bind(options)
             );
 
-        // The catalogue side of the platform. Built here rather than by the
+        services.AddSingleton<PluginPersonalIndex>(sp =>
+            new(
+                () =>
+                    new(
+                        $"{ExternalServicesConfig.Current.ApiServerBaseUrl}plugins/index.json?id={Info.DeviceId}"
+                    ),
+                () => sp.GetRequiredService<IAuthTokenStore>().AccessToken
+            )
+        );
+
+        // The catalog side of the platform. Built here rather than by the
         // async factory: the container resolves synchronously, and startup
         // calls LoadAsync once the host is up so no resolve waits on disk.
         services.AddSingleton<IPluginRepository>(sp =>
@@ -609,13 +619,7 @@ public static class PluginServiceCollectionExtensions
                 sp.GetRequiredService<ILogger<PluginRepository>>(),
                 pluginsPath,
                 new LocalStorage(driver, new([pluginsPath], driver)),
-                new PluginPersonalIndex(
-                    () =>
-                        new(
-                            $"{ExternalServicesConfig.Current.ApiBaseUrl}v1/marketplace/server/plugins/index.json?id={Info.DeviceId}"
-                        ),
-                    () => sp.GetRequiredService<IAuthTokenStore>().AccessToken
-                )
+                sp.GetRequiredService<PluginPersonalIndex>()
             );
         });
 

@@ -25,7 +25,7 @@ public class PluginPersonalIndexTests : IDisposable
 {
     private const string PublicIndex = "https://api.nomercy.tv/v1/marketplace/index.json";
     private const string PersonalIndex =
-        "https://api.nomercy.tv/v1/marketplace/server/plugins/index.json?id=00000000-0000-4000-8000-000000000001";
+        "https://api.nomercy.tv/v1/server/plugins/index.json?id=00000000-0000-4000-8000-000000000001";
     private const string OwnerToken = "owner-token";
 
     private static readonly Ulid SharedPluginId = Ulid.NewUlid();

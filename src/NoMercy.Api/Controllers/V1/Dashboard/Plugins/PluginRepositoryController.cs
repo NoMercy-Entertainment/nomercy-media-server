@@ -257,7 +257,7 @@ public class PluginRepositoryController(
             );
 
         PluginVersionEntry? target = string.IsNullOrWhiteSpace(version)
-            ? PluginVersionRules.Newest(entry, ChosenChannel(pluginId))
+            ? PluginVersionRules.Newest(entry, OfferedChannel(entry))
             : repository.FindVersion(pluginId, version);
 
         if (target is null && entry.Versions.Count == 0)
@@ -439,7 +439,7 @@ public class PluginRepositoryController(
         IReadOnlyList<PluginInfo> installed
     )
     {
-        string channel = ChosenChannel(entry.Id);
+        string channel = OfferedChannel(entry);
         PluginVersionEntry? newest = PluginVersionRules.Newest(entry, channel);
         string? installedVersion = installed
             .FirstOrDefault(plugin => plugin.Id == entry.Id)
@@ -464,6 +464,17 @@ public class PluginRepositoryController(
 
     private string ChosenChannel(Ulid pluginId) =>
         installSources?.ChannelOf(pluginId) ?? PluginChannels.Default;
+
+    // A listing shared as a beta has no stable build, so beta is the only channel it offers.
+    private string OfferedChannel(PluginRepositoryEntry entry)
+    {
+        string chosen = ChosenChannel(entry.Id);
+        bool onlyBeta =
+            PluginVersionRules.Newest(entry, chosen) is null
+            && PluginVersionRules.Newest(entry, PluginChannels.Beta) is not null;
+
+        return onlyBeta ? PluginChannels.Beta : chosen;
+    }
 
     // Installing a beta by hand is the owner choosing beta for this plugin.
     private void RememberChannel(Ulid pluginId, PluginVersionEntry installed) =>
