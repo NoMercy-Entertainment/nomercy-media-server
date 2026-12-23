@@ -396,6 +396,24 @@ public class PluginViewContractTests
     }
 
     [Fact]
+    public void A_form_field_carries_its_help_text()
+    {
+        PluginComponent form = PluginViews.Form(
+            "source",
+            "Save",
+            PluginActionIntent.CallPlugin("save"),
+            new PluginFormField
+            {
+                Name = "playlist",
+                Label = "Channel list",
+                HelperText = "An M3U file.",
+            }
+        );
+
+        Serialize(form).Should().Contain("\"helperText\":\"An M3U file.\"");
+    }
+
+    [Fact]
     public void ABadgeSaysWhatItMeans_NotWhatColourItIs()
     {
         PluginComponent badge = PluginViews.Badge("state", "Seeding", PluginBadgeVariant.Success);

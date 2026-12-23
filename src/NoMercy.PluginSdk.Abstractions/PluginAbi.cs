@@ -99,7 +99,8 @@ public static class PluginAbi
     // 13.1 added PluginCapabilities.Grants (PluginGrantDeclaration): what a manifest asks the
     // owner to grant in the one approval. Additive: an optional manifest field.
     // 13.2 added PluginProxyLink.ReportAsync with PluginFetchReport and PluginFetchOutcome: how
-    // each fetch of a minted link ended. Additive: an init-only property and two new types.
+    // each fetch of a minted link ended; and PluginFormField.HelperText, the line under a field.
+    // Additive: two init-only properties and two new types.
     public static Version Current { get; } = new(13, 2);
 
     /// <summary>
