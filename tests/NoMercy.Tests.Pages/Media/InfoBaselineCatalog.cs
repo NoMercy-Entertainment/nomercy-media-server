@@ -33,6 +33,7 @@ internal static class InfoBaselineCatalog
     public const int ShowId = 2001;
     public const int Episodes = 24;
     public const int TvdbId = 2001001;
+    public const string PictureColor = "#445566";
 
     public static readonly Guid WeekendId = Guid.Parse("00000000-0000-4000-8000-0000000006a1");
     public static readonly Guid FridayId = Guid.Parse("00000000-0000-4000-8000-0000000006a2");
@@ -217,5 +218,6 @@ internal static class InfoBaselineCatalog
             Iso6391 = language,
             FilePath = path,
             VoteAverage = vote,
+            _colorPalette = $$$"""{"image":{"darkVibrant":"{{{PictureColor}}}"}}""",
         };
 }

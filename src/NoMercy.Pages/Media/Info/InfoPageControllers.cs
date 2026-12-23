@@ -149,13 +149,13 @@ public class InfoPageController(
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad)]
     public Task<NMCarousel?> Posters(string kind, string id) =>
-        Pictures(RowKind.Posters, kind, id, "poster", "2/3");
+        Pictures(RowKind.Posters, kind, id, "poster", KitCards.Poster);
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad)]
     public Task<NMCarousel?> Backdrops(string kind, string id) =>
-        Pictures(RowKind.Backdrops, kind, id, "backdrop", "16/9");
+        Pictures(RowKind.Backdrops, kind, id, "backdrop", KitCards.Backdrop);
 
     // An empty row is left out by its definition, so a title without pictures has no row.
     private async Task<NMCarousel?> Pictures(
@@ -163,15 +163,17 @@ public class InfoPageController(
         string kind,
         string id,
         string type,
-        string ratio
+        Func<TitlePicture, NMCard> card
     )
     {
-        List<string> paths = await infoPageProvider.Images(kind, RouteId.Number(id), type, Aborted);
-
-        return NMCarousel.From(
-            row,
-            paths.Select(path => new NMImage().WithSrc(path).WithAspectRatio(ratio))
+        List<TitlePicture> pictures = await infoPageProvider.Images(
+            kind,
+            RouteId.Number(id),
+            type,
+            Aborted
         );
+
+        return NMCarousel.From(row, pictures.Select(card));
     }
 
     [Slot]
@@ -200,6 +202,14 @@ public class InfoPageController(
             Aborted
         );
 
-        return CardRows.From(row, titles.Select(PageCard.From));
+        return CardRows.From(row, titles.Select(RelatedCard));
     }
+
+    // A card without counts has no mark of a complete title: a related row marks none, as today.
+    private static PageCard RelatedCard(TitleCardRow title) =>
+        PageCard.From(title) with
+        {
+            HaveItems = null,
+            NumberOfItems = null,
+        };
 }

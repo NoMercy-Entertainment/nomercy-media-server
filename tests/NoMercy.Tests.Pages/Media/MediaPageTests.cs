@@ -50,11 +50,14 @@ public class MediaPageTests
     private static Microsoft.AspNetCore.Mvc.ControllerContext Context() =>
         PageDatabases.ContextFor(Screen.Desktop);
 
+    private static List<NMCard> Cards(NMCarousel? row) =>
+        [.. row?.Items.Select(item => Assert.IsType<NMCard>(item.Props)) ?? []];
+
     private static List<string> Ids(NMCarousel? row) =>
         [
-            .. row?.Items.Select(item => Assert.IsType<NMCard>(item.Props).Link ?? "")
-                .Select(link => link[(link.LastIndexOf('/') + 1)..])
-                ?? [],
+            .. Cards(row)
+                .Select(card => card.Link ?? "")
+                .Select(link => link[(link.LastIndexOf('/') + 1)..]),
         ];
 
     private static List<string> Sorted(IEnumerable<int> ids) =>
@@ -87,6 +90,21 @@ public class MediaPageTests
             Sorted(Ids(await page.Recommendations(MovieKind, "401")))
         );
         Assert.Equal(["403"], Ids(await page.Similar(MovieKind, "401")));
+    }
+
+    [Fact]
+    public async Task RelatedRows_SendNoCount_SoNoCardIsMarkedAsComplete()
+    {
+        InfoPageController page = InfoPage();
+        List<NMCard> cards =
+        [
+            .. Cards(await page.Recommendations(MovieKind, "401")),
+            .. Cards(await page.Similar(MovieKind, "401")),
+        ];
+
+        Assert.NotEmpty(cards);
+        Assert.All(cards, card => Assert.Null(card.HaveItems));
+        Assert.All(cards, card => Assert.Null(card.NumberOfItems));
     }
 
     [Fact]

@@ -492,11 +492,12 @@
             },
             "items": [
               {
-                "component": "NMImage",
+                "component": "NMCard",
                 "props": {
-                  "src": "/b-2001.jpg",
-                  "aspectRatio": "16/9",
-                  "id": "/pages/tv/2001/Backdrops#NMCarousel/NMImage"
+                  "backdrop": "/b-2001.jpg",
+                  "colorPalette": {},
+                  "kind": "image",
+                  "id": "/pages/tv/2001/Backdrops#NMCarousel/NMCard"
                 }
               }
             ],

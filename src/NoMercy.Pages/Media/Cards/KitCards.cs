@@ -9,8 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
+using PaletteColors = NoMercy.Kit.PaletteColors;
+using StoredColorPalette = NoMercy.Database.ColorPalette;
 
 namespace NoMercy.Pages.Media.Cards;
 
@@ -40,6 +43,24 @@ public static class KitCards
 
         return card;
     }
+
+    // The kit draws a card of this kind as one picture that opens in the app's viewer.
+    private const string PictureKind = "image";
+
+    public static NMCard Poster(TitlePicture picture) =>
+        new NMCard()
+            .WithKind(PictureKind)
+            .WithPoster(picture.FilePath)
+            .WithColorPalette(new() { Poster = ColorsOf(picture) });
+
+    public static NMCard Backdrop(TitlePicture picture) =>
+        new NMCard()
+            .WithKind(PictureKind)
+            .WithBackdrop(picture.FilePath)
+            .WithColorPalette(new() { Backdrop = ColorsOf(picture) });
+
+    private static PaletteColors? ColorsOf(TitlePicture picture) =>
+        KitPalette.Of(StoredColorPalette.FromJsonOrNull(picture.ColorPalette)?.Image);
 
     /// <summary>The kit's group card. A season names itself by a key with its year; any other name is data.</summary>
     public static NMGroupCard GroupCard(PageGroup data)

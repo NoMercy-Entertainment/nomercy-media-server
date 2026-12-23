@@ -502,19 +502,25 @@
             },
             "items": [
               {
-                "component": "NMImage",
+                "component": "NMCard",
                 "props": {
-                  "src": "/poster-en.jpg",
-                  "aspectRatio": "2/3",
-                  "id": "/pages/movie/601/Posters#NMCarousel/NMImage"
+                  "colorPalette": {
+                    "poster": {
+                      "darkVibrant": "#445566"
+                    }
+                  },
+                  "poster": "/poster-en.jpg",
+                  "kind": "image",
+                  "id": "/pages/movie/601/Posters#NMCarousel/NMCard"
                 }
               },
               {
-                "component": "NMImage",
+                "component": "NMCard",
                 "props": {
-                  "src": "/x-601.jpg",
-                  "aspectRatio": "2/3",
-                  "id": "/pages/movie/601/Posters#NMCarousel/NMImage~2"
+                  "colorPalette": {},
+                  "poster": "/x-601.jpg",
+                  "kind": "image",
+                  "id": "/pages/movie/601/Posters#NMCarousel/NMCard~2"
                 }
               }
             ],
@@ -545,19 +551,29 @@
             },
             "items": [
               {
-                "component": "NMImage",
+                "component": "NMCard",
                 "props": {
-                  "src": "/backdrop-en.jpg",
-                  "aspectRatio": "16/9",
-                  "id": "/pages/movie/601/Backdrops#NMCarousel/NMImage"
+                  "backdrop": "/backdrop-en.jpg",
+                  "colorPalette": {
+                    "backdrop": {
+                      "darkVibrant": "#445566"
+                    }
+                  },
+                  "kind": "image",
+                  "id": "/pages/movie/601/Backdrops#NMCarousel/NMCard"
                 }
               },
               {
-                "component": "NMImage",
+                "component": "NMCard",
                 "props": {
-                  "src": "/backdrop-none.jpg",
-                  "aspectRatio": "16/9",
-                  "id": "/pages/movie/601/Backdrops#NMCarousel/NMImage~2"
+                  "backdrop": "/backdrop-none.jpg",
+                  "colorPalette": {
+                    "backdrop": {
+                      "darkVibrant": "#445566"
+                    }
+                  },
+                  "kind": "image",
+                  "id": "/pages/movie/601/Backdrops#NMCarousel/NMCard~2"
                 }
               }
             ],

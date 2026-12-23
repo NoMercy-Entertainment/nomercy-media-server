@@ -211,8 +211,12 @@ public sealed class InfoPageProvider(
     public Task<List<PersonRow>> WriterAndDirector(string kind, int id, CancellationToken ct) =>
         infoQueries.WriterAndDirector(kind, id, ct);
 
-    public Task<List<string>> Images(string kind, int id, string type, CancellationToken ct) =>
-        infoQueries.Images(kind, id, type, ct);
+    public Task<List<TitlePicture>> Images(
+        string kind,
+        int id,
+        string type,
+        CancellationToken ct
+    ) => infoQueries.Images(kind, id, type, ct);
 
     public async Task<ShowSeasons> Seasons(int showId, bool withNextUp, CancellationToken ct)
     {

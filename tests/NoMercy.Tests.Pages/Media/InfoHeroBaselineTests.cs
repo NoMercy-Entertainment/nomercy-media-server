@@ -59,8 +59,8 @@ public class InfoHeroBaselineTests
     private static NMTags TagList(NMInfoHero hero, string header) =>
         TagLists(hero).Single(tags => tags.Header!.Key == header);
 
-    private static List<string> Images(NMCarousel? row) =>
-        [.. row?.Items.Select(item => Assert.IsType<NMImage>(item.Props).Src!) ?? []];
+    private static List<NMCard> Pictures(NMCarousel? row) =>
+        [.. row?.Items.Select(item => Assert.IsType<NMCard>(item.Props)) ?? []];
 
     [Fact]
     public async Task InfoHero_ForAViewer_ListsTheControlsInTheOrderOfTheInfoPage()
@@ -551,8 +551,38 @@ public class InfoHeroBaselineTests
     {
         NMCarousel? row = await InfoPage().Posters(MovieKind, "601");
 
-        Assert.Equal(["/poster-en.jpg", "/x-601.jpg"], Images(row));
+        Assert.Equal(
+            ["/poster-en.jpg", "/x-601.jpg"],
+            Pictures(row).Select(picture => picture.Poster)
+        );
         Assert.Equal("Posters", row!.Title!.Key);
+    }
+
+    [Fact]
+    public async Task PictureRows_HoldPictureCardsThatOpenNoPage()
+    {
+        List<NMCard> pictures =
+        [
+            .. Pictures(await InfoPage().Posters(MovieKind, "601")),
+            .. Pictures(await InfoPage().Backdrops(MovieKind, "601")),
+        ];
+
+        Assert.Equal(4, pictures.Count);
+        Assert.All(pictures, picture => Assert.Equal("image", picture.Kind));
+        Assert.All(pictures, picture => Assert.Null(picture.Link));
+    }
+
+    [Fact]
+    public async Task PictureRows_CarryTheStoredColorsOfEachPicture()
+    {
+        NMCard poster = Pictures(await InfoPage().Posters(MovieKind, "601"))[0];
+        NMCard backdrop = Pictures(await InfoPage().Backdrops(MovieKind, "601"))[0];
+
+        Assert.Equal(InfoBaselineCatalog.PictureColor, poster.ColorPalette?.Poster?.DarkVibrant);
+        Assert.Equal(
+            InfoBaselineCatalog.PictureColor,
+            backdrop.ColorPalette?.Backdrop?.DarkVibrant
+        );
     }
 
     [Fact]
@@ -560,7 +590,10 @@ public class InfoHeroBaselineTests
     {
         NMCarousel? row = await InfoPage().Backdrops(MovieKind, "601");
 
-        Assert.Equal(["/backdrop-en.jpg", "/backdrop-none.jpg"], Images(row));
+        Assert.Equal(
+            ["/backdrop-en.jpg", "/backdrop-none.jpg"],
+            Pictures(row).Select(picture => picture.Backdrop)
+        );
         Assert.Equal("Backdrops", row!.Title!.Key);
     }
 

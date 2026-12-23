@@ -198,12 +198,17 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             .ToListAsync(ct);
 
     /// <summary>The images of one type that read in English or in no language, best vote first.</summary>
-    public Task<List<string>> Images(string kind, int id, string type, CancellationToken ct) =>
+    public Task<List<TitlePicture>> Images(
+        string kind,
+        int id,
+        string type,
+        CancellationToken ct
+    ) =>
         Read(ct, context =>
             TitleHeadLists
                 .Ranked(context, kind == MediaTypes.TvMediaType, id, type)
                 .Where(image => image.Iso6391 == "en" || image.Iso6391 == null)
-                .Select(image => image.FilePath)
+                .Select(image => new TitlePicture(image.FilePath, image._colorPalette))
                 .AsNoTracking()
                 .ToListAsync(ct)
         );
