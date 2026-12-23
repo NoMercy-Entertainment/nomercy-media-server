@@ -36,6 +36,7 @@ public sealed class ViewerAccessTests : IDisposable
     private const int OtherFilmId = 7002;
     private const int HiddenFilmId = 7003;
     private const int ShowId = 2001;
+    private const int UnheldShowId = 9100125;
     private const int PersonId = 7101;
 
     private static readonly Guid Stranger = Guid.Parse("00000000-0000-4000-8000-000000000042");
@@ -71,6 +72,15 @@ public sealed class ViewerAccessTests : IDisposable
                 MediaId = OtherFilmId,
                 MovieFromId = FilmId,
                 Title = "Related",
+            }
+        );
+        context.Recommendations.Add(
+            new Recommendation
+            {
+                MediaId = UnheldShowId,
+                TvFromId = ShowId,
+                Title = "Related Show",
+                Poster = "/related-show.jpg",
             }
         );
         context.WatchListItems.Add(
@@ -223,6 +233,23 @@ public sealed class ViewerAccessTests : IDisposable
             .Select(card => card.Id)
             .Should()
             .Equal(OtherFilmId);
+
+    [Fact]
+    public async Task Related_OfAShow_IsOnlyForAViewerOfThatShow()
+    {
+        (await RelatedShows(Member)).Should().Equal(UnheldShowId);
+        (await RelatedShows(Outsider)).Should().BeEmpty();
+    }
+
+    private static async Task<IEnumerable<int>> RelatedShows(InfoPageProvider viewer) =>
+        (
+            await viewer.Related(
+                RelatedKind.Recommendations,
+                MediaTypes.TvMediaType,
+                ShowId,
+                default
+            )
+        ).Select(card => card.Id);
 
     [Fact]
     public async Task Hero_ViewerWithoutTheLibrary_ReturnsNull() =>

@@ -180,8 +180,26 @@ public class MediaPageTests
             ["1 - Season 1", "2 - Season 2"],
             seasons?.Rows.Select(row => Assert.IsType<NMCarousel>(row.Props).Title?.Key)
         );
-        Assert.Equal(["2002"], Ids(await page.Recommendations(TvKind, "2001")));
         Assert.Equal(["7101"], Ids(await page.Cast(TvKind, "2001")));
+    }
+
+    // As today: a related show needs a poster, not a place in a library. Its own page is read from TMDB.
+    [Fact]
+    public async Task TvInfo_ListsRelatedShowsTheServerDoesNotHold()
+    {
+        List<NMCard> cards = Cards(await InfoPage().Recommendations(TvKind, "2001"));
+
+        Assert.Equal(
+            ["Held Related Show", "Related Show Elsewhere"],
+            cards.Select(card => card.Title)
+        );
+        Assert.Equal(
+            [
+                "/tv/2002",
+                $"/tv/{MediaPageCatalog.UnheldShow}",
+            ],
+            cards.Select(card => card.Link)
+        );
     }
 
     [Fact]

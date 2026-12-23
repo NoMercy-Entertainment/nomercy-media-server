@@ -293,25 +293,20 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
                 .ToListAsync(ct)
         );
 
-    /// <summary>The related titles the user owns and can play, in the stored order. Adult movies stay out.</summary>
+    /// <summary>The related titles as today's page lists them: every stored show, but only the movies the viewer can play.</summary>
     public Task<List<TitleCardRow>> Related(
         RelatedKind related,
         string kind,
         int id,
         CancellationToken ct
-    ) => Read<TitleCardRow>(ct, async context =>
-        {
-            List<int> stored = await StoredIds(context, related, kind, id, ct);
-            List<int> owned = await Owned(context, kind, stored, ct);
-            List<TitleCardRow> cards = await CardsOf(context, kind, owned, Language, ct);
-
-            return
-            [
-                .. stored
-                    .Select(one => cards.FirstOrDefault(card => card.Id == one))
-                    .OfType<TitleCardRow>(),
-            ];
-        });
+    ) =>
+        Read(ct, context =>
+            kind switch
+            {
+                MediaTypes.TvMediaType => RelatedTitles.OfShow(context, related, id, ct),
+                _ => RelatedTitles.OfMovie(context, related, id, Language, ct),
+            }
+        );
 
     private async Task<List<T>> Read<T>(
         CancellationToken ct,
@@ -322,69 +317,6 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
 
         return await read(context);
     }
-
-    private static Task<List<int>> StoredIds(
-        MediaContext context,
-        RelatedKind related,
-        string kind,
-        int id,
-        CancellationToken ct
-    )
-    {
-        IQueryable<StoredRelation> rows = related switch
-        {
-            RelatedKind.Recommendations => context.Recommendations.Select(row => new StoredRelation
-            {
-                Id = row.Id,
-                MediaId = row.MediaId,
-                TvFromId = row.TvFromId,
-                MovieFromId = row.MovieFromId,
-            }),
-            _ => context.Similar.Select(row => new StoredRelation
-            {
-                Id = row.Id,
-                MediaId = row.MediaId,
-                TvFromId = row.TvFromId,
-                MovieFromId = row.MovieFromId,
-            }),
-        };
-
-        return rows.Where(row =>
-                kind == MediaTypes.TvMediaType ? row.TvFromId == id : row.MovieFromId == id
-            )
-            .OrderBy(row => row.Id)
-            .Select(row => row.MediaId)
-            .ToListAsync(ct);
-    }
-
-    // A member-initialized projection, because EF cannot compare a member of a constructor call.
-    private sealed class StoredRelation
-    {
-        public int Id { get; init; }
-        public int MediaId { get; init; }
-        public int? TvFromId { get; init; }
-        public int? MovieFromId { get; init; }
-    }
-
-    private static Task<List<int>> Owned(
-        MediaContext context,
-        string kind,
-        List<int> ids,
-        CancellationToken ct
-    ) =>
-        kind switch
-        {
-            MediaTypes.TvMediaType => context
-                .Tvs.Playable()
-                .Where(tv => ids.Contains(tv.Id))
-                .Select(tv => tv.Id)
-                .ToListAsync(ct),
-            _ => context
-                .Movies.Playable()
-                .Where(movie => ids.Contains(movie.Id) && !movie.Adult)
-                .Select(movie => movie.Id)
-                .ToListAsync(ct),
-        };
 
     private static Task<List<TitleCardRow>> CardsOf(
         MediaContext context,

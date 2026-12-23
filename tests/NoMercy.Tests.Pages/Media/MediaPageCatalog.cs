@@ -123,6 +123,9 @@ internal static class MediaPageCatalog
         );
     }
 
+    /// <summary>A related show that no library of the server holds.</summary>
+    public const int UnheldShow = 9100124;
+
     private static void SeedRelated(MediaContext context)
     {
         context.AddRange(
@@ -143,6 +146,23 @@ internal static class MediaPageCatalog
                 Id = 3,
                 MediaId = 2002,
                 TvFromId = 2001,
+                Title = "Held Related Show",
+                Poster = "/held-related.jpg",
+            },
+            new Recommendation
+            {
+                Id = 4,
+                MediaId = UnheldShow,
+                TvFromId = 2001,
+                Title = "Related Show Elsewhere",
+                Poster = "/related-elsewhere.jpg",
+            },
+            new Recommendation
+            {
+                Id = 5,
+                MediaId = UnheldShow + 1,
+                TvFromId = 2001,
+                Title = "Related Show Without A Poster",
             },
             new Similar
             {
