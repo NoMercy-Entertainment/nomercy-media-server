@@ -15,6 +15,7 @@ using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Info.Remote;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Info;
 
@@ -128,15 +129,29 @@ public sealed class InfoPageProvider(
             null => [],
         };
 
-    public async Task<ShowSeasons> Seasons(int showId, bool withNextUp, CancellationToken ct)
+    /// <summary>The seasons of a show. The desktop page has no next episode, and no seasons of a show that is not held.</summary>
+    public async Task<ShowSeasons> Seasons(int showId, Screen screen, CancellationToken ct)
     {
-        List<SeasonRow> seasons = await infoQueries.Seasons(MediaTypes.TvMediaType, showId, ct);
-        List<EpisodeRow> episodes = await episodeQueries.Episodes(showId, null, ct);
-        ContinueTarget? nextUp = null;
+        List<SeasonRow>? seasons = await HeldRows(
+            await infoQueries.Seasons(MediaTypes.TvMediaType, showId, ct),
+            MediaTypes.TvMediaType,
+            showId,
+            ct
+        );
 
-        if (withNextUp)
-            nextUp = await infoQueries.NextUp(MediaTypes.TvMediaType, showId, ct);
-
-        return new(seasons, episodes, nextUp);
+        return (seasons, screen) switch
+        {
+            (null, Screen.Desktop) => new([], [], NextUp: null, IsHeld: false),
+            (null, _) => await remoteTitles.SeasonsAsync(showId, ct),
+            (_, Screen.Desktop) => new(seasons, await Episodes(showId, ct), NextUp: null),
+            _ => new(
+                seasons,
+                await Episodes(showId, ct),
+                await infoQueries.NextUp(MediaTypes.TvMediaType, showId, ct)
+            ),
+        };
     }
+
+    private Task<List<EpisodeRow>> Episodes(int showId, CancellationToken ct) =>
+        episodeQueries.Episodes(showId, season: null, ct);
 }

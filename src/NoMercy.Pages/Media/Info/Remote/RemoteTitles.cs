@@ -14,8 +14,10 @@ using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Movies;
+using NoMercy.Providers.TMDB.Models.Season;
 using NoMercy.Providers.TMDB.Models.TV;
 using Serilog.Events;
 
@@ -79,6 +81,30 @@ public sealed class RemoteTitles(
             { Adult: true } when !config.ShowAdultContent => null,
             _ => RemoteRows.From(RemoteSource.Of(show, viewer.Country), viewer.Country),
         };
+    }
+
+    /// <summary>The seasons of a show with their episodes, none of which can play. A season TMDB cannot give is left out.</summary>
+    public async Task<ShowSeasons> SeasonsAsync(int showId, CancellationToken ct)
+    {
+        RemoteTitle? show = await FindAsync(MediaTypes.TvMediaType, showId, ct);
+        TmdbSeasonDetails?[] answers = await Task.WhenAll(
+            (show?.SeasonNumbers ?? []).Select(number =>
+                TryReadAsync(
+                    MediaTypes.TvMediaType,
+                    showId,
+                    () => showMetadata.GetSeasonAsync(showId, number, Language, ct),
+                    ct
+                )
+            )
+        );
+        List<TmdbSeasonDetails> seasons = [.. answers.OfType<TmdbSeasonDetails>()];
+
+        return new(
+            [.. seasons.Select(RemoteSeason.RowOf)],
+            [.. seasons.SelectMany(season => RemoteSeason.EpisodesOf(showId, season))],
+            NextUp: null,
+            IsHeld: false
+        );
     }
 
     // A provider that is down is the same answer as a title that is not there, as the old endpoint gives.

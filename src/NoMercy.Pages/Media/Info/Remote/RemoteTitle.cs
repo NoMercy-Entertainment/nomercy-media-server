@@ -25,4 +25,7 @@ public sealed record RemoteTitle
     public required List<TitlePicture> Backdrops { get; init; }
     public required List<TitleCardRow> Recommendations { get; init; }
     public required List<TitleCardRow> Similar { get; init; }
+
+    /// <summary>The seasons of a show in order, without the specials; a movie has none.</summary>
+    public required int[] SeasonNumbers { get; init; }
 }

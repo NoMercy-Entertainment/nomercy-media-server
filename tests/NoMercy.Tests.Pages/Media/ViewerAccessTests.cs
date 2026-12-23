@@ -25,6 +25,7 @@ using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
+using Screen = NoMercy.Rune.Screen;
 
 namespace NoMercy.Tests.Pages.Media;
 
@@ -184,7 +185,7 @@ public sealed class ViewerAccessTests : IDisposable
     [Fact]
     public async Task Seasons_ViewerWithoutTheLibrary_ReturnsNothing()
     {
-        ShowSeasons show = await Outsider.Seasons(ShowId, withNextUp: true, default);
+        ShowSeasons show = await Outsider.Seasons(ShowId, Screen.Phone, default);
 
         show.Seasons.Should().BeEmpty();
         show.Episodes.Should().BeEmpty();
@@ -194,7 +195,7 @@ public sealed class ViewerAccessTests : IDisposable
     [Fact]
     public async Task Seasons_ViewerWithTheLibrary_ReturnsTheSeasonItsEpisodesAndTheNextOne()
     {
-        ShowSeasons show = await Member.Seasons(ShowId, withNextUp: true, default);
+        ShowSeasons show = await Member.Seasons(ShowId, Screen.Phone, default);
 
         show.Seasons.Select(season => season.SeasonNumber).Should().Equal(1);
         show.Episodes.Should().HaveCount(2);
@@ -202,8 +203,8 @@ public sealed class ViewerAccessTests : IDisposable
     }
 
     [Fact]
-    public async Task Seasons_WithoutNextUp_LeavesTheNextEpisodeOut() =>
-        (await Member.Seasons(ShowId, withNextUp: false, default)).NextUp.Should().BeNull();
+    public async Task Seasons_OnTheDesktop_LeavesTheNextEpisodeOut() =>
+        (await Member.Seasons(ShowId, Screen.Desktop, default)).NextUp.Should().BeNull();
 
     [Fact]
     public async Task Related_ViewerWithoutTheLibrary_ReturnsNone() =>

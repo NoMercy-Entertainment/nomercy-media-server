@@ -40,6 +40,7 @@ internal static class RemoteRows
             Backdrops = PicturesOf(source.Images.Backdrops),
             Recommendations = [.. source.Recommendations.OfType<TitleCardRow>()],
             Similar = [.. source.Similar.OfType<TitleCardRow>()],
+            SeasonNumbers = source.SeasonNumbers,
         };
 
     // Nothing of the viewer's own is known for a title the server does not hold, and it cannot play.

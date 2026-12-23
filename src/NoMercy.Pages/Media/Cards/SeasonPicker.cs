@@ -25,7 +25,7 @@ public static class SeasonPicker
 
     private const int FirstSeason = 1;
 
-    /// <summary>A TV lists only what plays; the other screens list every season and episode.</summary>
+    /// <summary>A TV lists only what plays of a held show; every other list has all seasons and episodes.</summary>
     public static NMRowPicker? From(
         ShowSeasons show,
         Screen screen,
@@ -33,14 +33,13 @@ public static class SeasonPicker
         DateTime now
     )
     {
+        bool listsAll = screen != Screen.Tv || !show.IsHeld;
         ILookup<int, EpisodeRow> episodes = show
-            .Episodes.Where(episode => episode.Available || screen != Screen.Tv)
+            .Episodes.Where(episode => episode.Available || listsAll)
             .ToLookup(episode => episode.SeasonNumber);
         List<SeasonRow> seasons =
         [
-            .. show.Seasons.Where(season =>
-                screen != Screen.Tv || episodes.Contains(season.SeasonNumber)
-            ),
+            .. show.Seasons.Where(season => listsAll || episodes.Contains(season.SeasonNumber)),
         ];
 
         return seasons.Count switch

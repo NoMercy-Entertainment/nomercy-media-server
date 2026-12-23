@@ -33,4 +33,15 @@ public class TmdbTvShowMetadataProvider : ITvShowMetadataProvider
         using TmdbTvClient tmdbTvClient = new(id);
         return await tmdbTvClient.Details(true);
     }
+
+    public async Task<Models.Season.TmdbSeasonDetails?> GetSeasonAsync(
+        int showId,
+        int seasonNumber,
+        string language,
+        CancellationToken ct = default
+    )
+    {
+        using TmdbSeasonClient tmdbSeasonClient = new(showId, seasonNumber, language: language);
+        return await tmdbSeasonClient.Details(true);
+    }
 }

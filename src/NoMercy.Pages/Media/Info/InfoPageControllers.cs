@@ -104,11 +104,7 @@ public class InfoPageController(
     public async Task<NMRowPicker?> Seasons(string kind, string id)
     {
         Screen screen = ClientInfo.Device.Screen;
-        ShowSeasons show = await infoPageProvider.Seasons(
-            RouteId.Number(id),
-            withNextUp: screen != Screen.Desktop,
-            Aborted
-        );
+        ShowSeasons show = await infoPageProvider.Seasons(RouteId.Number(id), screen, Aborted);
 
         return SeasonPicker.From(
             show,

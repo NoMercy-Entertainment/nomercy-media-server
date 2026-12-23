@@ -19,10 +19,12 @@ using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Media.Info.Remote;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Movies;
+using NoMercy.Providers.TMDB.Models.Season;
 using NoMercy.Providers.TMDB.Models.Shared;
 using NoMercy.Providers.TMDB.Models.TV;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
+using Screen = NoMercy.Rune.Screen;
 
 namespace NoMercy.Tests.Pages.Media;
 
@@ -156,6 +158,12 @@ public class RemoteTitleRowsTests
         {
             Id = Unheld,
             Name = "The Remote Show",
+            Seasons =
+            [
+                new() { SeasonNumber = 0, Name = "Specials" },
+                new() { SeasonNumber = 2, Name = "The Second" },
+                new() { SeasonNumber = 1, Name = "The First" },
+            ],
             Images = Images,
             Credits = new() { Cast = Cast, Crew = Crew },
             WatchProviders = Services,
@@ -273,8 +281,31 @@ public class RemoteTitleRowsTests
     private static ITvShowMetadataProvider Shows =>
         Mock.Of<ITvShowMetadataProvider>(tmdb =>
             tmdb.GetTvShowAsync(Unheld, "en", default)
-            == Task.FromResult<TmdbTvShowAppends?>(RemoteShow)
+                == Task.FromResult<TmdbTvShowAppends?>(RemoteShow)
+            && tmdb.GetSeasonAsync(Unheld, 1, "en", default)
+                == Task.FromResult<TmdbSeasonDetails?>(Season(1, "The First"))
+            && tmdb.GetSeasonAsync(Unheld, 2, "en", default)
+                == Task.FromResult<TmdbSeasonDetails?>(Season(2, "The Second"))
         );
+
+    private static TmdbSeasonDetails Season(int number, string name) =>
+        new()
+        {
+            SeasonNumber = number,
+            Name = name,
+            Episodes =
+            [
+                new()
+                {
+                    Id = 900 + number,
+                    SeasonNumber = number,
+                    EpisodeNumber = 1,
+                    Name = $"{name} Episode",
+                    StillPath = "/still.jpg",
+                    AirDate = new(2020, 1, number),
+                },
+            ],
+        };
 
     private static IMovieMetadataProvider Movies =>
         Mock.Of<IMovieMetadataProvider>(tmdb =>
@@ -429,6 +460,56 @@ public class RemoteTitleRowsTests
 
         Assert.Empty(await page.Images(Movie, held, "no such type", default));
         Mock.Get(movies).VerifyNoOtherCalls();
+    }
+
+    private static Task<NMRowPicker?> SeasonsOn(Screen screen, ITvShowMetadataProvider shows) =>
+        InfoPages.From(Provider(NoTmdb.Movies, shows), screen).Seasons(Show, Unheld.ToString());
+
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    [InlineData(Screen.Tv)]
+    public async Task Seasons_AreInOrderWithoutTheSpecials(Screen screen)
+    {
+        NMRowPicker? seasons = await SeasonsOn(screen, Shows);
+
+        Assert.Equal(
+            ["1 - The First", "2 - The Second"],
+            seasons?.Rows.Select(row => Assert.IsType<NMCarousel>(row.Props).Title?.Key)
+        );
+    }
+
+    [Fact]
+    public async Task Episodes_ShowWhatTmdbKnowsAndCannotPlay()
+    {
+        NMRowPicker? seasons = await SeasonsOn(Screen.Phone, Shows);
+
+        NMCarousel first = Assert.IsType<NMCarousel>(seasons?.Rows.First().Props);
+        NMEpisodeCard card = Assert.IsType<NMEpisodeCard>(Assert.Single(first.Items).Props);
+        Assert.Equal(
+            ("The First Episode", "/still.jpg", "2020-01-01"),
+            (card.Name, card.Still, card.AirDate)
+        );
+        Assert.True(card.Unavailable);
+        Assert.Null(card.Link);
+    }
+
+    // Today's desktop page has no seasons row for a show the server lacks.
+    [Fact]
+    public async Task Seasons_OnTheDesktop_AreNotThere() =>
+        Assert.Null(await SeasonsOn(Screen.Desktop, Shows));
+
+    [Fact]
+    public async Task Season_ThatTmdbCannotGive_IsLeftOut()
+    {
+        ITvShowMetadataProvider shows = Shows;
+        Mock.Get(shows)
+            .Setup(tmdb => tmdb.GetSeasonAsync(Unheld, 1, "en", default))
+            .ThrowsAsync(new HttpRequestException("tmdb is down"));
+
+        NMRowPicker? seasons = await SeasonsOn(Screen.Phone, shows);
+
+        Assert.Single(seasons?.Rows ?? []);
     }
 
     [Fact]

@@ -187,5 +187,16 @@ public sealed class SeasonPickerTests
     }
 
     [Fact]
+    public void Tv_ListsEveryEpisodeOfAShowThatIsNotHeld()
+    {
+        List<EpisodeRow> episodes = [Episode(season: 1, number: 1, available: false)];
+        ShowSeasons show = new([new(1, "Season 1")], episodes, NextUp: null, IsHeld: false);
+
+        NMEpisodeCard card = Assert.Single(Rows(Picker(show, Screen.Tv)).SelectMany(Cards));
+
+        Assert.True(card.Unavailable);
+    }
+
+    [Fact]
     public void ShowWithoutSeasons_HasNoPicker() => Assert.Null(Picker(new([], [], null)));
 }

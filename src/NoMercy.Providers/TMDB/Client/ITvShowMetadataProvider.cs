@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Providers.TMDB.Models.Season;
 using NoMercy.Providers.TMDB.Models.TV;
 
 namespace NoMercy.Providers.TMDB.Client;
@@ -21,4 +22,10 @@ public interface ITvShowMetadataProvider
         CancellationToken ct = default
     );
     Task<TmdbTvShowDetails?> GetTvShowDetailsAsync(int id, CancellationToken ct = default);
+    Task<TmdbSeasonDetails?> GetSeasonAsync(
+        int showId,
+        int seasonNumber,
+        string language,
+        CancellationToken ct = default
+    );
 }

@@ -31,6 +31,7 @@ internal sealed record RemoteSource
     public required TmdbCrew[] Crew { get; init; }
     public required IEnumerable<TitleCardRow?> Recommendations { get; init; }
     public required IEnumerable<TitleCardRow?> Similar { get; init; }
+    public int[] SeasonNumbers { get; init; } = [];
 
     // The facts that each kind keeps in fields of its own.
     public required TitleHeadFacts Facts { get; init; }
@@ -72,6 +73,13 @@ internal sealed record RemoteSource
             Crew = show.Credits.Crew,
             Recommendations = show.Recommendations.Results.Select(row => Card(row, row.Adult)),
             Similar = show.Similar.Results.Select(row => Card(row, row.Adult)),
+            SeasonNumbers =
+            [
+                .. show
+                    .Seasons.Select(season => season.SeasonNumber)
+                    .Where(number => number > 0)
+                    .Order(),
+            ],
             Genres = show.Genres,
             Keywords = show.Keywords.Results,
             Companies = show.ProductionCompanies,
