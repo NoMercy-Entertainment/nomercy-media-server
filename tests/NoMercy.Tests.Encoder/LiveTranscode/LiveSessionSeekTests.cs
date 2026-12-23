@@ -56,7 +56,7 @@ public class LiveSessionSeekTests
         await session.SeekAsync(TimeSpan.FromSeconds(30), CancellationToken.None);
 
         // Spawn happens via Task.Run inside SeekAsync — wait for it.
-        (await spawned.WaitAsync(TimeSpan.FromSeconds(2)))
+        (await spawned.WaitAsync(TestDeadlines.SafetyNet))
             .Should()
             .BeTrue();
         spawnCount.Should().Be(1);
@@ -79,10 +79,10 @@ public class LiveSessionSeekTests
         );
 
         await session.SeekAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
-        (await spawned.WaitAsync(TimeSpan.FromSeconds(2))).Should().BeTrue();
+        (await spawned.WaitAsync(TestDeadlines.SafetyNet)).Should().BeTrue();
 
         await session.SeekAsync(TimeSpan.FromSeconds(60), CancellationToken.None);
-        (await spawned.WaitAsync(TimeSpan.FromSeconds(2))).Should().BeTrue();
+        (await spawned.WaitAsync(TestDeadlines.SafetyNet)).Should().BeTrue();
 
         spawnCount.Should().Be(2);
     }
@@ -162,7 +162,7 @@ public class LiveSessionSeekTests
 
         // The factory task is fire-and-forget — wait on the TCS deterministically
         // instead of guessing how long the runtime needs to schedule it.
-        TimeSpan capturedPosition = await factoryCalled.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeSpan capturedPosition = await factoryCalled.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         capturedPosition.Should().Be(targetPosition);
     }

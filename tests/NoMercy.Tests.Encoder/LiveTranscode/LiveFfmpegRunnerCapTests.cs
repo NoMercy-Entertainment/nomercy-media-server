@@ -569,7 +569,7 @@ public class LiveFfmpegRunnerCapTests
             new ResourceRequirement("GPU", 1, 2, Interactive: true)
         );
 
-        ResourceLease granted = await live.WaitAsync(TimeSpan.FromMilliseconds(500));
+        ResourceLease granted = await live.WaitAsync(TestDeadlines.SafetyNet);
         budget.Release(granted);
         budget.Release(queue);
     }

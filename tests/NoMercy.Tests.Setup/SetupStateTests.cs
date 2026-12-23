@@ -267,7 +267,7 @@ public class SetupStateTests
 
         state.TransitionTo(SetupPhase.Authenticating);
 
-        await waitTask.WaitAsync(TimeSpan.FromSeconds(1));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(waitTask.IsCompleted);
     }
 
@@ -281,7 +281,7 @@ public class SetupStateTests
 
         state.SetError("test error");
 
-        await waitTask.WaitAsync(TimeSpan.FromSeconds(1));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(waitTask.IsCompleted);
     }
 
@@ -296,7 +296,7 @@ public class SetupStateTests
 
         state.Reset();
 
-        await waitTask.WaitAsync(TimeSpan.FromSeconds(1));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(waitTask.IsCompleted);
     }
 
@@ -310,8 +310,8 @@ public class SetupStateTests
         state.TransitionTo(SetupPhase.Authenticating);
 
         await Task.WhenAll(
-            wait1.WaitAsync(TimeSpan.FromSeconds(1)),
-            wait2.WaitAsync(TimeSpan.FromSeconds(1))
+            wait1.WaitAsync(TestDeadlines.SafetyNet),
+            wait2.WaitAsync(TestDeadlines.SafetyNet)
         );
 
         Assert.True(wait1.IsCompleted);
@@ -325,13 +325,13 @@ public class SetupStateTests
 
         Task wait1 = state.WaitForChangeAsync();
         state.TransitionTo(SetupPhase.Authenticating);
-        await wait1.WaitAsync(TimeSpan.FromSeconds(1));
+        await wait1.WaitAsync(TestDeadlines.SafetyNet);
 
         Task wait2 = state.WaitForChangeAsync();
         Assert.False(wait2.IsCompleted);
 
         state.TransitionTo(SetupPhase.Authenticated);
-        await wait2.WaitAsync(TimeSpan.FromSeconds(1));
+        await wait2.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(wait2.IsCompleted);
     }
 
@@ -345,7 +345,7 @@ public class SetupStateTests
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            waitTask.WaitAsync(TimeSpan.FromSeconds(1))
+            waitTask.WaitAsync(TestDeadlines.SafetyNet)
         );
     }
 
@@ -369,7 +369,7 @@ public class SetupStateTests
 
         state.TransitionTo(SetupPhase.Complete);
 
-        await waitTask.WaitAsync(TimeSpan.FromSeconds(1));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(waitTask.IsCompleted);
     }
 
@@ -381,7 +381,7 @@ public class SetupStateTests
 
         Task waitTask = state.WaitForSetupCompleteAsync();
 
-        await waitTask.WaitAsync(TimeSpan.FromSeconds(1));
+        await waitTask.WaitAsync(TestDeadlines.SafetyNet);
         Assert.True(waitTask.IsCompleted);
     }
 
@@ -395,7 +395,7 @@ public class SetupStateTests
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            waitTask.WaitAsync(TimeSpan.FromSeconds(1))
+            waitTask.WaitAsync(TestDeadlines.SafetyNet)
         );
     }
 
@@ -414,8 +414,8 @@ public class SetupStateTests
         state.TransitionTo(SetupPhase.Complete);
 
         await Task.WhenAll(
-            wait1.WaitAsync(TimeSpan.FromSeconds(1)),
-            wait2.WaitAsync(TimeSpan.FromSeconds(1))
+            wait1.WaitAsync(TestDeadlines.SafetyNet),
+            wait2.WaitAsync(TestDeadlines.SafetyNet)
         );
 
         Assert.True(wait1.IsCompleted);

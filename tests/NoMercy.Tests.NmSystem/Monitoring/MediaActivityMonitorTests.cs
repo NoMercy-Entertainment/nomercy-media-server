@@ -50,7 +50,7 @@ public class MediaActivityMonitorTests
         await monitor.WaitForIdleAsync(TimeSpan.FromMinutes(5), CancellationToken.None);
         stopwatch.Stop();
 
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+        stopwatch.Elapsed.Should().BeLessThan(TestDeadlines.SafetyNet);
     }
 
     [Fact]

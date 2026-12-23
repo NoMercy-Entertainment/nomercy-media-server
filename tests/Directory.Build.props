@@ -17,6 +17,12 @@
       Link="SharedTestParallelization.cs"
       Condition="'$(MSBuildProjectName)' != 'NoMercy.Plugin.Samples.Echo' AND '$(MSBuildProjectName)' != 'NoMercy.Plugin.Samples.EchoNext' AND '$(MSBuildProjectName)' != 'NoMercy.Tests.Common'"
     />
+    <!-- One time limit for every wait that ends on success (not the plugin sample). -->
+    <Compile
+      Include="$(MSBuildThisFileDirectory)TestDeadlines.cs"
+      Link="TestDeadlines.cs"
+      Condition="'$(MSBuildProjectName)' != 'NoMercy.Plugin.Samples.Echo' AND '$(MSBuildProjectName)' != 'NoMercy.Plugin.Samples.EchoNext' AND '$(MSBuildProjectName)' != 'NoMercy.Tests.Common'"
+    />
   </ItemGroup>
   <ItemGroup>
     <!-- TestEnvironmentSetup.cs needs NmSystem for Config.IsTest and AppFiles.AppPath -->

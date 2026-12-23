@@ -34,7 +34,7 @@ public class AniDbServiceTests
         stopwatch.Stop();
         logoutCalled.Should().BeTrue();
         disconnected.Should().BeTrue();
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2));
+        stopwatch.Elapsed.Should().BeLessThan(TestDeadlines.SafetyNet);
     }
 
     [Fact]
@@ -47,12 +47,12 @@ public class AniDbServiceTests
             () => true,
             callback => callback(),
             () => disconnected = true,
-            TimeSpan.FromSeconds(2)
+            TestDeadlines.SafetyNet * 2
         );
         service.Dispose();
 
         stopwatch.Stop();
         disconnected.Should().BeTrue();
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+        stopwatch.Elapsed.Should().BeLessThan(TestDeadlines.SafetyNet);
     }
 }

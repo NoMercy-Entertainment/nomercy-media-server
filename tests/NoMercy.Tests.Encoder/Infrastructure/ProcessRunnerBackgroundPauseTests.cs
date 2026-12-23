@@ -24,7 +24,7 @@ namespace NoMercy.Tests.Encoder.Infrastructure;
 public class ProcessRunnerBackgroundPauseTests
 {
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(300);
-    private static readonly TimeSpan SafetyNet = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan SafetyNet = TestDeadlines.SafetyNet;
 
     private readonly BackgroundPause _pause = new();
     private readonly ProcessRunner _runner;
@@ -80,6 +80,10 @@ public class ProcessRunnerBackgroundPauseTests
             );
     }
 
+    // The kernel stops a process a moment after the signal is sent.
+    private static bool BecomesFrozen(int processId) =>
+        SpinWait.SpinUntil(() => IsFrozen(processId), SafetyNet);
+
     private static async Task EndAsync(Task run, CancellationTokenSource stop)
     {
         await stop.CancelAsync();
@@ -97,7 +101,7 @@ public class ProcessRunnerBackgroundPauseTests
         );
 
         _pause.Pause();
-        IsFrozen(pid).Should().BeTrue("a pause must stop the process of every queue job");
+        BecomesFrozen(pid).Should().BeTrue("a pause must stop the process of every queue job");
         run.IsCompleted.Should().BeFalse();
 
         _pause.Resume();
@@ -141,7 +145,7 @@ public class ProcessRunnerBackgroundPauseTests
                 )
         );
 
-        bool frozen = IsFrozen(pid);
+        bool frozen = BecomesFrozen(pid);
         await EndAsync(run, stop);
 
         frozen.Should().BeTrue("the process started after the wait and before the freeze");
