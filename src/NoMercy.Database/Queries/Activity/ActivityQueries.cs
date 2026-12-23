@@ -40,7 +40,8 @@ public sealed class ActivityQueries(IDbContextFactory<MediaContext> contextFacto
                 row.UserId,
                 row.User!.Name,
                 row.DeviceId,
-                row.Device!.CustomName ?? row.Device.Name
+                row.Device!.CustomName ?? row.Device.Name,
+                row.Device.Ip
             ))
             .ToListAsync(ct);
     }
@@ -60,6 +61,8 @@ public sealed class ActivityQueries(IDbContextFactory<MediaContext> contextFacto
             rows = rows.Where(row => row.DeviceId == deviceId);
         if (filter.Category is { } category)
             rows = rows.Where(row => row.Category == category);
+        if (filter.ProblemsOnly)
+            rows = rows.Where(row => !row.Success);
 
         return Older(rows, filter.After);
     }

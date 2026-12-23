@@ -148,6 +148,24 @@
                   ],
                   "id": "/pages/dashboard/activity/Filters#filters/category"
                 }
+              },
+              {
+                "component": "NMActivityFilter",
+                "props": {
+                  "action": {
+                    "kind": "request",
+                    "target": "/pages/dashboard/activity/Feed",
+                    "method": "QUERY"
+                  },
+                  "name": "problems",
+                  "options": [
+                    {
+                      "value": "true",
+                      "label": "Problems only"
+                    }
+                  ],
+                  "id": "/pages/dashboard/activity/Filters#filters/problems"
+                }
               }
             ],
             "id": "/pages/dashboard/activity/Filters#filters"

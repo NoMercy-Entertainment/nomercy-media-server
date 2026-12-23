@@ -25,5 +25,6 @@ public sealed record ActivityFeedRow(
     Guid? UserId,
     string? UserName,
     Ulid? DeviceId,
-    string? DeviceName
+    string? DeviceName,
+    string? DeviceAddress
 );

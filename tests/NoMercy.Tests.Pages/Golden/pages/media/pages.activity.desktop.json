@@ -27,11 +27,11 @@
         {
           "component": "NMContainer",
           "props": {
-            "layout": "column",
+            "layout": "cards",
             "properties": {
               "horizontalPadding": 0,
               "verticalPadding": 0,
-              "spacing": 8
+              "spacing": 16
             },
             "items": [
               {

@@ -32,6 +32,8 @@ public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSetti
 
     private static readonly ContainerProperties CardsRoom = RowsRoom with { Spacing = 8 };
 
+    private static readonly ContainerProperties GridRoom = RowsRoom with { Spacing = 16 };
+
     /// <summary>The newest rows the account may see: the owner every row, anyone else their own.</summary>
     public async Task<IEnumerable<NMActivityItem>> Read(
         Account account,
@@ -77,7 +79,7 @@ public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSetti
 
         return new NMContainer()
             .WithId(ListId)
-            .WithLayout(ContainerLayout.Column)
+            .WithLayout(LayoutOn(screen))
             .WithProperties(RoomOn(screen))
             .WithItems(rows.Select(Item))
             .WithMoreAfter(ActivityCursor.MarkAfter(rows, settings.FeedSize, filter));
@@ -85,10 +87,18 @@ public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSetti
 
     private const string ListId = "activity";
 
+    private static ContainerLayout LayoutOn(Screen screen) =>
+        screen switch
+        {
+            Screen.Desktop => ContainerLayout.Cards,
+            _ => ContainerLayout.Column,
+        };
+
     private static ContainerProperties RoomOn(Screen screen) =>
         screen switch
         {
             Screen.Phone or Screen.Tablet => RowsRoom,
+            Screen.Desktop => GridRoom,
             _ => CardsRoom,
         };
 
@@ -98,7 +108,8 @@ public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSetti
             account.Can(MediaPermissionKeys.ServerWorkload),
             filter?.UserId,
             filter?.DeviceId,
-            filter?.Category
+            filter?.Category,
+            filter?.ProblemsOnly is true
         );
 
     // The time goes out as ISO 8601 in UTC, as the log stores it; the app writes it for the viewer.
@@ -121,6 +132,8 @@ public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSetti
             item = item.WithUserName(row.UserName);
         if (row.DeviceName is not null)
             item = item.WithDeviceName(row.DeviceName);
+        if (!string.IsNullOrEmpty(row.DeviceAddress))
+            item = item.WithAddress(row.DeviceAddress);
         if (row.Metadata is not null)
             item = item.WithDetails(row.Metadata);
 

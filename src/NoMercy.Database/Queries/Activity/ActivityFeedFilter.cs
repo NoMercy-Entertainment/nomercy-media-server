@@ -21,5 +21,6 @@ public sealed record ActivityFeedFilter(
     Guid? UserId = null,
     Ulid? DeviceId = null,
     ActivityCategory? Category = null,
+    bool ProblemsOnly = false,
     ActivityCursor? After = null
 );

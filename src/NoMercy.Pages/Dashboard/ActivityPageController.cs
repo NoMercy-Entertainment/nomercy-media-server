@@ -48,19 +48,48 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
                 )
             );
 
-    /// <summary>The owner's user, device and category filters; nobody else gets any, as they name other people.</summary>
+    /// <summary>The box for problems, and the owner's filters before it: those name other people.</summary>
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public async Task<NMContainer?> Filters([FromBody] ActivityFeedRequest? filter)
+    public async Task<NMContainer> Filters([FromBody] ActivityFeedRequest? filter)
     {
-        if (!ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload))
-            return null;
-
-        ActivityFilterChoices choices = await queries.FilterChoices(Aborted);
+        List<NMActivityFilter> filters = ClientInfo.Account.Can(
+            MediaPermissionKeys.ServerWorkload
+        ) switch
+        {
+            true => OwnerFilters(await queries.FilterChoices(Aborted), filter),
+            false => [],
+        };
 
         return TableFilter.Group(
             ClientInfo.Device.Screen,
+            [
+                .. filters,
+                ProblemsBox(filter),
+            ]
+        );
+    }
+
+    private static NMActivityFilter ProblemsBox(ActivityFeedRequest? filter) =>
+        Filter(
+            ActivityFeedRequest.ProblemsField,
+            [new ActivityOption { Value = ProblemsOn, Label = ProblemsLabel }],
+            filter?.ProblemsOnly switch
+            {
+                true => ProblemsOn,
+                _ => null,
+            }
+        );
+
+    private const string ProblemsOn = "true";
+    public const string ProblemsLabel = "Problems only";
+
+    private static List<NMActivityFilter> OwnerFilters(
+        ActivityFilterChoices choices,
+        ActivityFeedRequest? filter
+    ) =>
+        [
             Filter(
                 ActivityFeedRequest.UserField,
                 choices.Users.Select(user => new ActivityOption
@@ -80,9 +109,8 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
                 Enum.GetNames<ActivityCategory>()
                     .Select(category => new ActivityOption { Value = category, Label = category }),
                 filter?.Category?.ToString()
-            )
-        );
-    }
+            ),
+        ];
 
     // A name two devices share gets its owner; still the same, the devices are numbered by id.
     private static IEnumerable<ActivityOption> DeviceOptions(

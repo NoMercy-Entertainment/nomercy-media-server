@@ -77,6 +77,7 @@ public class ActivityPageTests : IDisposable
                     DeviceId = "device-0001",
                     Name = "Phone",
                     Type = "mobile",
+                    Ip = "192.0.2.10",
                     OwnerUserId = _viewer,
                 },
                 new Device
@@ -198,16 +199,31 @@ public class ActivityPageTests : IDisposable
     }
 
     [Theory]
-    [InlineData(Screen.Phone, "row")]
-    [InlineData(Screen.Tablet, "row")]
-    [InlineData(Screen.Desktop, "column")]
-    [InlineData(Screen.Tv, "column")]
-    public async Task Filters_StandSideBySideOnlyOnAPhoneAndATablet(Screen screen, string layout)
+    [InlineData(Screen.Phone, "row", "column")]
+    [InlineData(Screen.Tablet, "row", "column")]
+    [InlineData(Screen.Desktop, "column", "cards")]
+    [InlineData(Screen.Tv, "column", "column")]
+    public async Task Page_EachScreen_GetsItsOwnLayoutForTheFiltersAndTheList(
+        Screen screen,
+        string filters,
+        string list
+    )
     {
         ActivityPageController page = Page(owner: true, screen: screen);
 
-        (await page.Filters(null))!.Layout.Should().Be(layout);
-        (await page.Feed(null)).Layout.Should().Be("column");
+        (await page.Filters(null)).Layout.Should().Be(filters);
+        (await page.Feed(null)).Layout.Should().Be(list);
+    }
+
+    [Fact]
+    public async Task Feed_DeviceAddress_IsSentOnlyWhenItIsKnown()
+    {
+        Seed(Row(_viewer, _viewerDevice, "known", minutesAgo: 10));
+        Seed(Row(_otherUser, _otherDevice, "unknown", minutesAgo: 20));
+
+        List<NMActivityItem> items = await Feed(owner: true, null);
+
+        items.Select(item => item.Address).Should().Equal("192.0.2.10", null);
     }
 
     private static string? MarkOf(NMContainer part) => ((IHasNext)part).After;
@@ -215,7 +231,50 @@ public class ActivityPageTests : IDisposable
     [Fact]
     public async Task Filters_NonOwner_GetsNoFilterThatCouldNameOtherPeople()
     {
-        (await Page(owner: false).Filters(null)).Should().BeNull();
+        List<NMActivityFilter> filters = (
+            await Page(owner: false).Filters(null)
+        ).ItemsOf<NMActivityFilter>();
+
+        filters.Select(filter => filter.Name).Should().Equal("problems");
+    }
+
+    [Fact]
+    public async Task Filters_ProblemsOnlyIsOn_TheBoxHasOneChoiceAndItIsSelected()
+    {
+        NMActivityFilter problems = (await Filters(new() { ProblemsOnly = true })).Last();
+
+        Options(problems).Should().Equal(Option("true", ActivityPageController.ProblemsLabel));
+        problems.Selected.Should().Be("true");
+    }
+
+    [Fact]
+    public async Task Filters_ProblemsOnlyIsOff_TheBoxIsNotSelected()
+    {
+        NMActivityFilter problems = (await Filters(null)).Last();
+
+        problems.Selected.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Feed_ProblemsOnly_EveryPartHoldsOnlyRowsThatFailed()
+    {
+        Seed(Problem("older problem", minutesAgo: 30));
+        Seed(Row(_viewer, _viewerDevice, "went well", minutesAgo: 20));
+        Seed(Problem("newer problem", minutesAgo: 10));
+
+        NMContainer first = await Page(owner: true, feedSize: "1")
+            .Feed(new() { ProblemsOnly = true });
+        NMContainer second = await Page(owner: true, feedSize: "2").Feed(null, MarkOf(first));
+
+        first.ItemsOf<NMActivityItem>().Select(item => item.Kind).Should().Equal("newer problem");
+        second.ItemsOf<NMActivityItem>().Select(item => item.Kind).Should().Equal("older problem");
+    }
+
+    private ActivityLog Problem(string type, int minutesAgo)
+    {
+        ActivityLog problem = Row(_viewer, _viewerDevice, type, minutesAgo: minutesAgo);
+        problem.Success = false;
+        return problem;
     }
 
     [Fact]
@@ -223,7 +282,10 @@ public class ActivityPageTests : IDisposable
     {
         List<NMActivityFilter> filters = await Filters(new() { DeviceId = _otherDevice });
 
-        filters.Select(filter => filter.Name).Should().Equal("user_id", "device_id", "category");
+        filters
+            .Select(filter => filter.Name)
+            .Should()
+            .Equal("user_id", "device_id", "category", "problems");
         Options(filters[0])
             .Should()
             .Equal(
@@ -317,7 +379,7 @@ public class ActivityPageTests : IDisposable
     {
         List<NMActivityFilter> filters = await Filters(null);
 
-        filters.Should().HaveCount(3);
+        filters.Should().HaveCount(4);
         filters
             .Select(filter => filter.Action.Should().BeOfType<ActionData>().Subject)
             .Select(action => (action.Kind, action.Method, action.Target))
