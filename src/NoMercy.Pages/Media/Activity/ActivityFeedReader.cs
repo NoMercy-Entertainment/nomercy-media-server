@@ -12,44 +12,94 @@
 using System.Globalization;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Activity;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
-using NoMercy.Rune;
 using NoMercy.Queue.MediaServer.Jobs;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Activity;
 
 /// <summary>The activity feed both activity pages answer with: the rows a viewer may see, as kit items.</summary>
 public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSettings settings)
 {
-    /// <summary>The feed the account may see: the owner every row, anyone else their own.</summary>
-    public Task<IEnumerable<NMActivityItem>> Read(
+    // A row of a phone draws its own rule and room; the cards of a wider screen need space between them.
+    private static readonly ContainerProperties RowsRoom = new()
+    {
+        HorizontalPadding = 0,
+        VerticalPadding = 0,
+        Spacing = 0,
+    };
+
+    private static readonly ContainerProperties CardsRoom = RowsRoom with { Spacing = 8 };
+
+    /// <summary>The newest rows the account may see: the owner every row, anyone else their own.</summary>
+    public async Task<IEnumerable<NMActivityItem>> Read(
         Account account,
         ActivityFeedRequest? filter,
         CancellationToken ct
+    ) => (await queries.Feed(FilterOf(account, filter), settings.FeedSize, ct)).Select(Item);
+
+    /// <summary>One part of the feed the caller may see: the newest rows, or the ones behind a mark.</summary>
+    public Task<NMContainer> Part(
+        ClientInfo client,
+        ActivityFeedRequest? filter,
+        string? after,
+        CancellationToken ct
     ) =>
-        Read(
-            account.UserId(),
-            account.Can(MediaPermissionKeys.ServerWorkload),
-            filter,
-            ct
+        Part(
+            newest: FilterOf(client.Account, filter),
+            screen: client.Device.Screen,
+            after: after,
+            ct: ct
         );
 
-    /// <summary>With <paramref name="viewerIsOwner"/> every user's rows, else only the viewer's own.</summary>
-    public async Task<IEnumerable<NMActivityItem>> Read(
-        Guid viewerId,
-        bool viewerIsOwner,
-        ActivityFeedRequest? filter,
+    /// <summary>One part of what the caller did, the owner's own rows too.</summary>
+    public Task<NMContainer> OwnPart(ClientInfo client, string? after, CancellationToken ct) =>
+        Part(
+            newest: new(client.Account.UserId(), ViewerIsOwner: false),
+            screen: client.Device.Screen,
+            after: after,
+            ct: ct
+        );
+
+    private async Task<NMContainer> Part(
+        ActivityFeedFilter newest,
+        Screen screen,
+        string? after,
         CancellationToken ct
     )
     {
-        List<ActivityFeedRow> rows = await queries.Feed(
-            new(viewerId, viewerIsOwner, filter?.UserId, filter?.DeviceId, filter?.Category),
-            settings.FeedSize,
-            ct
-        );
+        ActivityFeedFilter filter = ActivityCursor
+            .FromMark(after)
+            ?.FilterFor(newest.ViewerId, newest.ViewerIsOwner)
+            ?? newest;
+        List<ActivityFeedRow> rows = await queries.Feed(filter, settings.FeedSize, ct);
 
-        return rows.Select(Item);
+        return new NMContainer()
+            .WithId(ListId)
+            .WithLayout(ContainerLayout.Column)
+            .WithProperties(RoomOn(screen))
+            .WithItems(rows.Select(Item))
+            .WithMoreAfter(ActivityCursor.MarkAfter(rows, settings.FeedSize, filter));
     }
+
+    private const string ListId = "activity";
+
+    private static ContainerProperties RoomOn(Screen screen) =>
+        screen switch
+        {
+            Screen.Phone or Screen.Tablet => RowsRoom,
+            _ => CardsRoom,
+        };
+
+    private static ActivityFeedFilter FilterOf(Account account, ActivityFeedRequest? filter) =>
+        new(
+            account.UserId(),
+            account.Can(MediaPermissionKeys.ServerWorkload),
+            filter?.UserId,
+            filter?.DeviceId,
+            filter?.Category
+        );
 
     // The time goes out as ISO 8601 in UTC, as the log stores it; the app writes it for the viewer.
     private static NMActivityItem Item(ActivityFeedRow row)

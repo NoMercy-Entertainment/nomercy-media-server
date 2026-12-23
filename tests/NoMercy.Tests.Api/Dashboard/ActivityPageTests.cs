@@ -169,20 +169,59 @@ public class ActivityPageTests : IDisposable
     }
 
     [Fact]
+    public async Task Feed_NextPart_GoesOnWithTheSameFilterAndEndsWithoutAMark()
+    {
+        Seed(Row(_otherUser, _otherDevice, "oldest", minutesAgo: 30));
+        Seed(Row(_viewer, _viewerDevice, "someone else's", minutesAgo: 20));
+        Seed(Row(_otherUser, _otherDevice, "newest", minutesAgo: 10));
+
+        NMContainer first = await Page(owner: true, feedSize: "1")
+            .Feed(new() { UserId = _otherUser });
+        NMContainer second = await Page(owner: true, feedSize: "2").Feed(null, MarkOf(first));
+
+        first.ItemsOf<NMActivityItem>().Select(item => item.Kind).Should().Equal("newest");
+        second.ItemsOf<NMActivityItem>().Select(item => item.Kind).Should().Equal("oldest");
+        MarkOf(second).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Feed_NonOwnerSendsAnOwnersMark_StillSeesOnlyTheirOwnRows()
+    {
+        Seed(Row(_otherUser, _otherDevice, "not theirs", minutesAgo: 30));
+        Seed(Row(_viewer, _viewerDevice, "theirs", minutesAgo: 20));
+        Seed(Row(_otherUser, _otherDevice, "newest", minutesAgo: 10));
+
+        NMContainer ownersPart = await Page(owner: true, feedSize: "1").Feed(null);
+        NMContainer part = await Page(owner: false).Feed(null, MarkOf(ownersPart));
+
+        part.ItemsOf<NMActivityItem>().Select(item => item.Kind).Should().Equal("theirs");
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, "row")]
+    [InlineData(Screen.Tablet, "row")]
+    [InlineData(Screen.Desktop, "column")]
+    [InlineData(Screen.Tv, "column")]
+    public async Task Filters_StandSideBySideOnlyOnAPhoneAndATablet(Screen screen, string layout)
+    {
+        ActivityPageController page = Page(owner: true, screen: screen);
+
+        (await page.Filters(null))!.Layout.Should().Be(layout);
+        (await page.Feed(null)).Layout.Should().Be("column");
+    }
+
+    private static string? MarkOf(NMContainer part) => ((IHasNext)part).After;
+
+    [Fact]
     public async Task Filters_NonOwner_GetsNoFilterThatCouldNameOtherPeople()
     {
-        IEnumerable<NMActivityFilter> filters = await Page(owner: false).Filters(null);
-
-        filters.Should().BeEmpty();
+        (await Page(owner: false).Filters(null)).Should().BeNull();
     }
 
     [Fact]
     public async Task Filters_Owner_GetsUserDeviceAndCategoryOptionsAsValueAndLabel()
     {
-        List<NMActivityFilter> filters =
-        [
-            .. await Page(owner: true).Filters(new() { DeviceId = _otherDevice }),
-        ];
+        List<NMActivityFilter> filters = await Filters(new() { DeviceId = _otherDevice });
 
         filters.Select(filter => filter.Name).Should().Equal("user_id", "device_id", "category");
         Options(filters[0])
@@ -221,7 +260,7 @@ public class ActivityPageTests : IDisposable
         Ulid otherBrowser = others[0];
         Ulid secondOtherBrowser = others[1];
 
-        List<NMActivityFilter> filters = [.. await Page(owner: true).Filters(null)];
+        List<NMActivityFilter> filters = await Filters(null);
 
         Options(filters[1])
             .Should()
@@ -276,8 +315,9 @@ public class ActivityPageTests : IDisposable
     [Fact]
     public async Task Filters_Owner_EachFilterAsksTheFeedSlotAgain()
     {
-        IEnumerable<NMActivityFilter> filters = await Page(owner: true).Filters(null);
+        List<NMActivityFilter> filters = await Filters(null);
 
+        filters.Should().HaveCount(3);
         filters
             .Select(filter => filter.Action.Should().BeOfType<ActionData>().Subject)
             .Select(action => (action.Kind, action.Method, action.Target))
@@ -321,7 +361,13 @@ public class ActivityPageTests : IDisposable
         bool owner,
         ActivityFeedRequest? filter,
         string? feedSize = null
-    ) => [.. await Page(owner, feedSize).Feed(filter)];
+    ) => (await Page(owner, feedSize).Feed(filter)).ItemsOf<NMActivityItem>();
+
+    private async Task<List<NMActivityFilter>> Filters(ActivityFeedRequest? filter) =>
+        (await Page(owner: true).Filters(filter)).ItemsOf<NMActivityFilter>();
+
+    private async Task<List<NMActivityItem>> MyFeed(bool owner, Guid? userId = null) =>
+        (await MyPage(owner, userId).Feed()).ItemsOf<NMActivityItem>();
 
     [Fact]
     public async Task MyFeed_Owner_SeesOnlyTheirOwnRows()
@@ -330,7 +376,7 @@ public class ActivityPageTests : IDisposable
         Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
         Seed(Row(null, null, "encoder.queued", ActivityCategory.Encoder));
 
-        List<NMActivityItem> items = [.. await MyPage(owner: true).Feed()];
+        List<NMActivityItem> items = await MyFeed(owner: true);
 
         items.Select(item => item.Kind).Should().Equal("playback.stream_started");
     }
@@ -341,8 +387,8 @@ public class ActivityPageTests : IDisposable
         Seed(Row(_viewer, _viewerDevice, "playback.stream_started"));
         Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
 
-        List<NMActivityItem> viewerItems = [.. await MyPage(owner: false).Feed()];
-        List<NMActivityItem> otherItems = [.. await MyPage(owner: false, _otherUser).Feed()];
+        List<NMActivityItem> viewerItems = await MyFeed(owner: false);
+        List<NMActivityItem> otherItems = await MyFeed(owner: false, _otherUser);
 
         viewerItems.Select(item => item.Kind).Should().Equal("playback.stream_started");
         otherItems.Select(item => item.Kind).Should().Equal("playback.stream_resumed");
@@ -371,14 +417,21 @@ public class ActivityPageTests : IDisposable
             .Contain([MediaPermissionKeys.ActivityRead, MediaPermissionKeys.MediaRead]);
     }
 
-    private ActivityPageController Page(bool owner, string? feedSize = null) =>
+    private ActivityPageController Page(
+        bool owner,
+        string? feedSize = null,
+        Screen screen = Screen.Desktop
+    ) =>
         new(Reader(feedSize), new ActivityQueries(_factory))
         {
-            ControllerContext = ContextFor(owner, _viewer),
+            ControllerContext = ContextFor(owner, _viewer, screen),
         };
 
-    private MyActivityPageController MyPage(bool owner, Guid? userId = null) =>
-        new(Reader(null)) { ControllerContext = ContextFor(owner, userId ?? _viewer) };
+    private MyActivityPageController MyPage(bool owner, Guid? userId) =>
+        new(Reader(null))
+        {
+            ControllerContext = ContextFor(owner, userId ?? _viewer, Screen.Desktop),
+        };
 
     private ActivityFeedReader Reader(string? feedSize)
     {
@@ -388,7 +441,7 @@ public class ActivityPageTests : IDisposable
         return new(new ActivityQueries(_factory), new ActivityLogSettings(config.Object));
     }
 
-    private static ControllerContext ContextFor(bool owner, Guid userId)
+    private static ControllerContext ContextFor(bool owner, Guid userId, Screen screen)
     {
         HashSet<string> permissions = [MediaPermissionKeys.PlaybackRead];
         if (owner)
@@ -396,7 +449,7 @@ public class ActivityPageTests : IDisposable
 
         ClientInfo client = new(
             new(userId.ToString(), permissions),
-            new(Screen.Desktop, Input.Pointer, new HashSet<string>()),
+            new(screen, Input.Pointer, new HashSet<string>()),
             "en",
             "US"
         );

@@ -16,6 +16,7 @@ using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Pages.Dashboard;
 using NoMercy.Pages.Dashboard.Logs;
+using NoMercy.Tests.Api.Dashboard;
 using Serilog.Events;
 using Xunit;
 
@@ -108,7 +109,9 @@ public sealed class LogsPageTests
     [Fact]
     public void Filters_Reader_GetsTheSixLevelsAndEveryTypeWithoutSpacers()
     {
-        List<NMActivityFilter> filters = [.. Page(MediaPermissionKeys.LogsRead).Filters(null)];
+        List<NMActivityFilter> filters = Page(MediaPermissionKeys.LogsRead)
+            .Filters(null)
+            .ItemsOf<NMActivityFilter>();
 
         filters.Select(filter => filter.Name).Should().Equal("level", "type");
         filters[0]
@@ -129,6 +132,6 @@ public sealed class LogsPageTests
     [Fact]
     public void Filters_CallerWithoutTheLogsRight_GetsNone()
     {
-        Page(MediaPermissionKeys.EncoderManage).Filters(null).Should().BeEmpty();
+        Page(MediaPermissionKeys.EncoderManage).Filters(null).Should().BeNull();
     }
 }

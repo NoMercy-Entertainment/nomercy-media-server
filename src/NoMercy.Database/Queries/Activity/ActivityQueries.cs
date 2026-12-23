@@ -61,8 +61,21 @@ public sealed class ActivityQueries(IDbContextFactory<MediaContext> contextFacto
         if (filter.Category is { } category)
             rows = rows.Where(row => row.Category == category);
 
-        return rows;
+        return Older(rows, filter.After);
     }
+
+    // Rows can share a time: the id orders them, as in the feed itself.
+    private static IQueryable<ActivityLog> Older(
+        IQueryable<ActivityLog> rows,
+        ActivityCursor? after
+    ) =>
+        after switch
+        {
+            null => rows,
+            _ => rows.Where(row =>
+                row.Time < after.Time || (row.Time == after.Time && row.Id < after.Id)
+            ),
+        };
 
     /// <summary>Every user and device by name. Only the owner's page may ask: it names other people.</summary>
     public async Task<ActivityFilterChoices> FilterChoices(CancellationToken ct)

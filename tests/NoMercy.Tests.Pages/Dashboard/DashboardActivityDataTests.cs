@@ -19,6 +19,7 @@ using NoMercy.Pages.Dashboard;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
 using NoMercy.Rune;
+using NoMercy.Tests.Api.Dashboard;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 using DeviceData = NoMercy.Database.Models.Users.Device;
@@ -68,7 +69,7 @@ public sealed class DashboardActivityDataTests
             ),
         };
 
-        List<NMActivityItem> items = [.. await page.Feed(null)];
+        List<NMActivityItem> items = (await page.Feed(null)).ItemsOf<NMActivityItem>();
 
         items
             .Select(item => item.Kind)
@@ -88,7 +89,8 @@ public sealed class DashboardActivityDataTests
             ),
         };
 
-        List<NMActivityItem> items = [.. await page.Feed(new() { DeviceId = PhoneId })];
+        NMContainer part = await page.Feed(new() { DeviceId = PhoneId });
+        List<NMActivityItem> items = part.ItemsOf<NMActivityItem>();
 
         items.Select(item => item.Kind).Should().Equal("phone-second", "phone-first");
     }

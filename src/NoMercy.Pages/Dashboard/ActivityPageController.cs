@@ -36,7 +36,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
 
     /// <summary>The button that opens the side panel about this list; quiet, as the list is the page's task.</summary>
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [ShowFor(Screen.Desktop, Screen.Tv)]
     public NMButton AboutButton() =>
         new NMButton()
             .WithLabel(AboutLabel)
@@ -50,17 +50,17 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
 
     /// <summary>The owner's user, device and category filters; nobody else gets any, as they name other people.</summary>
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public async Task<IEnumerable<NMActivityFilter>> Filters([FromBody] ActivityFeedRequest? filter)
+    public async Task<NMContainer?> Filters([FromBody] ActivityFeedRequest? filter)
     {
         if (!ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload))
-            return [];
+            return null;
 
         ActivityFilterChoices choices = await queries.FilterChoices(Aborted);
 
-        return
-        [
+        return TableFilter.Group(
+            ClientInfo.Device.Screen,
             Filter(
                 ActivityFeedRequest.UserField,
                 choices.Users.Select(user => new ActivityOption
@@ -80,8 +80,8 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
                 Enum.GetNames<ActivityCategory>()
                     .Select(category => new ActivityOption { Value = category, Label = category }),
                 filter?.Category?.ToString()
-            ),
-        ];
+            )
+        );
     }
 
     // A name two devices share gets its owner; still the same, the devices are numbered by id.
@@ -121,16 +121,15 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     private static ActivityOption DeviceOption(ActivityDeviceChoice device, string label) =>
         new() { Value = device.Id.ToString(), Label = label };
 
-    // The kit line has no tablet case yet: a tablet keeps the app's own activity list.
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
-    public Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter) =>
-        feed.Read(ClientInfo.Account, filter, Aborted);
+    public Task<NMContainer> Feed([FromBody] ActivityFeedRequest? filter, string? after = null) =>
+        feed.Part(ClientInfo, filter, after, Aborted);
 
     /// <summary>A side panel that says whose rows this list shows, which differs for the owner and a moderator.</summary>
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [ShowFor(Screen.Desktop, Screen.Tv)]
     public NMDrawer About() =>
         new NMDrawer()
             .WithId(AboutName)

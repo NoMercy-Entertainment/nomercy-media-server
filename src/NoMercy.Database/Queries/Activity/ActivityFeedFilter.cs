@@ -13,11 +13,13 @@ using NoMercy.Database.Models.Users;
 
 namespace NoMercy.Database.Queries.Activity;
 
-/// <summary>Who reads the feed, and what they narrow it to. Only the owner may name another user.</summary>
+/// <summary>Who reads the feed, what they narrow it to, and the row it goes on after. Only the owner
+/// may name another user.</summary>
 public sealed record ActivityFeedFilter(
     Guid ViewerId,
     bool ViewerIsOwner,
     Guid? UserId = null,
     Ulid? DeviceId = null,
-    ActivityCategory? Category = null
+    ActivityCategory? Category = null,
+    ActivityCursor? After = null
 );
