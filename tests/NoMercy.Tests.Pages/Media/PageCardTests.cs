@@ -138,4 +138,20 @@ public class PageCardTests
         card.HaveItems.Should().Be(1);
         card.NumberOfItems.Should().Be(1);
     }
+
+    [Fact]
+    public void A_continue_card_of_a_show_names_the_episode_it_starts_on()
+    {
+        ContinueRow row = new()
+        {
+            Kind = "tv",
+            TitleId = 12,
+            Title = "Some Show",
+            HaveItems = 10,
+            NumberOfItems = 12,
+            StartsOn = new(2, 5),
+        };
+
+        PageCard.From(row).Link.Should().Be("/tv/12/watch?season=2&episode=5");
+    }
 }

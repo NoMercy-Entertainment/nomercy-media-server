@@ -44,6 +44,9 @@ public sealed record ContinueRow : CardFace
     public Ulid? SpecialId { get; init; }
     public string Id => SpecialId?.ToString() ?? TitleId?.ToString() ?? string.Empty;
     public string? LastPlayed { get; init; }
+
+    /// <summary>The episode a show continues on; null for every other kind.</summary>
+    public EpisodeMark? StartsOn { get; init; }
 }
 
 /// <summary>What who asks was watching, newest first, one row per title, only titles that can still play.</summary>
@@ -66,38 +69,75 @@ public sealed class ContinueQueries(ViewerContexts contexts)
             .AsNoTracking()
             .ToListAsync(ct);
         List<ContinueRow> specials = await Specials(mine).AsNoTracking().ToListAsync(ct);
-        HashSet<int> ended = EndedShows(await ShowPlays(mine).AsNoTracking().ToListAsync(ct));
+        List<ShowPlay> plays = await ShowPlays(mine, context.Episodes)
+            .AsNoTracking()
+            .ToListAsync(ct);
+        Dictionary<int, EpisodeMark?> starts = StartsOf(plays);
 
         return
         [
             .. titles
-                .Where(card => card.Kind != MediaTypes.TvMediaType || !ended.Contains(card.Id))
-                .Select(card => new ContinueRow(card))
+                .Select(card => new ContinueRow(card) { StartsOn = StartOf(card, starts) })
+                .Where(row => !IsEnded(row, starts))
                 .Concat(specials)
                 .OrderByDescending(row => row.LastPlayed)
                 .DistinctBy(row => (row.Kind, row.TitleId, row.SpecialId)),
         ];
     }
 
+    private static EpisodeMark? StartOf(TitleCardRow card, Dictionary<int, EpisodeMark?> starts) =>
+        card.Kind switch
+        {
+            MediaTypes.TvMediaType => starts.GetValueOrDefault(card.Id),
+            _ => null,
+        };
+
+    // A show that was played but has no episode to start on has nothing left to continue.
+    private static bool IsEnded(ContinueRow row, Dictionary<int, EpisodeMark?> starts) =>
+        row is { Kind: MediaTypes.TvMediaType, StartsOn: null, TitleId: { } show }
+        && starts.ContainsKey(show);
+
     private sealed record ShowPlay(
         int ShowId,
         string? LastPlayed,
         int Seconds,
         string? Duration,
-        bool HasNext
-    );
+        EpisodeMark Playing,
+        int? NextSeason,
+        int? NextEpisode
+    )
+    {
+        private EpisodeMark? Next =>
+            (NextSeason, NextEpisode) switch
+            {
+                ({ } season, { } episode) => new(season, episode),
+                _ => null,
+            };
 
-    private static IQueryable<ShowPlay> ShowPlays(IQueryable<UserData> mine) =>
+        /// <summary>The playing episode, or the next one after a finished one; null when none is left.</summary>
+        public EpisodeMark? Start =>
+            WatchedRules.IsFinished(isMovie: false, Seconds, Duration.ToSeconds()) switch
+            {
+                true => Next,
+                false => Playing,
+            };
+    }
+
+    // SQLite cannot join a row per play, so the next episode is found by id first and joined on that.
+    private static IQueryable<ShowPlay> ShowPlays(
+        IQueryable<UserData> mine,
+        IQueryable<Episode> episodes
+    ) =>
         ShowsOf(mine)
             .Where(row => row.VideoFile.Episode != null)
-            .Select(row => new ShowPlay(
-                row.TvId!.Value,
-                row.LastPlayedDate,
-                row.Time ?? 0,
-                row.VideoFile.Duration,
-                row.Tv!.Episodes.AsQueryable()
+            .Select(row => new
+            {
+                Play = row,
+                File = row.VideoFile,
+                Playing = row.VideoFile.Episode!,
+                NextId = row.Tv!.Episodes.AsQueryable()
                     .Where(HasPlayableFile)
-                    .Any(later =>
+                    .Where(later =>
                         later.SeasonNumber > row.VideoFile.Episode!.SeasonNumber
                         || (
                             later.SeasonNumber == row.VideoFile.Episode.SeasonNumber
@@ -108,26 +148,38 @@ public sealed class ContinueQueries(ViewerContexts contexts)
                                 )
                         )
                     )
-            ));
-
-    /// <summary>The shows whose newest play finished the last episode that can play: nothing is left to continue.</summary>
-    private static HashSet<int> EndedShows(List<ShowPlay> plays) =>
-        [
-            .. plays
-                .GroupBy(play => play.ShowId)
-                .Select(show =>
-                    show.OrderByDescending(play => play.LastPlayed, StringComparer.Ordinal).First()
-                )
-                .Where(newest =>
-                    !newest.HasNext
-                    && WatchedRules.IsFinished(
-                        isMovie: false,
-                        newest.Seconds,
-                        newest.Duration.ToSeconds()
+                    .OrderBy(later => later.SeasonNumber)
+                    .ThenBy(later => later.EpisodeNumber)
+                    .Select(later => (int?)later.Id)
+                    .FirstOrDefault(),
+            })
+            .LeftJoin(
+                episodes,
+                play => play.NextId,
+                next => (int?)next.Id,
+                (play, next) =>
+                    new ShowPlay(
+                        play.Play.TvId!.Value,
+                        play.Play.LastPlayedDate,
+                        play.Play.Time ?? 0,
+                        play.File.Duration,
+                        new EpisodeMark(play.Playing.SeasonNumber, play.Playing.EpisodeNumber),
+                        (int?)next!.SeasonNumber,
+                        (int?)next.EpisodeNumber
                     )
-                )
-                .Select(newest => newest.ShowId),
-        ];
+            );
+
+    /// <summary>Per show the episode its newest play leads to; null when that play ended the show.</summary>
+    private static Dictionary<int, EpisodeMark?> StartsOf(List<ShowPlay> plays) =>
+        plays
+            .GroupBy(play => play.ShowId)
+            .ToDictionary(
+                show => show.Key,
+                show =>
+                    show.OrderByDescending(play => play.LastPlayed, StringComparer.Ordinal)
+                        .First()
+                        .Start
+            );
 
     private static IQueryable<UserData> ShowsOf(IQueryable<UserData> mine) =>
         mine.Where(row =>

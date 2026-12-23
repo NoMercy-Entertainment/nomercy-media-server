@@ -132,14 +132,19 @@ public sealed record PageCard
             }
         );
 
-    // A continue card opens the player of its title.
+    // A continue card opens the player of its title, on the episode a show continues on.
     public static PageCard From(ContinueRow row) =>
         Faced(
             row,
             kind: row.Kind,
             id: row.Id,
             title: CardTitle(row.Kind, row.Title),
-            link: $"/{row.Kind}/{row.Id}/watch"
+            link: row.StartsOn switch
+            {
+                { } start =>
+                    $"/{row.Kind}/{row.Id}/watch?season={start.Season}&episode={start.Episode}",
+                null => $"/{row.Kind}/{row.Id}/watch",
+            }
         );
 }
 

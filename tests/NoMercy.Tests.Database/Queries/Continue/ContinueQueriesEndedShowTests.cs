@@ -114,4 +114,22 @@ public sealed class ContinueQueriesEndedShowTests : IDisposable
 
         (await Rows()).Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task A_half_watched_episode_is_the_one_the_card_starts_on()
+    {
+        PlaceFile(SecondEpisode);
+        Play(PlaceFile(FirstEpisode), EpisodeSeconds / 2, day: 1);
+
+        (await Rows()).Should().ContainSingle().Which.StartsOn.Should().Be(new EpisodeMark(1, 1));
+    }
+
+    [Fact]
+    public async Task After_a_finished_episode_the_card_starts_on_the_next_one()
+    {
+        PlaceFile(SecondEpisode);
+        Play(PlaceFile(FirstEpisode), FinishedAt, day: 1);
+
+        (await Rows()).Should().ContainSingle().Which.StartsOn.Should().Be(new EpisodeMark(1, 2));
+    }
 }
