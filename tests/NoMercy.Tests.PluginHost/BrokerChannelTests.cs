@@ -11,6 +11,8 @@
 
 using FluentAssertions;
 using NoMercy.PluginHost;
+using NoMercy.PluginSdk;
+using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Ipc;
 using NoMercy.PluginSdk.OutOfProcess;
 using ProtoBuf.Grpc;
@@ -86,6 +88,69 @@ public class BrokerChannelTests
         );
 
         broker.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ACallOverTheLimitIsRefusedAcrossTheRealTransport()
+    {
+        FirstCallHangsBroker broker = new();
+        await using PluginBrokerEndpoint endpoint = new(
+            pluginId: PluginId,
+            token: Token,
+            broker: broker,
+            options: new PluginHostOptions { BrokerCallsAtOnce = 1, BrokerCallsWaiting = 0 }
+        );
+        await endpoint.StartAsync();
+        using BrokerChannel channel = new(Launch(Token));
+        PluginCallRequest request = new(
+            PluginId.ToString(),
+            "server",
+            "PlatformAsync",
+            "null",
+            null
+        );
+
+        Task<PluginCallResponse> first = channel.CallAsync(request);
+        await broker.FirstArrived.WaitAsync(TestDeadlines.SafetyNet);
+        PluginCallResponse second = await channel
+            .CallAsync(request)
+            .WaitAsync(TestDeadlines.SafetyNet);
+        broker.Answer();
+        PluginCallResponse answered = await first.WaitAsync(TestDeadlines.SafetyNet);
+
+        (second.Refusal?.Code).Should().Be(PluginRefusalCodes.ResourceCeiling);
+        answered.Ok.Should().BeTrue();
+    }
+
+    private sealed class FirstCallHangsBroker : IPluginBrokerService
+    {
+        private readonly TaskCompletionSource _arrived = new();
+        private readonly TaskCompletionSource _answer = new();
+
+        public Task FirstArrived => _arrived.Task;
+
+        public void Answer() => _answer.TrySetResult();
+
+        public async Task<PluginCallResponse> CallAsync(
+            PluginCallRequest request,
+            CallContext context = default
+        )
+        {
+            if (_arrived.TrySetResult())
+                await _answer.Task;
+
+            return PluginCallResponse.Value("null");
+        }
+
+        public Task<PluginCallResponse> PublishAsync(
+            PluginCallRequest request,
+            CallContext context = default
+        ) => CallAsync(request, context);
+
+        public IAsyncEnumerable<PluginCallRequest> SubscribeAsync(
+            PluginCallRequest request,
+            CallContext context = default
+        ) => throw new NotSupportedException();
     }
 
     private sealed class EchoBroker(PluginCallResponse response) : IPluginBrokerService

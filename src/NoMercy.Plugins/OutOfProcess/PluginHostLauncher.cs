@@ -13,6 +13,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using NoMercy.NmSystem.Information;
+using NoMercy.PluginSdk.Capabilities;
 using NoMercy.PluginSdk.Ipc;
 using NoMercy.PluginSdk.Logging;
 using NoMercy.PluginSdk.Quotas;
@@ -58,7 +59,8 @@ public sealed class PluginHostLauncher(
     IPluginSandboxFactory sandboxes,
     IPluginLoggers pluginLoggers,
     PluginHostOptions options,
-    ILogger logger
+    ILogger logger,
+    IPluginRefusalCounter? refusals = null
 ) : IPluginProcessLauncher
 {
     public async Task<IPluginHostProcess> LaunchAsync(Ulid pluginId, CancellationToken ct = default)
@@ -86,7 +88,13 @@ public sealed class PluginHostLauncher(
         IPluginSandbox sandbox = sandboxes.Create(
             new PluginSandboxGrants(placement.DataFolder, placement.AllowsSpawn)
         );
-        PluginBrokerEndpoint endpoint = new(pluginId, plan.Token, brokers.For(pluginId));
+        PluginBrokerEndpoint endpoint = new(
+            pluginId: pluginId,
+            token: plan.Token,
+            broker: brokers.For(pluginId),
+            options: options,
+            refusals: refusals
+        );
         HostedPluginProcess? hosted = null;
 
         try

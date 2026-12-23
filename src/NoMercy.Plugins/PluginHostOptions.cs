@@ -43,6 +43,24 @@ public record PluginHostOptions
     /// <summary>The wait before a crashed plugin process comes back, times its recent crashes.</summary>
     public TimeSpan RestartDelay { get; init; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>The largest plugin package the server downloads from a repository.</summary>
+    public long MaximumPackageBytes { get; init; } = 512L * 1024 * 1024;
+
+    /// <summary>The largest repository index the server reads.</summary>
+    public long MaximumIndexBytes { get; init; } = 16L * 1024 * 1024;
+
+    /// <summary>How many calls one plugin process may have running in the server at the same time.</summary>
+    public int BrokerCallsAtOnce { get; init; } = 64;
+
+    /// <summary>How many calls one plugin process may make per second, once its burst is spent.</summary>
+    public int BrokerCallsPerSecond { get; init; } = 500;
+
+    /// <summary>How many calls one plugin process may make at once after a quiet moment.</summary>
+    public int BrokerCallBurst { get; init; } = 2000;
+
+    /// <summary>How many calls wait for their turn before the next one is refused.</summary>
+    public int BrokerCallsWaiting { get; init; } = 5000;
+
     private readonly IReadOnlySet<string>? _sharedAssemblies;
 
     /// <summary>

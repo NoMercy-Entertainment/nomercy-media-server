@@ -78,6 +78,17 @@ public class PluginWatchdogTests
     }
 
     [Fact]
+    public void An_allowance_of_zero_is_no_ceiling()
+    {
+        (PluginWatchdog watchdog, _, _) = Build(cpu: 0, memoryMb: 0);
+
+        watchdog
+            .Observe(Plugin, Sample(cpu: 90, memoryMb: 900))
+            .Should()
+            .Be(PluginWatchdogAction.None, "the sandbox reads zero as no limit too");
+    }
+
+    [Fact]
     public void Over_the_processor_ceiling_the_plugin_is_slowed_rather_than_stopped()
     {
         (PluginWatchdog watchdog, RecordingLifecycle lifecycle, _) = Build(cpu: 50);

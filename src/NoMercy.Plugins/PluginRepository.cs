@@ -52,10 +52,14 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
         ILogger logger,
         string pluginsPath,
         IStorage storage,
-        PluginPersonalIndex? personalIndex = null
+        PluginPersonalIndex? personalIndex = null,
+        PluginHostOptions? options = null
     )
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _httpClient.MaxResponseContentBufferSize = (
+            options ?? new PluginHostOptions()
+        ).MaximumIndexBytes;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginsPath);
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));

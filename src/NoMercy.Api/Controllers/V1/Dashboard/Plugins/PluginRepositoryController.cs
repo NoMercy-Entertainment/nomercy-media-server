@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.Plugins;
@@ -61,9 +62,14 @@ public class PluginRepositoryController(
     ILogger<PluginRepositoryController>? logger = null,
     IUpdateAnnouncer? updateAnnouncer = null,
     IPluginInstallSourceStore? installSources = null,
-    IPluginTrustedKeys? trustedKeys = null
+    IPluginTrustedKeys? trustedKeys = null,
+    IOptions<PluginHostOptions>? hostOptions = null
 ) : BaseController
 {
+    private readonly long _maximumPackageBytes = (
+        hostOptions?.Value ?? new PluginHostOptions()
+    ).MaximumPackageBytes;
+
     private void LogRefusedInstall(
         Exception ex,
         PluginRepositoryEntry entry,
@@ -343,6 +349,10 @@ public class PluginRepositoryController(
                 ct
             );
             response.EnsureSuccessStatusCode();
+            PluginDownload.ThrowWhenOver(
+                response.Content.Headers.ContentLength,
+                _maximumPackageBytes
+            );
 
             await using Stream source = await response.Content.ReadAsStreamAsync(ct);
             byte[] header = new byte[ZipMagic.Length];
@@ -361,7 +371,12 @@ public class PluginRepositoryController(
             await using (Stream destination = storageDriver.OpenWrite(stagedPath, overwrite: true))
             {
                 await destination.WriteAsync(header, ct);
-                await source.CopyToAsync(destination, ct);
+                await PluginDownload.CopyWithinAsync(
+                    source: source,
+                    destination: destination,
+                    maximumBytes: _maximumPackageBytes - read,
+                    ct: ct
+                );
             }
 
             // The checksum the catalogue published, enforced before anything is

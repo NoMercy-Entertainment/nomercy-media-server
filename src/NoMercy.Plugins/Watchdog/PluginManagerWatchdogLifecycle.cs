@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using NoMercy.PluginSdk.Abstractions;
 
@@ -27,17 +28,20 @@ public class PluginManagerWatchdogLifecycle(
     ILogger<PluginManagerWatchdogLifecycle> logger
 ) : IPluginWatchdogLifecycle
 {
+    private readonly ConcurrentDictionary<Ulid, bool> _saidBusy = new();
+
     /// <summary>
-    /// Nothing yet, and it says so rather than pretending. A plugin runs on
-    /// the server's own threads, so slowing one down means slowing down
-    /// whatever it is running inside, which is the server. Stage two runs a
-    /// plugin somewhere that can actually be throttled.
+    /// Says it once per run of the plugin. The slowing down itself is the
+    /// sandbox's work, on a system that can hold one process back.
     /// </summary>
-    public void Throttle(Ulid pluginId) =>
-        logger.LogWarning(
-            "Plugin {PluginId} is over its processor allowance. This server cannot slow one plugin down on its own, so it is being left running and reported.",
-            pluginId
-        );
+    public void Throttle(Ulid pluginId)
+    {
+        if (_saidBusy.TryAdd(pluginId, true))
+            logger.LogWarning(
+                "Plugin {PluginId} is over its processor allowance. It keeps running, and the operating system slows it down where it can.",
+                pluginId
+            );
+    }
 
     public void Restart(Ulid pluginId) => Fire(pluginId, "restart");
 
@@ -45,6 +49,7 @@ public class PluginManagerWatchdogLifecycle(
 
     private void Fire(Ulid pluginId, string what)
     {
+        _saidBusy.TryRemove(pluginId, out _);
         IPluginManager? manager = plugins();
 
         if (manager is null)

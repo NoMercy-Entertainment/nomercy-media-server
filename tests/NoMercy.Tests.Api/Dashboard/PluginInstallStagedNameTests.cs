@@ -13,6 +13,7 @@ using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 using NoMercy.NmSystem.Auth;
@@ -113,7 +114,8 @@ public class PluginInstallStagedNameTests
             PluginRepositoryInfo? listedBy = null,
             string? ownerToken = null,
             ILogger<PluginRepositoryController>? logger = null,
-            PluginRefusal? officialIdRefusal = null
+            PluginRefusal? officialIdRefusal = null,
+            PluginHostOptions? limits = null
         )
         {
             Mock<IAuthTokenStore> tokens = new();
@@ -163,7 +165,8 @@ public class PluginInstallStagedNameTests
                 origin.Object,
                 Installer.Object,
                 tokens.Object,
-                logger
+                logger,
+                hostOptions: Options.Create(limits ?? new PluginHostOptions())
             )
             {
                 ControllerContext = new() { HttpContext = new DefaultHttpContext() },
@@ -304,6 +307,74 @@ public class PluginInstallStagedNameTests
         problem.StatusCode.Should().Be(422);
         ((ProblemDetails)problem.Value!).Detail.Should().Contain(".zip");
         harness.Installer.Invocations.Should().BeEmpty();
+    }
+
+    /// <summary>Sends its body without saying how long it is, as a chunked answer does.</summary>
+    private sealed class UnannouncedDownload(byte[] body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            StreamContent content = new(new MemoryStream(body));
+            content.Headers.ContentType = new("application/zip");
+            content.Headers.ContentLength = null;
+
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = content,
+                    RequestMessage = request,
+                }
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_package_over_the_download_limit_is_refused_and_not_installed(
+        bool announcesItsLength
+    )
+    {
+        Harness harness = new(
+            "Example.Plugin",
+            download: announcesItsLength
+                ? new CannedDownload(ZipPackage)
+                : new UnannouncedDownload(ZipPackage),
+            limits: new() { MaximumPackageBytes = ZipPackage.Length - 1 }
+        );
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        ObjectResult problem = result.Should().BeOfType<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(422);
+        ((ProblemDetails)problem.Value!).Detail.Should().Contain("larger than");
+        harness.Installer.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_package_of_exactly_the_download_limit_installs()
+    {
+        Harness harness = new(
+            "Example.Plugin",
+            download: new UnannouncedDownload(ZipPackage),
+            limits: new() { MaximumPackageBytes = ZipPackage.Length }
+        );
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<OkObjectResult>();
+        harness.Staged.Should().ContainSingle().Which.ToArray().Should().Equal(ZipPackage);
     }
 
     private const string MarketplaceRoute =

@@ -33,6 +33,9 @@ public interface IPluginHostProcess
     /// <summary>Completes when the process is gone, whatever ended it.</summary>
     Task Exited { get; }
 
+    /// <summary>What it uses now, or null when the process is gone.</summary>
+    PluginProcessUsage? MeasureUsage();
+
     Task StopAsync(CancellationToken ct = default);
 }
 
@@ -156,6 +159,10 @@ public sealed class PluginProcessSupervisor(
             slot.GaveUp
         );
     }
+
+    /// <summary>The process this plugin runs in, or null when it has none.</summary>
+    public IPluginHostProcess? ProcessOf(Ulid pluginId) =>
+        _slots.TryGetValue(pluginId, out Slot? slot) ? slot.Process : null;
 
     public IReadOnlyCollection<Ulid> Running =>
         [.. _slots.Where(entry => entry.Value.Process is not null).Select(entry => entry.Key)];
