@@ -68,6 +68,7 @@ public class InfoPageController(
         TitleActions.AddToListTitle,
         TitleActions.NoListsTitle,
         TitleActions.ManageTitle,
+        TitleActions.MoreTitle,
         TitleActions.RescanTitle,
         TitleActions.RefreshTitle,
         TitleActions.DeleteTitle,

@@ -34,6 +34,7 @@ public static class TitleActions
     public const string AddToListTitle = "components.buttons.add_to_list";
     public const string NoListsTitle = "library.base.no_lists_yet";
     public const string ManageTitle = "nav.manage";
+    public const string MoreTitle = "components.cards.more_options";
     public const string RescanTitle = "library.base.rescan_files";
     public const string RefreshTitle = "library.base.refresh_metadata";
     public const string DeleteTitle = "common.delete";
@@ -88,6 +89,9 @@ public static class TitleActions
     private const string ShareIcon = "share";
     private const string PlaylistAddIcon = "playlist-add";
     private const string SettingsIcon = "settings";
+    private const string ReloadIcon = "arrowRefreshHorizontal";
+    private const string FolderRemoveIcon = "folderRemove";
+    private const string EditIcon = "edit";
     private const string TrashIcon = "trash";
     private const string HeartIcon = "heart";
     private const string BookmarkIcon = "bookmark";
@@ -240,23 +244,32 @@ public static class TitleActions
             .WithTitle(NoListsTitle)
             .Disabled();
 
+    /// <summary>The menu of what a manager does with a title.</summary>
+    public static UiAction Manage(params UiAction[] items) =>
+        UiActions.Menu(ManageId, items).WithTitle(ManageTitle).WithIcon(SettingsIcon);
+
+    /// <summary>The menu at the end of the desktop row, for what a viewer does not need on every visit.</summary>
+    public static UiAction More(params UiAction[] items) => Manage(items).WithTitle(MoreTitle);
+
     /// <summary>Rescan, refresh and delete on the title's own routes, then the edit page of TMDB.</summary>
-    public static UiAction Manage(string kind, int id, Uri link) =>
-        UiActions
-            .Menu(
-                ManageId,
-                Route(RescanId, HttpMethod.Post, Path(link, RescanId)).WithTitle(RescanTitle),
-                Route(RefreshId, HttpMethod.Post, Path(link, RefreshId)).WithTitle(RefreshTitle),
-                Route(DeleteId, HttpMethod.Delete, link)
-                    .WithTitle(DeleteTitle)
-                    .Destructive()
-                    .WithConfirm(DeleteConfirm),
-                UiActions
-                    .Navigate(EditId, new Uri($"https://www.themoviedb.org/{kind}/{id}/edit"))
-                    .WithTitle(EditTitle)
-            )
-            .WithTitle(ManageTitle)
-            .WithIcon(SettingsIcon);
+    public static UiAction[] ManagerItems(string kind, int id, Uri link) =>
+        [
+            Route(RescanId, HttpMethod.Post, Path(link, RescanId))
+                .WithTitle(RescanTitle)
+                .WithIcon(ReloadIcon),
+            Route(RefreshId, HttpMethod.Post, Path(link, RefreshId))
+                .WithTitle(RefreshTitle)
+                .WithIcon(ReloadIcon),
+            Route(DeleteId, HttpMethod.Delete, link)
+                .WithTitle(DeleteTitle)
+                .WithIcon(FolderRemoveIcon)
+                .Destructive()
+                .WithConfirm(DeleteConfirm),
+            UiActions
+                .Navigate(EditId, new Uri($"https://www.themoviedb.org/{kind}/{id}/edit"))
+                .WithTitle(EditTitle)
+                .WithIcon(EditIcon),
+        ];
 
     private static UiAction Route(string id, HttpMethod method, Uri address) =>
         UiActions.Request(id, method, address);
@@ -291,6 +304,18 @@ public static class TitleActions
             true => WatchListToggle(link, isOnList).WithIcon(BookmarkIcon),
             false => WatchListToggle(link, isOnList).WithIcon(BookmarkAddIcon),
         };
+
+    /// <summary>The watch list as an item of a menu: its words say what a press does.</summary>
+    public static UiAction WatchListItem(Uri link, bool isOnList)
+    {
+        UiAction item = Write(WatchListId, link, AddField, value: !isOnList);
+
+        return isOnList switch
+        {
+            true => item.WithTitle(RemoveWatchListTitle).WithIcon(BookmarkIcon),
+            false => item.WithTitle(WatchListTitle).WithIcon(BookmarkAddIcon),
+        };
+    }
 
     private static UiAction WatchListToggle(Uri link, bool isOnList) =>
         Write(WatchListId, link, AddField, true)

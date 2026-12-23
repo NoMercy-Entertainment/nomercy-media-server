@@ -45,6 +45,19 @@ public class InfoHeroScreenTests
         Assert.DoesNotContain(hero.Info, item => item.Props is NMCredit);
     }
 
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    public async Task InfoHero_OnATouchScreen_KeepsTheListsAsButtons(Screen screen)
+    {
+        NMInfoHero hero = await Film(InfoBaselineCatalog.FullFilmId, screen);
+
+        Assert.Equal(
+            ["play", "trailer", "share", "like", "watch-list", "add-to-list"],
+            hero.Actions!.Select(action => action.Id)
+        );
+    }
+
     [Fact]
     public async Task InfoHero_OnATv_HoldsTheThreeButtonsOfTheAppAlone()
     {

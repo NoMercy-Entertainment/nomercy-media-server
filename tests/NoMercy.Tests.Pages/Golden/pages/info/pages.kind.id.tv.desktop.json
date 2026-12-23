@@ -292,72 +292,9 @@
                 }
               },
               {
-                "id": "watch-list",
-                "title": {
-                  "key": "components.buttons.add_to_watchlist"
-                },
-                "icon": "bookmarkAdd",
-                "action": {
-                  "kind": "request",
-                  "target": "/tv/2001/watch-list",
-                  "method": "POST",
-                  "body": {
-                    "add": true
-                  }
-                },
-                "isOn": false,
-                "undo": {
-                  "kind": "request",
-                  "target": "/tv/2001/watch-list",
-                  "method": "POST",
-                  "body": {
-                    "add": false
-                  }
-                }
-              },
-              {
-                "id": "add-to-list",
-                "title": {
-                  "key": "components.buttons.add_to_list"
-                },
-                "icon": "playlist-add",
-                "action": {
-                  "kind": "menu",
-                  "target": "",
-                  "items": [
-                    {
-                      "id": "<id-1>",
-                      "title": "Friday",
-                      "action": {
-                        "kind": "request",
-                        "target": "/playlists/<id-1>/items",
-                        "method": "POST",
-                        "body": {
-                          "kind": "tv",
-                          "media_id": "2001"
-                        }
-                      }
-                    },
-                    {
-                      "id": "<id-2>",
-                      "title": "Weekend",
-                      "action": {
-                        "kind": "request",
-                        "target": "/playlists/<id-2>/items",
-                        "method": "POST",
-                        "body": {
-                          "kind": "tv",
-                          "media_id": "2001"
-                        }
-                      }
-                    }
-                  ]
-                }
-              },
-              {
                 "id": "manage",
                 "title": {
-                  "key": "nav.manage"
+                  "key": "components.cards.more_options"
                 },
                 "icon": "settings",
                 "action": {
@@ -365,10 +302,65 @@
                   "target": "",
                   "items": [
                     {
+                      "id": "watch-list",
+                      "title": {
+                        "key": "components.buttons.add_to_watchlist"
+                      },
+                      "icon": "bookmarkAdd",
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/2001/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "add-to-list",
+                      "title": {
+                        "key": "components.buttons.add_to_list"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "menu",
+                        "target": "",
+                        "items": [
+                          {
+                            "id": "<id-1>",
+                            "title": "Friday",
+                            "action": {
+                              "kind": "request",
+                              "target": "/playlists/<id-1>/items",
+                              "method": "POST",
+                              "body": {
+                                "kind": "tv",
+                                "media_id": "2001"
+                              }
+                            }
+                          },
+                          {
+                            "id": "<id-2>",
+                            "title": "Weekend",
+                            "action": {
+                              "kind": "request",
+                              "target": "/playlists/<id-2>/items",
+                              "method": "POST",
+                              "body": {
+                                "kind": "tv",
+                                "media_id": "2001"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
                       "id": "rescan",
                       "title": {
                         "key": "library.base.rescan_files"
                       },
+                      "icon": "arrowRefreshHorizontal",
                       "action": {
                         "kind": "request",
                         "target": "/tv/2001/rescan",
@@ -380,6 +372,7 @@
                       "title": {
                         "key": "library.base.refresh_metadata"
                       },
+                      "icon": "arrowRefreshHorizontal",
                       "action": {
                         "kind": "request",
                         "target": "/tv/2001/refresh",
@@ -391,6 +384,7 @@
                       "title": {
                         "key": "common.delete"
                       },
+                      "icon": "folderRemove",
                       "isDestructive": true,
                       "action": {
                         "kind": "request",
@@ -406,6 +400,7 @@
                       "title": {
                         "key": "library.base.edit_on_tmdb"
                       },
+                      "icon": "edit",
                       "action": {
                         "kind": "navigate",
                         "target": "https://www.themoviedb.org/tv/2001/edit"

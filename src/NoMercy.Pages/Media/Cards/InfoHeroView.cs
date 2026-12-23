@@ -101,21 +101,54 @@ public static class InfoHeroView
             .WithLogo(NMLogo.From(card.Logo))
             .WithPoster(KitCards.Card(PosterOf(card)))
             .WithTitle(NMTitle.From(card.Title))
-            .WithControls(
+            .WithControls([
                 PlayFor(viewer.Screen, hero, link),
                 TitleActions.Trailer(kind, id, hero.Facts.Videos),
                 SeenFor(viewer, hero, kind),
                 TitleActions.Share(link),
                 TitleActions.Like(link, hero.Liked),
-                TitleActions.WatchList(link, hero.OnWatchList),
-                TitleActions.AddToList(kind, id, hero.Lists),
-                viewer.CanManage switch
-                {
-                    true => TitleActions.Manage(kind, id, link),
-                    false => null,
-                }
-            )
+                .. ListButtons(hero, link, kind, viewer),
+            ])
             .WithInfo(InfoItems(card, hero.Facts, kind, viewer.Screen));
+    }
+
+    // The desktop row stays short: the lists stand in its menu, before what only a manager does.
+    private static UiAction[] ListButtons(
+        InfoHeroRow hero,
+        Uri link,
+        string kind,
+        HeroViewer viewer
+    )
+    {
+        UiAction addToList = TitleActions.AddToList(kind, hero.Title.Id, hero.Lists);
+        UiAction[] managerItems = viewer.CanManage switch
+        {
+            true => TitleActions.ManagerItems(kind, hero.Title.Id, link),
+            false => [],
+        };
+
+        return (viewer.Screen, managerItems) switch
+        {
+            (Screen.Desktop, _) =>
+            [
+                TitleActions.More([
+                    TitleActions.WatchListItem(link, hero.OnWatchList),
+                    addToList,
+                    .. managerItems,
+                ]),
+            ],
+            (_, []) =>
+            [
+                TitleActions.WatchList(link, hero.OnWatchList),
+                addToList,
+            ],
+            _ =>
+            [
+                TitleActions.WatchList(link, hero.OnWatchList),
+                addToList,
+                TitleActions.Manage(managerItems),
+            ],
+        };
     }
 
     // Only the desktop page has a watched button.
