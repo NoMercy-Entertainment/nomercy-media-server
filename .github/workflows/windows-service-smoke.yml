@@ -1,12 +1,18 @@
 name: 'Windows Service Smoke Test'
 
-# Live proof for the installer's service task (#180). Not part of the release path:
-# it only runs by hand or on a smoke/** branch.
+# Live proof for the installer's service task (#180), on every change to the installer
+# and by hand before a stable. It does not hold back a nightly.
 on:
   workflow_dispatch:
   push:
     branches:
+      - dev
       - 'smoke/**'
+    paths:
+      - 'src/NoMercy.Service/NoMercyMediaServer.iss'
+      - '.github/actions/build-windows-installer/**'
+      - '.github/scripts/windows-service-smoke.ps1'
+      - '.github/workflows/windows-service-smoke.yml'
 
 permissions:
   contents: read

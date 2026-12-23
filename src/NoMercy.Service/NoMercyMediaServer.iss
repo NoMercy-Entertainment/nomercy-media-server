@@ -124,9 +124,15 @@ begin
   Result := ExpandConstant('{param:UpdateCacheCleanup|0}') = '1';
 end;
 
+const
+  // What sc stop returns for a service that does not run (ERROR_SERVICE_NOT_ACTIVE).
+  ServiceNotActive = 1062;
+  ServiceStopTimeout = 120000;
+
 var
   ServerWasRunning: Boolean;
   WasInstalledBefore: Boolean;
+  StoppedService: Boolean;
 
 function ServiceExists: Boolean;
 var
@@ -153,6 +159,48 @@ begin
   WasInstalledBefore := RegKeyExists(HKLM64,
     'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NoMercy MediaServer_is1');
   Result := True;
+end;
+
+// Runs before Windows checks for files in use. Windows gives a service about 6 seconds to
+// stop and then fails the install; a busy server needs longer.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode, Waited: Integer;
+begin
+  Result := '';
+  if not ServiceExists then
+    exit;
+
+  Waited := 0;
+  repeat
+    if not Exec(ExpandConstant('{sys}\sc.exe'), 'stop NoMercyMediaServer', '', SW_HIDE,
+                ewWaitUntilTerminated, ResultCode) then
+      exit;
+    if ResultCode = 0 then
+      StoppedService := True;
+    if ResultCode <> ServiceNotActive then
+    begin
+      Sleep(1000);
+      Waited := Waited + 1000;
+    end;
+  until (ResultCode = ServiceNotActive) or (Waited >= ServiceStopTimeout);
+  Log(Format('The service stop ended with code %d after %d ms.', [ResultCode, Waited]));
+end;
+
+procedure RestartStoppedService;
+var
+  ResultCode: Integer;
+begin
+  if StoppedService then
+    Exec(ExpandConstant('{sys}\sc.exe'), 'start NoMercyMediaServer', '', SW_HIDE,
+         ewWaitUntilTerminated, ResultCode);
+  StoppedService := False;
+end;
+
+// A canceled or failed install brings the old server back.
+procedure DeinitializeSetup;
+begin
+  RestartStoppedService;
 end;
 
 function ShouldOfferStart: Boolean;
@@ -301,6 +349,8 @@ begin
 
   if CurStep = ssPostInstall then
   begin
+    RestartStoppedService;
+
     // Delete the installer from the update cache after a successful install.
     // Only triggered when the Launcher spawned us with /UpdateCacheCleanup=1.
     if UpdateCacheCleanupParam then
