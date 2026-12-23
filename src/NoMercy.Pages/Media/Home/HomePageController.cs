@@ -57,38 +57,15 @@ public class HomePageController(
         "Scanning your libraries",
         "Content will appear as it's found. This usually takes a few minutes.",
         "Your music is in Music",
-        "This server has music libraries only. Open Music to start listening."
+        "This server has music libraries only. Open Music to start listening.",
+        "Add library",
+        "Open Music"
     )]
-    public async Task<NMEmptyState?> NothingToShow()
-    {
-        HomeLoad data = await Load();
-
-        return data.Content switch
-        {
-            HomeContent.NoLibraries => ClientInfo.Account.Can(
-                MediaPermissionKeys.LibraryManage
-            ) switch
-            {
-                true => new NMEmptyState()
-                    .WithTitle("No libraries yet")
-                    .WithMessage("Create your first library to get started."),
-                false => new NMEmptyState()
-                    .WithTitle("No libraries yet")
-                    .WithMessage("Ask the server owner to add a library."),
-            },
-            HomeContent.Scanning => new NMEmptyState()
-                .WithTitle("Scanning your libraries")
-                .WithMessage(
-                    "Content will appear as it's found. This usually takes a few minutes."
-                ),
-            HomeContent.MusicOnly => new NMEmptyState()
-                .WithTitle("Your music is in Music")
-                .WithMessage(
-                    "This server has music libraries only. Open Music to start listening."
-                ),
-            _ => null,
-        };
-    }
+    public async Task<NMEmptyState?> NothingToShow() =>
+        EmptyHome.For(
+            (await Load()).Content,
+            ClientInfo.Account.Can(MediaPermissionKeys.LibraryManage)
+        );
 
     // The home card of a phone, a tablet and a desktop.
     [Slot]

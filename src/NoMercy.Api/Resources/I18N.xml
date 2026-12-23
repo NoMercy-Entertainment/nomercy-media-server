@@ -1245,6 +1245,14 @@
       >Deze server heeft alleen muziekbibliotheken. Open Muziek om te gaan luisteren.</Value>
   </Entry>
   <Entry>
+    <Key>Add library</Key>
+    <Value lang="nl">Bibliotheek toevoegen</Value>
+  </Entry>
+  <Entry>
+    <Key>Open Music</Key>
+    <Value lang="nl">Muziek openen</Value>
+  </Entry>
+  <Entry>
     <Key>Start</Key>
     <Value lang="nl">Start</Value>
   </Entry>

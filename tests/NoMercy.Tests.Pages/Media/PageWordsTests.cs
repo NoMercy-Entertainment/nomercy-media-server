@@ -33,6 +33,8 @@ public class PageWordsTests
         "Content will appear as it's found. This usually takes a few minutes.",
         "Your music is in Music",
         "This server has music libraries only. Open Music to start listening.",
+        "Add library",
+        "Open Music",
         "Continue watching",
         "library.base.remove_from_continue_watching",
         "library.base.remove_from_continue_watching_confirm",

@@ -63,6 +63,8 @@ public class HomePageSlotTests
 
         Assert.Equal("No libraries yet", state?.Title?.Key);
         Assert.Equal("Ask the server owner to add a library.", state?.Message?.Key);
+        Assert.Equal("library", state?.Icon);
+        Assert.Null(state?.Actions);
     }
 
     [Fact]
@@ -72,6 +74,29 @@ public class HomePageSlotTests
             .NothingToShow();
 
         Assert.Equal("Create your first library to get started.", state?.Message?.Key);
+        Assert.Equal("library", state?.Icon);
+        Assert.Equal(("Add library", "/dashboard/libraries"), OnlyButton(state));
+    }
+
+    [Fact]
+    public async Task NothingToShow_MusicLibrariesOnly_OffersToOpenMusic()
+    {
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.MusicOnly).NothingToShow();
+
+        Assert.Equal("Your music is in Music", state?.Title?.Key);
+        Assert.Equal("library", state?.Icon);
+        Assert.Equal(("Open Music", "/music/start"), OnlyButton(state));
+    }
+
+    // The one main button of an empty home, and the page it opens.
+    private static (string? Title, string? Target) OnlyButton(NMEmptyState? state)
+    {
+        UiAction button = Assert.Single(state?.Actions ?? []);
+
+        Assert.Equal("navigate", button.Action.Kind);
+        Assert.True(button.IsPrimary);
+
+        return (button.Title?.Key, button.Action.Target);
     }
 
     [Fact]
@@ -80,6 +105,8 @@ public class HomePageSlotTests
         NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.Scanning).NothingToShow();
 
         Assert.Equal("Scanning your libraries", state?.Title?.Key);
+        Assert.Equal("scanning", state?.Icon);
+        Assert.Null(state?.Actions);
     }
 
     [Fact]

@@ -226,7 +226,6 @@ home.tv.json | only page | slot Hero link /pages/home/Hero
 home.tv.json | only page | slot NothingToShow link /pages/home/NothingToShow
 home.no-libraries.json | page lacks | NMEmptyState props.description: object
 home.no-libraries.json | page lacks | NMEmptyState props.description.key: string
-home.no-libraries.json | page lacks | NMEmptyState props.icon: string
 home.no-libraries.json | page lacks | slot continue link /home/continue
 home.no-libraries.json | page lacks | slot Genres link /home/Genres
 home.no-libraries.json | page lacks | slot Hero link /home/Hero
@@ -243,18 +242,8 @@ home.no-libraries.json | only page | slot HomeCard update [{"when":"pageLoad"},{
 home.no-libraries.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
 home.no-libraries.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
 home.no-libraries.json | only page | slot NothingToShow link /pages/home/NothingToShow
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions: list
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[]: object
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].action: object
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].action.kind: string
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].action.target: string
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].id: string
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].isPrimary: boolean
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].title: object
-home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].title.key: string
 home.no-libraries.manager.json | page lacks | NMEmptyState props.description: object
 home.no-libraries.manager.json | page lacks | NMEmptyState props.description.key: string
-home.no-libraries.manager.json | page lacks | NMEmptyState props.icon: string
 home.no-libraries.manager.json | page lacks | slot continue link /home/continue
 home.no-libraries.manager.json | page lacks | slot Genres link /home/Genres
 home.no-libraries.manager.json | page lacks | slot Hero link /home/Hero
@@ -273,7 +262,6 @@ home.no-libraries.manager.json | only page | slot LatestInLibraries update [{"wh
 home.no-libraries.manager.json | only page | slot NothingToShow link /pages/home/NothingToShow
 home.scanning.json | page lacks | NMEmptyState props.description: object
 home.scanning.json | page lacks | NMEmptyState props.description.key: string
-home.scanning.json | page lacks | NMEmptyState props.icon: string
 home.scanning.json | page lacks | slot continue link /home/continue
 home.scanning.json | page lacks | slot Genres link /home/Genres
 home.scanning.json | page lacks | slot Hero link /home/Hero
@@ -290,18 +278,8 @@ home.scanning.json | only page | slot HomeCard update [{"when":"pageLoad"},{"whe
 home.scanning.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
 home.scanning.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
 home.scanning.json | only page | slot NothingToShow link /pages/home/NothingToShow
-home.music-only.json | page lacks | NMEmptyState props.actions: list
-home.music-only.json | page lacks | NMEmptyState props.actions[]: object
-home.music-only.json | page lacks | NMEmptyState props.actions[].action: object
-home.music-only.json | page lacks | NMEmptyState props.actions[].action.kind: string
-home.music-only.json | page lacks | NMEmptyState props.actions[].action.target: string
-home.music-only.json | page lacks | NMEmptyState props.actions[].id: string
-home.music-only.json | page lacks | NMEmptyState props.actions[].isPrimary: boolean
-home.music-only.json | page lacks | NMEmptyState props.actions[].title: object
-home.music-only.json | page lacks | NMEmptyState props.actions[].title.key: string
 home.music-only.json | page lacks | NMEmptyState props.description: object
 home.music-only.json | page lacks | NMEmptyState props.description.key: string
-home.music-only.json | page lacks | NMEmptyState props.icon: string
 home.music-only.json | page lacks | slot continue link /home/continue
 home.music-only.json | page lacks | slot Genres link /home/Genres
 home.music-only.json | page lacks | slot Hero link /home/Hero
