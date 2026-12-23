@@ -82,6 +82,7 @@ public class PluginAbiTests
     [InlineData("12.15")]
     [InlineData("13.0")]
     [InlineData("13.1")]
+    [InlineData("13.2")]
     public void APluginBuiltAgainstTwelveStillLoadsOnThirteen(string targetAbi)
     {
         PluginAbi.Current.Major.Should().Be(13);
