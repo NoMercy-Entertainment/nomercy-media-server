@@ -44,6 +44,15 @@ public class PluginProvenance
 
     public bool? ChecksumVerified { get; init; }
 
+    /// <inheritdoc cref="PluginInstallSource.Signature"/>
+    public string? Signature { get; init; }
+
+    /// <inheritdoc cref="PluginInstallSource.KeyId"/>
+    public string? KeyId { get; init; }
+
+    /// <inheritdoc cref="PluginInstallSource.PublisherId"/>
+    public string? PublisherId { get; init; }
+
     public string? Version { get; init; }
 
     public DateTime? RecordedAt { get; init; }

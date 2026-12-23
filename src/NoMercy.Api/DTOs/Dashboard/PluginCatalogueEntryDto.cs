@@ -31,6 +31,18 @@ public class PluginCatalogueEntryDto
     [JsonProperty("project_url")]
     public string? ProjectUrl { get; init; }
 
+    /// <summary>The repository that lists this entry, by the name the owner gave it.</summary>
+    [JsonProperty("repository_name")]
+    public string? RepositoryName { get; init; }
+
+    /// <summary>Whether the official NoMercy marketplace lists this entry.</summary>
+    [JsonProperty("official_marketplace")]
+    public bool OfficialMarketplace { get; init; }
+
+    /// <summary>The publisher the index names; proven only by a version whose signature is verified.</summary>
+    [JsonProperty("publisher_id")]
+    public string? PublisherId { get; init; }
+
     [JsonProperty("versions")]
     public IReadOnlyList<PluginVersionDto> Versions { get; init; } = [];
 

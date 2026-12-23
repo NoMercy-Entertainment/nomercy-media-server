@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.PluginSdk.Verification;
+
 namespace NoMercy.PluginSdk.Provenance;
 
 /// <summary>
@@ -45,6 +47,15 @@ public class PluginInstallSource
 
     /// <summary>The tier the repository signed ("free" or "paid"). Null for an unsigned install.</summary>
     public string? SignedTier { get; init; }
+
+    /// <summary>One of <see cref="PluginSignatureStatus"/>. Null for an upload or an older record.</summary>
+    public string? Signature { get; init; }
+
+    /// <summary>The trusted key that signed the version. Null unless the signature held.</summary>
+    public string? KeyId { get; init; }
+
+    /// <summary>The publisher the signature names. Null unless the signature held.</summary>
+    public string? PublisherId { get; init; }
 
     public DateTime RecordedAt { get; init; }
 }

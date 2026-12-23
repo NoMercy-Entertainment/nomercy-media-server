@@ -53,11 +53,13 @@ public class PluginVerifier : IPluginVerifier
         };
 
         List<string> failures = [];
+        Dictionary<string, PluginStageOutcome> outcomes = [];
         bool trusted = false;
 
         foreach (IPluginVerificationStage stage in _stages)
         {
             (PluginStageOutcome outcome, string? message) = stage.Evaluate(context);
+            outcomes[stage.Name] = outcome;
 
             if (outcome == PluginStageOutcome.Trust)
                 trusted = true;
@@ -70,6 +72,7 @@ public class PluginVerifier : IPluginVerifier
             Verified = failures.Count == 0,
             Trusted = trusted,
             Failures = failures,
+            Outcomes = outcomes,
         };
     }
 }

@@ -147,6 +147,12 @@ public class OfficialMarketplaceSignatureTests : IDisposable
     /// <summary>A capability added after the marketplace signed the version.</summary>
     private string TamperedIndex() => SignedIndex("[\"network.fetch\",\"files.write\"]");
 
+    /// <summary>The same version, signed by a key that is not the one it names.</summary>
+    private string IndexSignedByAnotherKey() =>
+        Index(
+            $",\"signature\":\"{new TestSigningKey().Sign(PluginId)}\",\"kid\":\"{KeyId}\",\"capabilities\":[\"network.fetch\"]"
+        );
+
     private async Task<PluginRepository> CatalogAsync(params string[] repositoryUrls)
     {
         string catalogDir = Path.Combine(_tempDir, "catalog");
@@ -341,14 +347,60 @@ public class OfficialMarketplaceSignatureTests : IDisposable
         catalog.RefuseOfficialIdFromOtherRepository(other).Should().BeNull();
     }
 
-    /// <summary>What the install wrote down, read from the platform store it shares with consent.</summary>
-    private PluginInstallSource? RecordedSource() =>
-        new ConfigPluginInstallSourceStore(
+    /// <summary>The platform store the install writes to, which it shares with consent.</summary>
+    private ConfigPluginInstallSourceStore SourceStore() =>
+        new(
             new PluginConfiguration(
                 Path.Combine(_pluginsDir, "data", "platform"),
                 TestStorageHelper.CreateStorage(_pluginsDir)
             )
-        ).Find(Ulid.Parse(PluginId));
+        );
+
+    private PluginInstallSource? RecordedSource() => SourceStore().Find(Ulid.Parse(PluginId));
+
+    [Fact]
+    public async Task Install_SignedEntry_TellsTheOwnerWhichKeyAndPublisherSignedIt()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        PluginRepository catalog = await CatalogAsync();
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        PluginProvenance provenance = new PluginProvenanceReader(SourceStore(), catalog).Read(
+            Ulid.Parse(PluginId)
+        );
+        provenance.Signature.Should().Be(PluginSignatureStatus.Verified);
+        provenance.KeyId.Should().Be(KeyId);
+        provenance.PublisherId.Should().Be(PublisherId);
+    }
+
+    [Fact]
+    public async Task Install_WrongSignatureAWarnOnlyServerAccepts_RecordsItAsFailedAndNamesNoPublisher()
+    {
+        _indexes.Bodies[OtherIndex] = IndexSignedByAnotherKey();
+        PluginRepository catalog = await CatalogAsync(OfficialIndex, OtherIndex);
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        PluginInstallSource source = RecordedSource()!;
+        source.Signature.Should().Be(PluginSignatureStatus.Failed);
+        source.KeyId.Should().BeNull();
+        source.PublisherId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Install_UnsignedEntryAWarnOnlyServerAccepts_RecordsItAsUnsigned()
+    {
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OfficialIndex, OtherIndex);
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        RecordedSource()!.Signature.Should().Be(PluginSignatureStatus.Unsigned);
+    }
 
     [Fact]
     public async Task An_official_marketplace_install_records_the_marketplace_as_its_source()

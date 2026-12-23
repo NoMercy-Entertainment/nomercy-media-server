@@ -579,6 +579,9 @@ public class PluginManager
         // Every check that can refuse the package itself has passed, so these
         // are the facts of this install. A published checksum that reaches
         // this line matched: it is enforced before the archive is opened.
+        PluginSignatureFacts? signed = fromMarketplace
+            ? PluginSignatureFacts.Installed(signature, manifest.Manifest.Signature, indexSignature)
+            : null;
         PluginInstallSource source = new()
         {
             Kind = KindOf(fromMarketplace, listedBy),
@@ -589,6 +592,9 @@ public class PluginManager
             ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
             Version = manifest.Manifest.Version,
             SignedTier = indexSignature?.Tier,
+            Signature = signed?.Status,
+            KeyId = signed?.KeyId,
+            PublisherId = signed?.PublisherId,
             RecordedAt = DateTime.UtcNow,
         };
 

@@ -11,10 +11,11 @@
 
 using Newtonsoft.Json;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Verification;
 
 namespace NoMercy.Api.DTOs.Dashboard;
 
-public class PluginVersionDto(PluginVersionEntry entry)
+public class PluginVersionDto(PluginVersionEntry entry, PluginSignatureFacts? signature)
 {
     [JsonProperty("version")]
     public string Version { get; } = entry.Version;
@@ -40,4 +41,12 @@ public class PluginVersionDto(PluginVersionEntry entry)
     /// </summary>
     [JsonProperty("verified")]
     public bool Verified { get; } = !string.IsNullOrWhiteSpace(entry.Checksum);
+
+    /// <summary><c>verified</c>, <c>failed</c> or <c>unsigned</c>, checked against the keys this server trusts.</summary>
+    [JsonProperty("signature")]
+    public string? Signature { get; } = signature?.Status;
+
+    /// <summary>The trusted key that signed this version. Null unless the signature is verified.</summary>
+    [JsonProperty("key_id")]
+    public string? KeyId { get; } = signature?.KeyId;
 }
