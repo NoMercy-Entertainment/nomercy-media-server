@@ -179,14 +179,21 @@ end;
 // The SID of the user who ran the installer, read as that user (setup itself runs elevated).
 function OriginalUserSid: string;
 var
-  OutFile: string;
+  UserFolder, OutFile: string;
   Lines: TArrayOfString;
   ResultCode, Start: Integer;
 begin
   Result := '';
-  OutFile := ExpandConstant('{tmp}\nomercy-user-sid.txt');
-  if ExecAsOriginalUser(ExpandConstant('{cmd}'), '/C whoami /user /fo csv /nh > "' + OutFile + '"',
-                        '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+  // An elevated setup gives that user read access only on {tmp}, so one subfolder is
+  // opened to signed-in users (S-1-5-4). The server checks the value before it trusts it.
+  UserFolder := ExpandConstant('{tmp}\desktop-user');
+  OutFile := UserFolder + '\sid.txt';
+  if CreateDir(UserFolder)
+     and Exec(ExpandConstant('{sys}\icacls.exe'), '"' + UserFolder + '" /grant *S-1-5-4:(OI)(CI)M',
+              '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+     and ExecAsOriginalUser(ExpandConstant('{cmd}'),
+                            ExpandConstant('/D /C {sys}\whoami.exe /user /fo csv /nh > "') + OutFile + '"',
+                            '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
      and LoadStringsFromFile(OutFile, Lines) and (GetArrayLength(Lines) > 0) then
   begin
     // The line reads "DOMAIN\name","S-1-5-21-...".
@@ -287,7 +294,9 @@ begin
   begin
     UserSid := OriginalUserSid;
     if UserSid <> '' then
-      RegWriteStringValue(HKLM64, 'SOFTWARE\NoMercy\MediaServer', 'ManagementUserSid', UserSid);
+      RegWriteStringValue(HKLM64, 'SOFTWARE\NoMercy\MediaServer', 'ManagementUserSid', UserSid)
+    else
+      Log('The desktop user could not be read; the Launcher asks for permission at its first start.');
   end;
 
   if CurStep = ssPostInstall then

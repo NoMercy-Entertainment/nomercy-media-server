@@ -10,10 +10,12 @@
 // -----------------------------------------------------------------------------
 
 using System.CommandLine;
+using System.Diagnostics;
 using Moq;
 using NoMercy.Cli;
 using NoMercy.Cli.Commands;
 using NoMercy.Cli.Models;
+using NoMercy.Networking.Discovery;
 using NoMercy.Tests.Cli.Support;
 using Xunit;
 
@@ -39,13 +41,40 @@ namespace NoMercy.Tests.Cli.Commands;
 [Trait("Category", "Unit")]
 public sealed class StartCommandTests
 {
-    private static async Task<int> RunAlreadyRunningAsync(ICliClientFactory factory)
+    private static async Task<int> RunStartAsync(
+        ICliClientFactory factory,
+        IInstalledServerService installedService
+    )
     {
         Option<string?> pipeOption = new("--pipe", "-p");
         RootCommand root = new("test");
         root.Options.Add(pipeOption);
-        root.Subcommands.Add(StartCommand.Create(pipeOption, factory));
+        root.Subcommands.Add(StartCommand.Create(pipeOption, factory, installedService));
         return await root.Parse(["start"]).InvokeAsync();
+    }
+
+    [Theory]
+    [InlineData(true, (int)ExitCode.Success)]
+    [InlineData(false, (int)ExitCode.ServerError)]
+    public async Task Start_TheServiceOwnsTheServer_AnswersWithTheResultOfTheService(
+        bool serviceStarts,
+        int expected
+    )
+    {
+        Mock<ICliClientFactory> unreachable = new();
+        unreachable
+            .Setup(factory => factory.Create(It.IsAny<string?>()))
+            .Throws(new HttpRequestException("connection refused"));
+        Mock<IInstalledServerService> service = new();
+        service.Setup(owner => owner.Owns(It.IsAny<ProcessStartInfo>())).Returns(true);
+        service
+            .Setup(owner => owner.StartAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceStarts);
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunStartAsync(unreachable.Object, service.Object);
+
+        exitCode.Should().Be(expected);
     }
 
     [Fact]
@@ -60,7 +89,7 @@ public sealed class StartCommandTests
         factory.Setup(f => f.Create(It.IsAny<string?>())).Returns(client.Object);
 
         using ConsoleCapture console = new();
-        int exitCode = await RunAlreadyRunningAsync(factory.Object);
+        int exitCode = await RunStartAsync(factory.Object, Mock.Of<IInstalledServerService>());
 
         exitCode.Should().Be((int)ExitCode.Success);
         console.Out.Should().Contain("Server is already running.");

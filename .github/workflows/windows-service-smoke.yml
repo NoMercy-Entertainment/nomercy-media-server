@@ -59,6 +59,10 @@ jobs:
           try {
             Install-Server 'install-fresh.log'
             Wait-ServiceRunning 'fresh install'
+            # Without this value the Launcher shows "Disconnected" next to a healthy service.
+            $saved = (Get-ItemProperty 'HKLM:\SOFTWARE\NoMercy\MediaServer' -ErrorAction SilentlyContinue).ManagementUserSid
+            $current = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            if ($saved -ne $current) { Get-Content 'install-fresh.log' -Tail 80; Write-Error "desktop user is '$saved', expected '$current'"; exit 1 }
             # Recreate an install made by the old installer: a bare binPath without --service.
             sc.exe stop NoMercyMediaServer | Out-Null
             Start-Sleep -Seconds 5

@@ -13,13 +13,18 @@ using System.CommandLine;
 using System.Diagnostics;
 using System.Reflection;
 using NoMercy.Cli.Models;
+using NoMercy.Networking.Discovery;
 using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Cli.Commands;
 
 internal static class StartCommand
 {
-    public static Command Create(Option<string?> pipeOption, ICliClientFactory clientFactory)
+    public static Command Create(
+        Option<string?> pipeOption,
+        ICliClientFactory clientFactory,
+        IInstalledServerService installedService
+    )
     {
         Command command = new("start") { Description = "Start the server" };
 
@@ -51,8 +56,9 @@ internal static class StartCommand
 
                 try
                 {
-                    Process process = new() { StartInfo = startInfo };
-                    bool started = process.Start();
+                    bool started = installedService.Owns(startInfo)
+                        ? await installedService.StartAsync(ct)
+                        : new Process { StartInfo = startInfo }.Start();
 
                     if (started)
                     {
@@ -156,10 +162,20 @@ internal static class StartCommand
 
         string[] searchPaths =
         [
-            Path.Combine([serverProjectDir, "bin", "Debug", $"net{Environment.Version.Major}.{Environment.Version.Minor}", execName]
-            ),
-            Path.Combine([serverProjectDir, "bin", "Release", $"net{Environment.Version.Major}.{Environment.Version.Minor}", execName]
-            ),
+            Path.Combine([
+                serverProjectDir,
+                "bin",
+                "Debug",
+                $"net{Environment.Version.Major}.{Environment.Version.Minor}",
+                execName,
+            ]),
+            Path.Combine([
+                serverProjectDir,
+                "bin",
+                "Release",
+                $"net{Environment.Version.Major}.{Environment.Version.Minor}",
+                execName,
+            ]),
         ];
 
         foreach (string path in searchPaths)
