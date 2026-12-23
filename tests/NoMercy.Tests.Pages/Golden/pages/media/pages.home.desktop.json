@@ -36,10 +36,6 @@
         {
           "when": "changed",
           "data": "Library"
-        },
-        {
-          "when": "changed",
-          "data": "VideoLike"
         }
       ],
       "components": [
@@ -63,11 +59,24 @@
                 },
                 "icon": "check",
                 "action": {
-                  "kind": "none",
-                  "target": "/movie/11"
+                  "kind": "request",
+                  "target": "/userData/seen",
+                  "method": "POST",
+                  "body": {
+                    "id": "11",
+                    "type": "movie"
+                  }
                 },
-                "isDisabled": true,
-                "isOn": false
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/userData/seen",
+                  "method": "DELETE",
+                  "body": {
+                    "id": "11",
+                    "type": "movie"
+                  }
+                }
               },
               {
                 "id": "like",

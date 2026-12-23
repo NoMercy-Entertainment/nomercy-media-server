@@ -34,7 +34,7 @@ internal static class PageDatabases
     public static readonly Guid MusicOnly = Guid.Parse("00000000-0000-4000-8000-000000000005");
     private static readonly Ulid EmptyFilms = Ulid.Parse("01JZ0000000000000000000003");
 
-    /// <summary>The film "Test Film" (11) of the genre Action (28); <see cref="Liker"/> likes it.</summary>
+    /// <summary>The film "Test Film" (11) of the genre Action (28); <see cref="Liker"/> likes it and watched it.</summary>
     public static readonly BudgetDatabase Home = new(movies: 0, shows: 0, extra: SeedHome);
 
     /// <summary>The film "Alpha Film" (11) and the caller's list "Weekend" of four items.</summary>
@@ -93,6 +93,15 @@ internal static class PageDatabases
                 Type = "movie",
             }
         );
+        context.WatchHistory.Add(
+            new()
+            {
+                UserId = Liker,
+                MovieId = 11,
+                VideoFileId = Ulid.NewUlid(),
+                Type = MediaTypes.MovieMediaType,
+            }
+        );
     }
 
     private static void SeedLibraries(MediaContext context)
@@ -140,7 +149,11 @@ internal static class PageDatabases
                 (user ?? BudgetDatabase.Caller).ToString(),
                 manager switch
                 {
-                    true => [MediaPermissionKeys.LibraryManage, .. rights],
+                    true =>
+                    [
+                        MediaPermissionKeys.LibraryManage,
+                        .. rights,
+                    ],
                     false => new HashSet<string>(rights),
                 }
             ),

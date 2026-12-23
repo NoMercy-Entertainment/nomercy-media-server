@@ -71,6 +71,15 @@ public sealed class TitleQueries(ViewerContexts contexts)
         };
     }
 
+    /// <summary>Whether the viewer watched this movie, or every playable episode of this show.</summary>
+    public async Task<bool> IsWatched(string kind, int id, CancellationToken ct)
+    {
+        bool isShow = kind == MediaTypes.TvMediaType;
+        await using MediaContext context = await contexts.Open(ct);
+
+        return await WatchedTitles.Of(context, contexts.Viewer.UserId, isShow, id).AnyAsync(ct);
+    }
+
     /// <summary>Whether the viewer likes this movie or show.</summary>
     public async Task<bool> IsLiked(string kind, int id, CancellationToken ct)
     {

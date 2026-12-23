@@ -42,6 +42,9 @@ public class HomePageController(
     TitleQueries titles
 ) : MediaPage
 {
+    // Today's words of the button on the home card; the title page has its own.
+    private const string SeenTitle = "Toggle seen";
+
     private Task<HomeLoad>? _load;
 
     // Every slot of one request reads the same load.
@@ -68,40 +71,42 @@ public class HomePageController(
         );
 
     // The home card of a phone, a tablet and a desktop.
+    // Every load picks another title, so a like or a watched mark must not reload it.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>]
-    [Words("Toggle seen", TitleActions.FavoriteTitle)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    [Words(SeenTitle, TitleActions.FavoriteTitle)]
     public async Task<NMHomeCard?> HomeCard()
     {
-        HomeLoad data = await Load();
-        HeroCard? hero = data.Hero;
+        HomeHero? hero = (await Load()).Hero;
 
         if (hero is null)
             return null;
 
-        NMHomeCard card = KitCards.HomeCard(hero);
-        Uri link = new(hero.Link, UriKind.Relative);
+        NMHomeCard card = KitCards.HomeCard(hero.Card);
 
         // Today only the desktop home card has these two buttons, between play and info.
-        return (ClientInfo.Device.Screen == Screen.Desktop) switch
+        return ClientInfo.Device.Screen switch
         {
-            true => card.WithActions(Seen(link), TitleActions.Like(link, data.HeroIsLiked)),
-            false => card,
+            Screen.Desktop => card.WithActions(await Seen(hero), await Like(hero)),
+            _ => card,
         };
     }
 
-    // Today's button writes nothing (issue: toggle seen has no write), so it is drawn and cannot be pressed.
-    private static UiAction Seen(Uri link) =>
-        new UiAction
+    private async Task<UiAction> Like(HomeHero hero) =>
+        TitleActions.Like(
+            new Uri(hero.Card.Link, UriKind.Relative),
+            await titles.IsLiked(hero.Kind, hero.Id, Aborted)
+        );
+
+    private async Task<UiAction?> Seen(HomeHero hero) =>
+        ClientInfo.Account.Can(MediaPermissionKeys.HistoryWrite) switch
         {
-            Id = "seen",
-            Action = new() { Kind = "none", Target = link.OriginalString },
-        }
-            .WithTitle("Toggle seen")
-            .WithIcon("check")
-            .AsToggle(false)
-            .Disabled();
+            true => TitleActions
+                .Seen(hero.Kind, hero.Id, await titles.IsWatched(hero.Kind, hero.Id, Aborted))
+                .WithTitle(SeenTitle),
+            false => null,
+        };
 
     // The hero of a TV.
     [Slot]
@@ -109,12 +114,12 @@ public class HomePageController(
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHero?> Hero()
     {
-        HeroCard? hero = (await Load()).Hero;
+        HomeHero? hero = (await Load()).Hero;
 
         return hero switch
         {
             null => null,
-            _ => KitCards.Hero(hero),
+            _ => KitCards.Hero(hero.Card),
         };
     }
 
@@ -204,28 +209,23 @@ public class HomePageController(
             .FirstOrDefault();
 
         if (first is null)
-            return new(HomeContent.Titles, null, false, continueWatching, genreRows);
+            return new(HomeContent.Titles, null, continueWatching, genreRows);
 
-        int id = int.Parse(first.Id);
-        return new(
-            HomeContent.Titles,
-            await HeroOf(first, id),
-            await titles.IsLiked(first.Kind, id, Aborted),
-            continueWatching,
-            genreRows
-        );
+        return new(HomeContent.Titles, await HeroOf(first), continueWatching, genreRows);
     }
 
-    private async Task<HeroCard> HeroOf(PageCard first, int id)
+    private async Task<HomeHero> HeroOf(PageCard first)
     {
+        int id = int.Parse(first.Id);
         HeroArt art = await titles.HeroArt(first.Kind, id, Aborted);
-
-        return HeroCard.From(first) with
+        HeroCard card = HeroCard.From(first) with
         {
             Poster = art.Poster ?? first.Poster,
             PosterIsTextless = art.PosterIsTextless,
             Logo = art.Logo ?? first.Logo,
         };
+
+        return new(first.Kind, id, card);
     }
 
     // One row per genre with a playable title, by name; each row a random pick of its titles.
@@ -318,14 +318,16 @@ public enum HomeContent
 /// <summary>One row of the home: a library's newest or a genre.</summary>
 public sealed record HomeRow(string Id, Text Title, string MoreLink, IReadOnlyList<PageCard> Items);
 
+/// <summary>The title the home leads with.</summary>
+public sealed record HomeHero(string Kind, int Id, HeroCard Card);
+
 /// <summary>Everything the home slots show, read once per request.</summary>
 public sealed record HomeLoad(
     HomeContent Content,
-    HeroCard? Hero,
-    bool HeroIsLiked,
+    HomeHero? Hero,
     IReadOnlyList<PageCard> ContinueWatching,
     IReadOnlyList<HomeRow> GenreRows
 )
 {
-    public static HomeLoad Empty(HomeContent content) => new(content, null, false, [], []);
+    public static HomeLoad Empty(HomeContent content) => new(content, null, [], []);
 }

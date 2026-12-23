@@ -12,6 +12,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Routing;
 using Newtonsoft.Json.Linq;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
 using NoMercy.Tests.Pages.Media;
@@ -48,7 +49,11 @@ public sealed class RunePageGoldenTests
         [
             new(
                 "home.desktop.json",
-                () => HomePageSlotTests.PageFor(Screen.Desktop),
+                () =>
+                    HomePageSlotTests.PageFor(
+                        Screen.Desktop,
+                        rights: MediaPermissionKeys.HistoryWrite
+                    ),
                 "/api/v1/home",
                 null
             ),

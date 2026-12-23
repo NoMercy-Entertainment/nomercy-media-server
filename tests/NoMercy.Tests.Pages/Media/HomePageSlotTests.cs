@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json.Linq;
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.Continue;
 using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
@@ -39,7 +40,8 @@ public class HomePageSlotTests
         Guid? user = null,
         bool manager = false,
         string language = "en",
-        BudgetDatabase? over = null
+        BudgetDatabase? over = null,
+        params string[] rights
     )
     {
         BudgetDatabase database = over ?? PageDatabases.Home;
@@ -51,7 +53,7 @@ public class HomePageSlotTests
             new TitleQueries(database.Viewing(user, language))
         )
         {
-            ControllerContext = PageDatabases.ContextFor(screen, language, user, manager),
+            ControllerContext = PageDatabases.ContextFor(screen, language, user, manager, rights),
         };
     }
 
@@ -126,15 +128,18 @@ public class HomePageSlotTests
     [Fact]
     public async Task HomeCard_OnADesktop_DeclaresSeenAndLike()
     {
-        NMHomeCard? card = await PageFor(Screen.Desktop).HomeCard();
+        NMHomeCard? card = await PageFor(Screen.Desktop, rights: MediaPermissionKeys.HistoryWrite)
+            .HomeCard();
 
         Assert.Equal(["seen", "like"], card?.Actions?.Select(action => action.Id));
 
         UiAction seen = card!.Actions![0];
         Assert.Equal(
-            ("check", "Toggle seen", false, true),
+            ("check", "Toggle seen", false, null),
             (seen.Icon, seen.Title?.Key, seen.IsOn, seen.IsDisabled)
         );
+        Assert.Equal(("POST", "/userData/seen"), (seen.Action.Method, seen.Action.Target));
+        Assert.Equal(("DELETE", "/userData/seen"), (seen.Undo?.Method, seen.Undo?.Target));
 
         UiAction like = card.Actions[1];
         Assert.Equal(
@@ -159,6 +164,27 @@ public class HomePageSlotTests
         NMHomeCard? card = await PageFor(Screen.Desktop, PageDatabases.Liker).HomeCard();
 
         Assert.True(card?.Actions?.Single(action => action.Id == "like").IsOn);
+    }
+
+    [Fact]
+    public async Task HomeCard_OnADesktop_AWatchedTitleHasItsSeenOn()
+    {
+        NMHomeCard? card = await PageFor(
+                Screen.Desktop,
+                PageDatabases.Liker,
+                rights: MediaPermissionKeys.HistoryWrite
+            )
+            .HomeCard();
+
+        Assert.True(card?.Actions?.Single(action => action.Id == "seen").IsOn);
+    }
+
+    [Fact]
+    public async Task HomeCard_ForAViewerWhoMayNotWriteTheHistory_HasNoSeen()
+    {
+        NMHomeCard? card = await PageFor(Screen.Desktop).HomeCard();
+
+        Assert.Equal(["like"], card?.Actions?.Select(action => action.Id));
     }
 
     // The phone and tablet homes have no such buttons today.
@@ -391,10 +417,10 @@ public class HomePageSlotTests
         Assert.Equal(UiLimits.MaximumCardsInCarousel, Assert.Single(rows).Items.Count);
     }
 
-    // The home card draws the like state of the hero, so a like reloads it.
+    // Every load picks another title, so a press on the card's own heart must not reload the card.
     [Fact]
-    public void HomeCard_ReloadsWhenAVideoLikeChanges() =>
-        Assert.NotEmpty(
+    public void HomeCard_KeepsItsTitleWhenAVideoLikeChanges() =>
+        Assert.Empty(
             typeof(HomePageController)
                 .GetMethod(nameof(HomePageController.HomeCard))!
                 .GetCustomAttributes(typeof(UpdateOnAttribute<VideoLike>), inherit: false)
