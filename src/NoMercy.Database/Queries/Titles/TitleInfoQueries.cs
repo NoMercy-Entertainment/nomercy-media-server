@@ -28,12 +28,16 @@ public enum RelatedKind
     Similar,
 }
 
-/// <summary>One season of a show, as the season card shows it.</summary>
-public sealed record SeasonRow(int SeasonNumber, string? Title, string? Poster, int EpisodeCount);
+/// <summary>One season of a show, as the season picker names it.</summary>
+public sealed record SeasonRow(int SeasonNumber, string? Title);
 
 /// <summary>The blocks of one movie or show page. The viewer's context holds only the titles the viewer can see.</summary>
 public sealed class TitleInfoQueries(ViewerContexts contexts)
 {
+    // How many people a row holds, as today's info page.
+    private const int CastLimit = 150;
+    private const int CrewLimit = 50;
+
     private Guid UserId => contexts.Viewer.UserId;
 
     private string? Language => contexts.Viewer.Language;
@@ -84,11 +88,20 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             core.Title,
             OfCountry(facts, contexts.Viewer.Country),
             core.OnWatchList,
+            core.Watched,
             await CanPlay(context, kind, id, ct),
             await ListsOf(context, UserId, ct),
             await NextUpOf(context, kind, id, ct),
             await TitleHeadLists.UntaggedBackdrop(context, isShow, id, ct)
         );
+    }
+
+    /// <summary>What the main button plays for the viewer; null when nothing is left to watch.</summary>
+    public async Task<ContinueTarget?> NextUp(string kind, int id, CancellationToken ct)
+    {
+        await using MediaContext context = await contexts.Open(ct);
+
+        return await NextUpOf(context, kind, id, ct);
     }
 
     // The same continue-watching rule as the info response: what the main button plays for the viewer.
@@ -159,11 +172,16 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             _ => context.Movies.Playable().AnyAsync(movie => movie.Id == id, ct),
         };
 
-    // Only the providers of the viewer's country show on the hero.
+    // The hero names each service of the viewer's country once, however many offers it has.
     private static TitleHeadFacts OfCountry(TitleHeadFacts facts, string country) =>
         facts with
         {
-            Providers = [.. facts.Providers.Where(provider => provider.CountryCode == country)],
+            Providers =
+            [
+                .. facts
+                    .Providers.Where(provider => provider.CountryCode == country)
+                    .DistinctBy(provider => provider.ProviderId),
+            ],
         };
 
     private static Task<List<HeroList>> ListsOf(
@@ -207,31 +225,56 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
     /// <summary>The people who act in the title, by the order of their role, each once.</summary>
     public Task<List<PersonRow>> Cast(string kind, int id, CancellationToken ct) =>
         Read(ct, context =>
-            PeopleOf(
-                context
-                    .Casts.Where(cast =>
-                        kind == MediaTypes.TvMediaType ? cast.TvId == id : cast.MovieId == id
-                    )
-                    .OrderBy(cast => cast.Role.Order)
-                    .ThenBy(cast => cast.Id)
-                    .Select(cast => cast.Person),
-                ct
-            )
+            context
+                .Casts.Where(cast =>
+                    kind == MediaTypes.TvMediaType ? cast.TvId == id : cast.MovieId == id
+                )
+                .ByRole()
+                .EachOnce(CastLimit, ct)
         );
 
     /// <summary>The people who made the title, by the order of their job, each once.</summary>
     public Task<List<PersonRow>> Crew(string kind, int id, CancellationToken ct) =>
-        Read(ct, context =>
-            PeopleOf(
-                context
-                    .Crews.Where(crew =>
-                        kind == MediaTypes.TvMediaType ? crew.TvId == id : crew.MovieId == id
-                    )
-                    .OrderBy(crew => crew.Job.Order)
-                    .ThenBy(crew => crew.Id)
-                    .Select(crew => crew.Person),
+        Read(ct, context => CrewOf(context, kind, id).ByJob().EachOnce(CrewLimit, ct));
+
+    /// <summary>The first writer, then the first director; one card when that is the same person.</summary>
+    public Task<List<PersonRow>> WriterAndDirector(string kind, int id, CancellationToken ct) =>
+        Read<PersonRow>(ct, async context =>
+        {
+            List<PersonRow> writers = await FirstWith(
+                context,
+                kind,
+                id,
+                TitleHeadLists.WriterTask,
                 ct
-            )
+            );
+            List<PersonRow> directors = await FirstWith(
+                context,
+                kind,
+                id,
+                TitleHeadLists.DirectorTask,
+                ct
+            );
+
+            return [.. writers.Concat(directors).DistinctBy(person => person.Id)];
+        });
+
+    private static Task<List<PersonRow>> FirstWith(
+        MediaContext context,
+        string kind,
+        int id,
+        string task,
+        CancellationToken ct
+    ) =>
+        CrewOf(context, kind, id)
+            .Where(crew => crew.Job.Task == task)
+            .ByJob()
+            .Take(1)
+            .EachOnce(1, ct);
+
+    private static IQueryable<Crew> CrewOf(MediaContext context, string kind, int id) =>
+        context.Crews.Where(crew =>
+            kind == MediaTypes.TvMediaType ? crew.TvId == id : crew.MovieId == id
         );
 
     /// <summary>The seasons of a show, in order. A movie has none.</summary>
@@ -240,12 +283,7 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             context
                 .Seasons.Where(season => kind == MediaTypes.TvMediaType && season.TvId == id)
                 .OrderBy(season => season.SeasonNumber)
-                .Select(season => new SeasonRow(
-                    season.SeasonNumber,
-                    season.Title,
-                    season.Poster,
-                    season.EpisodeCount
-                ))
+                .Select(season => new SeasonRow(season.SeasonNumber, season.Title))
                 .AsNoTracking()
                 .ToListAsync(ct)
         );
@@ -355,14 +393,4 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             MediaTypes.TvMediaType => TitleLists.CardsOf(context, [], ids, language, ct),
             _ => TitleLists.CardsOf(context, ids, [], language, ct),
         };
-
-    internal static async Task<List<PersonRow>> PeopleOf(
-        IQueryable<Person> ordered,
-        CancellationToken ct
-    )
-    {
-        List<PersonRow> rows = await ordered.AsCards().AsNoTracking().ToListAsync(ct);
-
-        return [.. rows.DistinctBy(row => row.Id)];
-    }
 }

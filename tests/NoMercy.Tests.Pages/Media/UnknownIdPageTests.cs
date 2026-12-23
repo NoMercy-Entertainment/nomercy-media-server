@@ -146,25 +146,18 @@ public class UnknownIdPageTests
 
     public static TheoryData<string> Names => [.. Cases.Select(item => item.Name)];
 
-    private static InfoPageController InfoPage() =>
-        new(
-            new InfoPageProvider(
-                new TitleInfoQueries(Video.Viewing()),
-                new TitleQueries(Video.Viewing()),
-                new TitleHeadQueries(Video.Viewing()),
-                new SeasonEpisodeQueries(Video.Viewing()),
-                NoTmdb.Movies,
-                NoTmdb.Shows,
-                NoTmdb.Config
-            )
-        );
+    private static InfoPageController InfoPage() => InfoPages.On(Video);
 
     // The route values of a case: the info page also has its kind in the route.
     private static (string Name, object Value)[] Route(Case item, string id) =>
         item.Kind switch
         {
             null => [("id", id)],
-            { } kind => [("kind", kind), ("id", id)],
+            { } kind =>
+            [
+                ("kind", kind),
+                ("id", id),
+            ],
         };
 
     private static WatchPageController WatchPage() =>

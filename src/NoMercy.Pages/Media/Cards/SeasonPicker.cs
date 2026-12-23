@@ -1,0 +1,101 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Queries.TvShows;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Extensions;
+using NoMercy.Rune;
+
+namespace NoMercy.Pages.Media.Cards;
+
+/// <summary>The seasons of a show in one picker: each season is a row of its episodes.</summary>
+public static class SeasonPicker
+{
+    public const string NextTitle = "Next";
+    public const string AnnouncedTitle = "To be announced";
+
+    private const int FirstSeason = 1;
+
+    /// <summary>A TV lists only what plays; the other screens list every season and episode.</summary>
+    public static NMRowPicker? From(ShowSeasons show, Screen screen, int rolloverPercent)
+    {
+        ILookup<int, EpisodeRow> episodes = show
+            .Episodes.Where(episode => episode.Available || screen != Screen.Tv)
+            .ToLookup(episode => episode.SeasonNumber);
+        List<SeasonRow> seasons =
+        [
+            .. show.Seasons.Where(season =>
+                screen != Screen.Tv || episodes.Contains(season.SeasonNumber)
+            ),
+        ];
+
+        return seasons.Count switch
+        {
+            0 => null,
+            _ => new NMRowPicker()
+                .WithSelected(OpenSeason(seasons, show.NextUp))
+                .WithRows(
+                    seasons.Select(season =>
+                        Row(
+                            season,
+                            episodes[season.SeasonNumber]
+                                .Select(episode => Card(episode, show.NextUp, rolloverPercent))
+                        )
+                    )
+                ),
+        };
+    }
+
+    // The season the viewer is in, else season 1, else the first.
+    private static int OpenSeason(List<SeasonRow> seasons, ContinueTarget? nextUp)
+    {
+        int next = seasons.FindIndex(season => season.SeasonNumber == nextUp?.Season);
+        int first = seasons.FindIndex(season => season.SeasonNumber == FirstSeason);
+
+        return next switch
+        {
+            >= 0 => next,
+            _ => Math.Max(first, 0),
+        };
+    }
+
+    // The row has an id of its own, so a pick stays on its season when the list changes.
+    private static NMCarousel Row(SeasonRow season, IEnumerable<NMEpisodeCard> episodes) =>
+        new NMCarousel()
+            .WithId($"season-{season.SeasonNumber}")
+            .WithTitle(Words.Verbatim($"{season.SeasonNumber} - {NameOf(season)}"))
+            .WithItems(episodes.DefaultIfEmpty(Announced()));
+
+    private static string NameOf(SeasonRow season) =>
+        season.Title ?? $"Season {season.SeasonNumber}";
+
+    // A card's name is data, so the server translates this one itself.
+    private static NMEpisodeCard Announced() =>
+        new NMEpisodeCard().WithName(AnnouncedTitle.Localize()).WithUnavailable();
+
+    private static NMEpisodeCard Card(
+        EpisodeRow episode,
+        ContinueTarget? nextUp,
+        int rolloverPercent
+    )
+    {
+        NMEpisodeCard card = EpisodeCards.From(episode, rolloverPercent);
+        bool isNext =
+            nextUp?.Season == episode.SeasonNumber && nextUp.Episode == episode.EpisodeNumber;
+
+        return isNext switch
+        {
+            true => card.WithMark(NextTitle),
+            false => card,
+        };
+    }
+}

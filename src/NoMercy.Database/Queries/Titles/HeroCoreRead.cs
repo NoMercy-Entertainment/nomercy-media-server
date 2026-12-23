@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Database.Viewers;
@@ -61,6 +63,13 @@ internal static class HeroCoreRead
         where T : MovieScalar
     {
         Guid userId = viewer.UserId;
+        // A show counts as watched once every episode with a file was finished.
+        IQueryable<Episode> playable = context.Episodes.Where(episode =>
+            episode.TvId == id && episode.VideoFiles.Any()
+        );
+        IQueryable<WatchHistory> history = context.WatchHistory.Where(play =>
+            play.UserId == userId
+        );
 
         HeroRow<T>? row = await cards
             .Join(
@@ -75,6 +84,12 @@ internal static class HeroCoreRead
                         OnWatchList = context.WatchListItems.Any(item =>
                             item.UserId == userId && (isShow ? item.TvId == id : item.MovieId == id)
                         ),
+                        Watched = isShow
+                            ? playable.Any()
+                                && playable.All(episode =>
+                                    history.Any(play => play.EpisodeId == episode.Id)
+                                )
+                            : history.Any(play => play.MovieId == id),
                     }
             )
             .AsNoTracking()
@@ -84,7 +99,7 @@ internal static class HeroCoreRead
         return row switch
         {
             null => null,
-            _ => new(row.Card, row.Scalar.ToFacts(), row.OnWatchList),
+            _ => new(row.Card, row.Scalar.ToFacts(), row.OnWatchList, row.Watched),
         };
     }
 
@@ -94,5 +109,6 @@ internal static class HeroCoreRead
         public required TitleCardRow Card { get; init; }
         public required T Scalar { get; init; }
         public bool OnWatchList { get; init; }
+        public bool Watched { get; init; }
     }
 }

@@ -19,26 +19,49 @@ using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
+using NoMercy.Pages.Media.Watch;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
+using UserData = NoMercy.Database.Models.Users.UserData;
 
 namespace NoMercy.Pages.Media.Info;
 
 /// <summary>The info page of a movie or a show: the hero, then one row per block.</summary>
 [Tags("Media")]
 [Page("pages/{kind:regex(^(movie|tv)$)}/{id}")]
-public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
+public class InfoPageController(
+    InfoPageProvider infoPageProvider,
+    WatchResumeSettings resumeSettings
+) : MediaPage
 {
+    public const string WriterAndDirectorTitle = "Writer & Director";
+
+    private Task<InfoHeroRow?>? _hero;
+
+    // One query for the page: the title, its facts, the viewer's lists and the like and watch list state.
+    private Task<InfoHeroRow?> HeroLoad(string kind, string id) =>
+        _hero ??= infoPageProvider.Hero(kind, RouteId.Number(id), ClientInfo.Language, Aborted);
+
+    // The big picture of a TV page stands still, as on its home; the buttons are the first row under it.
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHero?> BigPicture(string kind, string id) =>
+        (await HeroLoad(kind, id))?.ToBigPicture();
+
     [Slot]
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
     [Words(
         TitleActions.FavoriteTitle,
         TitleActions.WatchListTitle,
+        TitleActions.RemoveWatchListTitle,
         TitleActions.PlayTitle,
         TitleActions.ResumeTitle,
         TitleActions.NotAvailableTitle,
+        TitleActions.WatchOptionsTitle,
         TitleActions.TrailerTitle,
+        TitleActions.SeenTitle,
         TitleActions.ShareTitle,
         TitleActions.AddToListTitle,
         TitleActions.NoListsTitle,
@@ -53,36 +76,54 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
     )]
     public async Task<NMInfoHero?> InfoHero(string kind, string id)
     {
-        // One query: the title, its facts, the viewer's lists and the like and watch list state.
-        InfoHeroRow? hero = await infoPageProvider.Hero(
-            kind,
-            RouteId.Number(id),
-            ClientInfo.Language,
-            Aborted
-        );
+        InfoHeroRow? hero = await HeroLoad(kind, id);
         string manage = kind switch
         {
             MediaTypes.TvMediaType => MediaPermissionKeys.TvManage,
             _ => MediaPermissionKeys.MoviesManage,
         };
 
+        HeroViewer viewer = new(
+            ClientInfo.Device.Screen,
+            ClientInfo.Account.Can(manage),
+            ClientInfo.Account.Can(MediaPermissionKeys.HistoryWrite)
+        );
+
         // No title for this viewer: no hero, so the page answers 404.
-        return hero?.ToInfoHero(kind, ClientInfo.Account.Can(manage));
+        return hero?.ToInfoHero(kind, viewer);
     }
 
-    // The season card opens the show on that season, as today's seasons row does.
+    // Today the apps open the season the viewer is in and mark the next episode; the desktop page does neither.
     [Slot]
     [When(MediaTypes.TvMediaType)]
-    [UpdateOn(When.PageLoad)]
-    public async Task<NMCarousel?> Seasons(string kind, string id)
+    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<UserData>]
+    [Words(SeasonPicker.NextTitle)]
+    public async Task<NMRowPicker?> Seasons(string kind, string id)
     {
-        int showId = RouteId.Number(id);
-        List<SeasonRow> seasons = await infoPageProvider.Seasons(kind, showId, Aborted);
-
-        return CardRows.From(
-            RowKind.Seasons,
-            seasons.Select(season => PageCard.From(season, showId))
+        Screen screen = ClientInfo.Device.Screen;
+        ShowSeasons show = await infoPageProvider.Seasons(
+            RouteId.Number(id),
+            withNextUp: screen != Screen.Desktop,
+            Aborted
         );
+
+        return SeasonPicker.From(show, screen, resumeSettings.RolloverPercent);
+    }
+
+    // The TV hero has no tag lists, so its makers have a row of their own.
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    [Words(WriterAndDirectorTitle)]
+    public async Task<NMCarousel?> WriterAndDirector(string kind, string id)
+    {
+        List<PersonRow> people = await infoPageProvider.WriterAndDirector(
+            kind,
+            RouteId.Number(id),
+            Aborted
+        );
+
+        return CardRows.From(WriterAndDirectorTitle, people.Select(PageCard.From));
     }
 
     [Slot]
@@ -103,12 +144,15 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
         return CardRows.From(RowKind.Crew, people.Select(PageCard.From));
     }
 
+    // The TV page ends at the crew, as today: the picture and related rows are for the other screens.
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad)]
     public Task<NMCarousel?> Posters(string kind, string id) =>
         Pictures(RowKind.Posters, kind, id, "poster", "2/3");
 
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad)]
     public Task<NMCarousel?> Backdrops(string kind, string id) =>
         Pictures(RowKind.Backdrops, kind, id, "backdrop", "16/9");
@@ -131,11 +175,13 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
     }
 
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
     public Task<NMCarousel?> Recommendations(string kind, string id) =>
         Related(RowKind.Recommendations, RelatedKind.Recommendations, kind, id);
 
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
     public Task<NMCarousel?> Similar(string kind, string id) =>
         Related(RowKind.Similar, RelatedKind.Similar, kind, id);

@@ -1,6 +1,14 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <I18N>
   <Entry>
+    <Key>Next</Key>
+    <Value lang="nl">Volgende</Value>
+  </Entry>
+  <Entry>
+    <Key>To be announced</Key>
+    <Value lang="nl">Nog niet bekend</Value>
+  </Entry>
+  <Entry>
     <Key>The Effortless Encoder</Key>
     <Value lang="nl">De Moeiteloze Encoder</Value>
   </Entry>

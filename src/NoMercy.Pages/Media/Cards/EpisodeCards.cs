@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
+using NoMercy.Database;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
 
@@ -38,20 +40,29 @@ public static class EpisodeCards
             .WithName(row.Title)
             .WithDuration(row.DurationSeconds)
             .WithProgress(row.Progress)
-            .WithWatched(row.Progress * Percent > rolloverPercent)
-            .WithLink(
-                $"/tv/{row.TvId}/watch?season={row.SeasonNumber}&episode={row.EpisodeNumber}"
-            );
+            .WithWatched(row.Progress * Percent > rolloverPercent);
 
-        return WithOptional(card, row);
+        return WithOptional(WithPlay(card, row), row);
     }
+
+    // An episode without a file opens nothing.
+    private static NMEpisodeCard WithPlay(NMEpisodeCard card, EpisodeRow row) =>
+        row.Available switch
+        {
+            true => card.WithLink(
+                $"/tv/{row.TvId}/watch?season={row.SeasonNumber}&episode={row.EpisodeNumber}"
+            ),
+            false => card.WithUnavailable(),
+        };
 
     private static NMEpisodeCard WithOptional(NMEpisodeCard card, EpisodeRow row)
     {
         if (row.Still is not null)
             card = card.WithStill(row.Still);
+        if (ColorPalette.FromJsonOrNull(row.ColorPalette) is { } palette)
+            card = card.WithColorPalette(KitPalette.Of(palette));
         if (row.AirDate is { } airDate)
-            card = card.WithAirDate(airDate.ToString("yyyy-MM-dd"));
+            card = card.WithAirDate(airDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
         return card;
     }

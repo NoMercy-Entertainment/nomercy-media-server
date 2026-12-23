@@ -171,22 +171,6 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Watch on"
-                  },
-                  "kind": "provider",
-                  "items": [
-                    {
-                      "id": 61,
-                      "name": "Made-up Stream"
-                    }
-                  ],
-                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~6"
-                }
-              },
-              {
-                "component": "NMTags",
-                "props": {
-                  "header": {
                     "key": "External links"
                   },
                   "items": [
@@ -201,7 +185,7 @@
                       "link": "https://imdb.com/title/tt0000601"
                     }
                   ],
-                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~7"
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~6"
                 }
               },
               {
@@ -243,6 +227,32 @@
                       "key": "yt601"
                     }
                   ]
+                }
+              },
+              {
+                "id": "seen",
+                "title": {
+                  "key": "components.cards.mark_as_watched"
+                },
+                "icon": "check",
+                "action": {
+                  "kind": "request",
+                  "target": "/userData/seen",
+                  "method": "POST",
+                  "body": {
+                    "id": "601",
+                    "type": "movie"
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/userData/seen",
+                  "method": "DELETE",
+                  "body": {
+                    "id": "601",
+                    "type": "movie"
+                  }
                 }
               },
               {
@@ -448,6 +458,7 @@
                 "component": "NMCard",
                 "props": {
                   "link": "/person/7601",
+                  "subtitle": "Director",
                   "title": "Dana Director",
                   "kind": "person",
                   "id": "/pages/movie/601/Crew#NMCarousel/NMCard"
@@ -457,6 +468,7 @@
                 "component": "NMCard",
                 "props": {
                   "link": "/person/7602",
+                  "subtitle": "Writer",
                   "title": "Wes Writer",
                   "kind": "person",
                   "id": "/pages/movie/601/Crew#NMCarousel/NMCard~2"

@@ -23,6 +23,9 @@ namespace NoMercy.Database.Queries.Titles;
 /// </summary>
 public sealed class CollectionInfoQueries(ViewerContexts contexts)
 {
+    // How many people a row holds, as today's collection page.
+    private const int PeopleLimit = 50;
+
     /// <summary>The card of the collection itself, or null when the user cannot see it.</summary>
     public async Task<OverviewCardRow?> Card(int id, string? language, CancellationToken ct)
     {
@@ -59,14 +62,10 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts)
         Seen(
             id,
             (context, movies) =>
-                TitleInfoQueries.PeopleOf(
-                    context
-                        .Casts.Where(cast => movies.Contains(cast.MovieId))
-                        .OrderBy(cast => cast.Role.Order)
-                        .ThenBy(cast => cast.Id)
-                        .Select(cast => cast.Person),
-                    ct
-                ),
+                context
+                    .Casts.Where(cast => movies.Contains(cast.MovieId))
+                    .ByRole()
+                    .EachOnce(PeopleLimit, ct),
             ct
         );
 
@@ -75,14 +74,10 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts)
         Seen(
             id,
             (context, movies) =>
-                TitleInfoQueries.PeopleOf(
-                    context
-                        .Crews.Where(crew => movies.Contains(crew.MovieId))
-                        .OrderBy(crew => crew.Job.Order)
-                        .ThenBy(crew => crew.Id)
-                        .Select(crew => crew.Person),
-                    ct
-                ),
+                context
+                    .Crews.Where(crew => movies.Contains(crew.MovieId))
+                    .ByJob()
+                    .EachOnce(PeopleLimit, ct),
             ct
         );
 

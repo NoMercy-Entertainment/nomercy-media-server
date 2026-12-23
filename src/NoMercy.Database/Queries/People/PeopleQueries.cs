@@ -14,8 +14,15 @@ using NoMercy.Database.Viewers;
 
 namespace NoMercy.Database.Queries.People;
 
-/// <summary>One person of the people list, as the card of that person shows them.</summary>
-public sealed record PersonRow(int Id, string Name, string? Profile, string? ColorPalette);
+/// <summary>One person as their card shows them; <paramref name="Credit"/> is their character or job in a cast or crew row.</summary>
+public sealed record PersonRow(
+    int Id,
+    string Name,
+    string? Profile,
+    string? ColorPalette,
+    bool HasDied = false,
+    string? Credit = null
+);
 
 /// <summary>The people with a cast credit in a title the user sees.</summary>
 public sealed class PeopleQueries(ViewerContexts contexts)

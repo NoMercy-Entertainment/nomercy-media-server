@@ -29,6 +29,7 @@ internal static class InfoBaselineCatalog
     public const int BareFilmId = 603;
     public const int StartedFilmId = 604;
     public const int FinishedFilmId = 605;
+    public const int UnofferedFilmId = 606;
     public const int ShowId = 2001;
     public const int Episodes = 24;
     public const int TvdbId = 2001001;
@@ -48,15 +49,8 @@ internal static class InfoBaselineCatalog
             BudgetDatabase.FilmsId
         );
         full.ImdbId = "tt0000601";
-        Movie offline = BudgetDatabase.AddMovie(
-            context,
-            OfflineFilmId,
-            "Offline Film",
-            BudgetDatabase.FilmsId
-        );
-        context.VideoFiles.Remove(
-            context.VideoFiles.Local.First(file => file.MovieId == OfflineFilmId)
-        );
+        AddMovieWithoutAFile(context, OfflineFilmId, "Offline Film");
+        AddMovieWithoutAFile(context, UnofferedFilmId, "Unoffered Film");
         SeedWatchedFilms(context);
         BudgetDatabase.AddMovie(context, BareFilmId, "Bare Film", BudgetDatabase.FilmsId);
         context.Images.Remove(context.Images.Local.First(image => image.Id == BareFilmId + 50000));
@@ -69,7 +63,14 @@ internal static class InfoBaselineCatalog
 
         SeedPeople(context);
         SeedExtras(context);
+        SeedProviders(context);
         context.LibraryUser.Add(new(BudgetDatabase.FilmsId, Bare));
+    }
+
+    private static void AddMovieWithoutAFile(MediaContext context, int id, string title)
+    {
+        BudgetDatabase.AddMovie(context, id, title, BudgetDatabase.FilmsId);
+        context.VideoFiles.Remove(context.VideoFiles.Local.First(file => file.MovieId == id));
     }
 
     // Two hours long: ten minutes in leaves 110 minutes; seven seconds from the end is finished.
@@ -149,22 +150,6 @@ internal static class InfoBaselineCatalog
                 Site = "YouTube",
                 Src = "yt601",
             },
-            new WatchProvider { Id = 61, Name = "Made-up Stream" },
-            new WatchProvider { Id = 62, Name = "Elsewhere Stream" },
-            new WatchProviderMedia
-            {
-                WatchProviderId = 61,
-                MovieId = FullFilmId,
-                CountryCode = "US",
-                ProviderType = "flatrate",
-            },
-            new WatchProviderMedia
-            {
-                WatchProviderId = 62,
-                MovieId = FullFilmId,
-                CountryCode = "NL",
-                ProviderType = "flatrate",
-            },
             Picture(91, "poster", "en", "/poster-en.jpg", 5),
             Picture(92, "poster", "fr", "/poster-fr.jpg", 9),
             Picture(93, "backdrop", "en", "/backdrop-en.jpg", 6),
@@ -184,6 +169,44 @@ internal static class InfoBaselineCatalog
             }
         );
     }
+
+    // The film with a file and the film without one are both on the same services.
+    private static void SeedProviders(MediaContext context)
+    {
+        context.AddRange(
+            new WatchProvider
+            {
+                Id = 61,
+                Name = "Made-up Stream",
+                DisplayPriority = 1,
+            },
+            new WatchProvider { Id = 62, Name = "Elsewhere Stream" },
+            new WatchProvider
+            {
+                Id = 63,
+                Name = "Second Stream",
+                DisplayPriority = 2,
+            }
+        );
+
+        foreach (int film in (int[])[FullFilmId, OfflineFilmId])
+            context.AddRange(
+                Offer(film, 61, "US", "flatrate"),
+                Offer(film, 61, "US", "rent"),
+                Offer(film, 62, "NL", "flatrate"),
+                Offer(film, 63, "US", "buy")
+            );
+    }
+
+    private static WatchProviderMedia Offer(int film, int provider, string country, string type) =>
+        new()
+        {
+            WatchProviderId = provider,
+            MovieId = film,
+            CountryCode = country,
+            ProviderType = type,
+            Link = $"https://example.com/watch/{film}",
+        };
 
     private static Image Picture(int id, string type, string? language, string path, double vote) =>
         new()

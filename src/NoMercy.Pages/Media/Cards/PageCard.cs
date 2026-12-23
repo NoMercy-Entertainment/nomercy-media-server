@@ -24,6 +24,8 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>One title as a page card draws it, made from a query row.</summary>
 public sealed record PageCard
 {
+    private const string VoiceMark = "(voice)";
+
     public required string Kind { get; init; }
     public required string Id { get; init; }
     public required string Title { get; init; }
@@ -80,10 +82,23 @@ public sealed record PageCard
         {
             Kind = "person",
             Id = row.Id.ToString(),
-            Title = row.Name,
+            Title = row.HasDied switch
+            {
+                true => $"{row.Name} †",
+                false => row.Name,
+            },
             Link = $"/person/{row.Id}",
             Poster = row.Profile,
             ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette),
+            Subtitle = CreditOf(row),
+        };
+
+    // A voice role is named by its character alone.
+    private static string? CreditOf(PersonRow row) =>
+        row.Credit?.Replace(VoiceMark, string.Empty).Trim() switch
+        {
+            null or "" => null,
+            { } credit => credit,
         };
 
     // The biography is the overview of the head card.
@@ -97,17 +112,6 @@ public sealed record PageCard
             Overview = facts.Biography,
             Poster = facts.Profile,
             ColorPalette = ColorPalette.FromJsonOrNull(facts.ColorPalette),
-        };
-
-    public static PageCard From(SeasonRow row, int tvId) =>
-        new()
-        {
-            Kind = "season",
-            Id = row.SeasonNumber.ToString(),
-            Title = row.Title ?? $"Season {row.SeasonNumber}",
-            Link = $"/tv/{tvId}/season/{row.SeasonNumber}",
-            Poster = row.Poster,
-            NumberOfItems = row.EpisodeCount,
         };
 
     // A collection drops its " Collection" suffix, as today's cards do.

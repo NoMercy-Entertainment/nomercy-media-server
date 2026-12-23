@@ -21,6 +21,7 @@ using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -173,15 +174,28 @@ public sealed class ViewerAccessTests : IDisposable
             .Equal(PersonId);
 
     [Fact]
-    public async Task Seasons_ViewerWithoutTheLibrary_ReturnsNone() =>
-        (await Outsider.Seasons(MediaTypes.TvMediaType, ShowId, default)).Should().BeEmpty();
+    public async Task Seasons_ViewerWithoutTheLibrary_ReturnsNothing()
+    {
+        ShowSeasons show = await Outsider.Seasons(ShowId, withNextUp: true, default);
+
+        show.Seasons.Should().BeEmpty();
+        show.Episodes.Should().BeEmpty();
+        show.NextUp.Should().BeNull();
+    }
 
     [Fact]
-    public async Task Seasons_ViewerWithTheLibrary_ReturnsTheSeason() =>
-        (await Member.Seasons(MediaTypes.TvMediaType, ShowId, default))
-            .Select(season => season.SeasonNumber)
-            .Should()
-            .Equal(1);
+    public async Task Seasons_ViewerWithTheLibrary_ReturnsTheSeasonItsEpisodesAndTheNextOne()
+    {
+        ShowSeasons show = await Member.Seasons(ShowId, withNextUp: true, default);
+
+        show.Seasons.Select(season => season.SeasonNumber).Should().Equal(1);
+        show.Episodes.Should().HaveCount(2);
+        show.NextUp?.Episode.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Seasons_WithoutNextUp_LeavesTheNextEpisodeOut() =>
+        (await Member.Seasons(ShowId, withNextUp: false, default)).NextUp.Should().BeNull();
 
     [Fact]
     public async Task Related_ViewerWithoutTheLibrary_ReturnsNone() =>
@@ -209,14 +223,6 @@ public sealed class ViewerAccessTests : IDisposable
             .Select(card => card.Id)
             .Should()
             .Equal(OtherFilmId);
-
-    [Fact]
-    public async Task Episodes_ViewerWithoutTheLibrary_ReturnsNone() =>
-        (await Outsider.Episodes(ShowId, default)).Should().BeEmpty();
-
-    [Fact]
-    public async Task Episodes_ViewerWithTheLibrary_ReturnsTheEpisodes() =>
-        (await Member.Episodes(ShowId, default)).Should().HaveCount(2);
 
     [Fact]
     public async Task Hero_ViewerWithoutTheLibrary_ReturnsNull() =>

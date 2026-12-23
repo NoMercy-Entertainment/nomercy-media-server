@@ -35,21 +35,7 @@ public class TitleHeadPageTests
     private const string MovieKind = MediaTypes.MovieMediaType;
     private const string TvKind = MediaTypes.TvMediaType;
 
-    private static InfoPageController InfoPage() =>
-        new(
-            new InfoPageProvider(
-                new TitleInfoQueries(Source.Viewing()),
-                new TitleQueries(Source.Viewing()),
-                new TitleHeadQueries(Source.Viewing()),
-                new SeasonEpisodeQueries(Source.Viewing()),
-                NoTmdb.Movies,
-                NoTmdb.Shows,
-                NoTmdb.Config
-            )
-        )
-        {
-            ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
-        };
+    private static InfoPageController InfoPage() => InfoPages.On(Source);
 
     private static async Task<InfoResponseItemDto> TodaysMovie()
     {
@@ -90,7 +76,12 @@ public class TitleHeadPageTests
                 .Where(id => id is "play" or "share" or "like" or "watch-list")
         );
         Assert.Equal(
-            ["NMFacts", "NMOverview", .. Enumerable.Repeat("NMTags", 7), "NMCredit"],
+            [
+                "NMFacts",
+                "NMOverview",
+                .. Enumerable.Repeat("NMTags", 6),
+                "NMCredit",
+            ],
             hero.Info.Select(item => item.Component)
         );
     }

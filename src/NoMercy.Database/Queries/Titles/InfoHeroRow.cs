@@ -19,6 +19,7 @@ public sealed record InfoHeroRow(
     TitleCardRow Title,
     TitleHeadFacts Facts,
     bool OnWatchList,
+    bool Watched,
     bool Available,
     List<HeroList> Lists,
     ContinueTarget? NextUp,

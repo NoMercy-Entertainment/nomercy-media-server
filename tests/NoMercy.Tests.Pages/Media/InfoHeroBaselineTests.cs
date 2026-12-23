@@ -41,24 +41,7 @@ public class InfoHeroBaselineTests
     ];
 
     private static InfoPageController InfoPage(Guid? user = null, params string[] rights) =>
-        new(
-            new InfoPageProvider(
-                new TitleInfoQueries(Source.Viewing(user)),
-                new TitleQueries(Source.Viewing(user)),
-                new TitleHeadQueries(Source.Viewing(user)),
-                new SeasonEpisodeQueries(Source.Viewing(user)),
-                NoTmdb.Movies,
-                NoTmdb.Shows,
-                NoTmdb.Config
-            )
-        )
-        {
-            ControllerContext = PageDatabases.ContextFor(
-                Screen.Desktop,
-                user: user,
-                rights: rights
-            ),
-        };
+        InfoPages.On(Source, Screen.Desktop, user, rights);
 
     private static async Task<NMInfoHero> Hero(
         int id,
@@ -240,9 +223,9 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
-    public async Task InfoHero_ForAMovieWithoutAFile_DisablesPlayAsNotAvailable()
+    public async Task InfoHero_ForAMovieWithoutAFileOrAService_DisablesPlayAsNotAvailable()
     {
-        NMInfoHero hero = await Hero(InfoBaselineCatalog.OfflineFilmId);
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.UnofferedFilmId);
 
         UiAction play = Control(hero, "play");
 
@@ -404,13 +387,12 @@ public class InfoHeroBaselineTests
                 "NMTags",
                 "NMTags",
                 "NMTags",
-                "NMTags",
                 "NMCredit",
             ],
             hero.Info.Select(item => item.Component)
         );
         Assert.Equal(
-            ["Genres", "Writer", "Director", "Keywords", "Companies", "Watch on", "External links"],
+            ["Genres", "Writer", "Director", "Keywords", "Companies", "External links"],
             TagLists(hero).Select(tags => tags.Header!.Key)
         );
     }
@@ -429,7 +411,6 @@ public class InfoHeroBaselineTests
                 "Keywords",
                 "Networks",
                 "Companies",
-                "Watch on",
                 "External links",
             ],
             TagLists(hero).Select(tags => tags.Header!.Key)
@@ -535,14 +516,6 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
-    public async Task InfoHero_Providers_HoldOnlyThoseOfTheCountryOfTheViewer()
-    {
-        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
-
-        Assert.Equal(["Made-up Stream"], TagList(hero, "Watch on").Items!.Select(tag => tag.Name));
-    }
-
-    [Fact]
     public void InfoHero_ListsEveryTextOfItsNewPartsAsWords()
     {
         IReadOnlyList<string> words = typeof(InfoPageController)
@@ -557,7 +530,9 @@ public class InfoHeroBaselineTests
                 "components.cards.watch",
                 "components.buttons.resume",
                 "library.base.not_available",
+                "library.base.watch_options",
                 "library.base.watch_trailer",
+                "components.cards.mark_as_watched",
                 "components.buttons.share",
                 "components.buttons.add_to_list",
                 "nav.manage",
@@ -619,8 +594,10 @@ public class InfoHeroBaselineTests
 
         Assert.Equal(
             [
+                "BigPicture",
                 "InfoHero",
                 "Seasons",
+                "WriterAndDirector",
                 "Cast",
                 "Crew",
                 "Posters",

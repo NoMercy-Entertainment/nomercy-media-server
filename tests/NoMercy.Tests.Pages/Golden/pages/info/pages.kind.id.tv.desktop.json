@@ -167,17 +167,6 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Watch on"
-                  },
-                  "kind": "provider",
-                  "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~8"
-                }
-              },
-              {
-                "component": "NMTags",
-                "props": {
-                  "header": {
                     "key": "External links"
                   },
                   "items": [
@@ -197,7 +186,7 @@
                       "link": "https://thetvdb.com/?tab=series&id=2001001&lid=eng"
                     }
                   ],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~9"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~8"
                 }
               },
               {
@@ -222,6 +211,32 @@
                 "action": {
                   "kind": "navigate",
                   "target": "/tv/2001/watch?season=1&episode=1"
+                }
+              },
+              {
+                "id": "seen",
+                "title": {
+                  "key": "components.cards.mark_as_watched"
+                },
+                "icon": "check",
+                "action": {
+                  "kind": "request",
+                  "target": "/userData/seen",
+                  "method": "POST",
+                  "body": {
+                    "id": "2001",
+                    "type": "tv"
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/userData/seen",
+                  "method": "DELETE",
+                  "body": {
+                    "id": "2001",
+                    "type": "tv"
+                  }
                 }
               },
               {
@@ -398,6 +413,14 @@
       "update": [
         {
           "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
         }
       ],
       "components": []

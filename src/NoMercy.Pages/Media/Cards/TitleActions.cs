@@ -21,10 +21,13 @@ public static class TitleActions
 {
     public const string FavoriteTitle = "components.buttons.favorite";
     public const string WatchListTitle = "components.buttons.add_to_watchlist";
+    public const string RemoveWatchListTitle = "components.buttons.remove_from_watchlist";
 
     public const string PlayTitle = "components.cards.watch";
     public const string ResumeTitle = "components.buttons.resume";
     public const string NotAvailableTitle = "library.base.not_available";
+    public const string WatchOptionsTitle = "library.base.watch_options";
+    public const string SeenTitle = "components.cards.mark_as_watched";
     public const string TrailerTitle = "library.base.watch_trailer";
     public const string ShareTitle = "components.buttons.share";
     public const string AddToListTitle = "components.buttons.add_to_list";
@@ -43,9 +46,13 @@ public static class TitleActions
     /// <summary>The route that hides a title from the viewer's continue-watching row, as today's home calls it.</summary>
     public const string ContinueRoute = "/userData/continue";
 
+    /// <summary>The route that marks a whole title as watched, as today's info page calls it.</summary>
+    public const string SeenRoute = "/userData/seen";
+
     // Action ids; the id of a request is also the leaf of the title's own address.
     private const string PlayId = "play";
     private const string TrailerId = "trailer";
+    private const string SeenId = "seen";
     private const string ShareId = "share";
     private const string AddToListId = "add-to-list";
     private const string NoListsId = "no-lists";
@@ -71,8 +78,10 @@ public static class TitleActions
     private const string YoutubeSite = "YouTube";
 
     // Icons.
+    public const string TvTrailerIcon = "playCircle";
     private const string PlayIcon = "play";
     private const string FilmIcon = "film";
+    private const string CheckIcon = "check";
     private const string ShareIcon = "share";
     private const string PlaylistAddIcon = "playlist-add";
     private const string SettingsIcon = "settings";
@@ -91,6 +100,37 @@ public static class TitleActions
         {
             true => Titled(play, nextUp).Primary(),
             false => play.WithTitle(NotAvailableTitle).Disabled(),
+        };
+    }
+
+    /// <summary>One link per streaming service that has the title; null when none has a link.</summary>
+    public static UiAction? WatchOptions(IEnumerable<HeadProvider> providers)
+    {
+        UiAction[] services =
+        [
+            .. providers.SelectMany(provider =>
+                Uri.TryCreate(provider.Link, UriKind.Absolute, out Uri? page) switch
+                {
+                    true => new[]
+                    {
+                        UiActions.Navigate($"{provider.ProviderId}", page) with
+                        {
+                            Title = Words.Verbatim(provider.Name),
+                        },
+                    },
+                    false => [],
+                }
+            ),
+        ];
+
+        return services.Length switch
+        {
+            0 => null,
+            _ => UiActions
+                .Menu(PlayId, services)
+                .WithTitle(WatchOptionsTitle)
+                .WithIcon(PlayIcon)
+                .Primary(),
         };
     }
 
@@ -119,6 +159,21 @@ public static class TitleActions
             _ => UiActions.Play(TrailerId, sources).WithTitle(TrailerTitle).WithIcon(FilmIcon),
         };
     }
+
+    /// <summary>Puts the whole title in the viewer's watch history, and takes it out again.</summary>
+    public static UiAction Seen(string kind, int id, bool isWatched) =>
+        SeenRequest(HttpMethod.Post, kind, id)
+            .WithTitle(SeenTitle)
+            .WithIcon(CheckIcon)
+            .AsToggle(isWatched, SeenRequest(HttpMethod.Delete, kind, id));
+
+    private static UiAction SeenRequest(HttpMethod method, string kind, int id) =>
+        UiActions.Request(
+            SeenId,
+            method,
+            new Uri(SeenRoute, UriKind.Relative),
+            new Dictionary<string, string> { [IdField] = $"{id}", [TypeField] = kind }
+        );
 
     public static UiAction Share(Uri link) =>
         UiActions

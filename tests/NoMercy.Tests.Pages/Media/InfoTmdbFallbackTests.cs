@@ -273,7 +273,11 @@ public class InfoTmdbFallbackTests
     public async Task Hero_ForAMovieTheServerDoesNotHold_SkipsAGenreWithoutAName()
     {
         TmdbMovieAppends movie = Appends(false);
-        movie.Genres = [new() { Id = 1, Name = null }, new() { Id = 2, Name = "Drama" }];
+        movie.Genres =
+        [
+            new() { Id = 1, Name = null },
+            new() { Id = 2, Name = "Drama" },
+        ];
 
         InfoHeroRow? hero = await Provider(Tmdb(movie))
             .Hero(MediaTypes.MovieMediaType, UnheldMovie, "en", default);
@@ -284,10 +288,7 @@ public class InfoTmdbFallbackTests
     [Fact]
     public async Task InfoHero_ForAnAdultMovieTheServerDoesNotHold_IsNotFoundWhenAdultIsOff()
     {
-        InfoPageController page = new(Provider(Tmdb(Appends(true)), allowAdult: false))
-        {
-            ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
-        };
+        InfoPageController page = InfoPages.From(Provider(Tmdb(Appends(true)), allowAdult: false));
 
         Assert.Null(await page.InfoHero(MediaTypes.MovieMediaType, UnheldMovie.ToString()));
     }
@@ -295,10 +296,7 @@ public class InfoTmdbFallbackTests
     [Fact]
     public async Task InfoHero_ForAMovieTheServerDoesNotHold_ShowsTheTmdbHero()
     {
-        InfoPageController page = new(Provider(Tmdb(Appends(false))))
-        {
-            ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
-        };
+        InfoPageController page = InfoPages.From(Provider(Tmdb(Appends(false))));
 
         NMInfoHero? hero = await page.InfoHero(MediaTypes.MovieMediaType, UnheldMovie.ToString());
 

@@ -1,0 +1,166 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Queries.TvShows;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Media.Cards;
+using NoMercy.Rune;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>The seasons of the show page: one row per season, and the season that is open.</summary>
+[Trait("Category", "MediaPages")]
+public sealed class SeasonPickerTests
+{
+    private const int ShowId = 2001;
+    private const int RolloverPercent = 90;
+
+    private static readonly List<SeasonRow> SpecialsAndTwoSeasons =
+    [
+        new(0, "Specials"),
+        new(1, "Season 1"),
+        new(2, "Season 2"),
+    ];
+
+    private static readonly List<EpisodeRow> OnePerSeason =
+    [
+        Episode(season: 0, number: 1),
+        Episode(season: 1, number: 1),
+        Episode(season: 2, number: 1),
+    ];
+
+    private static EpisodeRow Episode(int season, int number, bool available = true) =>
+        new()
+        {
+            Id = season * 100 + number,
+            TvId = ShowId,
+            SeasonNumber = season,
+            EpisodeNumber = number,
+            Title = $"Episode {number}",
+            Available = available,
+        };
+
+    private static ContinueTarget NextUp(int season, int episode) =>
+        new(
+            Kind: MediaTypes.TvMediaType,
+            Season: season,
+            Episode: episode,
+            Title: null,
+            Progress: 0,
+            MinutesLeft: null,
+            Link: new("/tv/2001/watch", UriKind.Relative)
+        );
+
+    private static NMRowPicker? Picker(ShowSeasons show, Screen screen = Screen.Phone) =>
+        SeasonPicker.From(show, screen, RolloverPercent);
+
+    private static List<NMCarousel> Rows(NMRowPicker? picker) =>
+        [.. picker?.Rows.Select(row => Assert.IsType<NMCarousel>(row.Props)) ?? []];
+
+    private static List<NMEpisodeCard> Cards(NMCarousel row) =>
+        [.. row.Items.Select(item => Assert.IsType<NMEpisodeCard>(item.Props))];
+
+    private static List<string?> Titles(NMRowPicker? picker) =>
+        [.. Rows(picker).Select(row => row.Title?.Key)];
+
+    [Fact]
+    public void Rows_AreTheSeasonsWithTheirNumberInFront() =>
+        Assert.Equal(
+            ["0 - Specials", "1 - Season 1", "2 - Season 2"],
+            Titles(Picker(new(SpecialsAndTwoSeasons, OnePerSeason, null)))
+        );
+
+    [Fact]
+    public void OpenSeason_WithoutANextEpisode_IsSeasonOneAndNotTheSpecials() =>
+        Assert.Equal(1, Picker(new(SpecialsAndTwoSeasons, OnePerSeason, null))?.Selected);
+
+    [Fact]
+    public void OpenSeason_WithoutSeasonOne_IsTheFirst() =>
+        Assert.Equal(
+            0,
+            Picker(
+                new(
+                    [
+                        new(2, "Season 2"),
+                        new(3, "Season 3"),
+                    ],
+                    [],
+                    null
+                )
+            )?.Selected
+        );
+
+    [Fact]
+    public void NextEpisode_OpensItsSeasonAndCarriesTheOnlyMark()
+    {
+        List<EpisodeRow> episodes =
+        [
+            .. OnePerSeason,
+            Episode(season: 2, number: 2),
+        ];
+
+        NMRowPicker? picker = Picker(
+            new(SpecialsAndTwoSeasons, episodes, NextUp(season: 2, episode: 2))
+        );
+
+        Assert.Equal(2, picker?.Selected);
+        NMEpisodeCard marked = Assert.Single(Rows(picker).SelectMany(Cards), card =>
+            card.Mark is not null
+        );
+        Assert.Equal((2, 2), (marked.Season, marked.Episode));
+        Assert.Equal(SeasonPicker.NextTitle, marked.Mark?.Key);
+    }
+
+    [Fact]
+    public void EpisodeWithoutAFile_IsUnavailableAndOpensNothing()
+    {
+        List<EpisodeRow> episodes = [Episode(season: 1, number: 1, available: false)];
+
+        NMRowPicker? picker = Picker(new([new(1, "Season 1")], episodes, null));
+
+        NMEpisodeCard card = Assert.Single(Rows(picker).SelectMany(Cards));
+        Assert.True(card.Unavailable);
+        Assert.Null(card.Link);
+    }
+
+    [Fact]
+    public void SeasonWithoutEpisodes_HoldsOneCardThatSaysSo()
+    {
+        NMRowPicker? picker = Picker(new([new(1, "Season 1")], [], null));
+
+        NMEpisodeCard card = Assert.Single(Rows(picker).SelectMany(Cards));
+        Assert.Equal(SeasonPicker.AnnouncedTitle, card.Name);
+        Assert.True(card.Unavailable);
+        Assert.Null(card.Link);
+    }
+
+    [Fact]
+    public void Tv_ListsOnlyWhatPlays()
+    {
+        List<EpisodeRow> episodes =
+        [
+            Episode(season: 1, number: 1, available: false),
+            Episode(season: 2, number: 1),
+            Episode(season: 2, number: 2, available: false),
+        ];
+
+        NMRowPicker? picker = Picker(new(SpecialsAndTwoSeasons, episodes, null), Screen.Tv);
+
+        Assert.Equal(["2 - Season 2"], Titles(picker));
+        Assert.Equal(1, Assert.Single(Rows(picker).SelectMany(Cards)).Episode);
+    }
+
+    [Fact]
+    public void ShowWithoutSeasons_HasNoPicker() => Assert.Null(Picker(new([], [], null)));
+}

@@ -45,21 +45,7 @@ public class MediaPageTests
     private const string MovieKind = MediaTypes.MovieMediaType;
     private const string TvKind = MediaTypes.TvMediaType;
 
-    private static InfoPageController InfoPage() =>
-        new(
-            new InfoPageProvider(
-                new TitleInfoQueries(Source.Viewing()),
-                new TitleQueries(Source.Viewing()),
-                new TitleHeadQueries(Source.Viewing()),
-                new SeasonEpisodeQueries(Source.Viewing()),
-                NoTmdb.Movies,
-                NoTmdb.Shows,
-                NoTmdb.Config
-            )
-        )
-        {
-            ControllerContext = Context(),
-        };
+    private static InfoPageController InfoPage() => InfoPages.On(Source);
 
     private static Microsoft.AspNetCore.Mvc.ControllerContext Context() =>
         PageDatabases.ContextFor(Screen.Desktop);
@@ -171,7 +157,11 @@ public class MediaPageTests
         InfoPageController page = InfoPage();
 
         Assert.NotNull(await page.InfoHero(TvKind, "2001"));
-        Assert.Equal(["1", "2"], Ids(await page.Seasons(TvKind, "2001")));
+        NMRowPicker? seasons = await page.Seasons(TvKind, "2001");
+        Assert.Equal(
+            ["1 - Season 1", "2 - Season 2"],
+            seasons?.Rows.Select(row => Assert.IsType<NMCarousel>(row.Props).Title?.Key)
+        );
         Assert.Equal(["2002"], Ids(await page.Recommendations(TvKind, "2001")));
         Assert.Equal(["7101"], Ids(await page.Cast(TvKind, "2001")));
     }

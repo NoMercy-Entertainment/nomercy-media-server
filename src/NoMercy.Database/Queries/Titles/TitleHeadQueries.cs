@@ -79,8 +79,20 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
                 true => await TitleHeadLists.Listed(TitleHeadLists.Creators(context, id), ct),
                 false => [],
             },
-            Writers = await TitleHeadLists.CrewOf(context, isShow, id, "Writer", ct),
-            Directors = await TitleHeadLists.CrewOf(context, isShow, id, "Director", ct),
+            Writers = await TitleHeadLists.CrewOf(
+                context,
+                isShow,
+                id,
+                TitleHeadLists.WriterTask,
+                ct
+            ),
+            Directors = await TitleHeadLists.CrewOf(
+                context,
+                isShow,
+                id,
+                TitleHeadLists.DirectorTask,
+                ct
+            ),
             Videos = await TitleHeadLists.Videos(context, isShow, id, ct),
             Backdrops = await TitleHeadLists.Backdrops(context, isShow, id, ct),
             Providers = await TitleHeadLists.Providers(context, isShow, id, ct),

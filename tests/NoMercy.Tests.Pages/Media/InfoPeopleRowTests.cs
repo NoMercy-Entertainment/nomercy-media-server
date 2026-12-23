@@ -1,0 +1,198 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database;
+using NoMercy.Database.Models.People;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>The people rows of the info page: the words of a card and the order of the cards.</summary>
+[Trait("Category", "MediaPages")]
+public sealed class InfoPeopleRowTests : IDisposable
+{
+    private const int FilmId = 801;
+    private const int CrowdedFilmId = 802;
+    private const int CastLimit = 150;
+    private const int CrewLimit = 50;
+    private const string MovieKind = MediaTypes.MovieMediaType;
+
+    private static readonly string Film = FilmId.ToString();
+
+    private readonly BudgetDatabase _database = new(movies: 0, shows: 0, extra: Seed);
+
+    public void Dispose() => _database.Dispose();
+
+    private static void Seed(MediaContext context)
+    {
+        BudgetDatabase.AddMovie(context, FilmId, "Film With People", BudgetDatabase.FilmsId);
+        BudgetDatabase.AddMovie(context, CrowdedFilmId, "Crowded Film", BudgetDatabase.FilmsId);
+
+        AddActor(context, 1, "No Photo Lead", null, "The Lead", 0);
+        AddActor(context, 2, "Second Voice", "/2.jpg", "Robot (voice)", 2);
+        AddActor(context, 3, "First Star", "/3.jpg", "Hero", 1);
+        AddActor(context, 4, "Last Extra", "/4.jpg", "", 3).DeathDay = new(2020, 1, 1);
+
+        AddMaker(context, 11, "Dee Director", "/11.jpg", "Director", 1);
+        AddMaker(context, 12, "Wim Writer", "/12.jpg", "Writer", 2);
+        AddMaker(context, 13, "Art Grip", "/13.jpg", "Grip", null);
+
+        for (int i = 0; i < CastLimit + 1; i++)
+        {
+            AddActor(context, 1000 + i, $"Actor {i:D3}", "/a.jpg", "Extra", i, CrowdedFilmId);
+            AddMaker(context, 2000 + i, $"Maker {i:D3}", "/m.jpg", "Grip", i, CrowdedFilmId);
+        }
+    }
+
+    private static Person AddActor(
+        MediaContext context,
+        int id,
+        string name,
+        string? profile,
+        string character,
+        int order,
+        int film = FilmId
+    )
+    {
+        Person person = AddPerson(context, id, name, profile);
+        Role role = new()
+        {
+            Id = id,
+            Character = character,
+            Order = order,
+            CreditId = $"r{id}",
+        };
+        context.Add(role);
+        context.Casts.Add(
+            new()
+            {
+                Id = id,
+                PersonId = id,
+                MovieId = film,
+                RoleId = role.Id,
+                CreditId = role.CreditId,
+            }
+        );
+
+        return person;
+    }
+
+    private static void AddMaker(
+        MediaContext context,
+        int id,
+        string name,
+        string? profile,
+        string task,
+        int? order,
+        int film = FilmId
+    )
+    {
+        AddPerson(context, id, name, profile);
+        Job job = new()
+        {
+            Id = id,
+            Task = task,
+            Order = order,
+            CreditId = $"j{id}",
+        };
+        context.Add(job);
+        context.Crews.Add(
+            new()
+            {
+                Id = id,
+                PersonId = id,
+                MovieId = film,
+                JobId = job.Id,
+                CreditId = job.CreditId,
+            }
+        );
+    }
+
+    private static Person AddPerson(MediaContext context, int id, string name, string? profile)
+    {
+        Person person = new()
+        {
+            Id = id,
+            Name = name,
+            Profile = profile,
+        };
+        context.People.Add(person);
+
+        return person;
+    }
+
+    private static List<NMCard> Cards(NMCarousel? row) =>
+        [.. row!.Items.Select(item => Assert.IsType<NMCard>(item.Props))];
+
+    [Fact]
+    public async Task Cast_PutsThePeopleWithAPhotoFirst_ThenByRoleOrder()
+    {
+        List<NMCard> cards = Cards(await InfoPages.On(_database).Cast(MovieKind, Film));
+
+        Assert.Equal(
+            ["First Star", "Second Voice", "Last Extra †", "No Photo Lead"],
+            cards.Select(card => card.Title)
+        );
+    }
+
+    [Fact]
+    public async Task Cast_NamesTheCharacterWithoutTheVoiceMark()
+    {
+        List<NMCard> cards = Cards(await InfoPages.On(_database).Cast(MovieKind, Film));
+
+        Assert.Equal(["Hero", "Robot", null, "The Lead"], cards.Select(card => card.Subtitle));
+    }
+
+    [Fact]
+    public async Task Crew_NamesTheJob_AndPutsAJobWithoutAnOrderLast()
+    {
+        List<NMCard> cards = Cards(await InfoPages.On(_database).Crew(MovieKind, Film));
+
+        Assert.Equal(
+            [
+                ("Dee Director", "Director"),
+                ("Wim Writer", "Writer"),
+                ("Art Grip", "Grip"),
+            ],
+            cards.Select(card => (card.Title, card.Subtitle))
+        );
+    }
+
+    [Fact]
+    public async Task PeopleRows_StopAtTheirLimit()
+    {
+        string film = CrowdedFilmId.ToString();
+
+        Assert.Equal(CastLimit, Cards(await InfoPages.On(_database).Cast(MovieKind, film)).Count);
+        Assert.Equal(CrewLimit, Cards(await InfoPages.On(_database).Crew(MovieKind, film)).Count);
+    }
+
+    [Fact]
+    public async Task WriterAndDirector_OnATv_HoldsTheWriterThenTheDirector()
+    {
+        NMCarousel? row = await InfoPages
+            .On(_database, Screen.Tv)
+            .WriterAndDirector(MovieKind, Film);
+
+        Assert.Equal("Writer & Director", row!.Title!.Key);
+        Assert.Equal(
+            [
+                ("Wim Writer", "Writer"),
+                ("Dee Director", "Director"),
+            ],
+            Cards(row).Select(card => (card.Title, card.Subtitle))
+        );
+    }
+}

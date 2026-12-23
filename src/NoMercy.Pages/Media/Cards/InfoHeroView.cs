@@ -22,8 +22,17 @@ public static class InfoHeroView
     public const string ExternalLinksTitle = "External links";
     public const string CreditLine = "Data provided by The Movie Database (TMDB).";
 
-    // The order of the info page: each tag list in turn, then the links and the credit.
-    private static readonly TagKind[] TagOrder =
+    // The lists of the phone app; a TV shows none.
+    private static readonly TagKind[] TouchTags =
+    [
+        TagKind.Genre,
+        TagKind.Writer,
+        TagKind.Director,
+        TagKind.Keyword,
+    ];
+
+    // The order of the desktop page: each tag list in turn, then the links and the credit.
+    private static readonly TagKind[] DesktopTags =
     [
         TagKind.Genre,
         TagKind.Writer,
@@ -32,16 +41,57 @@ public static class InfoHeroView
         TagKind.Keyword,
         TagKind.Network,
         TagKind.Company,
-        TagKind.Provider,
     ];
 
     // A creator and a network belong to a show; a movie has no slot for them.
     private static readonly TagKind[] ShowOnly = [TagKind.Creator, TagKind.Network];
 
-    public static NMInfoHero ToInfoHero(this InfoHeroRow hero, string kind, bool canManage)
+    /// <summary>The picture, logo and overview of the title as a TV page draws them.</summary>
+    public static NMHero ToBigPicture(this InfoHeroRow hero)
+    {
+        PageCard card = PageCard.From(hero.Title);
+
+        return KitCards.Hero(
+            HeroCard.From(card with { Backdrop = hero.Backdrop ?? card.Backdrop })
+        );
+    }
+
+    public static NMInfoHero ToInfoHero(this InfoHeroRow hero, string kind, HeroViewer viewer)
     {
         PageCard card = PageCard.From(hero.Title);
         Uri link = new(card.Link, UriKind.Relative);
+
+        return viewer.Screen switch
+        {
+            Screen.Tv => TvButtons(hero, link),
+            _ => FullHero(hero, card, link, kind, viewer),
+        };
+    }
+
+    // A TV button shows its words, so the watch list one names what a press does now.
+    private static NMInfoHero TvButtons(InfoHeroRow hero, Uri link)
+    {
+        UiAction watchList = TitleActions.WatchList(link, hero.OnWatchList);
+
+        return new NMInfoHero().WithControls(
+            PlayFor(Screen.Tv, hero, link),
+            TitleActions.Trailer(hero.Facts.Videos)?.WithIcon(TitleActions.TvTrailerIcon),
+            hero.OnWatchList switch
+            {
+                true => watchList.WithTitle(TitleActions.RemoveWatchListTitle),
+                false => watchList,
+            }
+        );
+    }
+
+    private static NMInfoHero FullHero(
+        InfoHeroRow hero,
+        PageCard card,
+        Uri link,
+        string kind,
+        HeroViewer viewer
+    )
+    {
         int id = hero.Title.Id;
 
         return new NMInfoHero()
@@ -50,19 +100,44 @@ public static class InfoHeroView
             .WithPoster(KitCards.Card(PosterOf(card)))
             .WithTitle(NMTitle.From(card.Title))
             .WithControls(
-                TitleActions.Play(link, hero.Available, hero.NextUp),
+                PlayFor(viewer.Screen, hero, link),
                 TitleActions.Trailer(hero.Facts.Videos),
+                SeenFor(viewer, hero, kind),
                 TitleActions.Share(link),
                 TitleActions.Like(link, hero.Liked),
                 TitleActions.WatchList(link, hero.OnWatchList),
                 TitleActions.AddToList(kind, id, hero.Lists),
-                canManage switch
+                viewer.CanManage switch
                 {
                     true => TitleActions.Manage(kind, id, link),
                     false => null,
                 }
             )
-            .WithInfo(InfoItems(card, hero.Facts, kind));
+            .WithInfo(InfoItems(card, hero.Facts, kind, viewer.Screen));
+    }
+
+    // Only the desktop page has a watched button.
+    private static UiAction? SeenFor(HeroViewer viewer, InfoHeroRow hero, string kind) =>
+        viewer switch
+        {
+            { Screen: Screen.Desktop, CanWriteHistory: true } => TitleActions.Seen(
+                kind,
+                hero.Title.Id,
+                hero.Watched
+            ),
+            _ => null,
+        };
+
+    // Only the desktop page names the services that have a title the server cannot play.
+    private static UiAction PlayFor(Screen screen, InfoHeroRow hero, Uri link)
+    {
+        UiAction play = TitleActions.Play(link, hero.Available, hero.NextUp);
+
+        return (screen, hero.Available) switch
+        {
+            (Screen.Desktop, false) => TitleActions.WatchOptions(hero.Facts.Providers) ?? play,
+            _ => play,
+        };
     }
 
     // The poster of the page is the picture alone: no have-of-total count (the facts carry it) and no name strip (the title is beside it).
@@ -77,15 +152,33 @@ public static class InfoHeroView
     private static IEnumerable<IComponent?> InfoItems(
         PageCard card,
         TitleHeadFacts facts,
-        string kind
+        string kind,
+        Screen screen
     ) =>
         [
             NMFacts.From(HeroFactsOf(card, facts, kind)),
             NMOverview.From(card.Overview),
-            .. TagOrder
+            .. TagsOn(screen)
                 .Where(tagKind => kind == MediaTypes.TvMediaType || !ShowOnly.Contains(tagKind))
                 .Select(tagKind => NMTags.From(facts.ToTagList(tagKind))),
-            NMTags.From(ExternalLinksTitle, ExternalLinks(facts, kind, card.Id)),
+            .. screen switch
+            {
+                Screen.Desktop => Sources(facts, kind, card.Id),
+                _ => [],
+            },
+        ];
+
+    private static TagKind[] TagsOn(Screen screen) =>
+        screen switch
+        {
+            Screen.Desktop => DesktopTags,
+            Screen.Phone or Screen.Tablet => TouchTags,
+            _ => [],
+        };
+
+    private static IComponent?[] Sources(TitleHeadFacts facts, string kind, string id) =>
+        [
+            NMTags.From(ExternalLinksTitle, ExternalLinks(facts, kind, id)),
             NMCredit.From(CreditLine),
         ];
 
@@ -144,12 +237,6 @@ public static class InfoHeroView
             TagKind.Creator => facts.Creators.Select(Person),
             TagKind.Writer => facts.Writers.Select(Person),
             TagKind.Director => facts.Directors.Select(Person),
-            TagKind.Provider => facts.Providers.Select(provider => new Tag(
-                provider.ProviderId,
-                provider.Name,
-                provider.Logo,
-                provider.Link
-            )),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 

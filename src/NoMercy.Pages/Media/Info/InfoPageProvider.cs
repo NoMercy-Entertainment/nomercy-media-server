@@ -16,6 +16,7 @@ using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Movies;
 using NoMercy.Providers.TMDB.Models.Shared;
@@ -185,6 +186,7 @@ public sealed class InfoPageProvider(
                 ],
             },
             OnWatchList: false,
+            Watched: false,
             Available: false,
             Lists: [],
             NextUp: null,
@@ -206,11 +208,23 @@ public sealed class InfoPageProvider(
     public Task<List<PersonRow>> Crew(string kind, int id, CancellationToken ct) =>
         infoQueries.Crew(kind, id, ct);
 
+    public Task<List<PersonRow>> WriterAndDirector(string kind, int id, CancellationToken ct) =>
+        infoQueries.WriterAndDirector(kind, id, ct);
+
     public Task<List<string>> Images(string kind, int id, string type, CancellationToken ct) =>
         infoQueries.Images(kind, id, type, ct);
 
-    public Task<List<SeasonRow>> Seasons(string kind, int id, CancellationToken ct) =>
-        infoQueries.Seasons(kind, id, ct);
+    public async Task<ShowSeasons> Seasons(int showId, bool withNextUp, CancellationToken ct)
+    {
+        List<SeasonRow> seasons = await infoQueries.Seasons(MediaTypes.TvMediaType, showId, ct);
+        List<EpisodeRow> episodes = await episodeQueries.Episodes(showId, null, ct);
+        ContinueTarget? nextUp = null;
+
+        if (withNextUp)
+            nextUp = await infoQueries.NextUp(MediaTypes.TvMediaType, showId, ct);
+
+        return new(seasons, episodes, nextUp);
+    }
 
     public Task<List<TitleCardRow>> Related(
         RelatedKind related,
@@ -218,7 +232,4 @@ public sealed class InfoPageProvider(
         int id,
         CancellationToken ct
     ) => infoQueries.Related(related, kind, id, ct);
-
-    public Task<List<EpisodeRow>> Episodes(int showId, CancellationToken ct) =>
-        episodeQueries.Episodes(showId, null, ct);
 }

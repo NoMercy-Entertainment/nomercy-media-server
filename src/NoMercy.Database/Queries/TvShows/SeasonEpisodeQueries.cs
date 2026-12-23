@@ -27,6 +27,7 @@ public sealed record EpisodeRow
     public required string Title { get; init; }
     public string? Overview { get; init; }
     public string? Still { get; init; }
+    public string? ColorPalette { get; init; }
     public DateTime? AirDate { get; init; }
     public int DurationSeconds { get; init; }
     public double Progress { get; init; }
@@ -104,6 +105,7 @@ public sealed class SeasonEpisodeQueries(ViewerContexts contexts)
                 Title = TranslatedTitle.OrWhenEmpty(Episode.Title) ?? string.Empty,
                 Overview = TranslatedOverview.OrWhenEmpty(Episode.Overview),
                 Still = Episode.Still,
+                ColorPalette = Episode._colorPalette,
                 AirDate = Episode.AirDate,
                 DurationSeconds = seconds,
                 Progress = seconds switch

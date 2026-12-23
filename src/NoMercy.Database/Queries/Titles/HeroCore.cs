@@ -11,5 +11,10 @@
 
 namespace NoMercy.Database.Queries.Titles;
 
-/// <summary>The scalars of the hero, read in one SQL command: the card with its have and total, the facts without their lists, the rating, the like and the watch list state.</summary>
-public sealed record HeroCore(TitleCardRow Title, TitleHeadFacts Facts, bool OnWatchList);
+/// <summary>The scalars of the hero, read in one SQL command: the card with its have and total, the facts without their lists, the rating, the like, the watch list and the watched state.</summary>
+public sealed record HeroCore(
+    TitleCardRow Title,
+    TitleHeadFacts Facts,
+    bool OnWatchList,
+    bool Watched
+);

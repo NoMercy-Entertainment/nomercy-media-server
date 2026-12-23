@@ -16,6 +16,9 @@ namespace NoMercy.Database.Queries.Titles;
 /// <summary>The lists of a head: tags by id, trailers, backdrops and providers.</summary>
 internal static class TitleHeadLists
 {
+    public const string WriterTask = "Writer";
+    public const string DirectorTask = "Director";
+
     private const string TrailerType = "Trailer";
     private const string BackdropType = "backdrop";
 
@@ -159,7 +162,7 @@ internal static class TitleHeadLists
     ) =>
         context
             .WatchProviderMedia.Where(media => isShow ? media.TvId == id : media.MovieId == id)
-            .OrderBy(media => media.WatchProvider.DisplayPriority)
+            .OrderByDescending(media => media.WatchProvider.DisplayPriority)
             .ThenBy(media => media.WatchProviderId)
             .Select(media => new HeadProvider(
                 media.WatchProviderId,
