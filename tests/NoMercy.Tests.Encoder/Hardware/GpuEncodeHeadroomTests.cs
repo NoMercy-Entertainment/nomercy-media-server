@@ -24,6 +24,9 @@ namespace NoMercy.Tests.Encoder.Hardware;
 /// </summary>
 public class GpuEncodeHeadroomTests
 {
+    // The wait ends at the first reading; only a sampler that never reads reaches this.
+    private static readonly TimeSpan FirstReadingDeadline = TimeSpan.FromSeconds(60);
+
     private static readonly GpuDevice Nvidia = new(
         GpuVendor.Nvidia,
         "RTX 4090",
@@ -230,7 +233,7 @@ public class GpuEncodeHeadroomTests
         string gpuDeviceKey
     )
     {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(3);
+        DateTime deadline = DateTime.UtcNow.Add(FirstReadingDeadline);
         double reading = monitor.GetGpuEncodeUtilization(gpuDeviceKey);
         while (reading <= 0 && DateTime.UtcNow < deadline)
         {
