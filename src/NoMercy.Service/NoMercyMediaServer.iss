@@ -125,8 +125,6 @@ begin
 end;
 
 const
-  // What sc stop returns for a service that does not run (ERROR_SERVICE_NOT_ACTIVE).
-  ServiceNotActive = 1062;
   ServiceStopTimeout = 120000;
 
 var
@@ -161,30 +159,51 @@ begin
   Result := True;
 end;
 
-// Runs before Windows checks for files in use. Windows gives a service about 6 seconds to
-// stop and then fails the install; a busy server needs longer.
+// Condition is the WHERE part of a query on Win32_Process.
+function ProcessRunning(Condition: string): Boolean;
+var
+  Locator, Service, Found: Variant;
+begin
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE ' + Condition);
+    Result := Found.Count > 0;
+  except
+    Result := False;
+  end;
+end;
+
+// Windows runs services in session 0, so a server the user started is not counted.
+function ServiceProcessRunning: Boolean;
+begin
+  Result := ProcessRunning('Name = ''NoMercyMediaServer.exe'' AND SessionId = 0');
+end;
+
+// Runs before Windows checks for files in use. A server that is still starting stops late, and
+// its process holds files after the service reads "stopped", so this waits for the process.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode, Waited: Integer;
 begin
   Result := '';
-  if not ServiceExists then
-    exit;
-
   Waited := 0;
-  repeat
-    if not Exec(ExpandConstant('{sys}\sc.exe'), 'stop NoMercyMediaServer', '', SW_HIDE,
-                ewWaitUntilTerminated, ResultCode) then
-      exit;
-    if ResultCode = 0 then
+  while ServiceProcessRunning and (Waited < ServiceStopTimeout) do
+  begin
+    if Exec(ExpandConstant('{sys}\sc.exe'), 'stop NoMercyMediaServer', '', SW_HIDE,
+            ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
       StoppedService := True;
-    if ResultCode <> ServiceNotActive then
-    begin
-      Sleep(1000);
-      Waited := Waited + 1000;
-    end;
-  until (ResultCode = ServiceNotActive) or (Waited >= ServiceStopTimeout);
-  Log(Format('The service stop ended with code %d after %d ms.', [ResultCode, Waited]));
+    Sleep(1000);
+    Waited := Waited + 1000;
+  end;
+  Log(Format('Waited %d ms for the service process to end.', [Waited]));
+
+  if ServiceProcessRunning then
+  begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "IMAGENAME eq NoMercyMediaServer.exe" /FI "SESSION eq 0"',
+         '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Log(Format('The service process did not end by itself; taskkill returned %d.', [ResultCode]));
+  end;
 end;
 
 procedure RestartStoppedService;
@@ -278,17 +297,8 @@ end;
 
 // The bootstrapper exits when its install is done; until then the app must not open.
 function WebView2SetupRunning: Boolean;
-var
-  Locator, Service, Found: Variant;
 begin
-  try
-    Locator := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''MicrosoftEdgeWebview2Setup.exe''');
-    Result := Found.Count > 0;
-  except
-    Result := False;
-  end;
+  Result := ProcessRunning('Name = ''MicrosoftEdgeWebview2Setup.exe''');
 end;
 
 // Cancel during the WebView2 step: stop waiting and leave the runtime to finish by itself.

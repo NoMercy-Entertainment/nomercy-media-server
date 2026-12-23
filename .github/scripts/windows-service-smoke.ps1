@@ -17,6 +17,7 @@ function Install-Server([string] $installer, [string] $label) {
   $arguments = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=installservice', "/LOG=$log"
   $process = Start-Process -FilePath $installer -PassThru -Wait -ArgumentList $arguments
   Write-Host "${label}: installer exit code $($process.ExitCode)"
+  Select-String -Path $log -Pattern 'service process' | ForEach-Object { Write-Host "${label}: $($_.Line)" }
   if ($process.ExitCode -ne 0) {
     Get-Content $log -Tail 50 | Out-Host
     throw "${label}: the installer failed"
