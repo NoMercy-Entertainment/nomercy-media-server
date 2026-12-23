@@ -13,57 +13,6 @@
         "pages",
         "dashboard",
         "logs",
-        "Logs"
-      ],
-      "link": "/pages/dashboard/logs/Logs",
-      "update": [
-        {
-          "when": "pageLoad"
-        },
-        {
-          "when": "changed",
-          "data": "LogEntry"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMDataTable",
-          "props": {
-            "columns": [
-              {
-                "key": "time",
-                "label": "Time",
-                "kind": "time"
-              },
-              {
-                "key": "level",
-                "label": "Level",
-                "kind": "state"
-              },
-              {
-                "key": "type",
-                "label": "Type",
-                "kind": "text"
-              },
-              {
-                "key": "message",
-                "label": "Message",
-                "kind": "text"
-              }
-            ],
-            "rows": [],
-            "sortBy": "time",
-            "sortDescending": true,
-            "id": "/pages/dashboard/logs/Logs#NMDataTable"
-          }
-        }
-      ]
-    },
-    {
-      "key": [
-        "pages",
-        "dashboard",
-        "logs",
         "Filters"
       ],
       "link": "/pages/dashboard/logs/Filters",
@@ -140,6 +89,57 @@
               }
             ],
             "id": "/pages/dashboard/logs/Filters#filters"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "logs",
+        "Logs"
+      ],
+      "link": "/pages/dashboard/logs/Logs",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "LogEntry"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "time",
+                "label": "Time",
+                "kind": "time"
+              },
+              {
+                "key": "level",
+                "label": "Level",
+                "kind": "state"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "message",
+                "label": "Message",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "sortBy": "time",
+            "sortDescending": true,
+            "id": "/pages/dashboard/logs/Logs#NMDataTable"
           }
         }
       ]

@@ -148,6 +148,24 @@
                   ],
                   "id": "/pages/dashboard/activity/Filters#filters/category"
                 }
+              },
+              {
+                "component": "NMActivityFilter",
+                "props": {
+                  "action": {
+                    "kind": "request",
+                    "target": "/pages/dashboard/activity/Feed",
+                    "method": "QUERY"
+                  },
+                  "name": "problems",
+                  "options": [
+                    {
+                      "value": "true",
+                      "label": "Problems only"
+                    }
+                  ],
+                  "id": "/pages/dashboard/activity/Filters#filters/problems"
+                }
               }
             ],
             "id": "/pages/dashboard/activity/Filters#filters"
@@ -176,11 +194,11 @@
         {
           "component": "NMContainer",
           "props": {
-            "layout": "column",
+            "layout": "cards",
             "properties": {
               "horizontalPadding": 0,
               "verticalPadding": 0,
-              "spacing": 8
+              "spacing": 16
             },
             "items": [
               {

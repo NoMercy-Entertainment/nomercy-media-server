@@ -20,6 +20,7 @@ public sealed record ActivityFeedRequest
     public const string UserField = "user_id";
     public const string DeviceField = "device_id";
     public const string CategoryField = "category";
+    public const string ProblemsField = "problems";
 
     [JsonProperty(UserField)]
     public Guid? UserId { get; init; }
@@ -29,4 +30,8 @@ public sealed record ActivityFeedRequest
 
     [JsonProperty(CategoryField)]
     public ActivityCategory? Category { get; init; }
+
+    /// <summary>Only the rows of what went wrong; a box that is turned off sends null.</summary>
+    [JsonProperty(ProblemsField)]
+    public bool? ProblemsOnly { get; init; }
 }

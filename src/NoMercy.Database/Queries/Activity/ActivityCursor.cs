@@ -24,7 +24,8 @@ public sealed record ActivityCursor(
     int Id,
     Guid? UserId,
     Ulid? DeviceId,
-    ActivityCategory? Category
+    ActivityCategory? Category,
+    bool ProblemsOnly = false
 )
 {
     /// <summary>The mark of the part after <paramref name="part"/>; null when the part was not full.</summary>
@@ -40,14 +41,15 @@ public sealed record ActivityCursor(
                 part[^1].Id,
                 filter.UserId,
                 filter.DeviceId,
-                filter.Category
+                filter.Category,
+                filter.ProblemsOnly
             ).ToMark(),
             false => null,
         };
 
     /// <summary>The same list from this row on, for the viewer who asks now.</summary>
     public ActivityFeedFilter FilterFor(Guid viewerId, bool viewerIsOwner) =>
-        new(viewerId, viewerIsOwner, UserId, DeviceId, Category, After: this);
+        new(viewerId, viewerIsOwner, UserId, DeviceId, Category, ProblemsOnly, After: this);
 
     public string ToMark() => PageMark.Of(JsonSerializer.Serialize(this));
 

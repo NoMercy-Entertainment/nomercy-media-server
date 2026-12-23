@@ -43,26 +43,6 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<LogEntry>]
-    public async Task<NMDataTable?> Logs([FromBody] LogsRequest? request)
-    {
-        if (!ClientInfo.Account.Can(MediaPermissionKeys.LogsRead))
-            return null;
-
-        List<LogEntry> entries = await source.Newest(settings.RowLimit, entry => request.Matches(entry), Aborted);
-
-        return DashboardTable.Build(
-            Columns,
-            entries.Select((entry, index) => (Index: index, Entry: entry)),
-            line => $"log_{line.Index}",
-            _ => null,
-            request,
-            Newest
-        );
-    }
-
-    [Slot]
-    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad), UpdateOn<LogEntry>]
     public NMContainer? Filters([FromBody] LogsRequest? request)
     {
         if (!ClientInfo.Account.Can(MediaPermissionKeys.LogsRead))
@@ -89,6 +69,26 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
                     }),
                 request?.Type
             )
+        );
+    }
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<LogEntry>]
+    public async Task<NMDataTable?> Logs([FromBody] LogsRequest? request)
+    {
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.LogsRead))
+            return null;
+
+        List<LogEntry> entries = await source.Newest(settings.RowLimit, entry => request.Matches(entry), Aborted);
+
+        return DashboardTable.Build(
+            Columns,
+            entries.Select((entry, index) => (Index: index, Entry: entry)),
+            line => $"log_{line.Index}",
+            _ => null,
+            request,
+            Newest
         );
     }
 }
