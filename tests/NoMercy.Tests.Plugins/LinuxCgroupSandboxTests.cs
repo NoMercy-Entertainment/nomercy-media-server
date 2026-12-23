@@ -123,6 +123,25 @@ public class LinuxCgroupSandboxTests
         process.Kill(entireProcessTree: true);
     }
 
+    [SkippableFact]
+    [SupportedOSPlatform("linux")]
+    public void AnUnlimitedQuota_IsAcceptedByTheKernelAndSetsNoCeiling()
+    {
+        Skip.IfNot(OnLinux, "Cgroups are a Linux facility.");
+
+        using LinuxCgroupSandbox sandbox = new();
+        Skip.IfNot(sandbox.Available, "This machine grants the server no cgroup of its own.");
+
+        using Process process = Sleeper();
+
+        sandbox.Confine(process, PluginQuota.Unlimited).Should().BeTrue();
+
+        sandbox.CpuQuotaInKernel().Should().BeNull();
+        sandbox.MemoryLimitInKernel().Should().BeNull();
+
+        process.Kill(entireProcessTree: true);
+    }
+
     /// <summary>
     /// A child left running after the server dies keeps its port, its files
     /// and its memory, and the next start finds all three taken by something
