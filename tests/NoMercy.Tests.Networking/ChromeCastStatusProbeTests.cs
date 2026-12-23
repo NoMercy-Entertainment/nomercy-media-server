@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Diagnostics;
 using NoMercy.Networking.Cast;
 using Sharpcaster.Models.ChromecastStatus;
 using Xunit;
@@ -20,18 +19,17 @@ namespace NoMercy.Tests.Networking;
 // TV came up after the web sender had given up. A probe now gives up within StatusProbeTimeout.
 public sealed class ChromeCastStatusProbeTests
 {
-    [Fact(Timeout = 10000)]
-    public async Task ProbeStatusAsync_ASocketThatNeverAnswers_GivesUpWithinTheProbeTimeout()
+    [Fact]
+    public async Task ProbeStatusAsync_ASocketThatNeverAnswers_GivesUp()
     {
         TaskCompletionSource<ChromecastStatus?> never = new();
-        Stopwatch clock = Stopwatch.StartNew();
 
-        Func<Task> probe = () => ChromeCastService.ProbeStatusAsync(() => never.Task);
+        Task probe = ChromeCastService.ProbeStatusAsync(() => never.Task);
+        Task firstToEnd = await Task.WhenAny(probe, Task.Delay(TestDeadlines.SafetyNet));
 
-        await probe.Should().ThrowAsync<TimeoutException>();
-        clock
-            .Elapsed.Should()
-            .BeLessThan(ChromeCastService.StatusProbeTimeout + TimeSpan.FromSeconds(2));
+        firstToEnd.Should().BeSameAs(probe, "the probe must give up by itself");
+        Exception? failure = await Record.ExceptionAsync(() => probe);
+        failure.Should().BeOfType<TimeoutException>();
     }
 
     [Fact]

@@ -28,6 +28,7 @@ public class DomainEventTests
     public void MediaDiscoveredEvent_SetsAllProperties()
     {
         Ulid libraryId = Ulid.NewUlid();
+        DateTime createdAt = DateTime.UtcNow;
         MediaDiscoveredEvent evt = new()
         {
             FilePath = "/media/movies/test.mkv",
@@ -40,7 +41,7 @@ public class DomainEventTests
         evt.LibraryId.Should().Be(libraryId);
         evt.DetectedType.Should().Be("movie");
         evt.EventId.Should().NotBe(Guid.Empty);
-        evt.Timestamp.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));
+        evt.Timestamp.Should().BeOnOrAfter(createdAt).And.BeOnOrBefore(DateTime.UtcNow);
     }
 
     [Fact]

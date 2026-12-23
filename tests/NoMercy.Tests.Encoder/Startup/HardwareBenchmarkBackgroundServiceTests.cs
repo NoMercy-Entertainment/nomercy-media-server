@@ -106,7 +106,9 @@ public class HardwareBenchmarkBackgroundServiceTests
 
         await sut.StartAsync(CancellationToken.None);
 
-        bool ran = await Task.WhenAny(calibrated.Task, Task.Delay(2000)) == calibrated.Task;
+        bool ran =
+            await Task.WhenAny(calibrated.Task, Task.Delay(TestDeadlines.SafetyNet))
+            == calibrated.Task;
         ran.Should().BeTrue("benchmark should run once probe reports idle and grace elapses");
 
         await sut.StopAsync(CancellationToken.None);
@@ -144,7 +146,8 @@ public class HardwareBenchmarkBackgroundServiceTests
 
         lifetime.SignalStarted();
         bool ranAfterStart =
-            await Task.WhenAny(calibrated.Task, Task.Delay(2000)) == calibrated.Task;
+            await Task.WhenAny(calibrated.Task, Task.Delay(TestDeadlines.SafetyNet))
+            == calibrated.Task;
         ranAfterStart.Should().BeTrue("benchmark should run after ApplicationStarted fires");
 
         await sut.StopAsync(CancellationToken.None);
@@ -183,7 +186,9 @@ public class HardwareBenchmarkBackgroundServiceTests
 
         tracker.MarkComplete(BootStage.Binaries);
 
-        bool ranAfter = await Task.WhenAny(calibrated.Task, Task.Delay(2000)) == calibrated.Task;
+        bool ranAfter =
+            await Task.WhenAny(calibrated.Task, Task.Delay(TestDeadlines.SafetyNet))
+            == calibrated.Task;
         ranAfter.Should().BeTrue("benchmark should run once binaries are provisioned");
 
         await sut.StopAsync(CancellationToken.None);

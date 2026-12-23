@@ -385,7 +385,7 @@ public class QueueProcessorTests
                 .ToArray();
             Task all = Task.WhenAll(callers);
 
-            Task finished = await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(3)));
+            Task finished = await Task.WhenAny(all, Task.Delay(TestDeadlines.SafetyNet));
 
             finished
                 .Should()

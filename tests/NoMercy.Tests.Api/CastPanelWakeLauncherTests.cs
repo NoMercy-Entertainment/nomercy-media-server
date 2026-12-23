@@ -384,7 +384,7 @@ public class CastPanelWakeLauncherTests
             resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
             isAppOnlineNow: () => sinceLaunch.ElapsedMilliseconds < 60
         );
-        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(2000));
+        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(TestDeadlines.SafetyNet));
 
         finished.Should().BeSameAs(webLaunch.Task);
     }

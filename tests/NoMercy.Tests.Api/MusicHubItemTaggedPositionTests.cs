@@ -381,19 +381,18 @@ public class MusicHubItemTaggedPositionTests : IClassFixture<NoMercyApiFactory>
 
         try
         {
-            state.IgnoreCurrentTimeUntil = DateTime.UtcNow.AddSeconds(5);
+            state.IgnoreCurrentTimeUntil = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
             state.LastActiveHeartbeatUtc = DateTime.UtcNow.AddSeconds(-10);
 
             MusicHub hub = CreateHub(activeConnectionId, userId);
 
+            DateTime reportedAt = DateTime.UtcNow;
             await hub.ReportPositionForItemCommand(5_000, currentTrack.Id.ToString());
 
             // Dropped by the ignore window — position must be untouched...
             state.Time.Should().Be(10_000);
             // ...but the active device still proved it's alive right now.
-            state
-                .LastActiveHeartbeatUtc.Should()
-                .BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
+            state.LastActiveHeartbeatUtc.Should().BeOnOrAfter(reportedAt);
         }
         finally
         {
@@ -419,6 +418,7 @@ public class MusicHubItemTaggedPositionTests : IClassFixture<NoMercyApiFactory>
 
             MusicHub hub = CreateHub(activeConnectionId, userId);
 
+            DateTime reportedAt = DateTime.UtcNow;
             await hub.ReportPositionForItemCommand(5_000, Guid.NewGuid().ToString());
 
             // Dropped as stale-item — position untouched...
@@ -426,9 +426,7 @@ public class MusicHubItemTaggedPositionTests : IClassFixture<NoMercyApiFactory>
             // ...but the active device still proved it's alive right now: a report
             // that arrives just after a track change is still proof the connection
             // is up, even though its position value can't be trusted.
-            state
-                .LastActiveHeartbeatUtc.Should()
-                .BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
+            state.LastActiveHeartbeatUtc.Should().BeOnOrAfter(reportedAt);
         }
         finally
         {
@@ -489,17 +487,16 @@ public class MusicHubItemTaggedPositionTests : IClassFixture<NoMercyApiFactory>
 
         try
         {
-            state.IgnoreCurrentTimeUntil = DateTime.UtcNow.AddSeconds(5);
+            state.IgnoreCurrentTimeUntil = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
             state.LastActiveHeartbeatUtc = DateTime.UtcNow.AddSeconds(-10);
 
             MusicHub hub = CreateHub(activeConnectionId, userId);
 
+            DateTime reportedAt = DateTime.UtcNow;
             await hub.ReportPositionCommand(5_000);
 
             state.Time.Should().Be(10_000);
-            state
-                .LastActiveHeartbeatUtc.Should()
-                .BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
+            state.LastActiveHeartbeatUtc.Should().BeOnOrAfter(reportedAt);
         }
         finally
         {

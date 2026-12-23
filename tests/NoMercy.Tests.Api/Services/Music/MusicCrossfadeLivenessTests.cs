@@ -37,6 +37,7 @@ public sealed class MusicCrossfadeLivenessTests : IDisposable
     private readonly Mock<IClientMessenger> _messenger = new();
     private readonly MusicPlaybackService _service;
     private readonly TaskCompletionSource _untilTheTestEnds = new();
+    private readonly DateTime _testStartedAt = DateTime.UtcNow;
 
     private readonly PlaylistTrackDto _playing = Track("playing");
     private readonly PlaylistTrackDto _next = Track("next");
@@ -85,9 +86,10 @@ public sealed class MusicCrossfadeLivenessTests : IDisposable
         MusicPlayerState state = PlayingAndLastReportedJustNow();
         state.LastActiveHeartbeatUtc = DateTime.UtcNow.AddSeconds(-14);
 
+        DateTime startedAt = DateTime.UtcNow;
         _service.StartCrossfade(_user.Id, Device, ThirtySeconds);
 
-        state.LastActiveHeartbeatUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));
+        state.LastActiveHeartbeatUtc.Should().BeOnOrAfter(startedAt);
     }
 
     /// <summary>
@@ -108,10 +110,9 @@ public sealed class MusicCrossfadeLivenessTests : IDisposable
 
         _service.StartCrossfade(_user.Id, Device, ThirtySeconds);
 
-        MusicPlaybackService
-            .IsActiveDeviceStale(state, Later(millisecondsLater))
-            .Should()
-            .Be(stale);
+        // Alive counts from before the crossfade and gone from after it, so a slow machine changes neither.
+        DateTime checkedAt = stale ? Later(millisecondsLater) : AfterTestStart(millisecondsLater);
+        MusicPlaybackService.IsActiveDeviceStale(state, checkedAt).Should().Be(stale);
     }
 
     /// <summary>The longest fade the hub accepts holds no longer than its own deadline.</summary>
@@ -122,7 +123,7 @@ public sealed class MusicCrossfadeLivenessTests : IDisposable
 
         _service.StartCrossfade(_user.Id, Device, 600_000);
 
-        MusicPlaybackService.IsActiveDeviceStale(state, Later(604_000)).Should().BeFalse();
+        MusicPlaybackService.IsActiveDeviceStale(state, AfterTestStart(604_000)).Should().BeFalse();
         MusicPlaybackService.IsActiveDeviceStale(state, Later(606_000)).Should().BeTrue();
     }
 
@@ -205,12 +206,16 @@ public sealed class MusicCrossfadeLivenessTests : IDisposable
         MusicPlayerState state = PlayingAndLastReportedJustNow();
         _service.StartCrossfade(_user.Id, Device, ThirtySeconds);
 
+        DateTime reportedAt = DateTime.UtcNow;
         MusicPlaybackService.TryRefreshHeartbeat(state, Device).Should().BeTrue();
-        state.LastActiveHeartbeatUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));
+        state.LastActiveHeartbeatUtc.Should().BeOnOrAfter(reportedAt);
     }
 
     private static DateTime Later(int milliseconds) =>
         DateTime.UtcNow.AddMilliseconds(milliseconds);
+
+    private DateTime AfterTestStart(int milliseconds) =>
+        _testStartedAt.AddMilliseconds(milliseconds);
 
     private MusicPlayerState PlayingAndLastReportedJustNow()
     {

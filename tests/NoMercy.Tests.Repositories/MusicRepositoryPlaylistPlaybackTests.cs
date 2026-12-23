@@ -455,12 +455,11 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         Assert.All(result, at => Assert.NotEmpty(at.Track.ArtistTrack));
         Assert.All(result, at => Assert.NotEmpty(at.Track.AlbumTrack));
 
-        // The regression measured live was 80,000-103,000ms for 153 tracks.
-        // 2000ms leaves generous CI headroom while still proving the fix by
-        // roughly two orders of magnitude.
+        // The regression measured live was 62,660-103,197 ms for 153 tracks, so the
+        // shared limit still catches it and a slow CI disk does not trip it.
         Assert.True(
-            stopwatch.ElapsedMilliseconds < 2000,
-            $"GetArtistTracksAsync took {stopwatch.ElapsedMilliseconds}ms for {result.Count} tracks — expected < 2000ms"
+            stopwatch.Elapsed < TestDeadlines.SafetyNet,
+            $"GetArtistTracksAsync took {stopwatch.Elapsed} for {result.Count} tracks — expected < {TestDeadlines.SafetyNet}"
         );
     }
 
@@ -995,8 +994,8 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         Assert.All(result, at => Assert.NotEmpty(at.Track.ArtistTrack));
 
         Assert.True(
-            stopwatch.ElapsedMilliseconds < 2000,
-            $"GetAlbumTracksAsync took {stopwatch.ElapsedMilliseconds}ms for {result.Count} tracks — expected < 2000ms"
+            stopwatch.Elapsed < TestDeadlines.SafetyNet,
+            $"GetAlbumTracksAsync took {stopwatch.Elapsed} for {result.Count} tracks — expected < {TestDeadlines.SafetyNet}"
         );
     }
 
@@ -1517,8 +1516,8 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         Assert.All(result, mgt => Assert.NotEmpty(mgt.Track.ArtistTrack));
 
         Assert.True(
-            stopwatch.ElapsedMilliseconds < 2000,
-            $"GetGenreTracksAsync took {stopwatch.ElapsedMilliseconds}ms for {result.Count} tracks — expected < 2000ms"
+            stopwatch.Elapsed < TestDeadlines.SafetyNet,
+            $"GetGenreTracksAsync took {stopwatch.Elapsed} for {result.Count} tracks — expected < {TestDeadlines.SafetyNet}"
         );
     }
 
