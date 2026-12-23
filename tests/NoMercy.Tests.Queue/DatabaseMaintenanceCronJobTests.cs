@@ -28,6 +28,10 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
         Path.GetTempPath(),
         Guid.NewGuid().ToString()
     );
+
+    // Only a run that never ends reaches this; a busy CI disk takes 40 s for a few rows (#669).
+    private static readonly TimeSpan NightlyRunDeadline = TimeSpan.FromMinutes(5);
+
     private readonly List<SqliteConnection> _connections = [];
     private readonly Dictionary<string, string> _settingValues = [];
     private readonly MaintenanceGate _gate = new();
@@ -107,15 +111,11 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
         );
     }
 
-    private static Task SeedFailedJobAsync(IDbContextFactory<QueueContext> factory, int ageDays) =>
-        SeedFailedJobsAsync(factory, ageDays, count: 1, payloadLength: 10);
-
-    // One save for all rows: a save per row waits on the disk each time and hangs on a slow runner.
-    private static async Task SeedFailedJobsAsync(
+    private static async Task SeedFailedJobAsync(
         IDbContextFactory<QueueContext> factory,
         int ageDays,
-        int count,
-        int payloadLength
+        int payloadLength = 10,
+        int count = 1
     )
     {
         await using QueueContext context = await factory.CreateDbContextAsync();
@@ -206,7 +206,7 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
     {
         _settingValues[DatabaseMaintenanceSettings.MinFreeMegabytesKey] = "0";
         IDbContextFactory<QueueContext> queue = CreateQueueFactory("shrink.db");
-        await SeedFailedJobsAsync(queue, ageDays: 60, count: 300, payloadLength: 3000);
+        await SeedFailedJobAsync(queue, 60, 3000, count: 300);
         await SeedFailedJobAsync(queue, 1);
         long sizeBefore = new FileInfo(Path.Combine(_directory, "shrink.db")).Length;
 
@@ -223,7 +223,7 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
     {
         _settingValues[DatabaseMaintenanceSettings.MinFreeMegabytesKey] = "0";
         IDbContextFactory<QueueContext> queue = CreateQueueFactory("report.db");
-        await SeedFailedJobsAsync(queue, ageDays: 60, count: 300, payloadLength: 3000);
+        await SeedFailedJobAsync(queue, 60, 3000, count: 300);
         await SeedFailedJobAsync(queue, 1);
 
         DatabaseMaintenanceResult result = await CreateJob(CreateMediaFactory(), queue)
@@ -253,7 +253,7 @@ public class DatabaseMaintenanceCronJobTests : IDisposable
         (await FailedAgesAsync(queue)).Should().Equal(45);
 
         cleanUp.Dispose();
-        await nightly.WaitAsync(TimeSpan.FromSeconds(10));
+        await nightly.WaitAsync(NightlyRunDeadline);
 
         (await FailedAgesAsync(queue)).Should().BeEmpty();
     }

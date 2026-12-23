@@ -104,6 +104,8 @@ jobs:
       # One run over the one build: every group, each test assembly in its own process.
       # PRs skip Integration (it runs post-merge on dev); Performance and live TMDB run
       # below, so a slow TMDB day never holds a release hostage.
+      # 30m: on a busy disk a test that only reads the sources took 7 minutes, and 10m
+      # killed two groups that were still reading and writing (#669).
       - name: Run all tests
         env:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
@@ -116,7 +118,7 @@ jobs:
           --verbosity minimal
           --logger trx
           --results-directory ./testresults
-          --blame-hang-timeout 10m
+          --blame-hang-timeout 30m
           --blame-hang-dump-type full
           --filter "$FILTER"
 
