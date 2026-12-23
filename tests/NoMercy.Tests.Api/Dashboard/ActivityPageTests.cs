@@ -232,10 +232,32 @@ public class ActivityPageTests : IDisposable
     public async Task Filters_NonOwner_GetsNoFilterThatCouldNameOtherPeople()
     {
         List<NMActivityFilter> filters = (
-            await Page(owner: false).Filters(null)
+            await Page(owner: false, screen: Screen.Phone).Filters(null)
         ).ItemsOf<NMActivityFilter>();
 
         filters.Select(filter => filter.Name).Should().Equal("problems");
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop)]
+    [InlineData(Screen.Tv)]
+    public async Task Filters_OwnerOnAWideScreen_GetsOnlyTheProblemsBox(Screen screen)
+    {
+        List<NMActivityFilter> filters = (
+            await Page(owner: true, screen: screen).Filters(null)
+        ).ItemsOf<NMActivityFilter>();
+
+        filters.Select(filter => filter.Name).Should().Equal("problems");
+    }
+
+    [Fact]
+    public async Task Filters_OwnerOnATablet_GetsTheOwnerFiltersToo()
+    {
+        List<NMActivityFilter> filters = (
+            await Page(owner: true, screen: Screen.Tablet).Filters(null)
+        ).ItemsOf<NMActivityFilter>();
+
+        filters.Should().HaveCount(4);
     }
 
     [Fact]
@@ -426,7 +448,7 @@ public class ActivityPageTests : IDisposable
     ) => (await Page(owner, feedSize).Feed(filter)).ItemsOf<NMActivityItem>();
 
     private async Task<List<NMActivityFilter>> Filters(ActivityFeedRequest? filter) =>
-        (await Page(owner: true).Filters(filter)).ItemsOf<NMActivityFilter>();
+        (await Page(owner: true, screen: Screen.Phone).Filters(filter)).ItemsOf<NMActivityFilter>();
 
     private async Task<List<NMActivityItem>> MyFeed(bool owner, Guid? userId = null) =>
         (await MyPage(owner, userId).Feed()).ItemsOf<NMActivityItem>();

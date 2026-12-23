@@ -48,15 +48,17 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
                 )
             );
 
-    /// <summary>The box for problems, and the owner's filters before it: those name other people.</summary>
+    /// <summary>The box for problems; on a phone and a tablet the owner's filters come before it.</summary>
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public async Task<NMContainer> Filters([FromBody] ActivityFeedRequest? filter)
     {
-        List<NMActivityFilter> filters = ClientInfo.Account.Can(
-            MediaPermissionKeys.ServerWorkload
-        ) switch
+        // These filters name other people. A wide screen would list every device above the feed.
+        bool offersOwnerFilters =
+            ClientInfo.Device.Screen is Screen.Phone or Screen.Tablet
+            && ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload);
+        List<NMActivityFilter> filters = offersOwnerFilters switch
         {
             true => OwnerFilters(await queries.FilterChoices(Aborted), filter),
             false => [],
