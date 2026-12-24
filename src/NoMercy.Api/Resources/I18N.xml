@@ -342,6 +342,34 @@
     <Value lang="nl">Albums</Value>
   </Entry>
   <Entry>
+    <Key>Home</Key>
+    <Value lang="nl">Home</Value>
+  </Entry>
+  <Entry>
+    <Key>Featured</Key>
+    <Value lang="nl">Te gast</Value>
+  </Entry>
+  <Entry>
+    <Key>Featured on</Key>
+    <Value lang="nl">Te gast op</Value>
+  </Entry>
+  <Entry>
+    <Key>Liked albums</Key>
+    <Value lang="nl">Favoriete Albums</Value>
+  </Entry>
+  <Entry>
+    <Key>About</Key>
+    <Value lang="nl">Over</Value>
+  </Entry>
+  <Entry>
+    <Key>Go to album</Key>
+    <Value lang="nl">Ga naar album</Value>
+  </Entry>
+  <Entry>
+    <Key>Go to artist</Key>
+    <Value lang="nl">Ga naar artiest</Value>
+  </Entry>
+  <Entry>
     <Key>Most listened artist</Key>
     <Value lang="nl">Meest beluisterde artiest</Value>
   </Entry>

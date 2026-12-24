@@ -95,7 +95,7 @@
                   "kind": "genre",
                   "items": [
                     {
-                      "id": 18,
+                      "id": "18",
                       "name": "Drama"
                     }
                   ],
@@ -111,7 +111,7 @@
                   "kind": "writer",
                   "items": [
                     {
-                      "id": 7602,
+                      "id": "7602",
                       "name": "Wes Writer",
                       "link": "/person/7602"
                     }
@@ -128,7 +128,7 @@
                   "kind": "director",
                   "items": [
                     {
-                      "id": 7601,
+                      "id": "7601",
                       "name": "Dana Director",
                       "link": "/person/7601"
                     }
@@ -145,7 +145,7 @@
                   "kind": "keyword",
                   "items": [
                     {
-                      "id": 31,
+                      "id": "31",
                       "name": "made up"
                     }
                   ],
@@ -161,7 +161,7 @@
                   "kind": "company",
                   "items": [
                     {
-                      "id": 41,
+                      "id": "41",
                       "name": "Placeholder Pictures"
                     }
                   ],
@@ -176,12 +176,12 @@
                   },
                   "items": [
                     {
-                      "id": 1,
+                      "id": "1",
                       "name": "TheMovieDb",
                       "link": "https://themoviedb.org/movie/601"
                     },
                     {
-                      "id": 2,
+                      "id": "2",
                       "name": "IMDb",
                       "link": "https://imdb.com/title/tt0000601"
                     }

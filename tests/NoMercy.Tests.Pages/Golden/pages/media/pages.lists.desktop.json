@@ -23,41 +23,21 @@
             "title": {
               "key": "library.base.my_lists"
             },
-            "id": "/pages/lists/Title#NMPageTitle"
-          }
-        }
-      ]
-    },
-    {
-      "key": [
-        "pages",
-        "lists",
-        "NewList"
-      ],
-      "link": "/pages/lists/NewList",
-      "update": [
-        {
-          "when": "pageLoad"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMTextField",
-          "props": {
-            "action": "create-list",
-            "label": {
-              "key": "New list",
-              "values": {}
-            },
-            "value": "",
-            "id": "/pages/lists/NewList#NMTextField",
-            "on": {
-              "submit": {
-                "kind": "request",
-                "target": "/playlists",
-                "method": "POST"
+            "id": "/pages/lists/Title#NMPageTitle",
+            "actions": [
+              {
+                "id": "create-list",
+                "title": {
+                  "key": "library.base.create_list"
+                },
+                "icon": "addCircle",
+                "isPrimary": true,
+                "action": {
+                  "kind": "media.list.form",
+                  "target": ""
+                }
               }
-            }
+            ]
           }
         }
       ]

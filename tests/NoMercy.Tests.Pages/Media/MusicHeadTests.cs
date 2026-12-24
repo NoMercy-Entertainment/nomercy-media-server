@@ -93,7 +93,7 @@ public class MusicHeadTests
         NMMusicHead head = await Page(new LikedTracksPageController(Queries)).Head();
 
         Assert.Equal(
-            ("Track", "Songs you like", 1, 130d, null),
+            ("Track", "Favorite Tracks", 1, 130d, null),
             (head.Kind?.Key, head.Title?.Key, head.TrackCount, head.Duration, head.Cover)
         );
     }
@@ -125,21 +125,27 @@ public class MusicHeadTests
 
     [Theory]
     [InlineData(typeof(AlbumPageController))]
-    [InlineData(typeof(ArtistPageController))]
     [InlineData(typeof(PlaylistPageController))]
     [InlineData(typeof(GenrePageController))]
     public void MusicPage_DrawsItsHeadThenItsTracksAboveItsOtherRows(Type page)
     {
-        string[] slots =
-        [
-            .. page.GetMethods()
-                .Where(method => SlotOf(method) is not null)
-                .OrderBy(method => SlotOf(method)!.Order)
-                .Select(method => method.Name),
-        ];
-
-        Assert.Equal(["Head", "Tracks", "NothingToShow"], slots.Take(3));
+        Assert.Equal(["Head", "Tracks", "NothingToShow"], SlotsOf(page).Take(3));
     }
+
+    [Fact]
+    public void ArtistPage_DrawsItsBannerAndTabsBeforeTheListOfTheOtherScreens()
+    {
+        Assert.Equal(
+            ["Banner", "Panels", "Head", "Tracks", "NothingToShow"],
+            SlotsOf(typeof(ArtistPageController)).Take(5)
+        );
+    }
+
+    private static IEnumerable<string> SlotsOf(Type page) =>
+        page.GetMethods()
+            .Where(method => SlotOf(method) is not null)
+            .OrderBy(method => SlotOf(method)?.Order)
+            .Select(method => method.Name);
 
     private static SlotAttribute? SlotOf(System.Reflection.MethodInfo method) =>
         method

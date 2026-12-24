@@ -1,0 +1,887 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "artists",
+    "<MainArtist>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Head"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMMusicHead",
+          "props": {
+            "kind": {
+              "key": "Artist"
+            },
+            "title": "Aria North",
+            "trackCount": 4,
+            "duration": 700.0,
+            "link": "/music/artists/<MainArtist>",
+            "id": "/pages/music/artists/<MainArtist>/Head#NMMusicHead"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Tracks"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Tracks",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMTrackList",
+          "props": {
+            "columns": [
+              "album",
+              "releaseDate"
+            ],
+            "under": "albums",
+            "items": [
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<GuestSpot>",
+                  "number": 2,
+                  "disc": 1,
+                  "name": "Guest Spot",
+                  "duration": 120.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    },
+                    {
+                      "id": "<OtherArtist>",
+                      "name": "Bo Vale",
+                      "link": "/music/artists/<OtherArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Crossroads>",
+                    "name": "Crossroads",
+                    "link": "/music/albums/<Crossroads>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow",
+                  "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<GuestSpot>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.buttons.favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<GuestSpot>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<GuestSpot>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<GuestSpot>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<GuestSpot>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<GuestSpot>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<GuestSpot>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/artists/<MainArtist>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<GuestSpot>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Crossroads>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/artists/<MainArtist>"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<FirstSong>",
+                  "number": 1,
+                  "disc": 1,
+                  "name": "First Song",
+                  "duration": 130.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": true,
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~2",
+                  "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.buttons.favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/artists/<MainArtist>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Sunrise>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/artists/<MainArtist>"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<SecondSong>",
+                  "number": 2,
+                  "disc": 1,
+                  "name": "Second Song",
+                  "duration": 210.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~3",
+                  "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<SecondSong>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.buttons.favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<SecondSong>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<SecondSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/artists/<MainArtist>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<SecondSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Sunrise>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/artists/<MainArtist>"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<DiscTwoOpener>",
+                  "number": 1,
+                  "disc": 2,
+                  "name": "Disc Two Opener",
+                  "duration": 240.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~4",
+                  "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<DiscTwoOpener>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.buttons.favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<DiscTwoOpener>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<DiscTwoOpener>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/artists/<MainArtist>",
+                        "body": {
+                          "type": "artist",
+                          "listId": "<MainArtist>",
+                          "trackId": "<DiscTwoOpener>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Sunrise>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/artists/<MainArtist>"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/Tracks#tracks",
+            "actions": [
+              {
+                "id": "music.list.play",
+                "title": {
+                  "key": "common.play"
+                },
+                "action": {
+                  "kind": "music.track.play",
+                  "target": "<GuestSpot>",
+                  "body": {
+                    "type": "artist",
+                    "listId": "<MainArtist>"
+                  }
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/music/artists/<MainArtist>"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "components.buttons.favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/music/artists/<MainArtist>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": true,
+                "undo": {
+                  "kind": "request",
+                  "target": "/music/artists/<MainArtist>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "music.list.queue",
+                "title": {
+                  "key": "common.add"
+                },
+                "icon": "add",
+                "action": {
+                  "kind": "music.list.queue",
+                  "target": "/music/artists/<MainArtist>"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Albums"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Albums",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Albums"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Sunrise>",
+                  "subtitle": {
+                    "key": "music.album_tracks",
+                    "values": {
+                      "count": 3
+                    }
+                  },
+                  "title": "Sunrise",
+                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard"
+                }
+              },
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Moonlight>",
+                  "subtitle": {
+                    "key": "music.album_tracks_one",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Moonlight",
+                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard~2"
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/Albums#albums"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Featured"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Featured",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Featured on"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Crossroads>",
+                  "subtitle": {
+                    "key": "music.album_tracks",
+                    "values": {
+                      "count": 2
+                    }
+                  },
+                  "title": "Crossroads",
+                  "id": "/pages/music/artists/<MainArtist>/Featured#featured/NMMusicCard"
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/Featured#featured"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "LikedAlbums"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/LikedAlbums",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Liked albums"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Moonlight>",
+                  "subtitle": {
+                    "key": "music.album_tracks_one",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Moonlight",
+                  "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked/NMMusicCard"
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked"
+          }
+        }
+      ]
+    }
+  ]
+}

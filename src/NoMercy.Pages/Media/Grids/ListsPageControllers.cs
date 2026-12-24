@@ -15,12 +15,16 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Playlists;
-using NoMercy.Database.Queries.Titles;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
+using NoMercy.Problems;
 using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Pages.Media.Grids;
 
@@ -45,13 +49,8 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words(PageTitle)]
-    public NMPageTitle Title() => TitleOf(PageTitle);
-
-    [Slot]
-    [UpdateOn(When.PageLoad)]
-    [Words(ListNameFields.CreateLabel)]
-    public Task<NMTextField?> NewList() => Task.FromResult<NMTextField?>(ListNameFields.Create());
+    [Words(PageTitle, ListActions.CreateTitle)]
+    public NMPageTitle Title() => TitleOf(PageTitle).WithActions(ListActions.Create());
 
     [Slot]
     [UpdateOn<VideoList>]
@@ -63,61 +62,112 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
     public override Task<NMEmptyState?> NothingToShow() => base.NothingToShow();
 }
 
-/// <summary>The movies and shows of one list as a Rune page, beside today's GET /playlists/{id}.</summary>
+/// <summary>The titles of one list as a Rune page, beside today's GET /playlists/{id}.</summary>
 [Tags("Media")]
 [Page("pages/lists/{id}")]
 [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
-public class ListPageController(PlaylistItemQueries items) : DetailGridPage
+public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
 {
-    protected override string GridId => "list-items";
+    public const string EmptyTitle = "library.base.list_is_empty";
+    public const string EmptyMessage = "library.base.list_is_empty_message";
+
+    private const string GridId = "list-items";
+
+    protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 
     // An id that is no Guid names no list.
-    protected override Task<List<TitleCardRow>> All(string id) =>
-        Guid.TryParse(id, out Guid listId) switch
+    private RowPart<ListPlace> Places(string id) =>
+        InMemory(async () =>
+            Guid.TryParse(id, out Guid listId) switch
+            {
+                true => ListPlace.Of(
+                    await items.Items(
+                        ClientInfo.Account.UserId(),
+                        listId,
+                        ClientInfo.Language,
+                        Aborted
+                    )
+                ),
+                false => [],
+            }
+        );
+
+    private static NMCard Card(Guid listId, ListPlace place) =>
+        KitCards
+            .Card(PageCard.From(place.Item.Card) with { Link = LinkOf(place.Item) })
+            .WithMenu(ListItemActions.Of(listId, place));
+
+    // An episode has no page of its own: it opens its show.
+    private static string LinkOf(ListItemRow item) =>
+        item.Episode switch
         {
-            true => items.Titles(ClientInfo.Account.UserId(), listId, ClientInfo.Language, Aborted),
-            false => Task.FromResult<List<TitleCardRow>>([]),
+            { } episode => $"/{MediaTypes.TvMediaType}/{episode.TvId}",
+            null => $"/{item.Card.Kind}/{item.Card.Id}",
         };
 
-    private Task<string?>? _name;
+    private Task<UserPlaylistDetail?>? _list;
 
-    // The title and the name field of one request read the name once.
-    private Task<string?> NameOf(string id) =>
-        _name ??= Guid.TryParse(id, out Guid listId) switch
+    // The title and the description of one request read the list once.
+    private Task<UserPlaylistDetail?> ListOf(string id) =>
+        _list ??= Guid.TryParse(id, out Guid listId) switch
         {
-            true => items.Name(ClientInfo.Account.UserId(), listId, Aborted),
-            false => Task.FromResult<string?>(null),
+            true => items.Detail(ClientInfo.Account.UserId(), listId, Aborted),
+            false => Task.FromResult<UserPlaylistDetail?>(null),
         };
 
     [Slot]
     [NotFoundWhenEmpty]
     [UpdateOn<VideoList>]
-    [Words(ListNameFields.DeleteTitle, ListNameFields.DeleteConfirm)]
+    [Words(ListActions.EditTitle, ListActions.DeleteTitle, ListActions.DeleteConfirm)]
     public async Task<NMPageTitle?> Title(string id) =>
-        await NameOf(id) switch
+        await ListOf(id) switch
         {
             null => null,
-            { } name => new NMPageTitle()
-                .WithTitle(NoMercy.Rune.Words.Verbatim(name))
-                .WithActions(ListNameFields.Delete(Guid.Parse(id))),
+            { } list => new NMPageTitle()
+                .WithTitle(NoMercy.Rune.Words.Verbatim(list.Name))
+                .WithActions(ListActions.Edit(list), ListActions.Delete(list.Id)),
         };
 
     [Slot]
     [UpdateOn<VideoList>]
-    [Words(ListNameFields.RenameLabel)]
-    public async Task<NMTextField?> ListName(string id) =>
-        await NameOf(id) switch
+    public async Task<NMOverview?> Description(string id) =>
+        await ListOf(id) switch
         {
-            null => null,
-            { } name => ListNameFields.Rename(Guid.Parse(id), name),
+            { Description: { Length: > 0 } description } => NMOverview.From(description),
+            _ => null,
         };
 
     [Slot]
+    [UpdateOn<Library>]
     [UpdateOn<VideoList>]
-    public override Task<NMGrid?> Grid(string id, string? after = null) => base.Grid(id, after);
+    [Words(ListItemActions.UpTitle, ListItemActions.DownTitle, ListItemActions.RemoveTitle)]
+    public Task<NMGrid?> Grid(string id, string? after = null) =>
+        GridOf(GridId, after, Places(id), place => Card(Guid.Parse(id), place));
 
     [Slot]
+    [UpdateOn<Library>]
     [UpdateOn<VideoList>]
-    [Words(NothingTitle, NothingMessage)]
-    public override Task<NMEmptyState?> NothingToShow(string id) => base.NothingToShow(id);
+    [Words(EmptyTitle, EmptyMessage)]
+    public Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Places(id));
+
+    /// <summary>Two titles trade places; only the owner's own screens hear of it.</summary>
+    [HttpPost("items/swap")]
+    public async Task<WriteAnswer> Swap(
+        Guid id,
+        [FromBody] ListSwap swap,
+        [FromServices] UserPlaylistEdits edits,
+        [FromServices] IEventBus events
+    )
+    {
+        Guid userId = ClientInfo.Account.UserId();
+        if (!await edits.SwapItemsAsync(id, userId, swap.Item, swap.With, Aborted))
+            throw new ServerError(ProblemCatalogue.Content.NotFound, "List item not found");
+
+        await events.PublishAsync(
+            new VideoListChangedEvent { UserId = userId, ListId = id },
+            Aborted
+        );
+
+        return new() { Change = Change.Of<VideoList>() };
+    }
 }

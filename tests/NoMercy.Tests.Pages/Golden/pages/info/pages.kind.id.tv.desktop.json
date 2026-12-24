@@ -172,17 +172,17 @@
                   },
                   "items": [
                     {
-                      "id": 1,
+                      "id": "1",
                       "name": "TheMovieDb",
                       "link": "https://themoviedb.org/tv/2001"
                     },
                     {
-                      "id": 2,
+                      "id": "2",
                       "name": "IMDb",
                       "link": "https://imdb.com/title/tt0002001"
                     },
                     {
-                      "id": 3,
+                      "id": "3",
                       "name": "TheTvDb",
                       "link": "https://thetvdb.com/?tab=series&id=2001001&lid=eng"
                     }

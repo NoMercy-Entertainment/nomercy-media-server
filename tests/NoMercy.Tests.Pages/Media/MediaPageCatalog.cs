@@ -214,6 +214,7 @@ internal static class MediaPageCatalog
             {
                 Id = ListId,
                 Name = "Weekend",
+                Description = "Films for a rainy day",
                 UserId = caller,
             },
             new UserPlaylist

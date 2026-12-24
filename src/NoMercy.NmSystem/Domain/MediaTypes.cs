@@ -15,6 +15,7 @@ public static class MediaTypes
 {
     public const string TvMediaType = "tv";
     public const string MovieMediaType = "movie";
+    public const string EpisodeMediaType = "episode";
     public const string AnimeMediaType = "anime";
     public const string MusicMediaType = "music";
     public const string InboxMediaType = "inbox";

@@ -47,7 +47,7 @@ public class ListDeleteActionTests
 
         Assert.Equal("Weekend", title.Title?.Key);
 
-        return Assert.Single(title.Actions ?? [], action => action.Id == ListNameFields.DeleteId);
+        return Assert.Single(title.Actions ?? [], action => action.Id == ListActions.DeleteId);
     }
 
     private static UserPlaylistsController Route(InMemoryMedia media, InMemoryEventBus bus) =>

@@ -25,6 +25,7 @@ public static class MusicListActions
 
     private const string TypeField = "type";
     private const string ListIdField = "listId";
+    private const string TrackIdField = "trackId";
     private const string QueueIcon = "add";
 
     /// <summary>The buttons of the list: play from the first track, share, and like and add where a list has them.</summary>
@@ -74,4 +75,24 @@ public static class MusicListActions
         }
             .WithTitle(QueueTitle)
             .WithIcon(QueueIcon);
+
+    /// <summary>The same for one track; with nothing playing the client starts the list on it.</summary>
+    public static UiAction QueueTrack(MusicTrackList list, Guid trackId)
+    {
+        UiAction queue = Queue(list);
+
+        return queue with
+        {
+            Action = queue.Action with { Body = PlaceIn(list, trackId) },
+        };
+    }
+
+    /// <summary>Where a track sits: the kind and the id of its list, and the track.</summary>
+    public static Dictionary<string, string> PlaceIn(MusicTrackList list, Guid trackId) =>
+        new()
+        {
+            [TypeField] = list.Type,
+            [ListIdField] = list.Id.ToString(),
+            [TrackIdField] = trackId.ToString(),
+        };
 }

@@ -20,46 +20,63 @@ namespace NoMercy.Database.Queries.Titles;
 /// <summary>What each kind of title gives the one card: its own table named once, so every place that draws a card reads the same fields.</summary>
 internal static class CardSources
 {
-    public static readonly Expression<Func<Movie, TitleSource>> Movie = movie =>
-        new TitleSource
+    public static readonly Expression<Func<Movie, TitleSource>> Movie = movie => new TitleSource
+    {
+        Kind = MediaTypes.MovieMediaType,
+        Id = movie.Id,
+        Title = movie.Title,
+        TitleSort = movie.TitleSort,
+        Overview = movie.Overview,
+        Translations = movie.Translations,
+        Images = movie.Images,
+        Poster = movie.Poster,
+        Backdrop = movie.Backdrop,
+        Palette = movie._colorPalette,
+        HaveItems = movie.VideoFiles.Count(file => file.Folder != null),
+        NumberOfItems = 1,
+        LibraryId = movie.LibraryId,
+        CreatedAt = movie.CreatedAt,
+    };
+
+    public static readonly Expression<Func<Tv, TitleSource>> Show = show => new TitleSource
+    {
+        Kind = MediaTypes.TvMediaType,
+        Id = show.Id,
+        Title = show.Title,
+        TitleSort = show.TitleSort,
+        Overview = show.Overview,
+        Translations = show.Translations,
+        Images = show.Images,
+        Poster = show.Poster,
+        Backdrop = show.Backdrop,
+        Palette = show._colorPalette,
+        HaveItems = show.Episodes.AsQueryable().Count(EpisodeBricks.CanPlay),
+        NumberOfItems = show.NumberOfEpisodes,
+        LibraryId = show.LibraryId,
+        CreatedAt = show.CreatedAt,
+    };
+
+    public static readonly Expression<Func<Episode, TitleSource>> Episode =
+        episode => new TitleSource
         {
-            Kind = MediaTypes.MovieMediaType,
-            Id = movie.Id,
-            Title = movie.Title,
-            TitleSort = movie.TitleSort,
-            Overview = movie.Overview,
-            Translations = movie.Translations,
-            Images = movie.Images,
-            Poster = movie.Poster,
-            Backdrop = movie.Backdrop,
-            Palette = movie._colorPalette,
-            HaveItems = movie.VideoFiles.Count(file => file.Folder != null),
+            Kind = MediaTypes.EpisodeMediaType,
+            Id = episode.Id,
+            Title = episode.Title ?? string.Empty,
+            TitleSort = episode.Title ?? string.Empty,
+            Overview = episode.Overview,
+            Translations = episode.Translations,
+            Images = episode.Images,
+            Poster = null,
+            Backdrop = episode.Still,
+            Palette = episode._colorPalette,
+            HaveItems = episode.VideoFiles.Count(file => file.Folder != null),
             NumberOfItems = 1,
-            LibraryId = movie.LibraryId,
-            CreatedAt = movie.CreatedAt,
+            LibraryId = episode.Tv.LibraryId,
+            CreatedAt = episode.CreatedAt,
         };
 
-    public static readonly Expression<Func<Tv, TitleSource>> Show = show =>
-        new TitleSource
-        {
-            Kind = MediaTypes.TvMediaType,
-            Id = show.Id,
-            Title = show.Title,
-            TitleSort = show.TitleSort,
-            Overview = show.Overview,
-            Translations = show.Translations,
-            Images = show.Images,
-            Poster = show.Poster,
-            Backdrop = show.Backdrop,
-            Palette = show._colorPalette,
-            HaveItems = show.Episodes.AsQueryable().Count(EpisodeBricks.CanPlay),
-            NumberOfItems = show.NumberOfEpisodes,
-            LibraryId = show.LibraryId,
-            CreatedAt = show.CreatedAt,
-        };
-
-    public static readonly Expression<Func<Collection, TitleSource>> Collection = collection =>
-        new TitleSource
+    public static readonly Expression<Func<Collection, TitleSource>> Collection =
+        collection => new TitleSource
         {
             Kind = MediaTypes.CollectionMediaType,
             Id = collection.Id,

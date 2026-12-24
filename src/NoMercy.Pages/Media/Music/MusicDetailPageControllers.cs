@@ -102,57 +102,6 @@ public class AlbumPageController(MusicDetailQueries queries) : MusicTracksPage(q
         Queries.AlbumTracks(UserId, id, Aborted);
 }
 
-/// <summary>
-/// One artist as a Rune page, beside today's GET /music/artists/{id}: the head, the top tracks, the albums,
-/// the albums the artist only plays on, and the albums the user likes.
-/// </summary>
-[Tags("Music")]
-[Page("pages/music/artists/{id}")]
-public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(queries)
-{
-    public const string AlbumsTitle = "Albums";
-    public const string FeaturedTitle = "Featured on";
-    public const string LikedTitle = "Liked albums";
-
-    protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
-        Queries.ArtistHead(UserId, id, Aborted);
-
-    protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Artist(id);
-
-    protected override Task<List<MusicTrackLine>> Lines(Guid id) =>
-        Queries.ArtistTracks(UserId, id, Aborted);
-
-    [Slot]
-    [UpdateOn<Library>]
-    [Words(AlbumsTitle)]
-    public async Task<NMCarousel?> Albums(string id) =>
-        MusicCarousels.From(
-            "albums",
-            AlbumsTitle,
-            await Queries.ArtistAlbums(UserId, IdOf(id), Aborted)
-        );
-
-    [Slot]
-    [UpdateOn<Library>]
-    [Words(FeaturedTitle)]
-    public async Task<NMCarousel?> Featured(string id) =>
-        MusicCarousels.From(
-            "featured",
-            FeaturedTitle,
-            await Queries.ArtistFeaturedAlbums(UserId, IdOf(id), Aborted)
-        );
-
-    [Slot]
-    [UpdateOn<MusicLike>]
-    [Words(LikedTitle)]
-    public async Task<NMCarousel?> LikedAlbums(string id) =>
-        MusicCarousels.From(
-            "liked",
-            LikedTitle,
-            await Queries.ArtistLikedAlbums(UserId, IdOf(id), Aborted)
-        );
-}
-
 /// <summary>One playlist as a Rune page, beside today's GET /music/playlists/{id}: its head, then its tracks.</summary>
 [Tags("Music")]
 [Page("pages/music/playlists/{id}")]

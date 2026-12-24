@@ -405,6 +405,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/music/artists/{id}",
+    "file": "pages/music/pages.music.artists.id.phone.json",
+    "screen": "Phone"
+  },
+  {
     "route": "pages/music/genres",
     "file": "pages/music/pages.music.genres.desktop.json",
     "screen": "Desktop"

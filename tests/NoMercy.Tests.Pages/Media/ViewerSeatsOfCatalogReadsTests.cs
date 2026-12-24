@@ -217,14 +217,14 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
 
     [Fact]
     public async Task PlaylistItems_ViewerWithoutTheLibrary_ListsNothing() =>
-        (await new PlaylistItemQueries(Outsider).Titles(Caller, ListId, "en", default))
+        (await new PlaylistItemQueries(Outsider).Items(Caller, ListId, "en", default))
             .Should()
             .BeEmpty();
 
     [Fact]
     public async Task PlaylistItems_ViewerWithTheLibrary_ListsTheFilm() =>
-        (await new PlaylistItemQueries(Member).Titles(Caller, ListId, "en", default))
-            .Select(card => card.Id)
+        (await new PlaylistItemQueries(Member).Items(Caller, ListId, "en", default))
+            .Select(item => item.Card.Id)
             .Should()
-            .Equal(FilmId);
+            .Equal(FilmId.ToString());
 }

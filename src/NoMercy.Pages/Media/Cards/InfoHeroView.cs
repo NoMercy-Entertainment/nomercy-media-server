@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
@@ -257,15 +258,15 @@ public static class InfoHeroView
     // TMDB always; IMDb and TVDB when the title has that id.
     private static List<Tag> ExternalLinks(TitleHeadFacts facts, string kind, string id)
     {
-        List<Tag> links = [new(1, "TheMovieDb", null, $"https://themoviedb.org/{kind}/{id}")];
+        List<Tag> links = [new("1", "TheMovieDb", null, $"https://themoviedb.org/{kind}/{id}")];
 
         if (!string.IsNullOrEmpty(facts.ImdbId))
-            links.Add(new(2, "IMDb", null, $"https://imdb.com/title/{facts.ImdbId}"));
+            links.Add(new("2", "IMDb", null, $"https://imdb.com/title/{facts.ImdbId}"));
 
         if (!string.IsNullOrEmpty(facts.TvdbId))
             links.Add(
                 new(
-                    3,
+                    "3",
                     "TheTvDb",
                     null,
                     $"https://thetvdb.com/?tab=series&id={facts.TvdbId}&lid=eng"
@@ -300,9 +301,11 @@ public static class InfoHeroView
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
-    private static Tag Plain(HeadTag tag) => new(tag.Id, tag.Name, tag.Image);
+    private static string IdOf(HeadTag tag) => tag.Id.ToString(CultureInfo.InvariantCulture);
+
+    private static Tag Plain(HeadTag tag) => new(IdOf(tag), tag.Name, tag.Image);
 
     // The info page lists a person by name, as a link to the person; the photo is on the cast and crew rows.
     private static Tag Person(HeadTag person) =>
-        new(person.Id, person.Name, null, $"/person/{person.Id}");
+        new(IdOf(person), person.Name, null, $"/person/{person.Id}");
 }

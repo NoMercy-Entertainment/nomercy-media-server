@@ -137,6 +137,39 @@ public sealed class UserPlaylistEdits(IDbContextFactory<MediaContext> contextFac
         return true;
     }
 
+    /// <summary>Two items trade places; false when the list is not the caller's or misses one of them.</summary>
+    public async Task<bool> SwapItemsAsync(
+        Guid playlistId,
+        Guid userId,
+        Ulid first,
+        Ulid second,
+        CancellationToken ct = default
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        List<PlaylistItem> items = await context
+            .PlaylistItems.Where(item =>
+                item.UserPlaylistId == playlistId && item.UserPlaylist.UserId == userId
+            )
+            .OrderBy(item => item.Order)
+            .ThenBy(item => item.Id)
+            .ToListAsync(ct);
+        int firstPlace = items.FindIndex(item => item.Id == first);
+        int secondPlace = items.FindIndex(item => item.Id == second);
+        if (firstPlace < 0 || secondPlace < 0)
+            return false;
+
+        (items[firstPlace], items[secondPlace]) = (items[secondPlace], items[firstPlace]);
+
+        // Every place is written again: old lists can hold the same order number twice.
+        for (int place = 0; place < items.Count; place++)
+            items[place].Order = place;
+        await context.SaveChangesAsync(ct);
+
+        return true;
+    }
+
     /// <summary>Applies only the non-null arguments; false when the caller does not own the playlist.</summary>
     public async Task<bool> UpdatePlaylistAsync(
         Guid playlistId,

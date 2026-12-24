@@ -34,20 +34,24 @@ public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
     public bool IsRecord { get; private init; }
 
     public static MusicTrackList Album(Guid id) =>
-        new(AlbumType, id, PageOf("albums", id)) { Columns = [ReleaseDateColumn], IsRecord = true };
+        new(AlbumType, id, AlbumPage($"{id}")) { Columns = [ReleaseDateColumn], IsRecord = true };
 
     public static MusicTrackList Artist(Guid id) =>
-        new(ArtistType, id, PageOf("artists", id)) { Under = AlbumsUnder, IsRecord = true };
+        new(ArtistType, id, ArtistPage($"{id}")) { Under = AlbumsUnder, IsRecord = true };
 
     public static MusicTrackList Playlist(Guid id) =>
-        new(PlaylistType, id, PageOf("playlists", id));
+        new(PlaylistType, id, PageOf("playlists", $"{id}"));
 
-    public static MusicTrackList Genre(Guid id) => new(GenreType, id, PageOf("genres", id));
+    public static MusicTrackList Genre(Guid id) => new(GenreType, id, PageOf("genres", $"{id}"));
+
+    public static Uri AlbumPage(string id) => PageOf("albums", id);
+
+    public static Uri ArtistPage(string id) => PageOf("artists", id);
 
     /// <summary>The tracks the user likes; the list is the user's own.</summary>
     public static MusicTrackList Favorites(Guid userId) =>
         new(FavoritesType, userId, new("/music/tracks", UriKind.Relative));
 
-    private static Uri PageOf(string pages, Guid id) =>
+    private static Uri PageOf(string pages, string id) =>
         new($"/music/{pages}/{id}", UriKind.Relative);
 }

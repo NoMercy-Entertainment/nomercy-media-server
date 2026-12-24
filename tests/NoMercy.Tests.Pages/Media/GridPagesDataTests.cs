@@ -302,7 +302,9 @@ public class GridPagesDataTests
 
         Assert.Null(await PageOf().NothingToShow(MediaPageCatalog.ListId.ToString()));
         AssertIsTheEmptyState(
-            await PageOf().NothingToShow(MediaPageCatalog.ForeignListId.ToString())
+            await PageOf().NothingToShow(MediaPageCatalog.ForeignListId.ToString()),
+            title: "library.base.list_is_empty",
+            icon: "list"
         );
     }
 }

@@ -13,6 +13,7 @@ using System.Globalization;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Music;
 
@@ -50,7 +51,10 @@ public static class MusicTrackRows
     /// <summary>One track row. Its play action names the track and the list the page plays it on.</summary>
     public static NMTrackRow Row(MusicTrackLine line, MusicTrackList source)
     {
-        Uri link = new($"/music/tracks/{line.Id}", UriKind.Relative);
+        UiAction like = TitleActions.Like(
+            new($"/music/tracks/{line.Id}", UriKind.Relative),
+            line.Favorite
+        );
         NMTrackRow row = new NMTrackRow()
             .WithTrackId(line.Id.ToString())
             .WithNumber(line.Number)
@@ -60,14 +64,12 @@ public static class MusicTrackRows
                 .. line.Artists.Select(artist => new TrackRowArtist(
                     artist.Id,
                     artist.Name,
-                    $"/music/artists/{artist.Id}"
+                    MusicTrackList.ArtistPage(artist.Id).OriginalString
                 )),
             ])
             .WithFavorite(line.Favorite)
-            .WithActions(
-                MusicListActions.Play(MusicListActions.PlayTrack, line.Id, source),
-                TitleActions.Like(link, line.Favorite)
-            );
+            .WithActions(MusicListActions.Play(MusicListActions.PlayTrack, line.Id, source), like)
+            .WithMenu(MusicTrackMenu.Of(line, source, like));
 
         return WithKnownFacts(row, line);
     }
@@ -83,7 +85,11 @@ public static class MusicTrackRows
             row = row.WithCover(cover);
         if (line.Album is { } album)
             row = row.WithAlbum(
-                new TrackRowAlbum(album.Id, album.Name, $"/music/albums/{album.Id}")
+                new TrackRowAlbum(
+                    album.Id,
+                    album.Name,
+                    MusicTrackList.AlbumPage(album.Id).OriginalString
+                )
             );
 
         return row;

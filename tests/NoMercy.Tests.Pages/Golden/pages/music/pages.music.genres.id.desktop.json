@@ -130,6 +130,97 @@
                         }
                       }
                     }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "type": "genre",
+                          "listId": "<Rock>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/genres/<Rock>",
+                        "body": {
+                          "type": "genre",
+                          "listId": "<Rock>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Sunrise>"
+                      }
+                    },
+                    {
+                      "id": "artist",
+                      "title": {
+                        "key": "Go to artist"
+                      },
+                      "icon": "user",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/artists/<MainArtist>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/genres/<Rock>"
+                      }
+                    }
                   ]
                 }
               },
@@ -192,6 +283,97 @@
                         }
                       }
                     }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<SecondSong>",
+                        "body": {
+                          "type": "genre",
+                          "listId": "<Rock>",
+                          "trackId": "<SecondSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/genres/<Rock>",
+                        "body": {
+                          "type": "genre",
+                          "listId": "<Rock>",
+                          "trackId": "<SecondSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Sunrise>"
+                      }
+                    },
+                    {
+                      "id": "artist",
+                      "title": {
+                        "key": "Go to artist"
+                      },
+                      "icon": "user",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/artists/<MainArtist>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/genres/<Rock>"
+                      }
+                    }
                   ]
                 }
               },
@@ -252,6 +434,97 @@
                         "body": {
                           "value": false
                         }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<DiscTwoOpener>",
+                        "body": {
+                          "type": "genre",
+                          "listId": "<Rock>",
+                          "trackId": "<DiscTwoOpener>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/genres/<Rock>",
+                        "body": {
+                          "type": "genre",
+                          "listId": "<Rock>",
+                          "trackId": "<DiscTwoOpener>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Sunrise>"
+                      }
+                    },
+                    {
+                      "id": "artist",
+                      "title": {
+                        "key": "Go to artist"
+                      },
+                      "icon": "user",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/artists/<MainArtist>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/genres/<Rock>"
                       }
                     }
                   ]

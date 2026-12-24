@@ -26,7 +26,7 @@ public static class MusicHeads
     public const string PlaylistKind = "Playlist";
     public const string GenreKind = "Genre";
     public const string TrackKind = "Track";
-    public const string LikedTitle = "Songs you like";
+    public const string LikedTitle = "Favorite Tracks";
 
     public static NMMusicHead Of(
         MusicHeadRow row,
@@ -50,6 +50,24 @@ public static class MusicHeads
             head = head.WithArtists([.. row.Artists.Select(ArtistOf)]);
 
         return head;
+    }
+
+    /// <summary>The wide head of an artist on a desktop, with the buttons of the list in it.</summary>
+    public static NMMusicHead Banner(
+        MusicHeadRow row,
+        MusicTrackList list,
+        IReadOnlyList<MusicTrackLine> lines,
+        string? picture
+    )
+    {
+        NMMusicHead banner = Of(row with { Cover = picture }, list, lines)
+            .WithLayout(MusicHeadLayout.Banner);
+
+        return lines.Count switch
+        {
+            0 => banner,
+            _ => banner.WithActions(MusicListActions.Of(list, lines[0].Id, row.Favorite)),
+        };
     }
 
     /// <summary>The head of the tracks the user likes: it has no cover, so the kit draws a heart.</summary>

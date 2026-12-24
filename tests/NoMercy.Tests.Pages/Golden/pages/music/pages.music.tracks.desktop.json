@@ -27,7 +27,7 @@
               "key": "Track"
             },
             "title": {
-              "key": "Songs you like"
+              "key": "Favorite Tracks"
             },
             "trackCount": 1,
             "duration": 130.0,
@@ -118,6 +118,97 @@
                         "body": {
                           "value": false
                         }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "type": "favorites",
+                          "listId": "<id-1>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/tracks",
+                        "body": {
+                          "type": "favorites",
+                          "listId": "<id-1>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "album",
+                      "title": {
+                        "key": "Go to album"
+                      },
+                      "icon": "disk",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/albums/<Sunrise>"
+                      }
+                    },
+                    {
+                      "id": "artist",
+                      "title": {
+                        "key": "Go to artist"
+                      },
+                      "icon": "user",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/artists/<MainArtist>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/tracks"
                       }
                     }
                   ]
