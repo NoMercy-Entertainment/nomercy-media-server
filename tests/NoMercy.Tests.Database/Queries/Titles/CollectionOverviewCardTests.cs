@@ -43,11 +43,7 @@ public sealed class CollectionOverviewCardTests : IDisposable
         BudgetDatabase.AddMovie(context, SagaFilmId, "Saga Film", BudgetDatabase.FilmsId);
         BudgetDatabase.AddMovie(context, BareFilmId, "Bare Film", BudgetDatabase.FilmsId);
         BudgetDatabase.AddMovie(context, BlankFilmId, "Blank Film", BudgetDatabase.FilmsId);
-        context.Collections.AddRange(
-            Collection(SagaId, "Stored Saga"),
-            Collection(BareId, "Bare Saga"),
-            Collection(BlankId, "Blank Saga")
-        );
+        context.Collections.AddRange(Collection(SagaId), Collection(BareId), Collection(BlankId));
         context.CollectionMovie.AddRange(
             new CollectionMovie(SagaId, SagaFilmId),
             new CollectionMovie(BareId, BareFilmId),
@@ -67,12 +63,20 @@ public sealed class CollectionOverviewCardTests : IDisposable
         context.CollectionUser.Add(new CollectionUser(SagaId, BudgetDatabase.Caller));
     }
 
-    private static Collection Collection(int id, string title) =>
+    private static string StoredTitle(int id) =>
+        id switch
+        {
+            SagaId => "Stored Saga",
+            BareId => "Bare Saga",
+            _ => "Blank Saga",
+        };
+
+    private static Collection Collection(int id) =>
         new()
         {
             Id = id,
-            Title = title,
-            TitleSort = title.ToLowerInvariant(),
+            Title = StoredTitle(id),
+            TitleSort = StoredTitle(id).ToLowerInvariant(),
             Overview = StoredOverview,
             Poster = $"/poster-{id}.jpg",
             Backdrop = $"/backdrop-{id}.jpg",
@@ -112,6 +116,7 @@ public sealed class CollectionOverviewCardTests : IDisposable
             Kind = MediaTypes.CollectionMediaType,
             TitleId = id,
             Title = title,
+            TitleSort = StoredTitle(id).ToLowerInvariant(),
             Overview = overview,
             Poster = $"/poster-{id}.jpg",
             Backdrop = $"/backdrop-{id}.jpg",

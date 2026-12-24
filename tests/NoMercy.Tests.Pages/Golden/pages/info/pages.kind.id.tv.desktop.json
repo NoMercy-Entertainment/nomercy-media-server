@@ -51,6 +51,7 @@
             "poster": {
               "component": "NMCard",
               "props": {
+                "titleSort": "show 0001",
                 "link": "/tv/2001",
                 "logo": "/logo-2001.png",
                 "overview": "About show 0001.",

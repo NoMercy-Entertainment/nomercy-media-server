@@ -26,6 +26,7 @@
                 "component": "NMCard",
                 "props": {
                   "haveItems": 2,
+                  "titleSort": "bravo collection",
                   "link": "/collection/601",
                   "numberOfItems": 2,
                   "title": "Bravo",

@@ -34,6 +34,7 @@ public sealed class OverviewQueriesTests : IDisposable
         "SpecialId",
         "ListId",
         "Title",
+        "TitleSort",
         "Overview",
         "Poster",
         "Backdrop",

@@ -26,6 +26,7 @@
                 "component": "NMCard",
                 "props": {
                   "haveItems": 3,
+                  "titleSort": "made up special",
                   "link": "/specials/<id-1>",
                   "numberOfItems": 3,
                   "title": "Made Up Special",

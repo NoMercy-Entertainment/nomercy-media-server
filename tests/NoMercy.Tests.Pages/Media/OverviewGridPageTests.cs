@@ -108,5 +108,25 @@ public class OverviewGridPageTests
         Assert.Equal(today, GridPageDatabases.Links(grid).Select(link => link!.ToLowerInvariant()));
     }
 
+    [Fact]
+    public async Task EveryCard_CarriesTheSortTitleTheLetterBarJumpsBy()
+    {
+        CollectionsPageController collections = new(Overview) { ControllerContext = Context() };
+        SpecialsPageController specials = new(Overview) { ControllerContext = Context() };
+
+        Assert.Equal(
+            ["alpha collection", "bravo collection"],
+            SortTitles(await collections.Grid())
+        );
+        Assert.Equal(
+            ["zed special", "alpha special", "mid special"],
+            SortTitles(await specials.Grid())
+        );
+    }
+
+    private static IEnumerable<string?> SortTitles(NMGrid? grid) =>
+        grid?.Items.Select(item => item.Props).OfType<NMCard>().Select(card => card.TitleSort)
+        ?? [];
+
     private static ControllerContext Context() => PageDatabases.ContextFor(Screen.Desktop);
 }

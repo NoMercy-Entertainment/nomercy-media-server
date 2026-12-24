@@ -136,7 +136,10 @@ public sealed record PageCard
                 OverviewCardRow.PlaylistKind => $"/lists/{row.Id}",
                 _ => $"/{row.Kind}/{row.Id}",
             }
-        );
+        ) with
+        {
+            TitleSort = row.TitleSort ?? string.Empty,
+        };
 
     // A continue card opens the player of its title, on the episode a show continues on.
     public static PageCard From(ContinueRow row) =>

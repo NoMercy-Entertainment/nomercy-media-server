@@ -26,6 +26,7 @@ public sealed record OverviewCardRow : CardFace
     public const string PlaylistKind = "playlist";
 
     public required string Kind { get; init; }
+    public string? TitleSort { get; init; }
 
     // Raw ids, so the database builds the whole row: a movie, show or collection; a special; a list.
     public int? TitleId { get; init; }
@@ -84,7 +85,11 @@ public sealed class OverviewQueries(ViewerContexts contexts)
         );
         List<OverviewCardRow> specials = await LikedSpecials(context, userId, ct);
 
-        return [.. titles, .. specials];
+        return
+        [
+            .. titles,
+            .. specials,
+        ];
     }
 
     private static Task<List<OverviewCardRow>> LikedSpecials(
@@ -113,6 +118,7 @@ public sealed class OverviewQueries(ViewerContexts contexts)
                     Kind = OverviewCardRow.PlaylistKind,
                     ListId = list.Id,
                     Title = list.Name,
+                    TitleSort = list.Name,
                     Poster = list.Cover,
                     HaveItems = context.PlaylistItems.Count(item => item.UserPlaylistId == list.Id),
                     NumberOfItems = context.PlaylistItems.Count(item =>

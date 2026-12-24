@@ -24,6 +24,8 @@ public static class KitCards
     {
         NMCard card = new NMCard().WithTitle(data.Title).WithKind(data.Kind).WithLink(data.Link);
 
+        if (data.TitleSort.Length > 0)
+            card = card.WithTitleSort(data.TitleSort);
         if (data.Poster is not null)
             card = card.WithPoster(data.Poster);
         if (data.Backdrop is not null)

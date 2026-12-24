@@ -52,6 +52,7 @@
               "component": "NMCard",
               "props": {
                 "backdrop": "/backdrop-601.jpg",
+                "titleSort": "full film",
                 "link": "/movie/601",
                 "logo": "/logo-601.png",
                 "overview": "About Full Film.",

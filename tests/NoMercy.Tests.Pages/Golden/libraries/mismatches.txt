@@ -33,7 +33,6 @@ libraries.latest.json | page lacks | NMCard props.rating.country: string
 libraries.latest.json | page lacks | NMCard props.rating.image: string
 libraries.latest.json | page lacks | NMCard props.rating.rating: string
 libraries.latest.json | page lacks | NMCard props.shows: string
-libraries.latest.json | page lacks | NMCard props.titleSort: string
 libraries.latest.json | page lacks | NMCard props.year: integer
 libraries.latest.json | page lacks | NMCarousel props.title.values: object
 libraries.latest.json | page lacks | NMCarousel props.title.values.library: string
@@ -78,6 +77,7 @@ libraries.latest.tv.json | only page | NMCard props.numberOfItems: integer
 libraries.latest.tv.json | only page | NMCard props.overview: string
 libraries.latest.tv.json | only page | NMCard props.poster: string
 libraries.latest.tv.json | only page | NMCard props.title: string
+libraries.latest.tv.json | only page | NMCard props.titleSort: string
 libraries.latest.tv.json | only page | NMCarousel props: object
 libraries.latest.tv.json | only page | NMCarousel props.id: string
 libraries.latest.tv.json | only page | NMCarousel props.items: list

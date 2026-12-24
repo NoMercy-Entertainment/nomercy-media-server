@@ -67,6 +67,7 @@ public class PageCardTests
             Kind = "collection",
             TitleId = 7,
             Title = "Heroes Collection",
+            TitleSort = "heroes collection",
             Poster = "/poster.jpg",
             Backdrop = "/backdrop.jpg",
             Logo = "/logo.png",
@@ -86,7 +87,7 @@ public class PageCardTests
         card.Overview.Should().Be("A short overview.");
         card.HaveItems.Should().Be(2);
         card.NumberOfItems.Should().Be(5);
-        card.TitleSort.Should().BeEmpty();
+        card.TitleSort.Should().Be("heroes collection");
         card.Added.Should().BeNull();
     }
 

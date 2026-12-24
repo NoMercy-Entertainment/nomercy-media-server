@@ -88,6 +88,7 @@
                 "props": {
                   "backdrop": "/backdrop-403.jpg",
                   "haveItems": 1,
+                  "titleSort": "delta sequel",
                   "link": "/movie/403",
                   "logo": "/logo-403.png",
                   "numberOfItems": 1,
@@ -102,6 +103,7 @@
                 "component": "NMCard",
                 "props": {
                   "haveItems": 1,
+                  "titleSort": "show 0001",
                   "link": "/tv/2001",
                   "logo": "/logo-2001.png",
                   "numberOfItems": 2,
@@ -116,6 +118,7 @@
                 "props": {
                   "backdrop": "/backdrop-401.jpg",
                   "haveItems": 1,
+                  "titleSort": "delta film",
                   "link": "/movie/401",
                   "logo": "/logo-401.png",
                   "numberOfItems": 1,

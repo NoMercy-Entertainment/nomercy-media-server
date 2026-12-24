@@ -25,6 +25,7 @@ library.movies.json | only page | NMCard props.haveItems: integer
 library.movies.json | only page | NMCard props.kind: string
 library.movies.json | only page | NMCard props.logo: string
 library.movies.json | only page | NMCard props.numberOfItems: integer
+library.movies.json | only page | NMCard props.titleSort: string
 library.movies.json | only page | NMLetterIndex props: object
 library.movies.json | only page | NMLetterIndex props.id: string
 library.movies.json | only page | NMLetterIndex props.letters: list
@@ -71,6 +72,7 @@ library.movies.tv.json | only page | NMCard props.haveItems: integer
 library.movies.tv.json | only page | NMCard props.kind: string
 library.movies.tv.json | only page | NMCard props.logo: string
 library.movies.tv.json | only page | NMCard props.numberOfItems: integer
+library.movies.tv.json | only page | NMCard props.titleSort: string
 library.movies.tv.json | only page | NMCarousel props: object
 library.movies.tv.json | only page | NMCarousel props.id: string
 library.movies.tv.json | only page | NMCarousel props.items: list

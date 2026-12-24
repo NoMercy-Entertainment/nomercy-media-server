@@ -64,6 +64,7 @@
                 "component": "NMCard",
                 "props": {
                   "haveItems": 4,
+                  "titleSort": "Weekend",
                   "link": "/lists/<id-1>",
                   "numberOfItems": 4,
                   "title": "Weekend",

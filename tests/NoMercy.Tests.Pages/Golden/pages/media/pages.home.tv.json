@@ -97,6 +97,7 @@
                 "props": {
                   "backdrop": "/backdrop.jpg",
                   "haveItems": 1,
+                  "titleSort": "test film",
                   "link": "/movie/11",
                   "logo": "/logo-11.png",
                   "numberOfItems": 1,

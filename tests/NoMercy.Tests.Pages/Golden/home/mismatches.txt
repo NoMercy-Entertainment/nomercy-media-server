@@ -49,7 +49,6 @@ home.desktop.json | page lacks | NMCard props.rating.country: string
 home.desktop.json | page lacks | NMCard props.rating.image: string
 home.desktop.json | page lacks | NMCard props.rating.rating: string
 home.desktop.json | page lacks | NMCard props.shows: string
-home.desktop.json | page lacks | NMCard props.titleSort: string
 home.desktop.json | page lacks | NMCard props.year: integer
 home.desktop.json | page lacks | NMHomeCard props.actions[].isPrimary: boolean
 home.desktop.json | page lacks | NMHomeCard props.colorPalette: object
@@ -162,7 +161,6 @@ home.tv.json | page lacks | NMCard props.rating.country: string
 home.tv.json | page lacks | NMCard props.rating.image: string
 home.tv.json | page lacks | NMCard props.rating.rating: string
 home.tv.json | page lacks | NMCard props.shows: string
-home.tv.json | page lacks | NMCard props.titleSort: string
 home.tv.json | page lacks | NMCard props.year: integer
 home.tv.json | page lacks | NMCarousel props.title: object
 home.tv.json | page lacks | NMCarousel props.title.key: string

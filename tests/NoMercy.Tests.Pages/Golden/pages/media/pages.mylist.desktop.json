@@ -31,6 +31,7 @@
                 "props": {
                   "backdrop": "/backdrop-401.jpg",
                   "haveItems": 1,
+                  "titleSort": "delta film",
                   "link": "/movie/401",
                   "logo": "/logo-401.png",
                   "numberOfItems": 1,
