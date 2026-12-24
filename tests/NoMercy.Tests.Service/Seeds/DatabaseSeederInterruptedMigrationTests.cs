@@ -23,9 +23,6 @@ namespace NoMercy.Tests.Service.Seeds;
 
 public sealed class DatabaseSeederInterruptedMigrationTests
 {
-    private const string LastStampedMigration = "20260709132315_AddPlaylistItem";
-
-    // A full migration run took over 20 s on the CI runner; the wait ends as soon as it finishes.
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan ShortWait = TimeSpan.FromSeconds(3);
 
@@ -78,7 +75,9 @@ public sealed class DatabaseSeederInterruptedMigrationTests
         DbContextOptionsBuilder<MediaContext> builder = new();
         builder.UseSqlite($"Data Source={folder}/media.db;Pooling=False");
         MediaContext context = new(builder.Options);
-        context.GetService<IMigrator>().Migrate(LastStampedMigration);
+        // One migration stays pending, so the timed part does not grow with every new one.
+        string lastStamped = context.Database.GetMigrations().SkipLast(1).Last();
+        context.GetService<IMigrator>().Migrate(lastStamped);
         context.Database.ExecuteSqlRaw(
             "CREATE TABLE IF NOT EXISTS \"__EFMigrationsLock\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK___EFMigrationsLock\" PRIMARY KEY, \"Timestamp\" TEXT NOT NULL)"
         );
