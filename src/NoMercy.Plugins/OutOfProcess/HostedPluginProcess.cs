@@ -38,6 +38,21 @@ internal sealed class HostedPluginProcess(
 
     public bool IsRunning => !Exited.IsCompleted;
 
+    public PluginProcessUsage? MeasureUsage()
+    {
+        try
+        {
+            process.Refresh();
+
+            return new PluginProcessUsage(process.TotalProcessorTime, process.WorkingSet64);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
+        {
+            // It ended between two looks, and the supervisor answers for that.
+            return null;
+        }
+    }
+
     /// <summary>Asks first: a plugin may hold a recording or a half-written import.</summary>
     public async Task StopAsync(CancellationToken ct = default)
     {

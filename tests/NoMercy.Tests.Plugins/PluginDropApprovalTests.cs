@@ -17,6 +17,7 @@ using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Approval;
 using NoMercy.PluginSdk.Provenance;
+using NoMercy.PluginSdk.Verification;
 using Xunit;
 
 namespace NoMercy.Tests.Plugins;
@@ -81,12 +82,12 @@ public class PluginDropApprovalTests : IDisposable
         return manager;
     }
 
-    private static string EchoManifest() =>
+    private static string EchoManifest(string version = "1.2.0") =>
         $$"""
             {
               "id": "{{EchoId}}",
               "name": "Echo",
-              "version": "1.2.0",
+              "version": "{{version}}",
               "description": "echoes",
               "assembly": "{{Echo}}.dll",
               "autoEnabled": true
@@ -110,7 +111,7 @@ public class PluginDropApprovalTests : IDisposable
     }
 
     /// <summary>A release zip of Echo, the shape the marketplace serves.</summary>
-    private string EchoArchive()
+    private string EchoArchive(string version = "1.2.0")
     {
         string path = Path.Combine(_tempPluginsDir, "..", $"echo-{Ulid.NewUlid()}.zip");
         using ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -119,7 +120,7 @@ public class PluginDropApprovalTests : IDisposable
             $"Echo/{Echo}.dll"
         );
         using StreamWriter manifest = new(archive.CreateEntry("Echo/plugin.json").Open());
-        manifest.Write(EchoManifest());
+        manifest.Write(EchoManifest(version));
 
         return Path.GetFullPath(path);
     }
@@ -179,12 +180,7 @@ public class PluginDropApprovalTests : IDisposable
     [Fact]
     public async Task ApprovingAHandDroppedPluginDropsAnEarlierRecordedSource()
     {
-        ConfigPluginInstallSourceStore sources = new(
-            new PluginConfiguration(
-                Path.Combine(_tempPluginsDir, "data", "platform"),
-                TestStorageHelper.CreateStorage(_tempPluginsDir)
-            )
-        );
+        ConfigPluginInstallSourceStore sources = Sources();
         sources.Record(
             EchoId,
             new() { Kind = PluginInstallSourceKind.Repository, RepositoryUrl = "https://a.example" }
@@ -252,6 +248,85 @@ public class PluginDropApprovalTests : IDisposable
             .Be(EchoId);
         Only(second).ApprovalReason.Should().BeNull();
     }
+
+    [Fact]
+    public async Task AnInstalledPluginWhoseFilesAndRecordWereRewrittenIsHeld()
+    {
+        await InstallThenRewriteFilesAndRecordAsync();
+
+        PluginManager second = Boot();
+        IReadOnlyList<PluginLoadResult> results = await second.LoadAllAsync();
+
+        results.Should().BeEmpty("a record that was rewritten with the files proves nothing");
+        Only(second).ApprovalReason.Should().Be(PluginDropGate.ChangedSinceInstall);
+        second.GetPluginInstance(EchoId).Should().BeNull("not a byte of it was mapped");
+    }
+
+    [Fact]
+    public async Task ApprovingARewrittenInstallLoadsItAndTheApprovalSurvivesARestart()
+    {
+        await InstallThenRewriteFilesAndRecordAsync();
+        PluginManager second = Boot();
+        await second.LoadAllAsync();
+
+        await second.ApprovePluginAsync(EchoId);
+
+        Only(second).Status.Should().Be(PluginStatus.Active);
+        second.Dispose();
+        PluginManager third = Boot();
+        await third.LoadAllAsync();
+        Only(third).ApprovalReason.Should().BeNull("the owner's yes covers the files as they are");
+    }
+
+    [Fact]
+    public async Task AnUpdatedPluginLoadsAtTheNextStart()
+    {
+        PluginManager installer = Boot();
+        await installer.InstallPluginArchiveAsync(EchoArchive());
+        await installer.InstallPluginArchiveAsync(EchoArchive(version: "1.3.0"));
+        installer.Dispose();
+
+        PluginManager second = Boot();
+        await second.LoadAllAsync();
+
+        PluginInfo updated = Only(second);
+        updated.ApprovalReason.Should().BeNull("the update recorded its own files");
+        updated.Version.Should().Be(new Version(1, 3, 0));
+    }
+
+    [Fact]
+    public async Task AnInstallFromBeforeTheRecordWasKeptOutsideTheFolderStillLoads()
+    {
+        PluginManager installer = Boot();
+        await installer.InstallPluginArchiveAsync(EchoArchive());
+        installer.Dispose();
+        Sources().Record(EchoId, new() { Kind = PluginInstallSourceKind.File, Folder = Echo });
+
+        PluginManager second = Boot();
+        await second.LoadAllAsync();
+
+        Only(second).ApprovalReason.Should().BeNull();
+    }
+
+    /// <summary>What a write into the plugins folder can do: change a file and make its record agree.</summary>
+    private async Task InstallThenRewriteFilesAndRecordAsync()
+    {
+        PluginManager installer = Boot();
+        await installer.InstallPluginArchiveAsync(EchoArchive());
+        installer.Dispose();
+
+        string folder = Path.Combine(_tempPluginsDir, Echo);
+        await File.WriteAllTextAsync(Path.Combine(folder, "extra.txt"), "not from the install");
+        await PluginFileManifest.WriteAsync(folder);
+    }
+
+    private ConfigPluginInstallSourceStore Sources() =>
+        new(
+            new PluginConfiguration(
+                Path.Combine(_tempPluginsDir, "data", "platform"),
+                TestStorageHelper.CreateStorage(_tempPluginsDir)
+            )
+        );
 
     [Fact]
     public async Task EnablingAHeldPluginIsRefusedAndLoadsNothing()

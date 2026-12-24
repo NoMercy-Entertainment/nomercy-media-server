@@ -22,6 +22,9 @@ public interface IPluginInstallSourceStore
     /// <summary>The recorded source, or null for a plugin installed before sources were recorded.</summary>
     PluginInstallSource? Find(Ulid pluginId);
 
+    /// <summary>The recorded source of the plugin in this folder, for a caller that has no id yet.</summary>
+    PluginInstallSource? FindFolder(string folder);
+
     /// <summary>
     /// Records an install or an update, replacing what an earlier install
     /// recorded for this id and for the folder it names: one folder holds one

@@ -279,6 +279,10 @@ internal sealed class FakeProcess(Ulid pluginId) : IPluginHostProcess
 
     public int Stops { get; private set; }
 
+    public PluginProcessUsage? Usage { get; set; }
+
+    public PluginProcessUsage? MeasureUsage() => Usage;
+
     public void End() => _exited.TrySetResult();
 
     public Task StopAsync(CancellationToken ct = default)

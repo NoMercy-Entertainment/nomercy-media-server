@@ -47,6 +47,28 @@ public sealed class PluginRevocationRunCheck(
     }
 }
 
+/// <summary>Is the key that signed this install still good. An unknown key stops nothing.</summary>
+public sealed class PluginSigningKeyRunCheck(
+    IPluginInstallSourceStore sources,
+    IPluginTrustedKeys keys
+) : IPluginRunCheck
+{
+    public PluginRefusal? Check(PluginInfo plugin)
+    {
+        if (sources.Find(plugin.Id)?.KeyId is not { } keyId || !keys.IsRevoked(keyId))
+            return null;
+
+        return new(
+            PluginRefusalCodes.Revoked,
+            $"{plugin.Name} {plugin.Version}",
+            "The plugin stopped because the key that signed it was revoked.",
+            $"NoMercy withdrew the signing key {keyId}, so its signature no longer proves who made this plugin.",
+            "Install the plugin again from the catalog. The copy there is signed with a new key, and your settings stay.",
+            PluginRefusalSeverity.Blocked
+        );
+    }
+}
+
 /// <summary>May this owner run it: paid plugins only, and dormant after the grace.</summary>
 public sealed class PluginEntitlementRunCheck(
     PluginEntitlementGate gate,

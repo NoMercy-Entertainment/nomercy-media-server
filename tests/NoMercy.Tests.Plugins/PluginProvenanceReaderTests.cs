@@ -30,6 +30,8 @@ public class PluginProvenanceReaderTests
     {
         public PluginInstallSource? Find(Ulid pluginId) => pluginId == PluginId ? source : null;
 
+        public PluginInstallSource? FindFolder(string folder) => null;
+
         public void Record(Ulid pluginId, PluginInstallSource recorded) { }
 
         public void Forget(Ulid pluginId) { }

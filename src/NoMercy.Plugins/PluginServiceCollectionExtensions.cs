@@ -292,11 +292,7 @@ public static class PluginServiceCollectionExtensions
         // one says so rather than minting a link bound to the empty account.
         services.TryAddSingleton<IPluginCallerAccessor>(NoPluginCaller.Instance);
 
-        // The ceilings and what happens when a plugin goes past them. The
-        // sampler measures nothing in this stage and says so by answering
-        // null, which the watchdog reads as a plugin to leave alone; a number
-        // invented here would produce restarts nobody could explain.
-        services.TryAddSingleton<IPluginResourceSampler>(new PluginAssemblyResourceSampler());
+        services.TryAddSingleton<IPluginResourceSampler, PluginProcessResourceSampler>();
         // One store answers both: the ceilings the watchdog reads and the
         // allowances the meter reads are the same numbers, and two stores
         // would be two places for an owner's change to land in one of.
@@ -346,26 +342,26 @@ public static class PluginServiceCollectionExtensions
             sp.GetRequiredService<IPluginSandboxFactory>(),
             sp.GetRequiredService<IPluginLoggers>(),
             sp.GetRequiredService<IOptions<PluginHostOptions>>().Value,
-            sp.GetRequiredService<ILoggerFactory>().CreateLogger("plugins.runtime")
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("plugins.runtime"),
+            sp.GetRequiredService<IPluginRefusalCounter>()
         ));
-        services.TryAddSingleton<IPluginRemoteLoader>(sp =>
-        {
-            ILogger logger = sp.GetRequiredService<ILoggerFactory>()
-                .CreateLogger("plugins.runtime");
-
-            return new PluginRemoteLoader(
-                new PluginProcessSupervisor(
-                    sp.GetRequiredService<IPluginProcessLauncher>(),
-                    restartDelay: sp.GetRequiredService<
-                        IOptions<PluginHostOptions>
-                    >().Value.RestartDelay,
-                    logger: logger
-                ),
-                sp.GetRequiredService<IPluginHostExecutable>(),
-                logger,
-                pluginLoggers: sp.GetRequiredService<IPluginLoggers>()
-            );
-        });
+        // One supervisor: the loader starts processes in it and the watchdog
+        // measures the same ones.
+        services.TryAddSingleton<PluginProcessSupervisor>(sp =>
+            new(
+                sp.GetRequiredService<IPluginProcessLauncher>(),
+                restartDelay: sp.GetRequiredService<
+                    IOptions<PluginHostOptions>
+                >().Value.RestartDelay,
+                logger: sp.GetRequiredService<ILoggerFactory>().CreateLogger("plugins.runtime")
+            )
+        );
+        services.TryAddSingleton<IPluginRemoteLoader>(sp => new PluginRemoteLoader(
+            sp.GetRequiredService<PluginProcessSupervisor>(),
+            sp.GetRequiredService<IPluginHostExecutable>(),
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("plugins.runtime"),
+            pluginLoggers: sp.GetRequiredService<IPluginLoggers>()
+        ));
         // What a plugin would lose in a process of its own, so the dashboard
         // can say so before the owner moves it there.
         services.TryAddSingleton<IPluginIsolationFit, PluginIsolationFit>();
@@ -390,7 +386,7 @@ public static class PluginServiceCollectionExtensions
             )
         );
 
-        // The five questions asked before a plugin runs. Registration fixes
+        // The questions asked before a plugin runs. Registration fixes
         // the order once, here, so no caller can ask them in an order that
         // tells an owner to buy a build that was withdrawn.
         services.AddSingleton<PluginRevocationRunCheck>(sp =>
@@ -401,6 +397,12 @@ public static class PluginServiceCollectionExtensions
                     sp.GetRequiredService<PluginTrustMode>()
                 ),
                 sp.GetRequiredService<IPluginRevocationStore>()
+            )
+        );
+        services.AddSingleton<PluginSigningKeyRunCheck>(sp =>
+            new(
+                sp.GetRequiredService<IPluginInstallSourceStore>(),
+                sp.GetRequiredService<IPluginTrustedKeys>()
             )
         );
         services.AddSingleton<PluginEntitlementRunCheck>(sp =>
@@ -435,6 +437,7 @@ public static class PluginServiceCollectionExtensions
         services.AddSingleton<IPluginRunGate>(sp => new PluginRunGate(
             [
                 sp.GetRequiredService<PluginRevocationRunCheck>(),
+                sp.GetRequiredService<PluginSigningKeyRunCheck>(),
                 sp.GetRequiredService<PluginEntitlementRunCheck>(),
                 sp.GetRequiredService<PluginDependencyRunCheck>(),
                 // Before consent: an enable is the owner's answer to consent and
@@ -634,7 +637,8 @@ public static class PluginServiceCollectionExtensions
                 sp.GetRequiredService<ILogger<PluginRepository>>(),
                 pluginsPath,
                 new LocalStorage(driver, new([pluginsPath], driver)),
-                sp.GetRequiredService<PluginPersonalIndex>()
+                sp.GetRequiredService<PluginPersonalIndex>(),
+                sp.GetRequiredService<IOptions<PluginHostOptions>>().Value
             );
         });
 

@@ -119,7 +119,7 @@ public class PluginManager
         _approvals = approvalStore ?? new ConfigPluginApprovalStore(PlatformConfiguration());
         _installSources =
             installSourceStore ?? new ConfigPluginInstallSourceStore(PlatformConfiguration());
-        _dropGate = new(_approvals);
+        _dropGate = new(_approvals, _installSources);
         _assemblyTracker = assemblyTracker;
         _registerScheduledWork = registerScheduledWork;
         _options = hostOptions ?? new PluginHostOptions();
@@ -582,21 +582,6 @@ public class PluginManager
         PluginSignatureFacts? signed = fromMarketplace
             ? PluginSignatureFacts.Installed(signature, manifest.Manifest.Signature, indexSignature)
             : null;
-        PluginInstallSource source = new()
-        {
-            Kind = KindOf(fromMarketplace, listedBy),
-            Folder = manifest.FolderName,
-            RepositoryName = listedBy?.Name,
-            RepositoryUrl = listedBy?.Url,
-            FromOfficialMarketplace = fromOfficialMarketplace,
-            ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
-            Version = manifest.Manifest.Version,
-            SignedTier = indexSignature?.Tier,
-            Signature = signed?.Status,
-            KeyId = signed?.KeyId,
-            PublisherId = signed?.PublisherId,
-            RecordedAt = DateTime.UtcNow,
-        };
 
         string pluginDir = _storage.CombinePath(_pluginsPath, manifest.FolderName);
         Guid? previousGuest = _guestInstaller?.GuestFor(manifest.Id);
@@ -656,6 +641,23 @@ public class PluginManager
             // else can touch it; it travels with the folder through every path
             // that applies the staged copy, now or on the next start.
             await RecordFilesAsync(staging, ct);
+
+            PluginInstallSource source = new()
+            {
+                Kind = KindOf(fromMarketplace, listedBy),
+                Folder = manifest.FolderName,
+                RepositoryName = listedBy?.Name,
+                RepositoryUrl = listedBy?.Url,
+                FromOfficialMarketplace = fromOfficialMarketplace,
+                ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
+                Version = manifest.Manifest.Version,
+                SignedTier = indexSignature?.Tier,
+                Signature = signed?.Status,
+                KeyId = signed?.KeyId,
+                PublisherId = signed?.PublisherId,
+                FilesDigest = await PluginFileManifest.RecordedDigestAsync(staging, ct),
+                RecordedAt = DateTime.UtcNow,
+            };
 
             // How this arrived, written beside it and not taken from the
             // manifest. In the staged copy, so it lands with every way the
