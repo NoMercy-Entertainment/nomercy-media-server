@@ -78,7 +78,7 @@ public class PluginControllerCapabilityFilter(
                 return Task.CompletedTask;
             }
 
-            return ownerOnly ? Refuse(context, pluginId) : next();
+            return ownerOnly ? Refuse(context, PluginAccessRefusal.OwnerOnly(pluginId)) : next();
         }
 
         // A surface the manifest declares open has no account to resolve
@@ -86,14 +86,14 @@ public class PluginControllerCapabilityFilter(
         if (info.Capabilities.RestAnonymous)
         {
             return ownerOnly && !accessResolver.IsOwner(context.HttpContext.User.UserId())
-                ? Refuse(context, pluginId)
+                ? Refuse(context, PluginAccessRefusal.OwnerOnly(pluginId))
                 : next();
         }
 
         PluginAccess granted = accessResolver.Resolve(pluginId, context.HttpContext.User.UserId());
 
         if (granted == PluginAccess.None)
-            return Refuse(context, pluginId);
+            return Refuse(context, PluginAccessRefusal.For(pluginId));
 
         PluginCaller caller = PluginCallers.For(
             context.HttpContext.User,
@@ -104,18 +104,16 @@ public class PluginControllerCapabilityFilter(
         );
 
         if (requires is not null && !caller.Admits(requires.Access))
-            return Refuse(context, pluginId);
+            return Refuse(context, PluginAccessRefusal.OwnerOnly(pluginId));
 
         context.HttpContext.Items[PluginControllerBase.CallerItemKey] = caller;
 
         return next();
     }
 
-    private static Task Refuse(ActionExecutingContext context, Ulid pluginId)
+    private static Task Refuse(ActionExecutingContext context, PluginRefusal refusal)
     {
-        context.Result = new ObjectResult(
-            new DataResponseDto<PluginRefusal> { Data = PluginAccessRefusal.For(pluginId) }
-        )
+        context.Result = new ObjectResult(new DataResponseDto<PluginRefusal> { Data = refusal })
         {
             StatusCode = StatusCodes.Status403Forbidden,
         };

@@ -312,11 +312,11 @@ public class PluginUiController(
         PluginRouteMatch? declared = plugin.Routes.Resolve(asked);
 
         if (declared is not null && !caller.Admits(declared.Route.Access))
-            return ForbiddenResponse(PluginAccessRefusal.For(id));
+            return ForbiddenResponse(PluginAccessRefusal.OwnerOnly(id));
 
         // An owner-only nav entry wins over a shared route that also matches its path.
         if (!isOwner && NamesOwnerNavEntry(plugin, asked))
-            return ForbiddenResponse(PluginAccessRefusal.For(id));
+            return ForbiddenResponse(PluginAccessRefusal.OwnerOnly(id));
 
         PluginViewRequest request = new()
         {
@@ -340,7 +340,7 @@ public class PluginUiController(
         };
 
         if (!isOwner && input is not null && !await MayPost(plugin, request, input, ct))
-            return ForbiddenResponse(PluginAccessRefusal.For(id));
+            return ForbiddenResponse(PluginAccessRefusal.OwnerOnly(id));
 
         try
         {

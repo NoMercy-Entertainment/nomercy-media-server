@@ -234,10 +234,8 @@ public class PluginBasePathController(
     }
 
     /// <summary>
-    /// The three questions every page asks, in the order that answers with the
-    /// least. A member on an owner-only page is told the same thing as someone
-    /// the plugin is not shared with: a refusal that distinguished them would
-    /// say which plugins this server has.
+    /// The three questions every page asks. Access comes first, so only someone
+    /// who already has the plugin hears that a page is the owner's.
     /// </summary>
     private IActionResult Answer(Ulid id, bool ownerOnly, Func<PluginInfo, object> page)
     {
@@ -245,7 +243,7 @@ public class PluginBasePathController(
             return ForbiddenResponse(PluginAccessRefusal.For(id));
 
         if (ownerOnly && !policy.IsOwner(User))
-            return ForbiddenResponse(PluginAccessRefusal.For(id));
+            return ForbiddenResponse(PluginAccessRefusal.OwnerOnly(id));
 
         if (plugins.GetPluginInfo(id) is not { } plugin)
             return NotFoundResponse("Plugin not found");
