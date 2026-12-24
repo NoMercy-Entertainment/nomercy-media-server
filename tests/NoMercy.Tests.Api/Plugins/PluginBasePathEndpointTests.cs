@@ -29,8 +29,8 @@ namespace NoMercy.Tests.Api.Plugins;
 
 /// <summary>
 /// The pages the server owns. A member is turned away from the pages that
-/// change the server, and told exactly what somebody without access is told:
-/// a refusal that distinguished them would list this server's plugins.
+/// change the server and told they are the owner's; somebody without access
+/// only hears that the plugin is not shared.
 /// </summary>
 public class PluginBasePathEndpointTests
 {
@@ -153,6 +153,28 @@ public class PluginBasePathEndpointTests
         PluginBasePathController controller = Build(Member, owner: false, PluginAccess.None);
 
         ((ObjectResult)controller.Info(PluginId)).StatusCode.Should().Be(403);
+    }
+
+    [Theory]
+    [InlineData(PluginAccess.Shared)]
+    [InlineData(PluginAccess.None)]
+    public void An_owner_page_names_the_owner_only_to_someone_who_has_the_plugin(
+        PluginAccess granted
+    )
+    {
+        PluginBasePathController controller = Build(Member, owner: false, granted);
+        PluginRefusal expected =
+            granted == PluginAccess.None
+                ? PluginAccessRefusal.For(PluginId)
+                : PluginAccessRefusal.OwnerOnly(PluginId);
+
+        ObjectResult answer = (ObjectResult)controller.Permissions(PluginId);
+
+        answer
+            .Value.Should()
+            .BeOfType<DataResponseDto<PluginRefusal>>()
+            .Which.Data.Should()
+            .Be(expected);
     }
 
     [Fact]

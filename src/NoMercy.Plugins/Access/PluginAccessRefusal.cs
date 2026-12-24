@@ -28,4 +28,12 @@ public static class PluginAccessRefusal
             "Ask the owner of this server to share it, or buy it on nomercy.tv with your own account.",
             PluginRefusalSeverity.Blocked
         );
+
+    /// <summary>For a caller who does have the plugin, on a part of it that is the owner's.</summary>
+    public static PluginRefusal OwnerOnly(Ulid pluginId) =>
+        For(pluginId) with
+        {
+            Why = "This part of the plugin is for the owner of this server.",
+            Fix = "Ask the owner to open it, or to change it for you.",
+        };
 }

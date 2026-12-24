@@ -546,7 +546,8 @@ public static class PluginServiceCollectionExtensions
             sp.GetRequiredService<PluginQuotaMeter>(),
             pluginsPath,
             PluginStorage(sp, pluginsPath),
-            sp.GetService<IPluginLanCallerAccessor>()
+            sp.GetService<IPluginLanCallerAccessor>(),
+            sp.GetRequiredService<IOptions<PluginHostOptions>>().Value
         ));
 
         services.AddSingleton<PluginMediaTicketMinter>(sp =>

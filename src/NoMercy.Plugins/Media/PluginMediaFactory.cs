@@ -39,7 +39,8 @@ public class PluginMediaFactory(
     PluginQuotaMeter? quotas = null,
     string? pluginsRoot = null,
     IStorage? files = null,
-    IPluginLanCallerAccessor? lanCaller = null
+    IPluginLanCallerAccessor? lanCaller = null,
+    PluginHostOptions? options = null
 ) : IPluginMediaFactory
 {
     public IPluginMedia CreateFor(Ulid pluginId) =>
@@ -75,7 +76,8 @@ public class PluginMediaFactory(
                 ? null
                 : Path.Combine(pluginsRoot, "data", pluginId.ToString()),
             files,
-            lanCaller
+            lanCaller,
+            options
         );
     }
 }

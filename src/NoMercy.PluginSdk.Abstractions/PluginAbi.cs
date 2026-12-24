@@ -98,7 +98,10 @@ public static class PluginAbi
     // Oldest stays 12.0: a plugin built against 12 that calls none of them keeps loading.
     // 13.1 added PluginCapabilities.Grants (PluginGrantDeclaration): what a manifest asks the
     // owner to grant in the one approval. Additive: an optional manifest field.
-    public static Version Current { get; } = new(13, 1);
+    // 13.2 added PluginProxyLink.ReportAsync with PluginFetchReport and PluginFetchOutcome: how
+    // each fetch of a minted link ended; and PluginFormField.HelperText, the line under a field.
+    // Additive: two init-only properties and two new types.
+    public static Version Current { get; } = new(13, 2);
 
     /// <summary>
     /// The oldest major this server can load at all.

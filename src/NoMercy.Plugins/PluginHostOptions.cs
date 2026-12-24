@@ -49,6 +49,9 @@ public record PluginHostOptions
     /// <summary>The largest repository index the server reads.</summary>
     public long MaximumIndexBytes { get; init; } = 16L * 1024 * 1024;
 
+    /// <summary>How long a provider may send nothing in the middle of a relayed answer.</summary>
+    public TimeSpan MediaSilenceLimit { get; init; } = TimeSpan.FromSeconds(10);
+
     /// <summary>How many calls one plugin process may have running in the server at the same time.</summary>
     public int BrokerCallsAtOnce { get; init; } = 64;
 

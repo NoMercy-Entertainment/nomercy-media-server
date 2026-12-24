@@ -40,9 +40,12 @@ public partial class PluginMediaProxy(
     PluginQuotaMeter? quotas = null,
     string? dataFolder = null,
     IStorage? files = null,
-    IPluginLanCallerAccessor? lanCaller = null
+    IPluginLanCallerAccessor? lanCaller = null,
+    PluginHostOptions? options = null
 ) : IPluginMediaProxy, IPluginMediaFetcher
 {
+    private readonly TimeSpan _silenceLimit = (options ?? new()).MediaSilenceLimit;
+
     // Enough for a byte order mark, a little whitespace and "#EXTM3U".
     private const int SniffLength = 64;
 
@@ -190,7 +193,7 @@ public partial class PluginMediaProxy(
 
         foreach (PluginProxyLink link in request.Links)
         {
-            last = await FetchOneAsync(request, link, range, ct);
+            last = await TryFetchOneAsync(request, link, range, ct);
 
             // 206 is a 2xx, so a range answer counts as working here without
             // naming it: a seek is the request being served, not one failing.
@@ -227,16 +230,94 @@ public partial class PluginMediaProxy(
         if (quotas is null)
             return response;
 
-        StreamContent metered = new(
+        return WithBody(
+            response,
             quotas.Metered(pluginId, await response.Content.ReadAsStreamAsync(ct))
         );
+    }
+
+    /// <summary>The same answer, headers included, read through another stream.</summary>
+    private static HttpResponseMessage WithBody(HttpResponseMessage response, Stream body)
+    {
+        StreamContent content = new(body);
 
         foreach (KeyValuePair<string, IEnumerable<string>> header in response.Content.Headers)
-            metered.Headers.TryAddWithoutValidation(header.Key, header.Value);
+            content.Headers.TryAddWithoutValidation(header.Key, header.Value);
 
-        response.Content = metered;
+        response.Content = content;
 
         return response;
+    }
+
+    /// <summary>One link. A provider that gives nothing usable is a failed link, not an exception.</summary>
+    private async Task<HttpResponseMessage> TryFetchOneAsync(
+        PluginProxyRequest request,
+        PluginProxyLink link,
+        string? range,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            return await FetchOneAsync(request, link, range, ct);
+        }
+        catch (Exception failure)
+            when (failure is HttpRequestException or IOException or OperationCanceledException
+                && !ct.IsCancellationRequested
+            )
+        {
+            logger.LogInformation(
+                "Plugin {PluginId}: a media link gave no usable answer: {Reason}",
+                pluginId,
+                failure.Message
+            );
+
+            return new(
+                failure is OperationCanceledException
+                    ? HttpStatusCode.GatewayTimeout
+                    : HttpStatusCode.BadGateway
+            );
+        }
+    }
+
+    /// <summary>Asks the provider. Its answer comes back watched for silence and reported on.</summary>
+    private async Task<HttpResponseMessage> AskAsync(
+        PluginProxyLink link,
+        HttpRequestMessage message,
+        CancellationToken ct
+    )
+    {
+        PluginFetchReporter reporter = new(pluginId, link, logger);
+        HttpResponseMessage response;
+
+        try
+        {
+            response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        catch (Exception failure)
+            when (failure is HttpRequestException or OperationCanceledException)
+        {
+            reporter.Ended(
+                status: null,
+                ct.IsCancellationRequested
+                    ? PluginFetchOutcome.ViewerLeft
+                    : PluginFetchOutcome.Broken,
+                bytes: 0
+            );
+            throw;
+        }
+
+        HttpStatusCode status = response.StatusCode;
+
+        return WithBody(
+            response,
+            new PluginProviderStream(
+                await response.Content.ReadAsStreamAsync(ct),
+                _silenceLimit,
+                response.Content.Headers.ContentLength,
+                (outcome, bytes) => reporter.Ended(status, outcome, bytes)
+            )
+        );
     }
 
     private async Task<HttpResponseMessage> FetchOneAsync(
@@ -270,15 +351,31 @@ public partial class PluginMediaProxy(
 
         // Owned by whoever asked: the body is a stream the viewer reads, so it
         // outlives this method and the caller disposes it.
-        HttpResponseMessage response = await http.SendAsync(
-            message,
-            HttpCompletionOption.ResponseHeadersRead,
-            ct
-        );
+        HttpResponseMessage response = await AskAsync(link, message, ct);
 
         if (!request.RewriteHlsPlaylists)
             return response;
 
+        try
+        {
+            return await RewrittenAsync(request, link, address, response, ct);
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>A playlist with its addresses rewritten, or any other answer as it came.</summary>
+    private async Task<HttpResponseMessage> RewrittenAsync(
+        PluginProxyRequest request,
+        PluginProxyLink link,
+        Uri address,
+        HttpResponseMessage response,
+        CancellationToken ct
+    )
+    {
         string? type = response.Content.Headers.ContentType?.MediaType;
 
         if (IsOneOf(type, PlaylistTypes))
@@ -328,14 +425,7 @@ public partial class PluginMediaProxy(
             return RewritePlaylist(request, link, address, response, text, RewrittenPlaylistType);
         }
 
-        StreamContent replayed = new(new PrefixedStream(head, read, body));
-
-        foreach (KeyValuePair<string, IEnumerable<string>> header in response.Content.Headers)
-            replayed.Headers.TryAddWithoutValidation(header.Key, header.Value);
-
-        response.Content = replayed;
-
-        return response;
+        return WithBody(response, new PrefixedStream(head, read, body));
     }
 
     /// <summary>Fills the buffer, or reads to the end of a shorter answer.</summary>
@@ -602,6 +692,7 @@ public partial class PluginMediaProxy(
                     Url = resolved,
                     Referer = answered.Referer,
                     UserAgent = answered.UserAgent,
+                    ReportAsync = answered.ReportAsync,
                 },
             ],
         };
