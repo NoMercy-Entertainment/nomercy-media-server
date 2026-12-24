@@ -129,23 +129,30 @@ public class MusicHeadTests
     [InlineData(typeof(GenrePageController))]
     public void MusicPage_DrawsItsHeadThenItsTracksAboveItsOtherRows(Type page)
     {
-        Assert.Equal(["Head", "Tracks", "NothingToShow"], SlotsOf(page).Take(3));
+        Assert.Equal(["Head", "Tracks", "NothingToShow"], SlotsOf(page, Screen.Desktop).Take(3));
+        Assert.Equal(["TvTracks", "NothingToShow"], SlotsOf(page, Screen.Tv).Take(2));
     }
 
-    [Fact]
-    public void ArtistPage_DrawsItsBannerAndTabsBeforeTheListOfTheOtherScreens()
+    [Theory]
+    [InlineData(Screen.Desktop, new[] { "Banner", "Panels", "NothingToShow" })]
+    [InlineData(Screen.Phone, new[] { "Head", "Tracks", "NothingToShow" })]
+    [InlineData(Screen.Tv, new[] { "TvTracks", "NothingToShow" })]
+    public void ArtistPage_DrawsTheHeadAndTracksOfItsScreenFirst(Screen screen, string[] slots)
     {
-        Assert.Equal(
-            ["Banner", "Panels", "Head", "Tracks", "NothingToShow"],
-            SlotsOf(typeof(ArtistPageController)).Take(5)
-        );
+        Assert.Equal(slots, SlotsOf(typeof(ArtistPageController), screen).Take(slots.Length));
     }
 
-    private static IEnumerable<string> SlotsOf(Type page) =>
+    private static IEnumerable<string> SlotsOf(Type page, Screen screen) =>
         page.GetMethods()
-            .Where(method => SlotOf(method) is not null)
+            .Where(method => SlotOf(method) is not null && IsShownOn(method, screen))
             .OrderBy(method => SlotOf(method)?.Order)
             .Select(method => method.Name);
+
+    private static bool IsShownOn(System.Reflection.MethodInfo method, Screen screen) =>
+        method
+            .GetCustomAttributes(typeof(ShowForAttribute), inherit: true)
+            .OfType<ShowForAttribute>()
+            .All(label => label.Screens.Count == 0 || label.Screens.Contains(screen));
 
     private static SlotAttribute? SlotOf(System.Reflection.MethodInfo method) =>
         method

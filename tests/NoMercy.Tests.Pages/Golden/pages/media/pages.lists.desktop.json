@@ -67,10 +67,14 @@
               {
                 "component": "NMCard",
                 "props": {
-                  "haveItems": 4,
                   "titleSort": "Weekend",
                   "link": "/lists/<id-1>",
-                  "numberOfItems": 4,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 4
+                    }
+                  },
                   "title": "Weekend",
                   "kind": "playlist",
                   "id": "/pages/lists/Grid#lists/NMCard"

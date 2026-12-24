@@ -1,0 +1,575 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "albums",
+    "<Sunrise>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "<Sunrise>",
+        "TvTracks"
+      ],
+      "link": "/pages/music/albums/<Sunrise>/TvTracks",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMTrackList",
+          "props": {
+            "columns": [
+              "releaseDate"
+            ],
+            "under": "artists",
+            "head": {
+              "component": "NMMusicHead",
+              "props": {
+                "kind": {
+                  "key": "Album"
+                },
+                "title": "Sunrise",
+                "cover": "/images/music/cover.jpg",
+                "artists": [
+                  {
+                    "id": "<MainArtist>",
+                    "name": "Aria North",
+                    "link": "/music/artists/<MainArtist>"
+                  }
+                ],
+                "year": 2001,
+                "trackCount": 3,
+                "duration": 580.0,
+                "link": "/music/albums/<Sunrise>",
+                "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMMusicHead"
+              }
+            },
+            "items": [
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<FirstSong>",
+                  "number": 1,
+                  "disc": 1,
+                  "name": "First Song",
+                  "duration": 130.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": true,
+                  "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMTrackRow",
+                  "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.buttons.favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<FirstSong>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/albums/<Sunrise>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>",
+                          "trackId": "<FirstSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "artist",
+                      "title": {
+                        "key": "Go to artist"
+                      },
+                      "icon": "user",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/artists/<MainArtist>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/albums/<Sunrise>"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<SecondSong>",
+                  "number": 2,
+                  "disc": 1,
+                  "name": "Second Song",
+                  "duration": 210.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMTrackRow~2",
+                  "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<SecondSong>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.buttons.favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<SecondSong>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>",
+                          "trackId": "<SecondSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/albums/<Sunrise>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>",
+                          "trackId": "<SecondSong>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "artist",
+                      "title": {
+                        "key": "Go to artist"
+                      },
+                      "icon": "user",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/artists/<MainArtist>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/albums/<Sunrise>"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<DiscTwoOpener>",
+                  "number": 1,
+                  "disc": 2,
+                  "name": "Disc Two Opener",
+                  "duration": 240.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMTrackRow~3",
+                  "actions": [
+                    {
+                      "id": "music.track.play",
+                      "action": {
+                        "kind": "music.track.play",
+                        "target": "<DiscTwoOpener>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.buttons.favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "music.track.playlist",
+                      "title": {
+                        "key": "components.context_menu.add_to_playlist"
+                      },
+                      "icon": "playlist-add",
+                      "action": {
+                        "kind": "music.track.playlist",
+                        "target": "<DiscTwoOpener>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>",
+                          "trackId": "<DiscTwoOpener>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "components.context_menu.save_to_liked_songs"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "music.list.queue",
+                      "title": {
+                        "key": "components.context_menu.add_to_queue"
+                      },
+                      "icon": "currentPlaylist",
+                      "action": {
+                        "kind": "music.list.queue",
+                        "target": "/music/albums/<Sunrise>",
+                        "body": {
+                          "type": "album",
+                          "listId": "<Sunrise>",
+                          "trackId": "<DiscTwoOpener>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "artist",
+                      "title": {
+                        "key": "Go to artist"
+                      },
+                      "icon": "user",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/music/artists/<MainArtist>"
+                      }
+                    },
+                    {
+                      "id": "share",
+                      "title": {
+                        "key": "components.buttons.share"
+                      },
+                      "icon": "share",
+                      "action": {
+                        "kind": "share",
+                        "target": "https://app.nomercy.tv/music/albums/<Sunrise>"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks",
+            "actions": [
+              {
+                "id": "music.list.play",
+                "title": {
+                  "key": "common.play"
+                },
+                "action": {
+                  "kind": "music.track.play",
+                  "target": "<FirstSong>",
+                  "body": {
+                    "type": "album",
+                    "listId": "<Sunrise>"
+                  }
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/music/albums/<Sunrise>"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "components.buttons.favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/music/albums/<Sunrise>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/music/albums/<Sunrise>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "music.list.queue",
+                "title": {
+                  "key": "common.add"
+                },
+                "icon": "add",
+                "action": {
+                  "kind": "music.list.queue",
+                  "target": "/music/albums/<Sunrise>"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "<Sunrise>",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/albums/<Sunrise>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

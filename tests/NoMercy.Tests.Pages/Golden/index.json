@@ -395,6 +395,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/music/albums/{id}",
+    "file": "pages/music/pages.music.albums.id.tv.json",
+    "screen": "Tv"
+  },
+  {
     "route": "pages/music/artists/letter/{letter}",
     "file": "pages/music/pages.music.artists.letter.letter.desktop.json",
     "screen": "Desktop"

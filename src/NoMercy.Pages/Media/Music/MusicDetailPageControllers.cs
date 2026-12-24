@@ -58,6 +58,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
     protected abstract Task<List<MusicTrackLine>> Lines(Guid id);
 
     [Slot(Order = AbovePageSlots)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [NotFoundWhenEmpty]
     [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
@@ -74,7 +75,34 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
             { } row => MusicHeads.Of(row, ListOf(IdOf(id)), await Lines(IdOf(id))),
         };
 
+    /// <summary>A TV shows the head and the tracks beside each other, so both are one slot.</summary>
     [Slot(Order = AbovePageSlots)]
+    [ShowFor(Screen.Tv)]
+    [NotFoundWhenEmpty]
+    [UpdateOn<MusicLike>]
+    [UpdateOn<Library>]
+    [Words(
+        MusicHeads.AlbumKind,
+        MusicHeads.ArtistKind,
+        MusicHeads.PlaylistKind,
+        MusicHeads.GenreKind,
+        MusicListActions.PlayTitle,
+        MusicListActions.QueueTitle
+    )]
+    public virtual async Task<NMTrackList?> TvTracks(string id)
+    {
+        Guid listId = IdOf(id);
+        if (await HeadRow(listId) is not { } row)
+            return null;
+
+        MusicTrackList list = ListOf(listId);
+        List<MusicTrackLine> lines = await Lines(listId);
+
+        return MusicTrackRows.OnTv(list, row, lines, MusicHeads.Of(row, list, lines));
+    }
+
+    [Slot(Order = AbovePageSlots)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     [Words(MusicListActions.PlayTitle, MusicListActions.QueueTitle)]
@@ -122,6 +150,9 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicTracksPag
     public override Task<NMTrackList?> Tracks(string id) => base.Tracks(id);
 
     [UpdateOn<Playlist>]
+    public override Task<NMTrackList?> TvTracks(string id) => base.TvTracks(id);
+
+    [UpdateOn<Playlist>]
     public override Task<NMEmptyState?> NothingToShow(string id) => base.NothingToShow(id);
 }
 
@@ -131,6 +162,7 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicTracksPag
 public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetailPage(queries)
 {
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [UpdateOn<MusicLike>]
     [Words(MusicHeads.TrackKind, MusicHeads.LikedTitle)]
     public async Task<NMMusicHead> Head() =>
@@ -140,6 +172,19 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
         );
 
     [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn<MusicLike>]
+    [Words(MusicHeads.TrackKind, MusicHeads.LikedTitle, MusicListActions.PlayTitle)]
+    public async Task<NMTrackList> TvTracks()
+    {
+        MusicTrackList list = MusicTrackList.Favorites(UserId);
+        List<MusicTrackLine> lines = await Queries.LikedTracks(UserId, Aborted);
+
+        return MusicTrackRows.OnTv(list, row: null, lines, MusicHeads.Liked(list, lines));
+    }
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [UpdateOn<MusicLike>]
     [Words(MusicListActions.PlayTitle)]
     public async Task<NMTrackList?> Tracks() =>

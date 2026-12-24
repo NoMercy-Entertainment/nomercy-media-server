@@ -76,7 +76,9 @@ public class PhysicalMediaPageController(IDriveMonitor monitor) : MediaPage
                 Link = $"/physical-media?drive={Uri.EscapeDataString(path)}",
                 Subtitle = drive.HasDisc switch
                 {
-                    true => drive.DiscType.ToString().ToLowerInvariant(),
+                    true => NoMercy.Rune.Words.Verbatim(
+                        drive.DiscType.ToString().ToLowerInvariant()
+                    ),
                     false => null,
                 },
             }

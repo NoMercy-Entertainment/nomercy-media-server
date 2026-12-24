@@ -91,6 +91,29 @@ public class PageCardTests
         card.Added.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(1, KitCards.OneItem)]
+    [InlineData(0, KitCards.GroupItems)]
+    [InlineData(7, KitCards.GroupItems)]
+    public void An_overview_card_of_a_list_says_in_words_how_much_it_holds(int held, string words)
+    {
+        PageCard card = PageCard.From(
+            new OverviewCardRow
+            {
+                Kind = OverviewCardRow.PlaylistKind,
+                ListId = Guid.NewGuid(),
+                Title = "My Collection",
+                HaveItems = held,
+                NumberOfItems = held,
+            }
+        );
+
+        (card.Subtitle?.Key).Should().Be(words);
+        card.Subtitle?.Values.Should().BeEquivalentTo(new { count = held });
+        card.HaveItems.Should().BeNull();
+        card.NumberOfItems.Should().BeNull();
+    }
+
     [Fact]
     public void An_overview_card_of_a_list_opens_on_the_lists_page()
     {

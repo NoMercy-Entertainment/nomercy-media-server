@@ -26,17 +26,35 @@ public static class MusicTrackRows
         MusicTrackList source,
         MusicHeadRow? head,
         IReadOnlyList<MusicTrackLine> lines
+    ) =>
+        lines.Count switch
+        {
+            0 => null,
+            _ => Listed(source, head, lines),
+        };
+
+    /// <summary>The whole page of a TV: the head stands beside the rows, also when there are none.</summary>
+    public static NMTrackList OnTv(
+        MusicTrackList source,
+        MusicHeadRow? row,
+        IReadOnlyList<MusicTrackLine> lines,
+        NMMusicHead head
+    ) => Listed(source, row, lines).WithHead(head);
+
+    private static NMTrackList Listed(
+        MusicTrackList source,
+        MusicHeadRow? head,
+        IReadOnlyList<MusicTrackLine> lines
     )
     {
-        if (lines.Count == 0)
-            return null;
-
         NMTrackList list = new NMTrackList()
             .WithId(ListId)
             .WithColumns(source.Columns)
             .WithUnder(source.Under)
-            .WithActions(MusicListActions.Of(source, lines[0].Id, head?.Favorite == true))
             .WithItems(lines.Select(line => Row(line, source)));
+
+        if (lines is [{ } first, ..])
+            list = list.WithActions(MusicListActions.Of(source, first.Id, head?.Favorite == true));
 
         return MusicHeads.PaletteOf(head) switch
         {

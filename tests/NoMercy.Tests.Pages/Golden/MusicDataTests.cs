@@ -35,6 +35,13 @@ public sealed class MusicDataTests
             seedTypes: Seed,
             arguments: ("id", MusicDetailDatabases.Sunrise.ToString())
         ),
+        GoldenPages.Of<AlbumPageController>(
+            "music",
+            Detail,
+            Screen.Tv,
+            seedTypes: Seed,
+            arguments: ("id", MusicDetailDatabases.Sunrise.ToString())
+        ),
         GoldenPages.Of<ArtistPageController>(
             "music",
             Detail,

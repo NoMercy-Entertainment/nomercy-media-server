@@ -106,6 +106,15 @@ public static class KitCards
 
     /// <summary>The second line of a group card: how many titles of the group the library holds.</summary>
     public const string GroupItems = "{count} items";
+    public const string OneItem = "{count} item";
+
+    /// <summary>A count of titles in words: "1 item", "7 items".</summary>
+    public static Text CountOf(int count) =>
+        count switch
+        {
+            1 => new Text(OneItem, new { count }),
+            _ => new Text(GroupItems, new { count }),
+        };
 
     public const string Winter = "Winter {year}";
     public const string Spring = "Spring {year}";

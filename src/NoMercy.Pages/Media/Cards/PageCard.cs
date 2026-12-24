@@ -18,6 +18,7 @@ using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
 
@@ -38,7 +39,7 @@ public sealed record PageCard
     public ColorPalette? ColorPalette { get; init; }
     public int? HaveItems { get; init; }
     public int? NumberOfItems { get; init; }
-    public string? Subtitle { get; init; }
+    public Text? Subtitle { get; init; }
     public DateTime? Added { get; init; }
     public bool HasDied { get; init; }
 
@@ -96,11 +97,11 @@ public sealed record PageCard
         };
 
     // A voice role is named by its character alone.
-    private static string? CreditOf(PersonRow row) =>
+    private static Text? CreditOf(PersonRow row) =>
         row.Credit?.Replace(VoiceMark, string.Empty).Trim() switch
         {
             null or "" => null,
-            { } credit => credit,
+            { } credit => Words.Verbatim(credit),
         };
 
     // The biography is the overview of the head card.
@@ -124,18 +125,26 @@ public sealed record PageCard
             _ => title,
         };
 
-    // A list opens on /lists.
     public static PageCard From(OverviewCardRow row) =>
+        row.Kind switch
+        {
+            OverviewCardRow.PlaylistKind => Linked(row, $"/lists/{row.Id}") with
+            {
+                // A list says in words how much it holds; the "2 of 7" mark is for titles with files.
+                Subtitle = KitCards.CountOf(row.NumberOfItems),
+                HaveItems = null,
+                NumberOfItems = null,
+            },
+            _ => Linked(row, $"/{row.Kind}/{row.Id}"),
+        };
+
+    private static PageCard Linked(OverviewCardRow row, string link) =>
         Faced(
             row,
             kind: row.Kind,
             id: row.Id,
             title: CardTitle(row.Kind, row.Title),
-            link: row.Kind switch
-            {
-                OverviewCardRow.PlaylistKind => $"/lists/{row.Id}",
-                _ => $"/{row.Kind}/{row.Id}",
-            }
+            link: link
         ) with
         {
             TitleSort = row.TitleSort ?? string.Empty,

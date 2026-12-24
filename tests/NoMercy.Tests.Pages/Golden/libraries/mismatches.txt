@@ -40,6 +40,10 @@ libraries.latest.json | page lacks | slot latest has NMCarousel
 libraries.latest.json | page lacks | slot latest link /libraries/latest
 libraries.latest.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
 libraries.latest.json | only page | NMCard props.kind: string
+libraries.latest.json | only page | NMCard props.subtitle: object
+libraries.latest.json | only page | NMCard props.subtitle.key: string
+libraries.latest.json | only page | NMCard props.subtitle.values: object
+libraries.latest.json | only page | NMCard props.subtitle.values.count: integer
 libraries.latest.json | only page | NMCarousel props.moreLinkText: object
 libraries.latest.json | only page | NMCarousel props.moreLinkText.key: string
 libraries.latest.json | only page | NMCarousel props.title: string
@@ -76,6 +80,10 @@ libraries.latest.tv.json | only page | NMCard props.logo: string
 libraries.latest.tv.json | only page | NMCard props.numberOfItems: integer
 libraries.latest.tv.json | only page | NMCard props.overview: string
 libraries.latest.tv.json | only page | NMCard props.poster: string
+libraries.latest.tv.json | only page | NMCard props.subtitle: object
+libraries.latest.tv.json | only page | NMCard props.subtitle.key: string
+libraries.latest.tv.json | only page | NMCard props.subtitle.values: object
+libraries.latest.tv.json | only page | NMCard props.subtitle.values.count: integer
 libraries.latest.tv.json | only page | NMCard props.title: string
 libraries.latest.tv.json | only page | NMCard props.titleSort: string
 libraries.latest.tv.json | only page | NMCarousel props: object

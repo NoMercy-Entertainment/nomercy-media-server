@@ -96,7 +96,7 @@ public class CatalogGridPageTests
     private static string? HeldWords(int? held) =>
         held switch
         {
-            1 => GenresPageController.OneItem,
+            1 => KitCards.OneItem,
             _ => KitCards.GroupItems,
         };
 

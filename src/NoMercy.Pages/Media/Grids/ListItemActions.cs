@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Queries.Playlists;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Grids;
@@ -20,10 +21,13 @@ public static class ListItemActions
     /// <summary>The kind of the action that takes a title off a list, with the time to undo it; its target is the item's route.</summary>
     public const string RemoveKind = "media.list.remove";
 
+    public const string PlayId = "play";
     public const string UpId = "up";
     public const string DownId = "down";
     public const string RemoveId = "remove";
 
+    public const string PlayTitle = "library.base.play_item";
+    public const string NotPlayableTitle = "library.base.not_playable_yet";
     public const string UpTitle = "library.base.move_item_up";
     public const string DownTitle = "library.base.move_item_down";
     public const string RemoveTitle = "library.base.remove_from_list";
@@ -39,6 +43,36 @@ public static class ListItemActions
                 .WithIcon("chevronDown"),
             Remove(listId, place.Item),
         ];
+
+    /// <summary>Opens the player on the title; a title without a file keeps the button, disabled.</summary>
+    public static UiAction Play(ListItemRow item)
+    {
+        UiAction play = UiActions
+            .Navigate(PlayId, new Uri(WatchLinkOf(item), UriKind.Relative))
+            .WithIcon("play")
+            .Primary();
+
+        return item.Card.HaveItems switch
+        {
+            > 0 => play.WithTitle(PlayTitle, ValuesOf(item)),
+            _ => play.WithTitle(NotPlayableTitle).Disabled(),
+        };
+    }
+
+    /// <summary>The page of the title. An episode has none of its own: it opens its show.</summary>
+    public static string LinkOf(ListItemRow item) =>
+        item.Episode switch
+        {
+            { } episode => $"/{MediaTypes.TvMediaType}/{episode.TvId}",
+            null => $"/{item.Card.Kind}/{item.Card.Id}",
+        };
+
+    private static string WatchLinkOf(ListItemRow item) =>
+        item.Episode switch
+        {
+            { } episode => $"{LinkOf(item)}/watch?season={episode.Season}&episode={episode.Number}",
+            null => $"{LinkOf(item)}/watch",
+        };
 
     private static UiAction Swap(string id, Guid listId, ListItemRow item, ListItemRow? other)
     {

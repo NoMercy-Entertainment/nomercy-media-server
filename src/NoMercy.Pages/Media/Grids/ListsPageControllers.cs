@@ -54,6 +54,7 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
 
     [Slot]
     [UpdateOn<VideoList>]
+    [Words(KitCards.OneItem, KitCards.GroupItems)]
     public override Task<NMGrid?> Grid(string? after = null) => base.Grid(after);
 
     [Slot]
@@ -76,34 +77,21 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
     protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 
     // An id that is no Guid names no list.
-    private RowPart<ListPlace> Places(string id) =>
-        InMemory(async () =>
-            Guid.TryParse(id, out Guid listId) switch
-            {
-                true => ListPlace.Of(
-                    await items.Items(
-                        ClientInfo.Account.UserId(),
-                        listId,
-                        ClientInfo.Language,
-                        Aborted
-                    )
-                ),
-                false => [],
-            }
-        );
+    private async Task<List<ListPlace>> PlacesOf(string id) =>
+        Guid.TryParse(id, out Guid listId) switch
+        {
+            true => ListPlace.Of(
+                await items.Items(ClientInfo.Account.UserId(), listId, ClientInfo.Language, Aborted)
+            ),
+            false => [],
+        };
+
+    private RowPart<ListPlace> Places(string id) => InMemory(() => PlacesOf(id));
 
     private static NMCard Card(Guid listId, ListPlace place) =>
         KitCards
-            .Card(PageCard.From(place.Item.Card) with { Link = LinkOf(place.Item) })
+            .Card(PageCard.From(place.Item.Card) with { Link = ListItemActions.LinkOf(place.Item) })
             .WithMenu(ListItemActions.Of(listId, place));
-
-    // An episode has no page of its own: it opens its show.
-    private static string LinkOf(ListItemRow item) =>
-        item.Episode switch
-        {
-            { } episode => $"/{MediaTypes.TvMediaType}/{episode.TvId}",
-            null => $"/{item.Card.Kind}/{item.Card.Id}",
-        };
 
     private Task<UserPlaylistDetail?>? _list;
 
@@ -138,6 +126,26 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
         };
 
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [UpdateOn<Library>]
+    [UpdateOn<VideoList>]
+    [Words(
+        ListItemActions.PlayTitle,
+        ListItemActions.NotPlayableTitle,
+        ListItemActions.UpTitle,
+        ListItemActions.DownTitle,
+        ListItemActions.RemoveTitle
+    )]
+    public async Task<NMContainer?> Rows(string id) =>
+        await PlacesOf(id) switch
+        {
+            [] => null,
+            { } places => ListRows.Of(Guid.Parse(id), places, ClientInfo.Device.Screen),
+        };
+
+    /// <summary>A screen without a pointer shows cards; what a row has as buttons is in their menu.</summary>
+    [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn<Library>]
     [UpdateOn<VideoList>]
     [Words(ListItemActions.UpTitle, ListItemActions.DownTitle, ListItemActions.RemoveTitle)]

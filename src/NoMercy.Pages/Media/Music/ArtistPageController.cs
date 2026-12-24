@@ -82,10 +82,10 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
             { } row => ArtistPanels.Of(await Facts(row, IdOf(id))),
         };
 
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv, Screen.Cast)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Cast)]
     public override Task<NMMusicHead?> Head(string id) => base.Head(id);
 
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv, Screen.Cast)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Cast)]
     public override Task<NMTrackList?> Tracks(string id) => base.Tracks(id);
 
     [Slot]

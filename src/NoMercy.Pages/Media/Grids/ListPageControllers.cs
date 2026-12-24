@@ -28,8 +28,6 @@ namespace NoMercy.Pages.Media.Grids;
 [Page("pages/genres")]
 public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListRow>
 {
-    public const string OneItem = "{count} item";
-
     protected override string GridId => "genres";
 
     protected override Task<List<GenreListRow>> All() =>
@@ -41,7 +39,7 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
 
         return new NMGenreCard()
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
-            .WithSubtitle(CountOf(held))
+            .WithSubtitle(KitCards.CountOf(held))
             .WithKind("genre")
             .WithIconKey(row.Canonical)
             .WithLink($"/genres/{row.Id}")
@@ -51,15 +49,8 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(OneItem, KitCards.GroupItems)]
+    [Words(KitCards.OneItem, KitCards.GroupItems)]
     public override Task<NMGrid?> Grid(string? after = null) => base.Grid(after);
-
-    private static Text CountOf(int count) =>
-        count switch
-        {
-            1 => new Text(OneItem, new { count }),
-            _ => new Text(KitCards.GroupItems, new { count }),
-        };
 }
 
 /// <summary>The people of the library as a Rune page, beside today's GET /person.</summary>

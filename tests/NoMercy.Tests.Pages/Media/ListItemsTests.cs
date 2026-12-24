@@ -79,11 +79,20 @@ public class ListItemsTests
             SpecialId = special,
         };
 
-    private ListPageController Page(Guid? user = null) =>
+    private ListPageController Page(Guid? user = null, Screen screen = Screen.Tv) =>
         new(new PlaylistItemQueries(_media.Viewing(user)))
         {
-            ControllerContext = PageDatabases.ContextFor(Screen.Tv, user: user),
+            ControllerContext = PageDatabases.ContextFor(screen, user: user),
         };
+
+    private async Task<List<NMTitleRow>> Rows(Screen screen = Screen.Desktop)
+    {
+        NMContainer rows = Assert.IsType<NMContainer>(
+            await Page(screen: screen).Rows(ListId.ToString())
+        );
+
+        return [.. rows.Items.Select(item => Assert.IsType<NMTitleRow>(item.Props))];
+    }
 
     private async Task<List<NMCard>> Cards()
     {
@@ -124,6 +133,74 @@ public class ListItemsTests
             ],
             cards.Select(card => card.Link)
         );
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop)]
+    [InlineData(Screen.Phone)]
+    public async Task Rows_ShowEveryTitleInItsOrder_WithPlayAndTheOrderButtons(Screen screen)
+    {
+        List<NMTitleRow> rows = await Rows(screen);
+
+        Assert.Equal(
+            ["movieClap", "monitor", "playCircle", "sparkles"],
+            rows.Select(row => row.Icon)
+        );
+        Assert.Equal(
+            [
+                "/movie/1001",
+                "/tv/2001",
+                "/tv/2001",
+                $"/specials/{SpecialId}",
+            ],
+            rows.Select(row => row.Link)
+        );
+        Assert.All(rows, row =>
+            Assert.Equal(
+                ["play", "up", "down", "remove"],
+                (row.Actions ?? []).Select(action => action.Id)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Rows_PlayOpensThePlayer_AnEpisodeInItsShow()
+    {
+        List<NMTitleRow> rows = await Rows();
+
+        Assert.Equal(
+            [
+                "/movie/1001/watch",
+                "/tv/2001/watch",
+                "/tv/2001/watch?season=1&episode=1",
+                $"/specials/{SpecialId}/watch",
+            ],
+            rows.Select(row => row.Actions?[0].Action.Target)
+        );
+    }
+
+    [Theory]
+    [InlineData(1, ListItemActions.PlayTitle, false)]
+    [InlineData(0, ListItemActions.NotPlayableTitle, true)]
+    public async Task Play_IsDisabledWithoutAFile(int held, string title, bool isDisabled)
+    {
+        ListItemRow film = (await Items())[0];
+
+        UiAction play = ListItemActions.Play(
+            film with
+            {
+                Card = film.Card with { HaveItems = held },
+            }
+        );
+
+        Assert.Equal((title, isDisabled), (play.Title?.Key, play.IsDisabled ?? false));
+    }
+
+    [Fact]
+    public async Task Rows_OfAListThatIsNotThere_AreNotShown()
+    {
+        Assert.Null(await Page(screen: Screen.Desktop).Rows("not-an-id"));
+        Assert.Null(await Page(screen: Screen.Desktop).Rows(Guid.NewGuid().ToString()));
     }
 
     [Fact]

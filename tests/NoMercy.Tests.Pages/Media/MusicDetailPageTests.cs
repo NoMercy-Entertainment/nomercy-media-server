@@ -22,10 +22,10 @@ public class MusicDetailPageTests
 
     private static readonly Guid Caller = BudgetDatabase.Caller;
 
-    private static T Page<T>(T page)
+    private static T Page<T>(T page, Screen screen = Screen.Desktop)
         where T : Microsoft.AspNetCore.Mvc.ControllerBase
     {
-        page.ControllerContext = PageDatabases.ContextFor(Screen.Desktop);
+        page.ControllerContext = PageDatabases.ContextFor(screen);
 
         return page;
     }
@@ -157,6 +157,47 @@ public class MusicDetailPageTests
 
         Assert.Null(await page.Head(id));
         Assert.Null(await page.Tracks(id));
+    }
+
+    [Fact]
+    public async Task TvTracks_HoldTheHeadBesideTheSameTracks()
+    {
+        AlbumPageController page = Page(new AlbumPageController(Queries), Screen.Tv);
+        string id = MusicDetailDatabases.Sunrise.ToString();
+
+        NMTrackList? onTv = await page.TvTracks(id);
+        NMMusicHead? head = await page.Head(id);
+
+        Assert.Equal(head?.Title?.Key, Assert.IsType<NMMusicHead>(onTv?.Head?.Props).Title?.Key);
+        Assert.Equal(Shape(RowsOf(await page.Tracks(id))), Shape(RowsOf(onTv)));
+    }
+
+    [Fact]
+    public async Task TvTracks_OfAnUnknownAlbum_AreNotThere()
+    {
+        AlbumPageController page = Page(new AlbumPageController(Queries), Screen.Tv);
+
+        Assert.Null(await page.TvTracks(Guid.NewGuid().ToString()));
+    }
+
+    [Fact]
+    public void OnTv_WithoutTracks_KeepsTheHeadAndHasNothingToPlay()
+    {
+        MusicTrackList source = MusicTrackList.Favorites(Caller);
+
+        NMTrackList list = MusicTrackRows.OnTv(
+            source,
+            row: null,
+            lines: [],
+            MusicHeads.Liked(source, [])
+        );
+
+        Assert.Equal(
+            MusicHeads.LikedTitle,
+            Assert.IsType<NMMusicHead>(list.Head?.Props).Title?.Key
+        );
+        Assert.Empty(list.Items);
+        Assert.Empty(list.Actions ?? []);
     }
 
     [Fact]
@@ -314,11 +355,11 @@ public class MusicDetailPageTests
     public void MusicLike_RefreshesTheHeadsAndTheTrackLists()
     {
         Assert.Equal(
-            ["Head", "NothingToShow", "Tracks"],
+            ["Head", "NothingToShow", "Tracks", "TvTracks"],
             SlotsChangedBy(typeof(AlbumPageController), "MusicLike")
         );
         Assert.Equal(
-            ["Head", "NothingToShow", "Tracks"],
+            ["Head", "NothingToShow", "Tracks", "TvTracks"],
             SlotsChangedBy(typeof(LikedTracksPageController), "MusicLike")
         );
     }
@@ -327,7 +368,7 @@ public class MusicDetailPageTests
     public void PlaylistChange_RefreshesThePlaylistHeadAndTracks()
     {
         Assert.Equal(
-            ["Head", "NothingToShow", "Tracks"],
+            ["Head", "NothingToShow", "Tracks", "TvTracks"],
             SlotsChangedBy(typeof(PlaylistPageController), "Playlist")
         );
     }

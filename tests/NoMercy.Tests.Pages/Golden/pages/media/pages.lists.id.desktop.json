@@ -92,9 +92,9 @@
         "pages",
         "lists",
         "<id-1>",
-        "Grid"
+        "Rows"
       ],
-      "link": "/pages/lists/<id-1>/Grid",
+      "link": "/pages/lists/<id-1>/Rows",
       "update": [
         {
           "when": "changed",
@@ -107,24 +107,39 @@
       ],
       "components": [
         {
-          "component": "NMGrid",
+          "component": "NMContainer",
           "props": {
+            "layout": "column",
+            "properties": {
+              "horizontalPadding": 4,
+              "verticalPadding": 0,
+              "spacing": 4
+            },
             "items": [
               {
-                "component": "NMCard",
+                "component": "NMTitleRow",
                 "props": {
-                  "backdrop": "/backdrop-403.jpg",
-                  "haveItems": 1,
-                  "titleSort": "delta sequel",
-                  "link": "/movie/403",
-                  "logo": "/logo-403.png",
-                  "numberOfItems": 1,
-                  "overview": "About Delta Sequel.",
-                  "poster": "/p-403.jpg",
                   "title": "Delta Sequel",
-                  "kind": "movie",
-                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard",
-                  "menu": [
+                  "picture": "/p-403.jpg",
+                  "icon": "movieClap",
+                  "link": "/movie/403",
+                  "id": "/pages/lists/<id-1>/Rows#list-rows/<id-2>",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "library.base.play_item",
+                        "values": {
+                          "title": "Delta Sequel"
+                        }
+                      },
+                      "icon": "play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/movie/403/watch"
+                      }
+                    },
                     {
                       "id": "up",
                       "title": {
@@ -183,18 +198,28 @@
                 }
               },
               {
-                "component": "NMCard",
+                "component": "NMTitleRow",
                 "props": {
-                  "haveItems": 1,
-                  "titleSort": "show 0001",
-                  "link": "/tv/2001",
-                  "logo": "/logo-2001.png",
-                  "numberOfItems": 2,
-                  "overview": "About show 0001.",
                   "title": "Show 0001",
-                  "kind": "tv",
-                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard~2",
-                  "menu": [
+                  "icon": "monitor",
+                  "link": "/tv/2001",
+                  "id": "/pages/lists/<id-1>/Rows#list-rows/<id-3>",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "library.base.play_item",
+                        "values": {
+                          "title": "Show 0001"
+                        }
+                      },
+                      "icon": "play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/tv/2001/watch"
+                      }
+                    },
                     {
                       "id": "up",
                       "title": {
@@ -252,20 +277,29 @@
                 }
               },
               {
-                "component": "NMCard",
+                "component": "NMTitleRow",
                 "props": {
-                  "backdrop": "/backdrop-401.jpg",
-                  "haveItems": 1,
-                  "titleSort": "delta film",
-                  "link": "/movie/401",
-                  "logo": "/logo-401.png",
-                  "numberOfItems": 1,
-                  "overview": "About Delta Film.",
-                  "poster": "/p-401.jpg",
                   "title": "Delta Film",
-                  "kind": "movie",
-                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard~3",
-                  "menu": [
+                  "picture": "/p-401.jpg",
+                  "icon": "movieClap",
+                  "link": "/movie/401",
+                  "id": "/pages/lists/<id-1>/Rows#list-rows/<id-4>",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "library.base.play_item",
+                        "values": {
+                          "title": "Delta Film"
+                        }
+                      },
+                      "icon": "play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/movie/401/watch"
+                      }
+                    },
                     {
                       "id": "up",
                       "title": {
@@ -324,7 +358,7 @@
                 }
               }
             ],
-            "id": "/pages/lists/<id-1>/Grid#list-items"
+            "id": "/pages/lists/<id-1>/Rows#list-rows"
           }
         }
       ]

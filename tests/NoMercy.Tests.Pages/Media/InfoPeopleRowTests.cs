@@ -172,7 +172,8 @@ public sealed class InfoPeopleRowTests : IDisposable
     {
         List<NMCard> cards = Cards(await InfoPages.On(_database).Cast(MovieKind, Film));
 
-        Assert.Equal(["Hero", "Robot", null, "The Lead"], cards.Select(card => card.Subtitle));
+        Assert.Equal(["Hero", "Robot", null, "The Lead"], cards.Select(card => card.Subtitle?.Key));
+        Assert.False(cards[0].Subtitle?.Translate);
     }
 
     [Fact]
@@ -186,7 +187,7 @@ public sealed class InfoPeopleRowTests : IDisposable
                 ("Wim Writer", "Writer"),
                 ("Art Grip", "Grip"),
             ],
-            cards.Select(card => (card.Title, card.Subtitle))
+            cards.Select(card => (card.Title, card.Subtitle?.Key))
         );
     }
 
@@ -212,7 +213,7 @@ public sealed class InfoPeopleRowTests : IDisposable
                 ("Wim Writer", "Writer"),
                 ("Dee Director", "Director"),
             ],
-            Cards(row).Select(card => (card.Title, card.Subtitle))
+            Cards(row).Select(card => (card.Title, card.Subtitle?.Key))
         );
     }
 }
