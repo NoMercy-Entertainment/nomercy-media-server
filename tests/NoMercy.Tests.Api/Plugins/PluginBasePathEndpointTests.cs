@@ -20,6 +20,7 @@ using NoMercy.Authorization;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Capabilities;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Quotas;
 using NoMercy.PluginSdk.Telemetry;
 using NoMercy.PluginSdk.Watchdog;
@@ -43,6 +44,7 @@ public class PluginBasePathEndpointTests
     private readonly Mock<IMediaAuthorizationPolicy> _policy = new();
     private readonly PluginRefusalCounter _refusals = new();
     private readonly PluginCrashCounter _crashes = new();
+    private readonly Mock<IPluginRepository> _repository = new();
 
     private PluginBasePathController Build(Guid asking, bool owner, PluginAccess granted)
     {
@@ -98,7 +100,11 @@ public class PluginBasePathEndpointTests
             _crashes,
             new(quotas, new StubLifecycle(), TimeProvider.System),
             quotas,
-            new(quotas, TimeProvider.System)
+            new(quotas, TimeProvider.System),
+            _repository.Object,
+            Mock.Of<IPluginInstallSourceStore>(store =>
+                store.ChannelOf(PluginId) == PluginChannels.Stable
+            )
         );
 
         controller.ControllerContext = new()
@@ -137,6 +143,58 @@ public class PluginBasePathEndpointTests
         PluginBasePathController controller = Build(Member, owner: false, PluginAccess.Shared);
 
         ((ObjectResult)controller.Update(PluginId)).StatusCode.Should().Be(403);
+    }
+
+    [Theory]
+    [InlineData("2.1.0", PluginChannels.Stable, true)]
+    [InlineData("2.0.0", PluginChannels.Stable, false)]
+    [InlineData("2.1.0-beta.1", PluginChannels.Beta, true)]
+    public void Update_names_the_version_a_repository_offers(
+        string offered,
+        string channel,
+        bool isUpdate
+    )
+    {
+        PluginVersionEntry version = new()
+        {
+            Version = offered,
+            Channel = channel,
+            DownloadUrl = "https://example.test/radio.zip",
+        };
+        _repository
+            .Setup(repository => repository.FindPlugin(PluginId))
+            .Returns(
+                new PluginRepositoryEntry
+                {
+                    Id = PluginId,
+                    Name = "Internet Radio",
+                    Description = "Stations",
+                    Versions = [version],
+                }
+            );
+        PluginBasePathController controller = Build(Owner, owner: true, PluginAccess.Owned);
+
+        PluginUpdatePageDto page = Page<PluginUpdatePageDto>(controller.Update(PluginId));
+
+        page.Should()
+            .Be(
+                new PluginUpdatePageDto
+                {
+                    InstalledVersion = "2.0.0",
+                    AvailableVersion = offered,
+                    UpdateAvailable = isUpdate,
+                }
+            );
+    }
+
+    [Fact]
+    public void Update_names_no_version_for_a_plugin_no_repository_lists()
+    {
+        PluginBasePathController controller = Build(Owner, owner: true, PluginAccess.Owned);
+
+        PluginUpdatePageDto page = Page<PluginUpdatePageDto>(controller.Update(PluginId));
+
+        page.Should().Be(new PluginUpdatePageDto { InstalledVersion = "2.0.0" });
     }
 
     [Fact]

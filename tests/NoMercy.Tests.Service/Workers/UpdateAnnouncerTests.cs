@@ -70,6 +70,8 @@ public sealed class UpdateAnnouncerTests
             );
         }
 
+        public string OfferedChannel { get; init; } = PluginChannels.Stable;
+
         public void WithOwner() => Users.Add(new() { Id = OwnerId, Owner = true });
 
         public void AddPlugin(string installed, params string[] offered)
@@ -95,6 +97,7 @@ public sealed class UpdateAnnouncerTests
                         .Select(v => new PluginVersionEntry
                         {
                             Version = v,
+                            Channel = OfferedChannel,
                             DownloadUrl = "https://example.invalid/a.zip",
                         })
                         .ToList(),
@@ -124,6 +127,19 @@ public sealed class UpdateAnnouncerTests
                 sources.Object
             );
         }
+    }
+
+    [Fact]
+    public async Task AnnounceAsync_AListingWithOnlyBetas_AnnouncesItsNewestBeta()
+    {
+        Rig rig = new() { OfferedChannel = PluginChannels.Beta };
+        rig.WithOwner();
+        rig.AddPlugin("1.0.0", "1.1.0-beta.1");
+
+        await rig.Build().AnnounceAsync(CancellationToken.None);
+
+        UserNotifiedEvent notice = Assert.Single(rig.Notices);
+        Assert.Equal(new object[] { "Example plugin", "1.1.0-beta.1" }, notice.Args);
     }
 
     [Fact]
