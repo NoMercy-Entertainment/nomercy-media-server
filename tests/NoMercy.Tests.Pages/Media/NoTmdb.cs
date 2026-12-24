@@ -27,5 +27,8 @@ internal static class NoTmdb
     public static IServerConfiguration Config =>
         Mock.Of<IServerConfiguration>(config => config.ShowAdultContent == false);
 
+    public static RemotePeople People(Viewer viewer) =>
+        new(Mock.Of<IPersonMetadataProvider>(), viewer);
+
     public static RemoteTitles Titles(Viewer viewer) => new(Movies, Shows, Config, viewer);
 }

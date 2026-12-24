@@ -57,6 +57,7 @@ internal static class MediaPageCatalog
             new Role { Id = 1, Order = 2 },
             new Role { Id = 2, Order = 1 },
             new Role { Id = 3, Order = 1 },
+            new Role { Id = 4, Order = 1 },
             new Job
             {
                 Id = 1,
@@ -70,6 +71,13 @@ internal static class MediaPageCatalog
                 Task = "Writer",
                 Order = 2,
                 CreditId = "j2",
+            },
+            new Job
+            {
+                Id = 3,
+                Task = "Director",
+                Order = 1,
+                CreditId = "j3",
             },
             new Cast
             {
@@ -90,7 +98,7 @@ internal static class MediaPageCatalog
                 Id = 3,
                 PersonId = 7103,
                 MovieId = 404,
-                RoleId = 1,
+                RoleId = 4,
             },
             new Cast
             {
@@ -118,7 +126,7 @@ internal static class MediaPageCatalog
                 Id = 3,
                 PersonId = 7101,
                 MovieId = 404,
-                JobId = 1,
+                JobId = 3,
             }
         );
     }

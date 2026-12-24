@@ -13,13 +13,11 @@ using System.Collections.Concurrent;
 using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Information;
-using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Movies;
 using NoMercy.Providers.TMDB.Models.Season;
 using NoMercy.Providers.TMDB.Models.TV;
-using Serilog.Events;
 
 namespace NoMercy.Pages.Media.Info.Remote;
 
@@ -51,7 +49,7 @@ public sealed class RemoteTitles(
 
     private async Task<RemoteTitle?> MovieAsync(int id, CancellationToken ct)
     {
-        TmdbMovieAppends? movie = await TryReadAsync(
+        TmdbMovieAppends? movie = await RemoteRead.TryAsync(
             MediaTypes.MovieMediaType,
             id,
             () => movieMetadata.GetMovieAsync(id, Language, ct),
@@ -68,7 +66,7 @@ public sealed class RemoteTitles(
 
     private async Task<RemoteTitle?> ShowAsync(int id, CancellationToken ct)
     {
-        TmdbTvShowAppends? show = await TryReadAsync(
+        TmdbTvShowAppends? show = await RemoteRead.TryAsync(
             MediaTypes.TvMediaType,
             id,
             () => showMetadata.GetTvShowAsync(id, Language, ct),
@@ -89,7 +87,7 @@ public sealed class RemoteTitles(
         RemoteTitle? show = await FindAsync(MediaTypes.TvMediaType, showId, ct);
         TmdbSeasonDetails?[] answers = await Task.WhenAll(
             (show?.SeasonNumbers ?? []).Select(number =>
-                TryReadAsync(
+                RemoteRead.TryAsync(
                     MediaTypes.TvMediaType,
                     showId,
                     () => showMetadata.GetSeasonAsync(showId, number, Language, ct),
@@ -105,26 +103,5 @@ public sealed class RemoteTitles(
             NextUp: null,
             IsHeld: false
         );
-    }
-
-    // A provider that is down is the same answer as a title that is not there, as the old endpoint gives.
-    // The failure is logged: it is the only trace of why a title is missing.
-    private static async Task<T?> TryReadAsync<T>(
-        string kind,
-        int id,
-        Func<Task<T?>> read,
-        CancellationToken ct
-    )
-        where T : class
-    {
-        try
-        {
-            return await read();
-        }
-        catch (Exception failure) when (!ct.IsCancellationRequested)
-        {
-            Logger.MovieDb($"TMDB {kind} {id} failed: {failure.Message}", LogEventLevel.Warning);
-            return null;
-        }
     }
 }

@@ -12,8 +12,11 @@
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Database.Viewers;
+using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.People;
 
@@ -65,6 +68,62 @@ public sealed class PersonDetailQueries(ViewerContexts contexts)
             .FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>The person with their portraits and their credits, as the server stored them.</summary>
+    public async Task<PersonRecord?> Record(int id, string? language, CancellationToken ct)
+    {
+        if (await Facts(id, ct) is not { } facts)
+            return null;
+
+        await using MediaContext context = await contexts.Open(ct);
+        Extras extras = await ExtrasOf(context, id, language).FirstAsync(ct);
+
+        return new(
+            Facts: facts with
+            {
+                Biography = extras.Biography.OrWhenEmpty(facts.Biography),
+            },
+            IsAdult: extras.IsAdult,
+            Gender: extras.Gender,
+            Pictures: extras.Pictures,
+            Credits: await StoredCredits.Of(context, id, ct)
+        );
+    }
+
+    private static IQueryable<Extras> ExtrasOf(MediaContext context, int id, string? language) =>
+        context
+            .People.Where(person => person.Id == id)
+            .Select(person => new Extras(
+                person.Adult,
+                person.TmdbGender,
+                person
+                    .Translations.Where(translation => translation.Iso6391 == language)
+                    .Select(translation => translation.Biography)
+                    .FirstOrDefault(),
+                person
+                    .Images.OrderByDescending(image => image.VoteAverage)
+                    .Select(image => image.FilePath)
+                    .ToList()
+            ))
+            .AsNoTracking();
+
+    /// <summary>The cards of the titles among these that the viewer can play, in title order.</summary>
+    public async Task<List<TitleCardRow>> Playable(
+        IReadOnlyCollection<int> movieIds,
+        IReadOnlyCollection<int> tvIds,
+        string? language,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contexts.Open(ct);
+
+        return await TitleLists.PlayableByTitle(
+            context.Movies.Among(movieIds),
+            context.Tvs.Among(tvIds),
+            language,
+            ct
+        );
+    }
+
     /// <summary>The titles the person acts in, in title order.</summary>
     public Task<List<TitleCardRow>> Acting(int id, string? language, CancellationToken ct) =>
         Credits(id, language, credit => credit.Casts, ct);
@@ -90,6 +149,13 @@ public sealed class PersonDetailQueries(ViewerContexts contexts)
             ct
         );
     }
+
+    private sealed record Extras(
+        bool IsAdult,
+        TmdbGender Gender,
+        string? Biography,
+        List<string> Pictures
+    );
 
     // A member-initialized projection, because EF cannot compare a member of a constructor call.
     private sealed class TitleLink
