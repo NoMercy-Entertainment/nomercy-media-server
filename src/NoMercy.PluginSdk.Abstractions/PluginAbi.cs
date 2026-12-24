@@ -101,7 +101,9 @@ public static class PluginAbi
     // 13.2 added PluginProxyLink.ReportAsync with PluginFetchReport and PluginFetchOutcome: how
     // each fetch of a minted link ended; and PluginFormField.HelperText, the line under a field.
     // Additive: two init-only properties and two new types.
-    public static Version Current { get; } = new(13, 2);
+    // 13.3 added PluginClientFeatures.Video ("video", a new constant): the client
+    // opens a plugin's watch address in its own video player.
+    public static Version Current { get; } = new(13, 3);
 
     /// <summary>
     /// The oldest major this server can load at all.
