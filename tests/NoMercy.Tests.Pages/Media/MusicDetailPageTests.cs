@@ -201,7 +201,33 @@ public class MusicDetailPageTests
         NMGrid? grid = await Page(new GenresPageController(Queries)).Grid();
 
         Assert.Equal(today, GridPageDatabases.Ids(grid));
-        Assert.Equal([Lower(MusicDetailDatabases.Blues), Lower(MusicDetailDatabases.Rock)], today);
+        Assert.Equal(
+            [
+                Lower(MusicDetailDatabases.Blues),
+                Lower(MusicDetailDatabases.Rock),
+            ],
+            today
+        );
+    }
+
+    [Fact]
+    public async Task MusicStart_HoldsNoCardOfALibraryTheUserCannotSee()
+    {
+        MusicStartPageController start = Page(new MusicStartPageController(new(Database)));
+
+        NMCarousel artists = await start.Artists();
+        NMCarousel albums = await start.Albums();
+        NMCarousel genres = await start.Genres();
+
+        Assert.Empty(artists.Items);
+        Assert.Equal(
+            ["Crossroads", "Moonlight", "Sunrise"],
+            albums.Items.Select(item => ((NMMusicCard)item.Props).Title!.Key).Order()
+        );
+        Assert.Equal(
+            ["blues", "rock"],
+            genres.Items.Select(item => ((NMGroupCard)item.Props).Title!.Key).Order()
+        );
     }
 
     [Fact]

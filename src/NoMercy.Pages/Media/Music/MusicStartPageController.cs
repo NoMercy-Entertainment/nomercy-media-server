@@ -117,7 +117,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             "artists",
             "Artists",
             "/music/artists/letter/_",
-            await queries.NewestArtists(RowSize, Aborted)
+            await queries.NewestArtists(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
 
     [Slot]
@@ -128,7 +128,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             "albums",
             "Albums",
             "/music/albums/letter/_",
-            await queries.NewestAlbums(RowSize, Aborted)
+            await queries.NewestAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
 
     [Slot]
@@ -136,7 +136,11 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     [Words(GenresTitle, KitCards.GroupItems)]
     public async Task<NMCarousel> Genres()
     {
-        List<MusicCardRow> genres = await queries.BiggestGenres(RowSize, Aborted);
+        List<MusicCardRow> genres = await queries.BiggestGenres(
+            ClientInfo.Account.UserId(),
+            RowSize,
+            Aborted
+        );
         NMCarousel row = new NMCarousel()
             .WithId("genres")
             .WithTitle(new Text(GenresTitle))

@@ -178,6 +178,7 @@ public class MusicStartDataTests
     private static void AddGenre(MediaContext context, Guid id, string name, Track[] tracks)
     {
         context.MusicGenres.Add(new() { Id = id, Name = name });
+        context.AlbumMusicGenre.Add(new(Sunrise, id));
         context.MusicGenreTrack.AddRange(tracks.Select(track => new MusicGenreTrack(id, track.Id)));
     }
 

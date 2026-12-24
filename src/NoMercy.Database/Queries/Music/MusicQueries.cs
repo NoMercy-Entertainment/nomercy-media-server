@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Libraries;
 
 namespace NoMercy.Database.Queries.Music;
 
@@ -103,12 +104,13 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
         return [.. cards.OrderBy(card => albumIds.IndexOf(Guid.Parse(card.Id))).Take(rowSize)];
     }
 
-    /// <summary>The newest playable artists that have a cover.</summary>
-    public Task<List<MusicCardRow>> NewestArtists(int rowSize, CancellationToken ct) =>
+    /// <summary>The newest playable artists of the user's libraries that have a cover.</summary>
+    public Task<List<MusicCardRow>> NewestArtists(Guid userId, int rowSize, CancellationToken ct) =>
         Row(
             context =>
                 context
-                    .Artists.Where(artist => artist.Cover != null && artist.Cover != "")
+                    .Artists.ForUser(userId)
+                    .Where(artist => artist.Cover != null && artist.Cover != "")
                     .Playable()
                     .OrderByDescending(artist => artist.CreatedAt)
                     .ThenBy(artist => artist.Id)
@@ -117,12 +119,13 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
             ct
         );
 
-    /// <summary>The newest playable albums that have a cover.</summary>
-    public Task<List<MusicCardRow>> NewestAlbums(int rowSize, CancellationToken ct) =>
+    /// <summary>The newest playable albums of the user's libraries that have a cover.</summary>
+    public Task<List<MusicCardRow>> NewestAlbums(Guid userId, int rowSize, CancellationToken ct) =>
         Row(
             context =>
                 context
-                    .Albums.Where(album => album.Cover != null && album.Cover != "")
+                    .Albums.ForUser(userId)
+                    .Where(album => album.Cover != null && album.Cover != "")
                     .Playable()
                     .OrderByDescending(album => album.CreatedAt)
                     .ThenBy(album => album.Id)
@@ -131,12 +134,13 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
             ct
         );
 
-    /// <summary>The genres with the most playable tracks.</summary>
-    public Task<List<MusicCardRow>> BiggestGenres(int rowSize, CancellationToken ct) =>
+    /// <summary>The genres with the most playable tracks, of those whose page the user can open.</summary>
+    public Task<List<MusicCardRow>> BiggestGenres(Guid userId, int rowSize, CancellationToken ct) =>
         Row(
             context =>
                 context
-                    .MusicGenres.Select(genre => new
+                    .MusicGenres.InLibrariesOfUser(userId)
+                    .Select(genre => new
                     {
                         genre.Id,
                         genre.Name,

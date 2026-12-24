@@ -36,6 +36,16 @@ public class MusicStartGoldenTests : IDisposable
         (_factory, _connection) = TestMediaContextFactory.CreateFactory();
         _context = _factory.CreateDbContext();
         MusicRepositoryTests.SeedMusicData(_context);
+        PutTheGenreOnAnAlbum(_context);
+    }
+
+    // A genre shows only when an album or artist of the user's libraries carries it.
+    private static void PutTheGenreOnAnAlbum(MediaContext context)
+    {
+        Guid album = context.Albums.Single(candidate => candidate.Name == "AM").Id;
+        Guid genre = context.MusicGenres.Single(candidate => candidate.Name == "Rock").Id;
+        context.AlbumMusicGenre.Add(new(album, genre));
+        context.SaveChanges();
     }
 
     private Task<MusicStartPageData> Today() =>
@@ -96,15 +106,15 @@ public class MusicStartGoldenTests : IDisposable
 
         Assert.Equal(
             Names(today.LatestArtists.Select(artist => artist.Name)),
-            Names(await Rune.NewestArtists(RowSize, default))
+            Names(await Rune.NewestArtists(SeedConstants.UserId, RowSize, default))
         );
         Assert.Equal(
             Names(today.LatestAlbums.Select(album => album.Name)),
-            Names(await Rune.NewestAlbums(RowSize, default))
+            Names(await Rune.NewestAlbums(SeedConstants.UserId, RowSize, default))
         );
         Assert.Equal(
             Names(today.LatestGenres.Select(genre => genre.Name)),
-            Names(await Rune.BiggestGenres(RowSize, default))
+            Names(await Rune.BiggestGenres(SeedConstants.UserId, RowSize, default))
         );
     }
 
@@ -140,15 +150,15 @@ public class MusicStartGoldenTests : IDisposable
 
         Assert.Equal(
             today.LatestArtists.Select(artist => artist.Name),
-            InOrder(await Rune.NewestArtists(TodaysRowSize, default))
+            InOrder(await Rune.NewestArtists(SeedConstants.UserId, TodaysRowSize, default))
         );
         Assert.Equal(
             today.LatestAlbums.Select(album => album.Name),
-            InOrder(await Rune.NewestAlbums(TodaysRowSize, default))
+            InOrder(await Rune.NewestAlbums(SeedConstants.UserId, TodaysRowSize, default))
         );
         Assert.Equal(
             today.LatestGenres.Select(genre => genre.Name),
-            InOrder(await Rune.BiggestGenres(TodaysRowSize, default))
+            InOrder(await Rune.BiggestGenres(SeedConstants.UserId, TodaysRowSize, default))
         );
     }
 

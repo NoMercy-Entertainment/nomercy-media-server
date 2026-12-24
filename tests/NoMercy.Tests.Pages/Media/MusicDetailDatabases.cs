@@ -145,6 +145,7 @@ internal static class MusicDetailDatabases
                 HostFolder = "/music",
                 Country = Only(id == MainArtist, "NL"),
                 Disambiguation = Only(id == MainArtist, "the singer"),
+                Cover = Only(id == HiddenArtist, "/hidden.jpg"),
             }
         );
         context.ArtistTrack.AddRange(tracks.Select(track => new ArtistTrack(id, track.Id)));

@@ -191,7 +191,7 @@
                       "count": 1
                     }
                   },
-                  "title": "Alpha Decoy",
+                  "title": "Zulu Album",
                   "id": "/pages/music/start/Albums#albums/NMMusicCard~2"
                 }
               },
@@ -207,7 +207,7 @@
                       "count": 1
                     }
                   },
-                  "title": "Zulu Album",
+                  "title": "Alpha Album",
                   "id": "/pages/music/start/Albums#albums/NMMusicCard~3"
                 }
               },
@@ -225,22 +225,6 @@
                   },
                   "title": "9 Lives",
                   "id": "/pages/music/start/Albums#albums/NMMusicCard~4"
-                }
-              },
-              {
-                "component": "NMMusicCard",
-                "props": {
-                  "cover": "/images/music/cover.jpg",
-                  "kind": "album",
-                  "link": "/music/albums/<id-7>",
-                  "subtitle": {
-                    "key": "music.album_tracks_one",
-                    "values": {
-                      "count": 1
-                    }
-                  },
-                  "title": "Alpha Album",
-                  "id": "/pages/music/start/Albums#albums/NMMusicCard~5"
                 }
               }
             ],
