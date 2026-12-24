@@ -43,6 +43,17 @@ public class PluginCatalogueEntryDto
     [JsonProperty("publisher_id")]
     public string? PublisherId { get; init; }
 
+    [JsonProperty("category")]
+    public string? Category { get; init; }
+
+    /// <summary>An https address, or null when the index names none that a client may load.</summary>
+    [JsonProperty("icon_url")]
+    public string? IconUrl { get; init; }
+
+    /// <summary>The plugin's page in the store, https only like the icon.</summary>
+    [JsonProperty("store_url")]
+    public string? StoreUrl { get; init; }
+
     [JsonProperty("versions")]
     public IReadOnlyList<PluginVersionDto> Versions { get; init; } = [];
 

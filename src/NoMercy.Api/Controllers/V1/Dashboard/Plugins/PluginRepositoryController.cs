@@ -450,6 +450,13 @@ public class PluginRepositoryController(
         && !name.Contains('\\')
         && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 
+    // Any repository can write an address here, and the owner's browser opens it.
+    private static string? HttpsOnly(string? address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out Uri? parsed)
+        && parsed.Scheme == Uri.UriSchemeHttps
+            ? address
+            : null;
+
     private PluginCatalogueEntryDto Describe(
         PluginRepositoryEntry entry,
         IReadOnlyList<PluginInfo> installed
@@ -471,6 +478,9 @@ public class PluginRepositoryController(
             RepositoryName = origin.ListedBy(entry)?.Name,
             OfficialMarketplace = origin.IsFromOfficialMarketplace(entry),
             PublisherId = entry.PublisherId,
+            Category = entry.Category,
+            IconUrl = HttpsOnly(entry.Icon),
+            StoreUrl = HttpsOnly(entry.StoreUrl),
             Versions = entry
                 .Versions.Select(version => new PluginVersionDto(
                     version,
