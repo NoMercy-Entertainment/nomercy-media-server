@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using System.Xml.Linq;
 using FluentAssertions;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Tests.Common;
@@ -400,6 +401,30 @@ public class PluginTemplateTests
             );
         csproj.Should().Contain("NoMercy.PluginSdk.Analyzers");
     }
+
+    // The marketplace builds offline: a package its image lacks stops every template plugin.
+    [Fact]
+    public void The_marketplace_build_image_carries_every_package_the_template_uses()
+    {
+        List<string> used = PackagesOf(
+            Path.Combine(TemplateRoot, "NoMercy.Plugin.Template.csproj")
+        );
+        List<string> carried = PackagesOf(
+            FindRepoPath(
+                Path.Combine("tools", "nomercy-plugin", "image", "offline-feed-seed.csproj")
+            )
+        );
+
+        used.Should().NotBeEmpty().And.BeSubsetOf(carried);
+    }
+
+    private static List<string> PackagesOf(string projectFile) =>
+        [
+            .. XDocument
+                .Load(projectFile)
+                .Descendants("PackageReference")
+                .Select(reference => reference.Attribute("Include")?.Value ?? string.Empty),
+        ];
 
     [Fact]
     public void The_template_ships_for_both_forges()
