@@ -84,6 +84,13 @@ public sealed class MissingEpisodesPageTests
     }
 
     [Fact]
-    public async Task AShowTheServerDoesNotHold_IsNotFound() =>
+    public async Task Title_NamesThePageOfAHeldShow() =>
+        Assert.Equal("Missing episodes", (await Page.Title($"{ShowId}")).Title?.Key);
+
+    [Fact]
+    public async Task AShowTheServerDoesNotHold_IsNotFound()
+    {
+        await Assert.ThrowsAsync<ServerError>(() => Page.Title("999999"));
         await Assert.ThrowsAsync<ServerError>(() => Page.Seasons("999999"));
+    }
 }

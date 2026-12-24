@@ -83,7 +83,7 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
     protected override Task<List<TitleCardRow>> All(string id) =>
         lists.OfCollection(NumberOf(id), ClientInfo.Language, Aborted);
 
-    [Slot]
+    [Slot(Order = AbovePageSlots)]
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad)]
     [UpdateOn<WatchList>]
@@ -121,7 +121,7 @@ public class SpecialPageController(TitleListQueries lists, OverviewQueries info)
 {
     protected override string GridId => "special-items";
 
-    [Slot]
+    [Slot(Order = AbovePageSlots)]
     [NotFoundWhenEmpty]
     [UpdateOn<Library>]
     public Task<NMHomeCard?> Head(string id) => HeadOf(id);

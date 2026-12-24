@@ -10,6 +10,49 @@
         "pages",
         "lists",
         "<id-1>",
+        "Title"
+      ],
+      "link": "/pages/lists/<id-1>/Title",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMPageTitle",
+          "props": {
+            "title": "Weekend",
+            "id": "/pages/lists/<id-1>/Title#NMPageTitle",
+            "actions": [
+              {
+                "id": "delete-list",
+                "title": {
+                  "key": "Delete list"
+                },
+                "icon": "trash",
+                "isDestructive": true,
+                "action": {
+                  "kind": "request",
+                  "target": "/playlists/<id-1>",
+                  "method": "DELETE",
+                  "confirm": {
+                    "key": "Delete this list? Its titles stay in your library."
+                  }
+                },
+                "key": "delete"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
         "ListName"
       ],
       "link": "/pages/lists/<id-1>/ListName",
@@ -30,25 +73,6 @@
             },
             "value": "Weekend",
             "id": "/pages/lists/<id-1>/ListName#NMTextField",
-            "actions": [
-              {
-                "id": "delete-list",
-                "title": {
-                  "key": "Delete list"
-                },
-                "icon": "trash",
-                "isDestructive": true,
-                "action": {
-                  "kind": "request",
-                  "target": "/playlists/<id-1>",
-                  "method": "DELETE",
-                  "confirm": {
-                    "key": "Delete this list? Its titles stay in your library."
-                  }
-                },
-                "key": "delete"
-              }
-            ],
             "on": {
               "submit": {
                 "kind": "request",

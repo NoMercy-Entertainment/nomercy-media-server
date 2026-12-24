@@ -8,6 +8,30 @@
       "key": [
         "pages",
         "lists",
+        "Title"
+      ],
+      "link": "/pages/lists/Title",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMPageTitle",
+          "props": {
+            "title": {
+              "key": "library.base.my_lists"
+            },
+            "id": "/pages/lists/Title#NMPageTitle"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
         "NewList"
       ],
       "link": "/pages/lists/NewList",

@@ -8,6 +8,30 @@
       "key": [
         "pages",
         "favorites",
+        "Title"
+      ],
+      "link": "/pages/favorites/Title",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMPageTitle",
+          "props": {
+            "title": {
+              "key": "library.base.favorites"
+            },
+            "id": "/pages/favorites/Title#NMPageTitle"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "favorites",
         "Grid"
       ],
       "link": "/pages/favorites/Grid",
@@ -37,12 +61,12 @@
           "component": "NMEmptyState",
           "props": {
             "title": {
-              "key": "library.base.nothing_yet"
+              "key": "library.base.no_favorites_yet"
             },
             "message": {
-              "key": "library.base.nothing_yet_message"
+              "key": "library.base.no_favorites_yet_message"
             },
-            "icon": "library",
+            "icon": "heart",
             "id": "/pages/favorites/NothingToShow#NMEmptyState"
           }
         }

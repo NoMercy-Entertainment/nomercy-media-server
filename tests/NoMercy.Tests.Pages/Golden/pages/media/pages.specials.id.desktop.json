@@ -10,6 +10,37 @@
         "pages",
         "specials",
         "<id-1>",
+        "Head"
+      ],
+      "link": "/pages/specials/<id-1>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHomeCard",
+          "props": {
+            "backdrop": "",
+            "link": "/specials/<id-1>",
+            "logo": "",
+            "overview": "",
+            "poster": "",
+            "posterIsTextless": false,
+            "title": "Made Up Special",
+            "extra": [],
+            "id": "/pages/specials/<id-1>/Head#NMHomeCard"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
         "Grid"
       ],
       "link": "/pages/specials/<id-1>/Grid",
@@ -91,37 +122,6 @@
         }
       ],
       "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "specials",
-        "<id-1>",
-        "Head"
-      ],
-      "link": "/pages/specials/<id-1>/Head",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMHomeCard",
-          "props": {
-            "backdrop": "",
-            "link": "/specials/<id-1>",
-            "logo": "",
-            "overview": "",
-            "poster": "",
-            "posterIsTextless": false,
-            "title": "Made Up Special",
-            "extra": [],
-            "id": "/pages/specials/<id-1>/Head#NMHomeCard"
-          }
-        }
-      ]
     }
   ]
 }

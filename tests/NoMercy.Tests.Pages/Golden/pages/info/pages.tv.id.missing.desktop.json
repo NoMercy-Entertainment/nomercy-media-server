@@ -15,6 +15,32 @@
         "tv",
         "2001",
         "missing",
+        "Title"
+      ],
+      "link": "/pages/tv/2001/missing/Title",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMPageTitle",
+          "props": {
+            "title": {
+              "key": "Missing episodes"
+            },
+            "id": "/pages/tv/2001/missing/Title#NMPageTitle"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "missing",
         "Seasons"
       ],
       "link": "/pages/tv/2001/missing/Seasons",

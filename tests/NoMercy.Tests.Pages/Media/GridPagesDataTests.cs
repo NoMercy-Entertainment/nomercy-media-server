@@ -43,11 +43,15 @@ public class GridPagesDataTests
 
     private static ControllerContext Context() => PageDatabases.ContextFor(Screen.Desktop);
 
-    private static void AssertIsTheEmptyState(NMEmptyState? state)
+    private static void AssertIsTheEmptyState(
+        NMEmptyState? state,
+        string title = "library.base.nothing_yet",
+        string icon = "library"
+    )
     {
-        Assert.Equal("library.base.nothing_yet", state?.Title?.Key);
-        Assert.Equal("library.base.nothing_yet_message", state?.Message?.Key);
-        Assert.Equal("library", state?.Icon);
+        Assert.Equal(title, state?.Title?.Key);
+        Assert.Equal($"{title}_message", state?.Message?.Key);
+        Assert.Equal(icon, state?.Icon);
     }
 
     [Fact]
@@ -261,7 +265,12 @@ public class GridPagesDataTests
         };
 
         Assert.Null(await seeded.NothingToShow());
-        AssertIsTheEmptyState(await bare.NothingToShow());
+        AssertIsTheEmptyState(
+            await bare.NothingToShow(),
+            title: "library.base.no_favorites_yet",
+            icon: "heart"
+        );
+        Assert.Equal("library.base.favorites", bare.Title().Title?.Key);
     }
 
     [Fact]
@@ -277,7 +286,12 @@ public class GridPagesDataTests
         };
 
         Assert.Null(await seeded.NothingToShow());
-        AssertIsTheEmptyState(await bare.NothingToShow());
+        AssertIsTheEmptyState(
+            await bare.NothingToShow(),
+            title: "library.base.no_lists_yet",
+            icon: "list"
+        );
+        Assert.Equal("library.base.my_lists", bare.Title().Title?.Key);
     }
 
     [Fact]

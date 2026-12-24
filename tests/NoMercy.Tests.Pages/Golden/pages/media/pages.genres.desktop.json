@@ -8,10 +8,29 @@
       "key": [
         "pages",
         "genres",
+        "NothingToShow"
+      ],
+      "link": "/pages/genres/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "genres",
         "Grid"
       ],
       "link": "/pages/genres/Grid",
       "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        },
         {
           "when": "changed",
           "data": "Library"
@@ -30,6 +49,12 @@
                   "kind": "genre",
                   "link": "/genres/28",
                   "numberOfItems": 2,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 2
+                    }
+                  },
                   "title": "Action",
                   "id": "/pages/genres/Grid#genres/NMGenreCard"
                 }
@@ -42,6 +67,12 @@
                   "kind": "genre",
                   "link": "/genres/12",
                   "numberOfItems": 2,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 2
+                    }
+                  },
                   "title": "Comedy",
                   "id": "/pages/genres/Grid#genres/NMGenreCard~2"
                 }
@@ -51,21 +82,6 @@
           }
         }
       ]
-    },
-    {
-      "key": [
-        "pages",
-        "genres",
-        "NothingToShow"
-      ],
-      "link": "/pages/genres/NothingToShow",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": []
     }
   ]
 }

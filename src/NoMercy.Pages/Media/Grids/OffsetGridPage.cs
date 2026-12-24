@@ -78,11 +78,17 @@ public abstract class OffsetGridPage : MediaPage
     protected async Task<NMEmptyState?> NothingOf<T>(RowPart<T> load) =>
         (await Part(null, load)).Count switch
         {
-            0 => NothingYet(),
+            0 => EmptyList(),
             _ => null,
         };
 
+    /// <summary>What the page shows while its list holds nothing.</summary>
+    protected virtual NMEmptyState EmptyList() => NothingYet();
+
     /// <summary>The empty state of a list that holds nothing yet.</summary>
-    public static NMEmptyState NothingYet() =>
-        new NMEmptyState().WithTitle(NothingTitle).WithMessage(NothingMessage).WithIcon("library");
+    public static NMEmptyState NothingYet() => EmptyWith(NothingTitle, NothingMessage, "library");
+
+    /// <summary>An empty state with words and an icon of its own.</summary>
+    protected static NMEmptyState EmptyWith(Text title, Text message, string icon) =>
+        new NMEmptyState().WithTitle(title).WithMessage(message).WithIcon(icon);
 }

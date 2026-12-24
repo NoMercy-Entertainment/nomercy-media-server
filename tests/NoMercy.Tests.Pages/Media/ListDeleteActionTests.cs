@@ -35,19 +35,19 @@ public class ListDeleteActionTests
 
     private static readonly Guid Owner = BudgetDatabase.Caller;
 
-    private static async Task<UiAction> DeleteOfTheListName()
+    private static async Task<UiAction> DeleteOfTheTitle()
     {
         ListPageController page = new(new PlaylistItemQueries(Source.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };
-        NMTextField field = Assert.IsType<NMTextField>(
-            await page.ListName(MediaPageCatalog.ListId.ToString())
+        NMPageTitle title = Assert.IsType<NMPageTitle>(
+            await page.Title(MediaPageCatalog.ListId.ToString())
         );
 
-        Assert.Contains(ListNameFields.DeleteId, (field.Actions ?? []).Select(action => action.Id));
+        Assert.Equal("Weekend", title.Title?.Key);
 
-        return field.Actions!.Single(action => action.Id == ListNameFields.DeleteId);
+        return Assert.Single(title.Actions ?? [], action => action.Id == ListNameFields.DeleteId);
     }
 
     private static UserPlaylistsController Route(InMemoryMedia media, InMemoryEventBus bus) =>
@@ -68,9 +68,9 @@ public class ListDeleteActionTests
         };
 
     [Fact]
-    public async Task ListName_OffersADestructiveDeleteOfThatListThroughTheDeleteRoute()
+    public async Task Title_OffersADestructiveDeleteOfThatListThroughTheDeleteRoute()
     {
-        UiAction delete = await DeleteOfTheListName();
+        UiAction delete = await DeleteOfTheTitle();
 
         Assert.Equal(
             ("request", "DELETE", $"/playlists/{MediaPageCatalog.ListId}"),
@@ -83,7 +83,7 @@ public class ListDeleteActionTests
     [Fact]
     public async Task Delete_RunsTheWritePathAndTheOwnerGetsTheVideoListChange()
     {
-        Guid listId = Guid.Parse((await DeleteOfTheListName()).Action.Target!.Split('/')[^1]);
+        Guid listId = Guid.Parse((await DeleteOfTheTitle()).Action.Target!.Split('/')[^1]);
         using InMemoryMedia media = new(
             new UserPlaylist
             {

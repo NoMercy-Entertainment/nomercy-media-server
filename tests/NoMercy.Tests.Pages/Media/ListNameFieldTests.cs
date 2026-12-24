@@ -62,6 +62,8 @@ public class ListNameFieldTests
     [Fact]
     public async Task ListName_OfAListTheUserDoesNotOwn_IsNothing()
     {
+        Assert.Null(await ListPage().Title(MediaPageCatalog.ForeignListId.ToString()));
+        Assert.Null(await ListPage().Title("not-a-guid"));
         Assert.Null(await ListPage().ListName(MediaPageCatalog.ForeignListId.ToString()));
         Assert.Null(await ListPage().ListName("not-a-guid"));
     }

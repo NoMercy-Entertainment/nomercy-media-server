@@ -21,13 +21,14 @@ namespace NoMercy.Pages.Media.Info;
 
 /// <summary>The episodes of a show the server has no file of, season by season, beside today's GET /tv/{id}/missing.</summary>
 [Tags("Media")]
-[Page("pages/tv/{id}/missing", Title = "Missing episodes")]
+[Page("pages/tv/{id}/missing", Title = PageTitle)]
 public class MissingEpisodesPageController(
     InfoPageProvider infoPageProvider,
     WatchResumeSettings resumeSettings,
     TimeProvider time
 ) : MediaPage
 {
+    public const string PageTitle = "Missing episodes";
     public const string NothingTitle = "No missing episodes";
     public const string NothingMessage = "The server has a file of every episode.";
 
@@ -43,6 +44,16 @@ public class MissingEpisodesPageController(
             throw new ServerError(ProblemCatalogue.Content.NotFound, "Show not found");
 
         return show.OnlyMissing();
+    }
+
+    [Slot]
+    [UpdateOn(When.PageLoad)]
+    [Words(PageTitle)]
+    public async Task<NMPageTitle> Title(string id)
+    {
+        // An unknown show answers "not found" here too, not a page with only a title.
+        await MissingLoad(id);
+        return TitleOf(PageTitle);
     }
 
     [Slot]

@@ -12,6 +12,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using NoMercy.Authorization;
+using NoMercy.Kit.Own;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media;
@@ -23,4 +24,11 @@ namespace NoMercy.Pages.Media;
 [ApiVersion(1.0)]
 [Authorize]
 [Authorize(Policy = MediaPermissionKeys.MediaRead)]
-public abstract class MediaPage : PageController;
+public abstract class MediaPage : PageController
+{
+    /// <summary>The order of a slot that stands above the others, also those of a base class.</summary>
+    protected const int AbovePageSlots = -1;
+
+    /// <summary>The title line of a page.</summary>
+    protected static NMPageTitle TitleOf(Text words) => new NMPageTitle().WithTitle(words);
+}

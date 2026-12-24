@@ -19,6 +19,7 @@ using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Pages.Media.Grids;
 
@@ -27,19 +28,38 @@ namespace NoMercy.Pages.Media.Grids;
 [Page("pages/genres")]
 public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListRow>
 {
+    public const string OneItem = "{count} item";
+
     protected override string GridId => "genres";
 
     protected override Task<List<GenreListRow>> All() =>
         genres.Listed(ClientInfo.Language, Aborted);
 
-    protected override IComponent? Card(GenreListRow row) =>
-        new NMGenreCard()
+    protected override IComponent? Card(GenreListRow row)
+    {
+        int held = row.MoviesWithVideo + row.TvShowsWithVideo;
+
+        return new NMGenreCard()
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
+            .WithSubtitle(CountOf(held))
             .WithKind("genre")
             .WithIconKey(row.Canonical)
             .WithLink($"/genres/{row.Id}")
-            .WithHaveItems(row.MoviesWithVideo + row.TvShowsWithVideo)
+            .WithHaveItems(held)
             .WithNumberOfItems(row.TotalMovies + row.TotalTvShows);
+    }
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words(OneItem, KitCards.GroupItems)]
+    public override Task<NMGrid?> Grid(string? after = null) => base.Grid(after);
+
+    private static Text CountOf(int count) =>
+        count switch
+        {
+            1 => new Text(OneItem, new { count }),
+            _ => new Text(KitCards.GroupItems, new { count }),
+        };
 }
 
 /// <summary>The people of the library as a Rune page, beside today's GET /person.</summary>

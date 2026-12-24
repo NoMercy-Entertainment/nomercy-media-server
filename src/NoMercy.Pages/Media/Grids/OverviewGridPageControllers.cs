@@ -69,6 +69,15 @@ public class SpecialsPageController(OverviewQueries overview) : OverviewGridPage
 [Page("pages/favorites")]
 public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
 {
+    public const string PageTitle = "library.base.favorites";
+    public const string EmptyTitle = "library.base.no_favorites_yet";
+    public const string EmptyMessage = "library.base.no_favorites_yet_message";
+
+    [Slot]
+    [UpdateOn(When.PageLoad)]
+    [Words(PageTitle)]
+    public NMPageTitle Title() => TitleOf(PageTitle);
+
     [Slot]
     [UpdateOn<VideoLike>]
     public Task<NMGrid?> Grid(string? after = null) =>
@@ -76,8 +85,10 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
 
     [Slot]
     [UpdateOn<VideoLike>]
-    [Words(NothingTitle, NothingMessage)]
+    [Words(EmptyTitle, EmptyMessage)]
     public Task<NMEmptyState?> NothingToShow() => NothingOf(Rows());
+
+    protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "heart");
 
     // Today's endpoint sorts by title and keeps the first card of a link.
     private RowPart<PageCard> Rows() => InMemory(Cards);

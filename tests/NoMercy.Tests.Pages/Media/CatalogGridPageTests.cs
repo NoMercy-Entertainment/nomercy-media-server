@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json.Linq;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
@@ -22,6 +23,7 @@ using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Specials;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
@@ -70,6 +72,33 @@ public class CatalogGridPageTests
         Assert.Equal(["28", "12"], today);
         Assert.Equal(today, GridPageDatabases.Ids(grid));
     }
+
+    [Fact]
+    public async Task Genres_SayUnderTheirNameHowManyTitlesTheyHold()
+    {
+        GenresPageController page = new(new GenreQueries(Database.Viewing()))
+        {
+            ControllerContext = Context(),
+        };
+
+        NMGrid? grid = await page.Grid();
+
+        List<NMGenreCard> cards = [.. grid!.Items.Select(item => item.Props).OfType<NMGenreCard>()];
+        Assert.Equal(
+            cards.Select(card => (HeldWords(card.HaveItems), card.HaveItems)),
+            cards.Select(card =>
+                (card.Subtitle?.Key, (int?)JObject.FromObject(card.Subtitle!.Values!)["count"])
+            )
+        );
+        Assert.Equal(2, cards.Count);
+    }
+
+    private static string? HeldWords(int? held) =>
+        held switch
+        {
+            1 => GenresPageController.OneItem,
+            _ => KitCards.GroupItems,
+        };
 
     [Fact]
     public async Task Genre_HoldsTheTitlesOfTodaysEndpoint()

@@ -81,6 +81,10 @@
     <Value lang="nl">{count} titels</Value>
   </Entry>
   <Entry>
+    <Key>{count} item</Key>
+    <Value lang="nl">{count} titel</Value>
+  </Entry>
+  <Entry>
     <Key>Spring {year}</Key>
     <Value lang="nl">Lente {year}</Value>
   </Entry>
@@ -1267,6 +1271,22 @@
   <Entry>
     <Key>Songs you like</Key>
     <Value lang="nl">Nummers die je leuk vindt</Value>
+  </Entry>
+  <Entry>
+    <Key>Album</Key>
+    <Value lang="nl">Album</Value>
+  </Entry>
+  <Entry>
+    <Key>Playlist</Key>
+    <Value lang="nl">Afspeellijst</Value>
+  </Entry>
+  <Entry>
+    <Key>Genre</Key>
+    <Value lang="nl">Genre</Value>
+  </Entry>
+  <Entry>
+    <Key>Track</Key>
+    <Value lang="nl">Nummer</Value>
   </Entry>
   <Entry>
     <Key>Known for</Key>
