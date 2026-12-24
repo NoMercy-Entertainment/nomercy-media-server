@@ -12,6 +12,7 @@
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
+using NoMercy.PluginSdk.Verification;
 
 namespace NoMercy.Api.Plugins;
 
@@ -25,29 +26,71 @@ namespace NoMercy.Api.Plugins;
 /// </summary>
 public class PluginCapabilityStates(IPluginConsentService consent)
 {
-    public IReadOnlyList<PluginCapabilityStateDto> For(PluginInfo plugin) =>
-        [.. Declared(plugin).Select(descriptor => Describe(plugin.Id, descriptor))];
+    public IReadOnlyList<PluginCapabilityStateDto> For(PluginInfo plugin)
+    {
+        bool approvedAsAWhole =
+            consent.IsBaseline(plugin.Capabilities)
+            || consent.ConsentCoversCapabilities(plugin.Id, plugin.Capabilities, plugin.Version);
+
+        return
+        [
+            .. Declared(plugin)
+                .Select(descriptor => Describe(plugin, descriptor, approvedAsAWhole)),
+        ];
+    }
 
     /// <summary>
-    /// The capabilities this plugin's manifest declares, as the vocabulary
-    /// describes them. A hook the vocabulary does not carry is skipped rather
-    /// than shown: the owner cannot meaningfully answer for something the
-    /// server has no description of.
+    /// Everything the manifest asks for, by hook, field or grant, under its vocabulary name.
+    /// A name the vocabulary does not carry is skipped: the owner cannot answer for it.
     /// </summary>
-    public static IEnumerable<PluginCapabilityDescriptor> Declared(PluginInfo plugin) =>
-        (plugin.Capabilities?.Hooks ?? [])
-            .Select(PluginCapabilityVocabulary.ByName)
-            .Where(descriptor => descriptor is not null)
-            .Select(descriptor => descriptor!);
+    public static IEnumerable<PluginCapabilityDescriptor> Declared(PluginInfo plugin)
+    {
+        SortedSet<string> names = PluginSignedCapabilityNames.Of(plugin.Capabilities);
+        names.UnionWith(
+            (plugin.Capabilities?.Grants ?? []).Select(grant => CapabilityOf(grant.Kind))
+        );
 
-    private PluginCapabilityStateDto Describe(Ulid id, PluginCapabilityDescriptor descriptor) =>
+        return PluginCapabilityVocabulary.All.Where(descriptor => names.Contains(descriptor.Name));
+    }
+
+    private PluginCapabilityStateDto Describe(
+        PluginInfo plugin,
+        PluginCapabilityDescriptor descriptor,
+        bool approvedAsAWhole
+    ) =>
         new()
         {
             Name = descriptor.Name,
             SummaryKey = descriptor.Summary,
             Trust = descriptor.Trust.ToString().ToLowerInvariant(),
             DocsUrl = descriptor.DocsUrl,
-            Approved = consent.IsApproved(id, descriptor.Name),
-            ApprovedAtVersion = consent.ApprovedAt(id, descriptor.Name)?.ToString(),
+            Approved = approvedAsAWhole || consent.IsApproved(plugin.Id, descriptor.Name),
+            ApprovedAtVersion = consent.ApprovedAt(plugin.Id, descriptor.Name)?.ToString(),
+            Scopes = ScopesOf(plugin.Capabilities, descriptor.Name),
         };
+
+    private static IReadOnlyList<string> ScopesOf(
+        PluginCapabilities? capabilities,
+        string capability
+    )
+    {
+        List<string> declared = capability switch
+        {
+            PluginCapabilityNames.NetworkFetch => capabilities?.Network?.Hosts ?? [],
+            PluginCapabilityNames.NetworkListen => capabilities?.Network?.Ports ?? [],
+            PluginCapabilityNames.NetworkDiscover => capabilities?.Network?.Protocols ?? [],
+            _ => [],
+        };
+
+        IEnumerable<string> granted = (capabilities?.Grants ?? [])
+            .Where(grant => CapabilityOf(grant.Kind) == capability)
+            .Select(grant => grant.Value);
+
+        return [.. declared.Union(granted)];
+    }
+
+    private static string CapabilityOf(string grantKind) =>
+        grantKind == PluginGrantKind.NetworkHost
+            ? PluginCapabilityNames.NetworkFetch
+            : grantKind.Replace(PluginCapability.GrantFor(string.Empty), string.Empty);
 }

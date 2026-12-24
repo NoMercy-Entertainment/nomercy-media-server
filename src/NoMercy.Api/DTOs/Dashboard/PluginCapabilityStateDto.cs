@@ -41,6 +41,10 @@ public class PluginCapabilityStateDto
     [JsonProperty("approved_at_version")]
     public string? ApprovedAtVersion { get; set; }
 
+    /// <summary>The hosts, ports or other values it is asked for. Empty when it names none.</summary>
+    [JsonProperty("scopes")]
+    public IReadOnlyList<string> Scopes { get; set; } = [];
+
     /// <summary>What the plugin said it needs it for, as a key the plugin ships.</summary>
     [JsonProperty("reason_key")]
     public string? ReasonKey { get; set; }
