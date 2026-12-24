@@ -69,7 +69,7 @@ public class MusicDetailDataTests
     [Fact]
     public async Task AlbumHead_CarriesTheTrackCountAndTheTotalSeconds()
     {
-        NMInfoHead? head = await Page(new AlbumPageController(Queries))
+        NMMusicHead? head = await Page(new AlbumPageController(Queries))
             .Head(MusicDetailDatabases.Sunrise.ToString());
 
         (head!.TrackCount, head.Duration).Should().Be((3, 580d));
@@ -78,7 +78,7 @@ public class MusicDetailDataTests
     [Fact]
     public async Task ArtistHead_CarriesTheTotalSeconds()
     {
-        NMInfoHead? head = await Page(new ArtistPageController(Queries))
+        NMMusicHead? head = await Page(new ArtistPageController(Queries))
             .Head(MusicDetailDatabases.OtherArtist.ToString());
 
         (head!.TrackCount, head.Duration).Should().Be((2, 210d));
@@ -87,10 +87,10 @@ public class MusicDetailDataTests
     [Fact]
     public async Task GenreHead_ShowsTheCoverOfItsAlbums()
     {
-        NMHomeCard? head = await Page(new GenrePageController(Queries))
+        NMMusicHead? head = await Page(new GenrePageController(Queries))
             .Head(MusicDetailDatabases.Rock.ToString());
 
-        head!.Poster.Should().Be("/images/music/cover.jpg");
+        head!.Cover.Should().Be("/images/music/cover.jpg");
     }
 
     [Fact]

@@ -12,101 +12,77 @@
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Rune;
+using KitColorPalette = NoMercy.Kit.ColorPalette;
+using StoredColorPalette = NoMercy.Database.ColorPalette;
 
 namespace NoMercy.Pages.Media.Music;
 
-/// <summary>
-/// The head of a music page: the name, the text and the cover on the kit home card, with the like button
-/// an album or an artist has. The kit has no album, artist or playlist head yet (kit type owed).
-/// </summary>
+/// <summary>The head of a music page: its kind, name, cover and colors, and what its tracks add up to.</summary>
 public static class MusicHeads
 {
-    public static NMInfoHead Info(MusicInfoRow info)
+    public const string AlbumKind = "Album";
+    public const string ArtistKind = "Artist";
+    public const string PlaylistKind = "Playlist";
+    public const string GenreKind = "Genre";
+    public const string TrackKind = "Track";
+    public const string LikedTitle = "Songs you like";
+
+    public static NMMusicHead Of(
+        MusicHeadRow row,
+        MusicTrackList list,
+        IReadOnlyList<MusicTrackLine> lines
+    )
     {
-        MusicHeadRow row = info.Head;
-        string link = LinkOf(row.Kind, row.Id, row.Name);
-        NMInfoHead head = new NMInfoHead()
-            .WithMediaId(row.Id)
-            .WithTitle(row.Name)
-            .WithLink(link)
-            .WithFavorite(row.Favorite)
-            .WithGenres([.. info.Genres.Select(genre => new InfoHeadGenre(genre.Id, genre.Name))])
-            .WithTrackCount(info.TrackCount)
-            .WithActions(TitleActions.Like(new Uri(link, UriKind.Relative), row.Favorite));
+        NMMusicHead head = Counted(list, lines)
+            .WithKind(KindOf(row.Kind))
+            .WithTitle(Words.Verbatim(row.Name));
+        head = HeadOptional.Set(head, row.Description, (own, text) => own.WithDescription(text));
+        head = HeadOptional.Set(head, MusicStartPageController.Served(row.Cover), (own, cover) =>
+            own.WithCover(cover)
+        );
 
-        head = Artists(Facts(head, info), info.Artists);
+        if (PaletteOf(row) is { } palette)
+            head = head.WithColorPalette(palette);
+        if (row.Year is { } year)
+            head = head.WithYear(year);
+        if (row.Artists.Count > 0)
+            head = head.WithArtists([.. row.Artists.Select(ArtistOf)]);
 
-        return Pictures(head, info);
+        return head;
     }
 
-    // The facts a music head shows only when the library has them.
-    private static NMInfoHead Facts(NMInfoHead head, MusicInfoRow info)
-    {
-        head = HeadOptional.Set(head, info.Country, (own, value) => own.WithCountry(value));
-        head = HeadOptional.Set(head, info.Disambiguation, (own, value) =>
-            own.WithDisambiguation(value)
-        );
-        head = HeadOptional.Set(head, info.Head.Description, (own, value) =>
-            own.WithOverview(value)
-        );
+    /// <summary>The head of the tracks the user likes: it has no cover, so the kit draws a heart.</summary>
+    public static NMMusicHead Liked(MusicTrackList list, IReadOnlyList<MusicTrackLine> lines) =>
+        Counted(list, lines).WithKind(TrackKind).WithTitle(LikedTitle);
 
-        if (info.TotalSeconds > 0)
-            head = head.WithDuration(info.TotalSeconds);
-
-        return info.Year switch
+    public static KitColorPalette? PaletteOf(MusicHeadRow? row) =>
+        StoredColorPalette.FromJsonOrNull(row?.ColorPalette) switch
         {
-            { } year => head.WithYear(year),
-            _ => head,
-        };
-    }
-
-    private static NMInfoHead Pictures(NMInfoHead head, MusicInfoRow info)
-    {
-        head = HeadOptional.Set(
-            head,
-            MusicStartPageController.Served(info.Head.Cover),
-            (own, value) => own.WithPoster(value)
-        );
-
-        return HeadOptional.Set(
-            head,
-            MusicStartPageController.Served(info.Backdrop),
-            (own, value) => own.WithBackdrop(value)
-        );
-    }
-
-    // An artist head lists no artists: the head is the artist.
-    private static NMInfoHead Artists(NMInfoHead head, IReadOnlyList<MusicRef> artists) =>
-        artists.Count switch
-        {
-            0 => head,
-            _ => head.WithArtists([
-                .. artists.Select(artist => new InfoHeadArtist(
-                    artist.Id,
-                    artist.Name,
-                    LinkOf(MusicKind.Artist, artist.Id, artist.Name)
-                )),
-            ]),
+            null => null,
+            { } palette => KitPalette.Of(palette),
         };
 
-    private static string LinkOf(MusicKind kind, string id, string name) =>
-        new MusicCardRow(kind, id, name, null, null, null, 0).Link;
+    private static NMMusicHead Counted(MusicTrackList list, IReadOnlyList<MusicTrackLine> lines) =>
+        new NMMusicHead()
+            .WithTrackCount(lines.Count)
+            .WithDuration(lines.Sum(line => line.Seconds ?? 0))
+            .WithLink(list.Link.OriginalString);
 
-    public static NMHomeCard From(MusicHeadRow row)
-    {
-        string link = LinkOf(row.Kind, row.Id, row.Name);
-        NMHomeCard head = new NMHomeCard()
-            .WithTitle(row.Name)
-            .WithOverview(row.Description ?? string.Empty)
-            .WithPoster(MusicStartPageController.Served(row.Cover) ?? string.Empty)
-            .WithLink(link);
+    private static MusicHeadArtist ArtistOf(MusicRef artist) =>
+        new(
+            artist.Id,
+            artist.Name,
+            $"/music/artists/{artist.Id}",
+            MusicStartPageController.Served(artist.Cover)
+        );
 
-        return row.Kind switch
+    private static Text KindOf(MusicKind kind) =>
+        kind switch
         {
-            MusicKind.Album or MusicKind.Artist => head.WithActions(
-                TitleActions.Like(new Uri(link, UriKind.Relative), row.Favorite)
-            ),
-            _ => head,
+            MusicKind.Album => AlbumKind,
+            MusicKind.Artist => ArtistKind,
+            MusicKind.Playlist => PlaylistKind,
+            _ => GenreKind,
         };
-    }
 }

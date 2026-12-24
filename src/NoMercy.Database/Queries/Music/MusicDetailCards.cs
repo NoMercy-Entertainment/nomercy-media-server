@@ -18,7 +18,39 @@ namespace NoMercy.Database.Queries.Music;
 // The heads and the card rows of the detail pages.
 public sealed partial class MusicDetailQueries
 {
-    public Task<MusicHeadRow?> AlbumHead(Guid userId, Guid id, CancellationToken ct) =>
+    public async Task<MusicHeadRow?> AlbumHead(Guid userId, Guid id, CancellationToken ct) =>
+        await AlbumHeadWithoutArtists(userId, id, ct) switch
+        {
+            null => null,
+            { } head => head with { Artists = await AlbumArtists(id, ct) },
+        };
+
+    private async Task<List<MusicRef>> AlbumArtists(Guid albumId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        List<Artist> artists = await context
+            .AlbumArtist.AsNoTracking()
+            .Where(link => link.AlbumId == albumId)
+            .Select(link => link.Artist)
+            .OrderBy(artist => artist.Name)
+            .ToListAsync(ct);
+
+        return
+        [
+            .. artists.Select(artist => new MusicRef(
+                artist.Id.ToString(),
+                artist.Name,
+                artist.Cover
+            )),
+        ];
+    }
+
+    private Task<MusicHeadRow?> AlbumHeadWithoutArtists(
+        Guid userId,
+        Guid id,
+        CancellationToken ct
+    ) =>
         Head(
             context =>
                 context
@@ -31,7 +63,8 @@ public sealed partial class MusicDetailQueries
                         album.Cover,
                         album.Description,
                         album.AlbumUser.Any(link => link.UserId == userId),
-                        album._colorPalette
+                        album._colorPalette,
+                        album.Year == 0 ? null : album.Year
                     )),
             ct
         );
@@ -49,7 +82,8 @@ public sealed partial class MusicDetailQueries
                         artist.Cover,
                         artist.Description,
                         artist.ArtistUser.Any(link => link.UserId == userId),
-                        artist._colorPalette
+                        artist._colorPalette,
+                        artist.Year
                     )),
             ct
         );
@@ -66,7 +100,8 @@ public sealed partial class MusicDetailQueries
                         playlist.Cover,
                         playlist.Description,
                         false,
-                        playlist._colorPalette
+                        playlist._colorPalette,
+                        null
                     )),
             ct
         );
@@ -110,6 +145,7 @@ public sealed partial class MusicDetailQueries
                         null,
                         null,
                         false,
+                        null,
                         null
                     )),
             ct

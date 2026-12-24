@@ -19,18 +19,28 @@
         {
           "when": "changed",
           "data": "Playlist"
+        },
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
         }
       ],
       "components": [
         {
-          "component": "NMHomeCard",
+          "component": "NMMusicHead",
           "props": {
-            "link": "/music/playlists/<RoadMix>",
-            "overview": "",
-            "poster": "",
+            "kind": {
+              "key": "Playlist"
+            },
             "title": "Road Mix",
-            "extra": [],
-            "id": "/pages/music/playlists/<RoadMix>/Head#NMHomeCard"
+            "trackCount": 3,
+            "duration": 580.0,
+            "link": "/music/playlists/<RoadMix>",
+            "id": "/pages/music/playlists/<RoadMix>/Head#NMMusicHead"
           }
         }
       ]
@@ -52,12 +62,21 @@
         {
           "when": "changed",
           "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
         }
       ],
       "components": [
         {
-          "component": "NMContainer",
+          "component": "NMTrackList",
           "props": {
+            "columns": [
+              "album",
+              "releaseDate"
+            ],
+            "under": "artists",
             "items": [
               {
                 "component": "NMTrackRow",
@@ -81,7 +100,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<DiscTwoOpener>",
                   "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
@@ -144,7 +162,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "link": "/music/tracks/<FirstSong>",
                   "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow~2",
                   "actions": [
                     {
@@ -207,7 +224,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<SecondSong>",
                   "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow~3",
                   "actions": [
                     {
@@ -249,7 +265,34 @@
                 }
               }
             ],
-            "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks"
+            "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks",
+            "actions": [
+              {
+                "id": "music.list.play",
+                "title": {
+                  "key": "common.play"
+                },
+                "action": {
+                  "kind": "music.track.play",
+                  "target": "<DiscTwoOpener>",
+                  "body": {
+                    "type": "playlist",
+                    "listId": "<RoadMix>"
+                  }
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/music/playlists/<RoadMix>"
+                }
+              }
+            ]
           }
         }
       ]
@@ -271,6 +314,10 @@
         {
           "when": "changed",
           "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
         }
       ],
       "components": []

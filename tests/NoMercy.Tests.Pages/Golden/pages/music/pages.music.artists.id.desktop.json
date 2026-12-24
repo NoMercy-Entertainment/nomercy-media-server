@@ -12,6 +12,41 @@
         "music",
         "artists",
         "<MainArtist>",
+        "Head"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMMusicHead",
+          "props": {
+            "kind": {
+              "key": "Artist"
+            },
+            "title": "Aria North",
+            "trackCount": 4,
+            "duration": 700.0,
+            "link": "/music/artists/<MainArtist>",
+            "id": "/pages/music/artists/<MainArtist>/Head#NMMusicHead"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
         "Tracks"
       ],
       "link": "/pages/music/artists/<MainArtist>/Tracks",
@@ -27,8 +62,13 @@
       ],
       "components": [
         {
-          "component": "NMContainer",
+          "component": "NMTrackList",
           "props": {
+            "columns": [
+              "album",
+              "releaseDate"
+            ],
+            "under": "albums",
             "items": [
               {
                 "component": "NMTrackRow",
@@ -57,7 +97,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<GuestSpot>",
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
@@ -120,7 +159,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "link": "/music/tracks/<FirstSong>",
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~2",
                   "actions": [
                     {
@@ -183,7 +221,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<SecondSong>",
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~3",
                   "actions": [
                     {
@@ -246,7 +283,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<DiscTwoOpener>",
                   "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~4",
                   "actions": [
                     {
@@ -288,7 +324,69 @@
                 }
               }
             ],
-            "id": "/pages/music/artists/<MainArtist>/Tracks#tracks"
+            "id": "/pages/music/artists/<MainArtist>/Tracks#tracks",
+            "actions": [
+              {
+                "id": "music.list.play",
+                "title": {
+                  "key": "common.play"
+                },
+                "action": {
+                  "kind": "music.track.play",
+                  "target": "<GuestSpot>",
+                  "body": {
+                    "type": "artist",
+                    "listId": "<MainArtist>"
+                  }
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/music/artists/<MainArtist>"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "components.buttons.favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/music/artists/<MainArtist>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": true,
+                "undo": {
+                  "kind": "request",
+                  "target": "/music/artists/<MainArtist>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "music.list.queue",
+                "title": {
+                  "key": "common.add"
+                },
+                "icon": "add",
+                "action": {
+                  "kind": "music.list.queue",
+                  "target": "/music/artists/<MainArtist>"
+                }
+              }
+            ]
           }
         }
       ]
@@ -313,66 +411,6 @@
         }
       ],
       "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "artists",
-        "<MainArtist>",
-        "Head"
-      ],
-      "link": "/pages/music/artists/<MainArtist>/Head",
-      "update": [
-        {
-          "when": "changed",
-          "data": "MusicLike"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMInfoHead",
-          "props": {
-            "mediaId": "<MainArtist>",
-            "title": "Aria North",
-            "duration": 700.0,
-            "backdrop": "/images/music/aria-wall.jpg",
-            "link": "/music/artists/<MainArtist>",
-            "favorite": true,
-            "genres": [],
-            "trackCount": 4,
-            "country": "NL",
-            "disambiguation": "the singer",
-            "id": "/pages/music/artists/<MainArtist>/Head#NMInfoHead",
-            "actions": [
-              {
-                "id": "like",
-                "title": {
-                  "key": "components.buttons.favorite"
-                },
-                "icon": "heart",
-                "action": {
-                  "kind": "request",
-                  "target": "/music/artists/<MainArtist>/like",
-                  "method": "POST",
-                  "body": {
-                    "value": true
-                  }
-                },
-                "isOn": true,
-                "undo": {
-                  "kind": "request",
-                  "target": "/music/artists/<MainArtist>/like",
-                  "method": "POST",
-                  "body": {
-                    "value": false
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
     },
     {
       "key": [

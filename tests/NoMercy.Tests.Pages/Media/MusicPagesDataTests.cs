@@ -82,13 +82,13 @@ public class MusicPagesDataTests
     }
 
     [Fact]
-    public async Task GenrePageController_Head_IsTheHomeCardOfTheGenreAndNothingForAnUnknownOne()
+    public async Task GenrePageController_Head_IsTheMusicHeadOfTheGenreAndNothingForAnUnknownOne()
     {
         GenrePageController page = Page(new GenrePageController(new(Detail)));
 
-        NMHomeCard? head = await page.Head(MusicDetailDatabases.Rock.ToString());
+        NMMusicHead? head = await page.Head(MusicDetailDatabases.Rock.ToString());
 
-        Assert.Equal("rock", head?.Title);
+        Assert.Equal("rock", head?.Title?.Key);
         Assert.Null(await page.Head(Guid.NewGuid().ToString()));
         Assert.Null(await page.Head("not-a-guid"));
     }

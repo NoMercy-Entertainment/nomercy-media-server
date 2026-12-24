@@ -30,7 +30,7 @@ public class MusicDetailPageTests
         return page;
     }
 
-    private static List<NMTrackRow> RowsOf(NMContainer? container) =>
+    private static List<NMTrackRow> RowsOf(NMTrackList? container) =>
         [.. container?.Items.Select(item => (NMTrackRow)item.Props) ?? []];
 
     private static List<(string Id, string? Name, double Seconds, bool Favorite)> Shape(
@@ -75,7 +75,7 @@ public class MusicDetailPageTests
             .OrderBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber);
 
-        NMContainer? tracks = await Page(new AlbumPageController(Queries))
+        NMTrackList? tracks = await Page(new AlbumPageController(Queries))
             .Tracks(MusicDetailDatabases.Sunrise.ToString());
 
         Assert.Equal(await TodaysShape(today), Shape(RowsOf(tracks)));
@@ -89,7 +89,7 @@ public class MusicDetailPageTests
         HashSet<Guid> today = [.. artist.ArtistTrack.Select(link => link.TrackId)];
         today.Remove(MusicDetailDatabases.FirstSongAgain);
 
-        NMContainer? tracks = await Page(new ArtistPageController(Queries))
+        NMTrackList? tracks = await Page(new ArtistPageController(Queries))
             .Tracks(MusicDetailDatabases.MainArtist.ToString());
 
         Assert.Equal(
@@ -142,7 +142,7 @@ public class MusicDetailPageTests
             .OrderBy(track => track.Name)
             .ThenBy(track => track.Id);
 
-        NMContainer? tracks = await Page(new PlaylistPageController(Queries))
+        NMTrackList? tracks = await Page(new PlaylistPageController(Queries))
             .Tracks(MusicDetailDatabases.RoadMix.ToString());
 
         Assert.Equal(await TodaysShape(today), Shape(RowsOf(tracks)));
@@ -167,7 +167,7 @@ public class MusicDetailPageTests
             .OrderBy(track => track.Name)
             .ThenBy(track => track.Id);
 
-        NMContainer? tracks = await Page(new LikedTracksPageController(Queries)).Tracks();
+        NMTrackList? tracks = await Page(new LikedTracksPageController(Queries)).Tracks();
 
         Assert.Equal(await TodaysShape(today), Shape(RowsOf(tracks)));
         Assert.All(RowsOf(tracks), row => Assert.True(row.Favorite));
@@ -183,7 +183,7 @@ public class MusicDetailPageTests
             .OrderBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber);
 
-        NMContainer? tracks = await Page(new GenrePageController(Queries))
+        NMTrackList? tracks = await Page(new GenrePageController(Queries))
             .Tracks(MusicDetailDatabases.Rock.ToString());
 
         Assert.Equal(await TodaysShape(today), Shape(RowsOf(tracks)));
@@ -219,7 +219,11 @@ public class MusicDetailPageTests
         NMCarousel albums = await start.Albums();
         NMCarousel genres = await start.Genres();
 
-        Assert.Empty(artists.Items);
+        // The hidden artist has a picture too; the main artist has none, and gets no card.
+        Assert.Equal(
+            ["Bo Vale"],
+            artists.Items.Select(item => ((NMMusicCard)item.Props).Title!.Key)
+        );
         Assert.Equal(
             ["Crossroads", "Moonlight", "Sunrise"],
             albums.Items.Select(item => ((NMMusicCard)item.Props).Title!.Key).Order()
@@ -257,13 +261,13 @@ public class MusicDetailPageTests
                 ?? [],
         ];
 
-    private static UiAction LikeOf(NMInfoHead? card) =>
-        card!.Actions!.Single(action => action.Id == "like");
+    private static UiAction LikeOf(NMTrackList? list) =>
+        list!.Actions!.Single(action => action.Id == "like");
 
     [Theory]
     [InlineData("album", "/music/albums/")]
     [InlineData("artist", "/music/artists/")]
-    public async Task Head_OfAnAlbumOrAnArtist_LikesThroughTheExistingRoute(
+    public async Task Tracks_OfAnAlbumOrAnArtist_LikeTheRecordThroughTheExistingRoute(
         string kind,
         string route
     )
@@ -273,13 +277,13 @@ public class MusicDetailPageTests
             "album" => MusicDetailDatabases.Moonlight,
             _ => MusicDetailDatabases.MainArtist,
         };
-        NMInfoHead? head = kind switch
+        NMTrackList? tracks = kind switch
         {
-            "album" => await Page(new AlbumPageController(Queries)).Head(id.ToString()),
-            _ => await Page(new ArtistPageController(Queries)).Head(id.ToString()),
+            "album" => await Page(new AlbumPageController(Queries)).Tracks(id.ToString()),
+            _ => await Page(new ArtistPageController(Queries)).Tracks(id.ToString()),
         };
 
-        UiAction like = LikeOf(head);
+        UiAction like = LikeOf(tracks);
 
         Assert.Equal(
             ("request", "POST", $"{route}{id}/like", true),
@@ -296,7 +300,7 @@ public class MusicDetailPageTests
     [Fact]
     public async Task TrackRow_OfALikedTrack_UnlikesThroughTheExistingRoute()
     {
-        NMContainer? tracks = await Page(new LikedTracksPageController(Queries)).Tracks();
+        NMTrackList? tracks = await Page(new LikedTracksPageController(Queries)).Tracks();
         UiAction like = RowsOf(tracks)[0].Actions!.Single(action => action.Id == "like");
 
         Assert.Equal(
@@ -314,7 +318,7 @@ public class MusicDetailPageTests
             SlotsChangedBy(typeof(AlbumPageController), "MusicLike")
         );
         Assert.Equal(
-            ["NothingToShow", "Tracks"],
+            ["Head", "NothingToShow", "Tracks"],
             SlotsChangedBy(typeof(LikedTracksPageController), "MusicLike")
         );
     }

@@ -1,0 +1,149 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database.Queries.Music;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Music;
+using NoMercy.Rune;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>The head of each music page: today's kind, name, artists, year and totals.</summary>
+[Trait("Category", "Music")]
+public class MusicHeadTests
+{
+    private const string Palette = """{"cover":{"primary":"rgb(1, 2, 3)"}}""";
+
+    private static readonly MusicDetailQueries Queries = new(MusicDetailDatabases.Music);
+
+    private static T Page<T>(T page)
+        where T : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        page.ControllerContext = PageDatabases.ContextFor(Screen.Desktop);
+
+        return page;
+    }
+
+    private static MusicHeadRow Row(string? palette) =>
+        new(
+            MusicKind.Album,
+            Guid.Empty.ToString(),
+            "Sunrise",
+            Cover: null,
+            Description: null,
+            Favorite: true,
+            palette,
+            Year: null
+        );
+
+    [Fact]
+    public async Task AlbumHead_HoldsTheKindTheNameTheYearAndTheArtistWithAPage()
+    {
+        NMMusicHead? head = await Page(new AlbumPageController(Queries))
+            .Head(MusicDetailDatabases.Sunrise.ToString());
+
+        Assert.Equal(
+            ("Album", "Sunrise", 2001, $"/music/albums/{MusicDetailDatabases.Sunrise}"),
+            (head?.Kind?.Key, head?.Title?.Key, head?.Year, head?.Link)
+        );
+        MusicHeadArtist artist = Assert.Single(head?.Artists ?? []);
+        Assert.Equal(
+            ("Aria North", $"/music/artists/{MusicDetailDatabases.MainArtist}"),
+            (artist.Name, artist.Link?.ToLowerInvariant())
+        );
+    }
+
+    [Fact]
+    public async Task ArtistHead_NamesNoArtists()
+    {
+        NMMusicHead? head = await Page(new ArtistPageController(Queries))
+            .Head(MusicDetailDatabases.MainArtist.ToString());
+
+        Assert.Equal(("Artist", "Aria North"), (head?.Kind?.Key, head?.Title?.Key));
+        Assert.Null(head?.Artists);
+    }
+
+    [Fact]
+    public async Task PlaylistAndGenreHeads_HoldTheirKindAndName()
+    {
+        NMMusicHead? playlist = await Page(new PlaylistPageController(Queries))
+            .Head(MusicDetailDatabases.RoadMix.ToString());
+        NMMusicHead? genre = await Page(new GenrePageController(Queries))
+            .Head(MusicDetailDatabases.Rock.ToString());
+
+        Assert.Equal(
+            ("Playlist", "Road Mix", 3),
+            (playlist?.Kind?.Key, playlist?.Title?.Key, playlist?.TrackCount)
+        );
+        Assert.Equal(("Genre", "rock"), (genre?.Kind?.Key, genre?.Title?.Key));
+    }
+
+    [Fact]
+    public async Task LikedHead_CountsTheLikedTracksAndHasNoCover()
+    {
+        NMMusicHead head = await Page(new LikedTracksPageController(Queries)).Head();
+
+        Assert.Equal(
+            ("Track", "Songs you like", 1, 130d, null),
+            (head.Kind?.Key, head.Title?.Key, head.TrackCount, head.Duration, head.Cover)
+        );
+    }
+
+    [Fact]
+    public async Task AlbumHead_OfAnAlbumTheCallerMayNotSee_IsNothing()
+    {
+        NMMusicHead? head = await Page(new AlbumPageController(Queries))
+            .Head(Guid.NewGuid().ToString());
+
+        Assert.Null(head);
+    }
+
+    [Fact]
+    public void HeadAndTrackList_TakeTheColorsOfTheStoredCover()
+    {
+        MusicTrackLine line = new(Guid.NewGuid(), "Song", 1, 1, "00:03:00", null, false, [], null);
+        MusicTrackList list = MusicTrackList.Album(Guid.Empty);
+
+        NMMusicHead head = MusicHeads.Of(Row(Palette), list, [line]);
+        NMTrackList? tracks = MusicTrackRows.List(list, Row(Palette), [line]);
+
+        Assert.Equal(
+            ("rgb(1, 2, 3)", "rgb(1, 2, 3)"),
+            (head.ColorPalette?.Cover?.Primary, tracks?.ColorPalette?.Cover?.Primary)
+        );
+        Assert.Null(MusicHeads.Of(Row(palette: null), list, [line]).ColorPalette);
+    }
+
+    [Theory]
+    [InlineData(typeof(AlbumPageController))]
+    [InlineData(typeof(ArtistPageController))]
+    [InlineData(typeof(PlaylistPageController))]
+    [InlineData(typeof(GenrePageController))]
+    public void MusicPage_DrawsItsHeadThenItsTracksAboveItsOtherRows(Type page)
+    {
+        string[] slots =
+        [
+            .. page.GetMethods()
+                .Where(method => SlotOf(method) is not null)
+                .OrderBy(method => SlotOf(method)!.Order)
+                .Select(method => method.Name),
+        ];
+
+        Assert.Equal(["Head", "Tracks", "NothingToShow"], slots.Take(3));
+    }
+
+    private static SlotAttribute? SlotOf(System.Reflection.MethodInfo method) =>
+        method
+            .GetCustomAttributes(typeof(SlotAttribute), inherit: true)
+            .OfType<SlotAttribute>()
+            .SingleOrDefault();
+}

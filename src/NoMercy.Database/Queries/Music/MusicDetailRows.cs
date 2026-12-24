@@ -11,8 +11,8 @@
 
 namespace NoMercy.Database.Queries.Music;
 
-/// <summary>A link to an artist or an album: its id and its name.</summary>
-public sealed record MusicRef(string Id, string Name);
+/// <summary>A link to an artist or an album: its id, its name and, on a head, its picture.</summary>
+public sealed record MusicRef(string Id, string Name, string? Cover = null);
 
 /// <summary>One track of a detail page as one flat row, with the artists and the album the page shows beside it.</summary>
 public sealed record MusicTrackLine(
@@ -24,7 +24,8 @@ public sealed record MusicTrackLine(
     string? Cover,
     bool Favorite,
     IReadOnlyList<MusicRef> Artists,
-    MusicRef? Album
+    MusicRef? Album,
+    DateTime? Released = null
 )
 {
     public double? Seconds => MusicTrackLength.Seconds(Duration);
@@ -38,18 +39,10 @@ public sealed record MusicHeadRow(
     string? Cover,
     string? Description,
     bool Favorite,
-    string? ColorPalette
-);
-
-/// <summary>The facts an album or an artist head shows beside the flat head row.</summary>
-public sealed record MusicInfoRow(
-    MusicHeadRow Head,
-    int? Year,
-    string? Backdrop,
-    IReadOnlyList<MusicRef> Genres,
-    IReadOnlyList<MusicRef> Artists,
-    int TrackCount,
-    string? Country,
-    string? Disambiguation,
-    double TotalSeconds
-);
+    string? ColorPalette,
+    int? Year
+)
+{
+    /// <summary>The artists of an album; the other heads name none.</summary>
+    public IReadOnlyList<MusicRef> Artists { get; init; } = [];
+}

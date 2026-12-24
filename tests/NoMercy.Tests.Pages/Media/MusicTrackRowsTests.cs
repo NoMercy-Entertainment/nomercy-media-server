@@ -56,10 +56,13 @@ public class MusicTrackRowsTests
     public void List_TwoTracks_EveryRowPlaysOnTheListOfThePage()
     {
         Guid artistId = Guid.NewGuid();
-        NMContainer list = MusicTrackRows.List(
-            "tracks",
+        NMTrackList list = MusicTrackRows.List(
             MusicTrackList.Artist(artistId),
-            [Line(Guid.NewGuid(), "00:03:00"), Line(Guid.NewGuid(), "00:04:00")]
+            head: null,
+            [
+                Line(Guid.NewGuid(), "00:03:00"),
+                Line(Guid.NewGuid(), "00:04:00"),
+            ]
         )!;
 
         string[] lists =
@@ -76,7 +79,118 @@ public class MusicTrackRowsTests
             }),
         ];
 
-        Assert.Equal([$"artist:{artistId}", $"artist:{artistId}"], lists);
+        Assert.Equal(
+            [
+                $"artist:{artistId}",
+                $"artist:{artistId}",
+            ],
+            lists
+        );
+    }
+
+    [Fact]
+    public void Row_AnyTrack_LinksToNoPageOfItsOwn()
+    {
+        NMTrackRow row = MusicTrackRows.Row(
+            Line(Guid.NewGuid(), "00:03:00"),
+            MusicTrackList.Album(Guid.NewGuid())
+        );
+
+        Assert.Null(row.Link);
+    }
+
+    [Fact]
+    public void Row_OfADatedTrack_SendsTheRawDate()
+    {
+        MusicTrackLine dated = Line(Guid.NewGuid(), "00:03:00") with
+        {
+            Released = new DateTime(1999, 3, 8),
+        };
+
+        NMTrackRow row = MusicTrackRows.Row(dated, MusicTrackList.Album(Guid.NewGuid()));
+
+        Assert.Equal("1999-03-08", row.ReleaseDate);
+    }
+
+    public static TheoryData<MusicTrackList, string, string, string> Lists() =>
+        new()
+        {
+            {
+                MusicTrackList.Album(Guid.Empty),
+                "releaseDate",
+                "artists",
+                "music.list.play,share,like,music.list.queue"
+            },
+            {
+                MusicTrackList.Artist(Guid.Empty),
+                "album,releaseDate",
+                "albums",
+                "music.list.play,share,like,music.list.queue"
+            },
+            {
+                MusicTrackList.Playlist(Guid.Empty),
+                "album,releaseDate",
+                "artists",
+                "music.list.play,share"
+            },
+            {
+                MusicTrackList.Genre(Guid.Empty),
+                "album,releaseDate",
+                "artists",
+                "music.list.play,share"
+            },
+            {
+                MusicTrackList.Favorites(Guid.Empty),
+                "album,releaseDate",
+                "artists",
+                "music.list.play,share"
+            },
+        };
+
+    [Theory]
+    [MemberData(nameof(Lists))]
+    public void List_OfEachKind_HasTheColumnsAndButtonsOfTodaysPage(
+        MusicTrackList source,
+        string columns,
+        string under,
+        string buttons
+    )
+    {
+        NMTrackList list = MusicTrackRows.List(
+            source,
+            head: null,
+            [Line(Guid.NewGuid(), "00:03:00")]
+        )!;
+
+        Assert.Equal(
+            (columns, under, buttons),
+            (
+                string.Join(",", list.Columns!),
+                list.Under,
+                string.Join(",", list.Actions!.Select(action => action.Id))
+            )
+        );
+    }
+
+    [Fact]
+    public void List_PlayButton_StartsAtTheFirstTrackAndAddNamesTheListAddress()
+    {
+        Guid first = Guid.NewGuid();
+        Guid albumId = Guid.NewGuid();
+        NMTrackList list = MusicTrackRows.List(
+            MusicTrackList.Album(albumId),
+            head: null,
+            [
+                Line(first, "00:03:00"),
+                Line(Guid.NewGuid(), "00:04:00"),
+            ]
+        )!;
+
+        ActionData play = list.Actions!.Single(action => action.Id == "music.list.play").Action;
+        ActionData queue = list.Actions!.Single(action => action.Id == "music.list.queue").Action;
+
+        Assert.Equal(("music.track.play", first.ToString()), (play.Kind, play.Target));
+        Assert.Equal(("music.list.queue", $"/music/albums/{albumId}"), (queue.Kind, queue.Target));
     }
 
     [Theory]

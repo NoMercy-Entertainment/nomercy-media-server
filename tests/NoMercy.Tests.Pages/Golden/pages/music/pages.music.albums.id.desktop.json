@@ -12,6 +12,50 @@
         "music",
         "albums",
         "<Sunrise>",
+        "Head"
+      ],
+      "link": "/pages/music/albums/<Sunrise>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMMusicHead",
+          "props": {
+            "kind": {
+              "key": "Album"
+            },
+            "title": "Sunrise",
+            "cover": "/images/music/cover.jpg",
+            "artists": [
+              {
+                "id": "<MainArtist>",
+                "name": "Aria North",
+                "link": "/music/artists/<MainArtist>"
+              }
+            ],
+            "year": 2001,
+            "trackCount": 3,
+            "duration": 580.0,
+            "link": "/music/albums/<Sunrise>",
+            "id": "/pages/music/albums/<Sunrise>/Head#NMMusicHead"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "<Sunrise>",
         "Tracks"
       ],
       "link": "/pages/music/albums/<Sunrise>/Tracks",
@@ -27,8 +71,12 @@
       ],
       "components": [
         {
-          "component": "NMContainer",
+          "component": "NMTrackList",
           "props": {
+            "columns": [
+              "releaseDate"
+            ],
+            "under": "artists",
             "items": [
               {
                 "component": "NMTrackRow",
@@ -52,7 +100,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "link": "/music/tracks/<FirstSong>",
                   "id": "/pages/music/albums/<Sunrise>/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
@@ -115,7 +162,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<SecondSong>",
                   "id": "/pages/music/albums/<Sunrise>/Tracks#tracks/NMTrackRow~2",
                   "actions": [
                     {
@@ -178,7 +224,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<DiscTwoOpener>",
                   "id": "/pages/music/albums/<Sunrise>/Tracks#tracks/NMTrackRow~3",
                   "actions": [
                     {
@@ -220,7 +265,69 @@
                 }
               }
             ],
-            "id": "/pages/music/albums/<Sunrise>/Tracks#tracks"
+            "id": "/pages/music/albums/<Sunrise>/Tracks#tracks",
+            "actions": [
+              {
+                "id": "music.list.play",
+                "title": {
+                  "key": "common.play"
+                },
+                "action": {
+                  "kind": "music.track.play",
+                  "target": "<FirstSong>",
+                  "body": {
+                    "type": "album",
+                    "listId": "<Sunrise>"
+                  }
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/music/albums/<Sunrise>"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "components.buttons.favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/music/albums/<Sunrise>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/music/albums/<Sunrise>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "music.list.queue",
+                "title": {
+                  "key": "common.add"
+                },
+                "icon": "add",
+                "action": {
+                  "kind": "music.list.queue",
+                  "target": "/music/albums/<Sunrise>"
+                }
+              }
+            ]
           }
         }
       ]
@@ -245,80 +352,6 @@
         }
       ],
       "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "albums",
-        "<Sunrise>",
-        "Head"
-      ],
-      "link": "/pages/music/albums/<Sunrise>/Head",
-      "update": [
-        {
-          "when": "changed",
-          "data": "MusicLike"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMInfoHead",
-          "props": {
-            "mediaId": "<Sunrise>",
-            "title": "Sunrise",
-            "year": 2001,
-            "duration": 580.0,
-            "poster": "/images/music/cover.jpg",
-            "backdrop": "/images/music/sunrise-wall.jpg",
-            "link": "/music/albums/<Sunrise>",
-            "favorite": false,
-            "genres": [
-              {
-                "id": "<Rock>",
-                "name": "rock"
-              }
-            ],
-            "artists": [
-              {
-                "id": "<MainArtist>",
-                "name": "Aria North",
-                "link": "/music/artists/<MainArtist>"
-              }
-            ],
-            "trackCount": 3,
-            "country": "GB",
-            "disambiguation": "deluxe edition",
-            "id": "/pages/music/albums/<Sunrise>/Head#NMInfoHead",
-            "actions": [
-              {
-                "id": "like",
-                "title": {
-                  "key": "components.buttons.favorite"
-                },
-                "icon": "heart",
-                "action": {
-                  "kind": "request",
-                  "target": "/music/albums/<Sunrise>/like",
-                  "method": "POST",
-                  "body": {
-                    "value": true
-                  }
-                },
-                "isOn": false,
-                "undo": {
-                  "kind": "request",
-                  "target": "/music/albums/<Sunrise>/like",
-                  "method": "POST",
-                  "body": {
-                    "value": false
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
     }
   ]
 }

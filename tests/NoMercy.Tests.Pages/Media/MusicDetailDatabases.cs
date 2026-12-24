@@ -74,7 +74,10 @@ internal static class MusicDetailDatabases
                 ArtistId = MainArtist,
                 Type = "background",
                 FilePath = "/aria-wall.jpg",
+                VoteCount = 9,
             },
+            Banner(MainArtist, "/aria-plain.jpg", votes: 1),
+            Banner(MainArtist, "/aria-wide.jpg", votes: 3),
             new Image
             {
                 AlbumId = Sunrise,
@@ -94,7 +97,17 @@ internal static class MusicDetailDatabases
         AddGenre(context, Rock, "rock", Sunrise, [second, first, opener]);
         AddGenre(context, Blues, "blues", Crossroads, [tune, guest]);
         AddGenre(context, Secret, "secret", hiddenAlbum, [secret]);
+        context.ArtistMusicGenre.AddRange(new(MainArtist, Rock), new(MainArtist, Blues));
     }
+
+    private static Image Banner(Guid artist, string path, int votes) =>
+        new()
+        {
+            ArtistId = artist,
+            Type = "banner",
+            FilePath = path,
+            VoteCount = votes,
+        };
 
     private static Track AddTrack(
         MediaContext context,
@@ -145,7 +158,12 @@ internal static class MusicDetailDatabases
                 HostFolder = "/music",
                 Country = Only(id == MainArtist, "NL"),
                 Disambiguation = Only(id == MainArtist, "the singer"),
-                Cover = Only(id == HiddenArtist, "/hidden.jpg"),
+                Cover = id switch
+                {
+                    _ when id == HiddenArtist => "/hidden.jpg",
+                    _ when id == OtherArtist => "/bo.jpg",
+                    _ => null,
+                },
             }
         );
         context.ArtistTrack.AddRange(tracks.Select(track => new ArtistTrack(id, track.Id)));

@@ -12,6 +12,42 @@
         "music",
         "genres",
         "<Rock>",
+        "Head"
+      ],
+      "link": "/pages/music/genres/<Rock>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMMusicHead",
+          "props": {
+            "kind": {
+              "key": "Genre"
+            },
+            "title": "rock",
+            "cover": "/images/music/cover.jpg",
+            "trackCount": 3,
+            "duration": 580.0,
+            "link": "/music/genres/<Rock>",
+            "id": "/pages/music/genres/<Rock>/Head#NMMusicHead"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "genres",
+        "<Rock>",
         "Tracks"
       ],
       "link": "/pages/music/genres/<Rock>/Tracks",
@@ -27,8 +63,13 @@
       ],
       "components": [
         {
-          "component": "NMContainer",
+          "component": "NMTrackList",
           "props": {
+            "columns": [
+              "album",
+              "releaseDate"
+            ],
+            "under": "artists",
             "items": [
               {
                 "component": "NMTrackRow",
@@ -52,7 +93,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "link": "/music/tracks/<FirstSong>",
                   "id": "/pages/music/genres/<Rock>/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
@@ -115,7 +155,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<SecondSong>",
                   "id": "/pages/music/genres/<Rock>/Tracks#tracks/NMTrackRow~2",
                   "actions": [
                     {
@@ -178,7 +217,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "link": "/music/tracks/<DiscTwoOpener>",
                   "id": "/pages/music/genres/<Rock>/Tracks#tracks/NMTrackRow~3",
                   "actions": [
                     {
@@ -220,7 +258,34 @@
                 }
               }
             ],
-            "id": "/pages/music/genres/<Rock>/Tracks#tracks"
+            "id": "/pages/music/genres/<Rock>/Tracks#tracks",
+            "actions": [
+              {
+                "id": "music.list.play",
+                "title": {
+                  "key": "common.play"
+                },
+                "action": {
+                  "kind": "music.track.play",
+                  "target": "<FirstSong>",
+                  "body": {
+                    "type": "genre",
+                    "listId": "<Rock>"
+                  }
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/music/genres/<Rock>"
+                }
+              }
+            ]
           }
         }
       ]
@@ -245,35 +310,6 @@
         }
       ],
       "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "genres",
-        "<Rock>",
-        "Head"
-      ],
-      "link": "/pages/music/genres/<Rock>/Head",
-      "update": [
-        {
-          "when": "changed",
-          "data": "MusicLike"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMHomeCard",
-          "props": {
-            "link": "/music/genres/<Rock>",
-            "overview": "",
-            "poster": "/images/music/cover.jpg",
-            "title": "rock",
-            "extra": [],
-            "id": "/pages/music/genres/<Rock>/Head#NMHomeCard"
-          }
-        }
-      ]
     }
   ]
 }

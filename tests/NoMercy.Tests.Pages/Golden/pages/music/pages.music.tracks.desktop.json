@@ -10,6 +10,38 @@
         "pages",
         "music",
         "tracks",
+        "Head"
+      ],
+      "link": "/pages/music/tracks/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMMusicHead",
+          "props": {
+            "kind": {
+              "key": "Track"
+            },
+            "title": {
+              "key": "Songs you like"
+            },
+            "trackCount": 1,
+            "duration": 130.0,
+            "link": "/music/tracks",
+            "id": "/pages/music/tracks/Head#NMMusicHead"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "tracks",
         "Tracks"
       ],
       "link": "/pages/music/tracks/Tracks",
@@ -21,8 +53,13 @@
       ],
       "components": [
         {
-          "component": "NMContainer",
+          "component": "NMTrackList",
           "props": {
+            "columns": [
+              "album",
+              "releaseDate"
+            ],
+            "under": "artists",
             "items": [
               {
                 "component": "NMTrackRow",
@@ -46,7 +83,6 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "link": "/music/tracks/<FirstSong>",
                   "id": "/pages/music/tracks/Tracks#tracks/NMTrackRow",
                   "actions": [
                     {
@@ -88,7 +124,34 @@
                 }
               }
             ],
-            "id": "/pages/music/tracks/Tracks#tracks"
+            "id": "/pages/music/tracks/Tracks#tracks",
+            "actions": [
+              {
+                "id": "music.list.play",
+                "title": {
+                  "key": "common.play"
+                },
+                "action": {
+                  "kind": "music.track.play",
+                  "target": "<FirstSong>",
+                  "body": {
+                    "type": "favorites",
+                    "listId": "<id-1>"
+                  }
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/music/tracks"
+                }
+              }
+            ]
           }
         }
       ]

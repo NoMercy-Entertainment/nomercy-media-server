@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
-using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Music;
 
@@ -20,22 +20,32 @@ namespace NoMercy.Pages.Media.Music;
 public static class MusicTrackRows
 {
     /// <summary>One list of tracks, or nothing when there are none.</summary>
-    public static NMContainer? List(
-        string id,
+    /// <remarks>The head row gives the list its colors and says whether the user likes it.</remarks>
+    public static NMTrackList? List(
         MusicTrackList source,
+        MusicHeadRow? head,
         IReadOnlyList<MusicTrackLine> lines
-    ) =>
-        lines.Count switch
+    )
+    {
+        if (lines.Count == 0)
+            return null;
+
+        NMTrackList list = new NMTrackList()
+            .WithId(ListId)
+            .WithColumns(source.Columns)
+            .WithUnder(source.Under)
+            .WithActions(MusicListActions.Of(source, lines[0].Id, head?.Favorite == true))
+            .WithItems(lines.Select(line => Row(line, source)));
+
+        return MusicHeads.PaletteOf(head) switch
         {
-            0 => null,
-            _ => new NMContainer().WithId(id).WithItems(lines.Select(line => Row(line, source))),
+            null => list,
+            { } palette => list.WithColorPalette(palette),
         };
+    }
 
-    /// <summary>The id of the action that starts the player on a track of a list; the client's music player runs it.</summary>
-    public const string PlayId = "music.track.play";
-
-    private const string TypeField = "type";
-    private const string ListIdField = "listId";
+    private const string ListId = "tracks";
+    private const string DateFormat = "yyyy-MM-dd";
 
     /// <summary>One track row. Its play action names the track and the list the page plays it on.</summary>
     public static NMTrackRow Row(MusicTrackLine line, MusicTrackList source)
@@ -54,11 +64,21 @@ public static class MusicTrackRows
                 )),
             ])
             .WithFavorite(line.Favorite)
-            .WithLink(link.OriginalString)
-            .WithActions(Play(line.Id, source), TitleActions.Like(link, line.Favorite));
+            .WithActions(
+                MusicListActions.Play(MusicListActions.PlayTrack, line.Id, source),
+                TitleActions.Like(link, line.Favorite)
+            );
 
+        return WithKnownFacts(row, line);
+    }
+
+    // A fact the server does not hold stays off the row.
+    private static NMTrackRow WithKnownFacts(NMTrackRow row, MusicTrackLine line)
+    {
         if (line.Seconds is { } seconds)
             row = row.WithDuration(seconds);
+        if (line.Released is { } released)
+            row = row.WithReleaseDate(released.ToString(DateFormat, CultureInfo.InvariantCulture));
         if (MusicStartPageController.Served(line.Cover) is { } cover)
             row = row.WithCover(cover);
         if (line.Album is { } album)
@@ -68,21 +88,4 @@ public static class MusicTrackRows
 
         return row;
     }
-
-    // The client starts its music player on the track: StartPlaybackCommand(type, listId, trackId).
-    private static UiAction Play(Guid trackId, MusicTrackList source) =>
-        new()
-        {
-            Id = PlayId,
-            Action = new()
-            {
-                Kind = PlayId,
-                Target = trackId.ToString(),
-                Body = new Dictionary<string, string>
-                {
-                    [TypeField] = source.Type,
-                    [ListIdField] = source.Id.ToString(),
-                },
-            },
-        };
 }

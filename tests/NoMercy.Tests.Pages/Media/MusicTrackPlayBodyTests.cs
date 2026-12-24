@@ -37,7 +37,7 @@ public class MusicTrackPlayBodyTests
     }
 
     // The type and list id of every play action in the container, one pair per row.
-    private static List<(string? Type, string? ListId)> PlayBodies(NMContainer? tracks) =>
+    private static List<(string? Type, string? ListId)> PlayBodies(NMTrackList? tracks) =>
         [
             .. tracks!.Items.Select(item =>
             {
@@ -51,7 +51,7 @@ public class MusicTrackPlayBodyTests
             }),
         ];
 
-    private static void AssertEveryRowPlaysOn(NMContainer? tracks, string type, Guid listId)
+    private static void AssertEveryRowPlaysOn(NMTrackList? tracks, string type, Guid listId)
     {
         List<(string? Type, string? ListId)> bodies = PlayBodies(tracks);
 
@@ -62,7 +62,7 @@ public class MusicTrackPlayBodyTests
     [Fact]
     public async Task Album_Rows_PlayTheirOwnTrack()
     {
-        NMContainer? tracks = await Page(new AlbumPageController(Queries))
+        NMTrackList? tracks = await Page(new AlbumPageController(Queries))
             .Tracks(MusicDetailDatabases.Sunrise.ToString());
 
         List<(string? TrackId, string? Target)> plays =
@@ -86,7 +86,7 @@ public class MusicTrackPlayBodyTests
     [Fact]
     public async Task Album_Rows_PlayOnTheAlbum()
     {
-        NMContainer? tracks = await Page(new AlbumPageController(Queries))
+        NMTrackList? tracks = await Page(new AlbumPageController(Queries))
             .Tracks(MusicDetailDatabases.Sunrise.ToString());
 
         AssertEveryRowPlaysOn(tracks, "album", MusicDetailDatabases.Sunrise);
@@ -95,7 +95,7 @@ public class MusicTrackPlayBodyTests
     [Fact]
     public async Task Artist_Rows_PlayOnTheArtist()
     {
-        NMContainer? tracks = await Page(new ArtistPageController(Queries))
+        NMTrackList? tracks = await Page(new ArtistPageController(Queries))
             .Tracks(MusicDetailDatabases.MainArtist.ToString());
 
         AssertEveryRowPlaysOn(tracks, "artist", MusicDetailDatabases.MainArtist);
@@ -104,7 +104,7 @@ public class MusicTrackPlayBodyTests
     [Fact]
     public async Task Playlist_Rows_PlayOnThePlaylist()
     {
-        NMContainer? tracks = await Page(new PlaylistPageController(Queries))
+        NMTrackList? tracks = await Page(new PlaylistPageController(Queries))
             .Tracks(MusicDetailDatabases.RoadMix.ToString());
 
         AssertEveryRowPlaysOn(tracks, "playlist", MusicDetailDatabases.RoadMix);
@@ -113,7 +113,7 @@ public class MusicTrackPlayBodyTests
     [Fact]
     public async Task Genre_Rows_PlayOnTheGenre()
     {
-        NMContainer? tracks = await Page(new GenrePageController(Queries))
+        NMTrackList? tracks = await Page(new GenrePageController(Queries))
             .Tracks(MusicDetailDatabases.Rock.ToString());
 
         AssertEveryRowPlaysOn(tracks, "genre", MusicDetailDatabases.Rock);
@@ -122,7 +122,7 @@ public class MusicTrackPlayBodyTests
     [Fact]
     public async Task LikedTracks_Rows_PlayOnTheFavouritesOfTheCaller()
     {
-        NMContainer? tracks = await Page(new LikedTracksPageController(Queries)).Tracks();
+        NMTrackList? tracks = await Page(new LikedTracksPageController(Queries)).Tracks();
 
         AssertEveryRowPlaysOn(tracks, "favorites", BudgetDatabase.Caller);
     }

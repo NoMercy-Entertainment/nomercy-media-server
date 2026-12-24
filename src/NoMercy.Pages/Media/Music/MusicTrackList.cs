@@ -11,23 +11,43 @@
 
 namespace NoMercy.Pages.Media.Music;
 
-/// <summary>The list a page's tracks belong to, as the music hub starts playback on it: a type and an id.</summary>
-public sealed record MusicTrackList(string Type, Guid Id)
+/// <summary>The list a page's tracks belong to: what the music hub plays, its page, and what a row shows.</summary>
+public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
 {
+    public const string AlbumColumn = "album";
+    public const string ReleaseDateColumn = "releaseDate";
+    public const string ArtistsUnder = "artists";
+    public const string AlbumsUnder = "albums";
+
     public const string AlbumType = "album";
     public const string ArtistType = "artist";
     public const string PlaylistType = "playlist";
     public const string GenreType = "genre";
     public const string FavoritesType = "favorites";
 
-    public static MusicTrackList Album(Guid id) => new(AlbumType, id);
+    public IReadOnlyList<string> Columns { get; private init; } = [AlbumColumn, ReleaseDateColumn];
 
-    public static MusicTrackList Artist(Guid id) => new(ArtistType, id);
+    /// <summary>The line under the name of a track.</summary>
+    public string Under { get; private init; } = ArtistsUnder;
 
-    public static MusicTrackList Playlist(Guid id) => new(PlaylistType, id);
+    /// <summary>An album or an artist: the user can like it and add it to the queue.</summary>
+    public bool IsRecord { get; private init; }
 
-    public static MusicTrackList Genre(Guid id) => new(GenreType, id);
+    public static MusicTrackList Album(Guid id) =>
+        new(AlbumType, id, PageOf("albums", id)) { Columns = [ReleaseDateColumn], IsRecord = true };
+
+    public static MusicTrackList Artist(Guid id) =>
+        new(ArtistType, id, PageOf("artists", id)) { Under = AlbumsUnder, IsRecord = true };
+
+    public static MusicTrackList Playlist(Guid id) =>
+        new(PlaylistType, id, PageOf("playlists", id));
+
+    public static MusicTrackList Genre(Guid id) => new(GenreType, id, PageOf("genres", id));
 
     /// <summary>The tracks the user likes; the list is the user's own.</summary>
-    public static MusicTrackList Favorites(Guid userId) => new(FavoritesType, userId);
+    public static MusicTrackList Favorites(Guid userId) =>
+        new(FavoritesType, userId, new("/music/tracks", UriKind.Relative));
+
+    private static Uri PageOf(string pages, Guid id) =>
+        new($"/music/{pages}/{id}", UriKind.Relative);
 }

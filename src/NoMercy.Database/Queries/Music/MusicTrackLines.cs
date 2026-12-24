@@ -18,7 +18,10 @@ namespace NoMercy.Database.Queries.Music;
 internal static class MusicTrackLines
 {
     public static IQueryable<Track> InDiscOrder(this IQueryable<Track> tracks) =>
-        tracks.OrderBy(track => track.DiscNumber).ThenBy(track => track.TrackNumber).ThenBy(track => track.Id);
+        tracks
+            .OrderBy(track => track.DiscNumber)
+            .ThenBy(track => track.TrackNumber)
+            .ThenBy(track => track.Id);
 
     public static IQueryable<Track> ByName(this IQueryable<Track> tracks) =>
         tracks.OrderBy(track => track.Name).ThenBy(track => track.Id);
@@ -47,7 +50,8 @@ internal static class MusicTrackLines
                 track.TrackNumber,
                 track.Duration,
                 track.Cover,
-                track.TrackUser.Any(link => link.UserId == userId)
+                track.TrackUser.Any(link => link.UserId == userId),
+                track.Date
             ))
             .AsNoTracking()
             .AsSingleQuery();
@@ -60,7 +64,12 @@ internal static class MusicTrackLines
     {
         var links = await context
             .ArtistTrack.Where(link => ids.Contains(link.TrackId))
-            .Select(link => new { link.TrackId, link.ArtistId, link.Artist.Name })
+            .Select(link => new
+            {
+                link.TrackId,
+                link.ArtistId,
+                link.Artist.Name,
+            })
             .AsNoTracking()
             .ToListAsync(ct);
 
@@ -86,7 +95,12 @@ internal static class MusicTrackLines
     {
         List<AlbumOf> links = await context
             .AlbumTrack.Where(link => ids.Contains(link.TrackId))
-            .Select(link => new AlbumOf(link.TrackId, link.AlbumId, link.Album.Name, link.Album.Cover))
+            .Select(link => new AlbumOf(
+                link.TrackId,
+                link.AlbumId,
+                link.Album.Name,
+                link.Album.Cover
+            ))
             .AsNoTracking()
             .ToListAsync(ct);
 
@@ -119,7 +133,8 @@ internal static class MusicTrackLines
             {
                 null => null,
                 _ => new MusicRef(album.AlbumId.ToString(), album.Name),
-            }
+            },
+            row.Released
         );
     }
 
@@ -130,7 +145,8 @@ internal static class MusicTrackLines
         int Number,
         string Duration,
         string? Cover,
-        bool Favorite
+        bool Favorite,
+        DateTime? Released
     );
 
     private sealed record AlbumOf(Guid TrackId, Guid AlbumId, string Name, string? Cover);

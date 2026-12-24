@@ -40,18 +40,6 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
             false => Guid.Empty,
         };
 
-    protected static NMHomeCard? HeadOf(MusicHeadRow? row) =>
-        row switch
-        {
-            null => null,
-            _ => MusicHeads.From(row),
-        };
-
-    protected static async Task<NMContainer?> TracksOf(
-        MusicTrackList source,
-        Task<List<MusicTrackLine>> lines
-    ) => MusicTrackRows.List("tracks", source, await lines);
-
     protected static async Task<NMEmptyState?> NothingOf(Task<List<MusicTrackLine>> lines) =>
         (await lines).Count switch
         {
@@ -60,48 +48,53 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
         };
 }
 
-/// <summary>A detail page with one track list that follows the likes and the libraries.</summary>
+/// <summary>A head and one track list that follow the likes and the libraries, above the page's own rows.</summary>
 public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailPage(queries)
 {
+    protected abstract Task<MusicHeadRow?> HeadRow(Guid id);
+
     protected abstract MusicTrackList ListOf(Guid id);
 
     protected abstract Task<List<MusicTrackLine>> Lines(Guid id);
 
-    [Slot]
+    [Slot(Order = AbovePageSlots)]
+    [NotFoundWhenEmpty]
     [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
-    public Task<NMContainer?> Tracks(string id) => TracksOf(ListOf(IdOf(id)), Lines(IdOf(id)));
+    [Words(
+        MusicHeads.AlbumKind,
+        MusicHeads.ArtistKind,
+        MusicHeads.PlaylistKind,
+        MusicHeads.GenreKind
+    )]
+    public virtual async Task<NMMusicHead?> Head(string id) =>
+        await HeadRow(IdOf(id)) switch
+        {
+            null => null,
+            { } row => MusicHeads.Of(row, ListOf(IdOf(id)), await Lines(IdOf(id))),
+        };
 
-    [Slot]
+    [Slot(Order = AbovePageSlots)]
+    [UpdateOn<MusicLike>]
+    [UpdateOn<Library>]
+    [Words(MusicListActions.PlayTitle, MusicListActions.QueueTitle)]
+    public virtual async Task<NMTrackList?> Tracks(string id) =>
+        MusicTrackRows.List(ListOf(IdOf(id)), await HeadRow(IdOf(id)), await Lines(IdOf(id)));
+
+    [Slot(Order = AbovePageSlots)]
     [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     [Words(OffsetGridPage.NothingTitle, OffsetGridPage.NothingMessage)]
-    public Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Lines(IdOf(id)));
-}
-
-/// <summary>An album or artist page: the kit info head, then the tracks.</summary>
-public abstract class MusicInfoPage(MusicDetailQueries queries) : MusicTracksPage(queries)
-{
-    protected abstract Task<MusicInfoRow?> InfoRow(Guid id);
-
-    [Slot]
-    [NotFoundWhenEmpty]
-    [UpdateOn<MusicLike>]
-    public async Task<NMInfoHead?> Head(string id) =>
-        await InfoRow(IdOf(id)) switch
-        {
-            null => null,
-            { } info => MusicHeads.Info(info),
-        };
+    public virtual Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Lines(IdOf(id)));
 }
 
 /// <summary>One album as a Rune page, beside today's GET /music/albums/{id}: its head, then its tracks.</summary>
 [Tags("Music")]
 [Page("pages/music/albums/{id}")]
-public class AlbumPageController(MusicDetailQueries queries) : MusicInfoPage(queries)
+public class AlbumPageController(MusicDetailQueries queries) : MusicTracksPage(queries)
 {
-    protected override Task<MusicInfoRow?> InfoRow(Guid id) =>
-        Queries.AlbumInfo(UserId, id, Aborted);
+    protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
+        Queries.AlbumHead(UserId, id, Aborted);
 
     protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Album(id);
 
@@ -115,14 +108,14 @@ public class AlbumPageController(MusicDetailQueries queries) : MusicInfoPage(que
 /// </summary>
 [Tags("Music")]
 [Page("pages/music/artists/{id}")]
-public class ArtistPageController(MusicDetailQueries queries) : MusicInfoPage(queries)
+public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(queries)
 {
     public const string AlbumsTitle = "Albums";
     public const string FeaturedTitle = "Featured on";
     public const string LikedTitle = "Liked albums";
 
-    protected override Task<MusicInfoRow?> InfoRow(Guid id) =>
-        Queries.ArtistInfo(UserId, id, Aborted);
+    protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
+        Queries.ArtistHead(UserId, id, Aborted);
 
     protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Artist(id);
 
@@ -163,29 +156,24 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicInfoPage(qu
 /// <summary>One playlist as a Rune page, beside today's GET /music/playlists/{id}: its head, then its tracks.</summary>
 [Tags("Music")]
 [Page("pages/music/playlists/{id}")]
-public class PlaylistPageController(MusicDetailQueries queries) : MusicDetailPage(queries)
+public class PlaylistPageController(MusicDetailQueries queries) : MusicTracksPage(queries)
 {
-    [Slot]
-    [NotFoundWhenEmpty]
-    [UpdateOn<Playlist>]
-    public async Task<NMHomeCard?> Head(string id) =>
-        HeadOf(await Queries.PlaylistHead(UserId, IdOf(id), Aborted));
+    protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
+        Queries.PlaylistHead(UserId, id, Aborted);
 
-    [Slot]
-    [UpdateOn<Playlist>]
-    [UpdateOn<MusicLike>]
-    public Task<NMContainer?> Tracks(string id) =>
-        TracksOf(
-            MusicTrackList.Playlist(IdOf(id)),
-            Queries.PlaylistTracks(UserId, IdOf(id), Aborted)
-        );
+    protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Playlist(id);
 
-    [Slot]
+    protected override Task<List<MusicTrackLine>> Lines(Guid id) =>
+        Queries.PlaylistTracks(UserId, id, Aborted);
+
     [UpdateOn<Playlist>]
-    [UpdateOn<MusicLike>]
-    [Words(OffsetGridPage.NothingTitle, OffsetGridPage.NothingMessage)]
-    public Task<NMEmptyState?> NothingToShow(string id) =>
-        NothingOf(Queries.PlaylistTracks(UserId, IdOf(id), Aborted));
+    public override Task<NMMusicHead?> Head(string id) => base.Head(id);
+
+    [UpdateOn<Playlist>]
+    public override Task<NMTrackList?> Tracks(string id) => base.Tracks(id);
+
+    [UpdateOn<Playlist>]
+    public override Task<NMEmptyState?> NothingToShow(string id) => base.NothingToShow(id);
 }
 
 /// <summary>The tracks the user likes as a Rune page, beside today's GET /music/tracks.</summary>
@@ -195,8 +183,22 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
 {
     [Slot]
     [UpdateOn<MusicLike>]
-    public Task<NMContainer?> Tracks() =>
-        TracksOf(MusicTrackList.Favorites(UserId), Queries.LikedTracks(UserId, Aborted));
+    [Words(MusicHeads.TrackKind, MusicHeads.LikedTitle)]
+    public async Task<NMMusicHead> Head() =>
+        MusicHeads.Liked(
+            MusicTrackList.Favorites(UserId),
+            await Queries.LikedTracks(UserId, Aborted)
+        );
+
+    [Slot]
+    [UpdateOn<MusicLike>]
+    [Words(MusicListActions.PlayTitle)]
+    public async Task<NMTrackList?> Tracks() =>
+        MusicTrackRows.List(
+            MusicTrackList.Favorites(UserId),
+            head: null,
+            await Queries.LikedTracks(UserId, Aborted)
+        );
 
     [Slot]
     [UpdateOn<MusicLike>]
@@ -209,11 +211,8 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
 [Page("pages/music/genres/{id}")]
 public class GenrePageController(MusicDetailQueries queries) : MusicTracksPage(queries)
 {
-    [Slot]
-    [NotFoundWhenEmpty]
-    [UpdateOn<MusicLike>]
-    public async Task<NMHomeCard?> Head(string id) =>
-        HeadOf(await Queries.GenreHead(UserId, IdOf(id), Aborted));
+    protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
+        Queries.GenreHead(UserId, id, Aborted);
 
     protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Genre(id);
 
