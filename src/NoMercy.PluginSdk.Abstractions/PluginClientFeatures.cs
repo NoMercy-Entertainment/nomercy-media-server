@@ -39,6 +39,9 @@ public sealed class PluginClientFeatures
     /// </summary>
     public const string Rows = "rows";
 
+    /// <summary>The client plays <c>/plugins/{id}/watch/…</c> in its own video player (ABI 13.3).</summary>
+    public const string Video = "video";
+
     private readonly HashSet<string> _names;
 
     private PluginClientFeatures(IEnumerable<string> names)

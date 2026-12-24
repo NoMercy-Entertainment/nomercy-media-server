@@ -300,7 +300,7 @@ public Task<PluginView> GetViewAsync(PluginViewRequest request, CancellationToke
 
 ## Client features
 
-A client lists what it can do in one query value: `features=paging,rows`.
+A client lists what it can do in one query value: `features=paging,rows,video`.
 Names are separated by commas and keep their case. A plugin reads them with
 `request.Features.Supports(...)`.
 
@@ -308,11 +308,32 @@ Names are separated by commas and keep their case. A plugin reads them with
 |---|---|---|
 | `paging` | `PluginClientFeatures.Paging` | The client runs `loadPage` and reads a shelf's `loadMore`. |
 | `rows` | `PluginClientFeatures.Rows` | The client draws a plugin's `NMCarousel` as its own home-page row, and draws `NMLolomo`. |
+| `video` | `PluginClientFeatures.Video` | The client plays the plugin's watch address in its own video player. |
 
-The two are separate on purpose. A client can page before it draws the app's
+`paging` and `rows` are separate on purpose. A client can page before it draws the app's
 row. Send `NMCarousel` as the home row, and `NMLolomo`, only to a client that
 sends `rows`. To any other client, send the old shape, for example a heading
 above the design system's carousel. `rows` is in ABI 12.12 and later.
+
+### Video
+
+To play a video, send the viewer to the plugin's watch address:
+
+```csharp
+PluginNavigation.ToApp($"/plugins/{pluginId}/watch/channel/7")
+```
+
+Use `ToApp`, not `To`. `To` opens a page of the plugin, not the player.
+
+The client asks the server for `/api/v1/plugins/{pluginId}/watch/channel/7`,
+with the same path and query. The plugin answers with a list in the shape of
+the app's own `/{type}/{id}/watch`.
+
+- `PluginActionIntent.PlayMedia` plays music. It has no picture.
+- The client sends the viewer's sign-in to the server only. For a stream on
+  another host, mint a link as in [media relay](media-relay.md).
+- The web app played these addresses before it sent `video`. An older phone or
+  TV app has no page for them. `video` is in ABI 13.3 and later.
 
 ## What the server enforces
 
@@ -363,8 +384,9 @@ the home row and `NMLolomo`, `paging` for `loadPage`.
    props above.
 2. Add `NMLolomo` to the components a plugin may draw, with the shape above.
 3. Send `features` on every view request, GET and POST: `paging` once the
-   client runs `loadPage`, and `rows` once it draws `NMCarousel` as the home
-   row and draws `NMLolomo` (steps 1 and 2). Together: `features=paging,rows`.
+   client runs `loadPage`, `rows` once it draws `NMCarousel` as the home
+   row and draws `NMLolomo` (steps 1 and 2), and `video` once it plays a
+   plugin's watch address. Together: `features=paging,rows,video`.
 4. Run `loadPage` in both modes, as above.
 5. Read `loadMore` on `NMGrid`, `NMCarousel` and `NMLolomo`. Whether that is
    a "Load more" button or loading on scroll is the client's choice.

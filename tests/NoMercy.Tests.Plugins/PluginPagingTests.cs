@@ -126,6 +126,20 @@ public class PluginPagingTests
     }
 
     [Fact]
+    public void Video_is_its_own_feature_word()
+    {
+        PluginClientFeatures withoutVideo = PluginClientFeatures.From(
+            new Dictionary<string, string> { ["features"] = "paging,rows" }
+        );
+        PluginClientFeatures withVideo = PluginClientFeatures.From(
+            new Dictionary<string, string> { ["features"] = "paging,rows,video" }
+        );
+
+        withoutVideo.Supports(PluginClientFeatures.Video).Should().BeFalse();
+        withVideo.Supports(PluginClientFeatures.Video).Should().BeTrue();
+    }
+
+    [Fact]
     public void A_load_page_action_has_the_shape_the_client_runs()
     {
         PluginActionIntent action = PluginActionIntent.LoadPage(
