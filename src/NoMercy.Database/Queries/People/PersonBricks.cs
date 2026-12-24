@@ -38,21 +38,19 @@ internal static class PersonBricks
     public static IQueryable<PersonRow> AsCards(this IQueryable<Person> people) =>
         people.Select(person => new PersonCredit { Person = person, Text = null }).Select(Card);
 
-    /// <summary>The credits by the order of the role, then by name; a role without an order comes last.</summary>
+    /// <summary>The credits by the order of the role, then as stored: the leads first. A role without an order comes last.</summary>
     public static IQueryable<PersonCredit> ByRole(this IQueryable<Cast> casts) =>
         casts
             .OrderBy(cast => cast.Role.Order == null)
             .ThenBy(cast => cast.Role.Order)
-            .ThenBy(cast => cast.Person.Name)
             .ThenBy(cast => cast.Id)
             .Select(cast => new PersonCredit { Person = cast.Person, Text = cast.Role.Character });
 
-    /// <summary>The credits by the order of the job, then by name; a job without an order comes last.</summary>
+    /// <summary>The credits by the order of the job, then as stored; a job without an order comes last.</summary>
     public static IQueryable<PersonCredit> ByJob(this IQueryable<Crew> crews) =>
         crews
             .OrderBy(crew => crew.Job.Order == null)
             .ThenBy(crew => crew.Job.Order)
-            .ThenBy(crew => crew.Person.Name)
             .ThenBy(crew => crew.Id)
             .Select(crew => new PersonCredit { Person = crew.Person, Text = crew.Job.Task });
 

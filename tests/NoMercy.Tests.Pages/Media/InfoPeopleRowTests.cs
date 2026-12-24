@@ -25,6 +25,7 @@ public sealed class InfoPeopleRowTests : IDisposable
 {
     private const int FilmId = 801;
     private const int CrowdedFilmId = 802;
+    private const int UnorderedFilmId = 803;
     private const int CastLimit = 150;
     private const int CrewLimit = 50;
     private const string MovieKind = MediaTypes.MovieMediaType;
@@ -39,6 +40,7 @@ public sealed class InfoPeopleRowTests : IDisposable
     {
         BudgetDatabase.AddMovie(context, FilmId, "Film With People", BudgetDatabase.FilmsId);
         BudgetDatabase.AddMovie(context, CrowdedFilmId, "Crowded Film", BudgetDatabase.FilmsId);
+        BudgetDatabase.AddMovie(context, UnorderedFilmId, "Unordered Film", BudgetDatabase.FilmsId);
 
         AddActor(context, 1, "No Photo Lead", null, "The Lead", 0);
         AddActor(context, 2, "Second Voice", "/2.jpg", "Robot (voice)", 2);
@@ -48,6 +50,11 @@ public sealed class InfoPeopleRowTests : IDisposable
         AddMaker(context, 11, "Dee Director", "/11.jpg", "Director", 1);
         AddMaker(context, 12, "Wim Writer", "/12.jpg", "Writer", 2);
         AddMaker(context, 13, "Art Grip", "/13.jpg", "Grip", null);
+
+        AddActor(context, 21, "Zed Lead", "/21.jpg", "Lead", null, UnorderedFilmId);
+        AddActor(context, 22, "Abe Extra", "/22.jpg", "Extra", null, UnorderedFilmId);
+        AddMaker(context, 23, "Zoe Chief", "/23.jpg", "Grip", null, UnorderedFilmId);
+        AddMaker(context, 24, "Ann Helper", "/24.jpg", "Grip", null, UnorderedFilmId);
 
         for (int i = 0; i < CastLimit + 1; i++)
         {
@@ -62,7 +69,7 @@ public sealed class InfoPeopleRowTests : IDisposable
         string name,
         string? profile,
         string character,
-        int order,
+        int? order,
         int film = FilmId
     )
     {
@@ -146,6 +153,18 @@ public sealed class InfoPeopleRowTests : IDisposable
             cards.Select(card => card.Title)
         );
         Assert.Equal("Last Extra †", Assert.Single(cards, card => card.HasDied == true).Title);
+    }
+
+    [Fact]
+    public async Task PeopleRows_WithoutAnOrder_KeepTheOrderOfTheCredits()
+    {
+        string film = UnorderedFilmId.ToString();
+
+        List<NMCard> cast = Cards(await InfoPages.On(_database).Cast(MovieKind, film));
+        List<NMCard> crew = Cards(await InfoPages.On(_database).Crew(MovieKind, film));
+
+        Assert.Equal(["Zed Lead", "Abe Extra"], cast.Select(card => card.Title));
+        Assert.Equal(["Zoe Chief", "Ann Helper"], crew.Select(card => card.Title));
     }
 
     [Fact]
