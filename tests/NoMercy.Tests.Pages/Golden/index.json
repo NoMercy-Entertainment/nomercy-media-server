@@ -480,6 +480,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/person/{id}",
+    "file": "pages/info/pages.person.id.tv.json",
+    "screen": "Tv"
+  },
+  {
     "route": "pages/physical-media",
     "file": "pages/media/pages.physical-media.desktop.json",
     "screen": "Desktop"

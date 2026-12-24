@@ -12,6 +12,7 @@
 using Moq;
 using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Information;
+using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Media.Info.Remote;
 using NoMercy.Providers.TMDB.Client;
 
@@ -27,8 +28,19 @@ internal static class NoTmdb
     public static IServerConfiguration Config =>
         Mock.Of<IServerConfiguration>(config => config.ShowAdultContent == false);
 
+    /// <summary>What a golden page of a person reads: a TMDB that knows nobody, so the stored person is the answer.</summary>
+    public static IReadOnlyDictionary<Type, object> Services =>
+        new Dictionary<Type, object>
+        {
+            [typeof(IPersonMetadataProvider)] = Mock.Of<IPersonMetadataProvider>(),
+            [typeof(IServerConfiguration)] = Config,
+        };
+
     public static RemotePeople People(Viewer viewer) =>
         new(Mock.Of<IPersonMetadataProvider>(), viewer);
+
+    public static PersonPageProvider PersonPage(ViewerContexts contexts) =>
+        new(People(contexts.Viewer), new(contexts), Config, contexts.Viewer);
 
     public static RemoteTitles Titles(Viewer viewer) => new(Movies, Shows, Config, viewer);
 }

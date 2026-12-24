@@ -124,56 +124,10 @@ public sealed class PersonDetailQueries(ViewerContexts contexts)
         );
     }
 
-    /// <summary>The titles the person acts in, in title order.</summary>
-    public Task<List<TitleCardRow>> Acting(int id, string? language, CancellationToken ct) =>
-        Credits(id, language, credit => credit.Casts, ct);
-
-    /// <summary>The titles the person helped make, in title order.</summary>
-    public Task<List<TitleCardRow>> Making(int id, string? language, CancellationToken ct) =>
-        Credits(id, language, credit => credit.Crews, ct);
-
-    private async Task<List<TitleCardRow>> Credits(
-        int id,
-        string? language,
-        Func<PersonCredits, IQueryable<TitleLink>> pick,
-        CancellationToken ct
-    )
-    {
-        await using MediaContext context = await contexts.Open(ct);
-        IQueryable<TitleLink> links = pick(new(context, id));
-
-        return await TitleLists.PlayableByTitle(
-            context.Movies.Where(movie => links.Any(link => link.MovieId == movie.Id)),
-            context.Tvs.Where(tv => links.Any(link => link.TvId == tv.Id)),
-            language,
-            ct
-        );
-    }
-
     private sealed record Extras(
         bool IsAdult,
         TmdbGender Gender,
         string? Biography,
         List<string> Pictures
     );
-
-    // A member-initialized projection, because EF cannot compare a member of a constructor call.
-    private sealed class TitleLink
-    {
-        public int? MovieId { get; init; }
-        public int? TvId { get; init; }
-    }
-
-    private sealed record PersonCredits(MediaContext Context, int PersonId)
-    {
-        public IQueryable<TitleLink> Casts =>
-            Context
-                .Casts.Where(cast => cast.PersonId == PersonId)
-                .Select(cast => new TitleLink { MovieId = cast.MovieId, TvId = cast.TvId });
-
-        public IQueryable<TitleLink> Crews =>
-            Context
-                .Crews.Where(crew => crew.PersonId == PersonId)
-                .Select(crew => new TitleLink { MovieId = crew.MovieId, TvId = crew.TvId });
-    }
 }

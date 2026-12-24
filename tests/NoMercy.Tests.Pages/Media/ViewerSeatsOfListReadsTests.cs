@@ -111,28 +111,17 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
             .Equal(FilmId);
 
     [Fact]
-    public async Task PersonCredits_ViewerWithoutTheLibrary_ActsAndMakesNothing()
-    {
-        PersonDetailQueries queries = new(Outsider);
-
-        (await queries.Acting(PersonId, "en", default)).Should().BeEmpty();
-        (await queries.Making(PersonId, "en", default)).Should().BeEmpty();
-    }
+    public async Task PersonTitles_ViewerWithoutTheLibrary_PlaysNothing() =>
+        (await new PersonDetailQueries(Outsider).Playable([FilmId], [], "en", default))
+            .Should()
+            .BeEmpty();
 
     [Fact]
-    public async Task PersonCredits_ViewerWithTheLibrary_ListsTheTitle()
-    {
-        PersonDetailQueries queries = new(Member);
-
-        (await queries.Acting(PersonId, "en", default))
+    public async Task PersonTitles_ViewerWithTheLibrary_PlaysTheTitle() =>
+        (await new PersonDetailQueries(Member).Playable([FilmId], [], "en", default))
             .Select(card => card.Id)
             .Should()
             .Equal(FilmId);
-        (await queries.Making(PersonId, "en", default))
-            .Select(card => card.Id)
-            .Should()
-            .Equal(FilmId);
-    }
 
     [Fact]
     public async Task Genre_ViewerWithoutTheLibrary_ListsNothing() =>

@@ -11,9 +11,6 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Authorization;
-using NoMercy.Database.Queries.People;
-using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
@@ -23,49 +20,70 @@ using Library = NoMercy.Database.Models.Libraries.Library;
 namespace NoMercy.Pages.Media.Info;
 
 /// <summary>
-/// One person as a Rune page, beside today's GET /person/{id}: their head, then the titles they act in
-/// and the titles they helped make, from the libraries the user may see.
+/// One person as a Rune page, beside today's GET /person/{id}: who they are, what they are known for and
+/// all their work. A TV shows the titles the server holds, as rows.
 /// </summary>
 [Tags("Media")]
 [Page("pages/person/{id}")]
-public class PersonPageController(PersonDetailQueries people) : MediaPage
+public class PersonPageController(PersonPageProvider people) : MediaPage
 {
-    public const string ActingTitle = "Acting";
-    public const string MakingTitle = "Crew";
+    private Task<PersonTitles?>? _person;
 
-    [Slot]
+    // One read for the page: the TV draws its slots from it.
+    private Task<PersonTitles?> PersonLoad(string id) =>
+        _person ??= people.TitlesAsync(RouteId.Number(id), Aborted);
+
+    [Slot(Order = AbovePageSlots)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [NotFoundWhenEmpty]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMInfoHero?> InfoHero(string id) => (await PersonLoad(id))?.ToInfoHero();
+
+    [Slot(Order = AbovePageSlots)]
+    [ShowFor(Screen.Tv)]
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad)]
-    public async Task<NMPersonHead?> Head(string id)
-    {
-        PersonFacts? facts = await people.Facts(RouteId.Number(id), Aborted);
+    public async Task<NMHero?> BigPicture(string id) => (await PersonLoad(id))?.ToBigPicture();
 
-        return facts switch
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMCarousel?> KnownFor(string id) => (await PersonLoad(id))?.KnownForRow();
+
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public Task<NMCarousel?> Acting(string id) => HeldRow(id, CreditGroup.Acting());
+
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public Task<NMCarousel?> Production(string id) => HeldRow(id, CreditGroup.Production());
+
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public Task<NMCarousel?> Writing(string id) => HeldRow(id, CreditGroup.Writing());
+
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public Task<NMCarousel?> Directing(string id) => HeldRow(id, CreditGroup.Directing());
+
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public Task<NMCarousel?> Crew(string id) => HeldRow(id, CreditGroup.Crew());
+
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public Task<NMCarousel?> Creator(string id) => HeldRow(id, CreditGroup.Creator());
+
+    private async Task<NMCarousel?> HeldRow(string id, CreditGroup group) =>
+        await PersonLoad(id) switch
         {
             null => null,
-            _ => PersonHeads.From(facts),
+            { } titles => CardRows.From(group.Title, titles.HeldIn(group)),
         };
-    }
-
-    [Slot]
-    [UpdateOn<Library>]
-    [Words(ActingTitle)]
-    public async Task<NMCarousel?> Acting(string id) =>
-        CardRows.From(
-            ActingTitle,
-            (await people.Acting(RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
-                PageCard.From
-            )
-        );
-
-    [Slot]
-    [UpdateOn<Library>]
-    [Words(MakingTitle)]
-    public async Task<NMCarousel?> Making(string id) =>
-        CardRows.From(
-            MakingTitle,
-            (await people.Making(RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
-                PageCard.From
-            )
-        );
 }

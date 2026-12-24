@@ -1,0 +1,290 @@
+{
+  "key": [
+    "pages",
+    "person",
+    "7101"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "BigPicture"
+      ],
+      "link": "/pages/person/7101/BigPicture",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "/backdrop-401.jpg",
+            "logo": "",
+            "overview": "Made up.",
+            "title": "Dee Placeholder",
+            "id": "/pages/person/7101/BigPicture#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "KnownFor"
+      ],
+      "link": "/pages/person/7101/KnownFor",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "person.known_for"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-401.jpg",
+                  "haveItems": 1,
+                  "titleSort": "delta film",
+                  "link": "/movie/401",
+                  "logo": "/logo-401.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Film.",
+                  "poster": "/p-401.jpg",
+                  "title": "Delta Film",
+                  "kind": "movie",
+                  "id": "/pages/person/7101/KnownFor#NMCarousel/NMCard:movie/401",
+                  "shows": "movie/401",
+                  "target": "/pages/person/7101/KnownFor?only=movie%2F401"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "titleSort": "show 0001",
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/person/7101/KnownFor#NMCarousel/NMCard:tv/2001",
+                  "shows": "tv/2001",
+                  "target": "/pages/person/7101/KnownFor?only=tv%2F2001"
+                }
+              }
+            ],
+            "id": "/pages/person/7101/KnownFor#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "Acting"
+      ],
+      "link": "/pages/person/7101/Acting",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "person.acting"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-401.jpg",
+                  "haveItems": 1,
+                  "titleSort": "delta film",
+                  "link": "/movie/401",
+                  "logo": "/logo-401.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Film.",
+                  "poster": "/p-401.jpg",
+                  "title": "Delta Film",
+                  "kind": "movie",
+                  "id": "/pages/person/7101/Acting#NMCarousel/NMCard:movie/401",
+                  "shows": "movie/401",
+                  "target": "/pages/person/7101/Acting?only=movie%2F401"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "titleSort": "show 0001",
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/person/7101/Acting#NMCarousel/NMCard:tv/2001",
+                  "shows": "tv/2001",
+                  "target": "/pages/person/7101/Acting?only=tv%2F2001"
+                }
+              }
+            ],
+            "id": "/pages/person/7101/Acting#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "Production"
+      ],
+      "link": "/pages/person/7101/Production",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "Writing"
+      ],
+      "link": "/pages/person/7101/Writing",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "Directing"
+      ],
+      "link": "/pages/person/7101/Directing",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "person.directing"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-401.jpg",
+                  "haveItems": 1,
+                  "titleSort": "delta film",
+                  "link": "/movie/401",
+                  "logo": "/logo-401.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Film.",
+                  "poster": "/p-401.jpg",
+                  "title": "Delta Film",
+                  "kind": "movie",
+                  "id": "/pages/person/7101/Directing#NMCarousel/NMCard:movie/401",
+                  "shows": "movie/401",
+                  "target": "/pages/person/7101/Directing?only=movie%2F401"
+                }
+              }
+            ],
+            "id": "/pages/person/7101/Directing#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "Crew"
+      ],
+      "link": "/pages/person/7101/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "Creator"
+      ],
+      "link": "/pages/person/7101/Creator",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

@@ -120,23 +120,31 @@ public class TitleHeadPageTests
         Person? today = await new PersonQueries(Source).GetPersonWithCreditsAsync(
             TitleHeadCatalog.PersonId
         );
-        PersonPageController page = new(new PersonDetailQueries(Source.Viewing()))
+        PersonPageController page = new(NoTmdb.PersonPage(Source.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };
 
-        NMPersonHead head = Assert.IsType<NMPersonHead>(
-            await page.Head(TitleHeadCatalog.PersonId.ToString())
+        NMInfoHero head = Assert.IsType<NMInfoHero>(
+            await page.InfoHero(TitleHeadCatalog.PersonId.ToString())
         );
+        NMDetails details = Assert.IsType<NMDetails>(head.Info[0].Props);
+        IReadOnlyList<DetailItem> facts = Assert.IsAssignableFrom<IReadOnlyList<DetailItem>>(
+            details.Items
+        );
+        DetailItem birthday = facts.Single(item => item.Id == "birthday");
 
-        Assert.Equal(
-            (today!.Name, today.Biography, today.PlaceOfBirth, today.Profile),
-            (head.Name, head.Biography, head.PlaceOfBirth, head.Profile)
-        );
+        Assert.Equal(today!.Name, Assert.IsType<NMTitle>(head.Title!.Props).Name);
+        Assert.Equal(today.Biography, Assert.IsType<NMOverview>(head.Info[1].Props).Text);
+        Assert.Equal(today.Profile, Assert.IsType<NMCard>(head.Poster!.Props).Poster);
+        Assert.Equal(today.PlaceOfBirth, facts.Single(item => item.Id == "place-of-birth").Value);
         Assert.Equal(
             (today.BirthDay?.ToString("yyyy-MM-dd"), today.DeathDay?.ToString("yyyy-MM-dd")),
-            (head.Birthday, head.Deathday)
+            (birthday.Date, birthday.Until)
         );
-        Assert.Equal(today.ExternalIds?.ImdbId, head.ExternalIds?.ImdbId);
+        Assert.Contains(
+            $"https://www.imdb.com/name/{today.ExternalIds?.ImdbId}",
+            head.Actions!.Select(action => action.Action.Target?.ToString())
+        );
     }
 }

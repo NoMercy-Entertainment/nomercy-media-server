@@ -55,7 +55,7 @@ public class UnknownIdPageTests
         new("tv", () => With(InfoPage()), "2001", NoSuchNumber, MediaTypes.TvMediaType),
         new(
             "person",
-            () => With(new PersonPageController(new PersonDetailQueries(Video.Viewing()))),
+            () => With(new PersonPageController(NoTmdb.PersonPage(Video.Viewing()))),
             "7101",
             NoSuchNumber
         ),

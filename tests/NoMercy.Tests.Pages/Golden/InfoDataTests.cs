@@ -59,12 +59,18 @@ public sealed class InfoDataTests
             MissingEpisodesPageTests.Source,
             arguments: ("id", MissingEpisodesPageTests.ShowId.ToString())
         ),
+        Person(Screen.Desktop),
+        Person(Screen.Tv),
+    ];
+
+    private static GoldenCase Person(Screen screen) =>
         GoldenPages.Of<PersonPageController>(
             "info",
-            TitleHeadCatalog.Catalog,
-            arguments: ("id", TitleHeadCatalog.PersonId.ToString())
-        ),
-    ];
+            MediaPageCatalog.Catalog,
+            screen,
+            services: NoTmdb.Services,
+            arguments: ("id", MediaPageCatalog.PersonId.ToString())
+        );
 
     public static TheoryData<string> Names() => [.. Cases.Select(golden => golden.Name)];
 

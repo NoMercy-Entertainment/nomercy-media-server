@@ -206,14 +206,14 @@ public class MediaPageTests
     public async Task Person_HoldsTheCreditsOfTodaysEndpointWithoutHiddenTitles()
     {
         Person? today = await new PersonQueries(Source).GetPersonWithCreditsAsync(7101);
-        PersonPageController page = new(new PersonDetailQueries(Source.Viewing()))
+        PersonPageController page = new(NoTmdb.PersonPage(Source.Viewing()))
         {
-            ControllerContext = Context(),
+            ControllerContext = PageDatabases.ContextFor(Screen.Tv),
         };
 
         Assert.NotNull(today);
         Assert.Contains(Hidden, Sorted(today.Crews.Select(crew => crew.MovieId ?? 0)));
-        Assert.Equal(["401"], Ids(await page.Making("7101")));
+        Assert.Equal(["401"], Ids(await page.Directing("7101")));
         Assert.Equal(
             ["2001", "401"],
             Sorted(today.Casts.Select(cast => cast.MovieId ?? cast.TvId ?? 0))

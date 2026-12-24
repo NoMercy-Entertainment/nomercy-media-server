@@ -2,76 +2,287 @@
   "key": [
     "pages",
     "person",
-    "7201"
+    "7101"
   ],
   "slots": [
     {
       "key": [
         "pages",
         "person",
-        "7201",
-        "Head"
+        "7101",
+        "InfoHero"
       ],
-      "link": "/pages/person/7201/Head",
+      "link": "/pages/person/7101/InfoHero",
       "update": [
         {
           "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
         }
       ],
       "components": [
         {
-          "component": "NMPersonHead",
+          "component": "NMInfoHero",
           "props": {
-            "personId": "7201",
-            "name": "Gil Placeholder",
-            "profile": "/gil.jpg",
-            "biography": "Made up life.",
-            "birthday": "1970-03-09",
-            "deathday": "2020-11-02",
-            "placeOfBirth": "Madeupville",
-            "knownFor": "Directing",
-            "externalIds": {
-              "imdbId": "nm0000001",
-              "instagramId": "gil_made_up"
+            "layout": "person",
+            "pictures": [],
+            "isDead": false,
+            "backdrop": {
+              "component": "NMBackdrop",
+              "props": {
+                "src": "/backdrop-401.jpg",
+                "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMBackdrop"
+              }
             },
-            "id": "/pages/person/7201/Head#NMPersonHead:person/7201",
-            "shows": "person/7201",
-            "target": "/pages/person/7201/Head?only=person%2F7201"
+            "logo": {
+              "component": "NMLogo",
+              "props": {
+                "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMLogo"
+              }
+            },
+            "poster": {
+              "component": "NMCard",
+              "props": {
+                "link": "/person/7101",
+                "overview": "Made up.",
+                "poster": "/dee.jpg",
+                "title": "",
+                "kind": "person",
+                "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMCard:person/7101",
+                "shows": "person/7101",
+                "target": "/pages/person/7101/InfoHero?only=person%2F7101"
+              }
+            },
+            "title": {
+              "component": "NMTitle",
+              "props": {
+                "name": "Dee Placeholder",
+                "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMTitle"
+              }
+            },
+            "info": [
+              {
+                "component": "NMDetails",
+                "props": {
+                  "items": [
+                    {
+                      "id": "known-for",
+                      "label": {
+                        "key": "person.known_for"
+                      },
+                      "value": "Acting"
+                    },
+                    {
+                      "id": "credits",
+                      "label": {
+                        "key": "person.credits"
+                      },
+                      "value": "3"
+                    },
+                    {
+                      "id": "gender",
+                      "label": {
+                        "key": "person.gender"
+                      }
+                    },
+                    {
+                      "id": "birthday",
+                      "label": {
+                        "key": "person.birthday"
+                      },
+                      "date": "1980-05-17",
+                      "isAge": true
+                    },
+                    {
+                      "id": "place-of-birth",
+                      "label": {
+                        "key": "person.place_of_birth"
+                      },
+                      "value": "Madeupton"
+                    }
+                  ],
+                  "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMDetails"
+                }
+              },
+              {
+                "component": "NMOverview",
+                "props": {
+                  "text": "Made up.",
+                  "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMOverview"
+                }
+              }
+            ],
+            "extra": {
+              "component": "NMContainer",
+              "props": {
+                "layout": "column",
+                "items": [
+                  {
+                    "component": "NMCarousel",
+                    "props": {
+                      "title": {
+                        "key": "person.known_for"
+                      },
+                      "items": [
+                        {
+                          "component": "NMCard",
+                          "props": {
+                            "backdrop": "/backdrop-401.jpg",
+                            "haveItems": 1,
+                            "titleSort": "delta film",
+                            "link": "/movie/401",
+                            "logo": "/logo-401.png",
+                            "numberOfItems": 1,
+                            "overview": "About Delta Film.",
+                            "poster": "/p-401.jpg",
+                            "title": "Delta Film",
+                            "kind": "movie",
+                            "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMContainer/NMCarousel/NMCard:movie/401",
+                            "shows": "movie/401",
+                            "target": "/pages/person/7101/InfoHero?only=movie%2F401"
+                          }
+                        },
+                        {
+                          "component": "NMCard",
+                          "props": {
+                            "haveItems": 1,
+                            "titleSort": "show 0001",
+                            "link": "/tv/2001",
+                            "logo": "/logo-2001.png",
+                            "numberOfItems": 2,
+                            "overview": "About show 0001.",
+                            "title": "Show 0001",
+                            "kind": "tv",
+                            "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMContainer/NMCarousel/NMCard:tv/2001",
+                            "shows": "tv/2001",
+                            "target": "/pages/person/7101/InfoHero?only=tv%2F2001"
+                          }
+                        }
+                      ],
+                      "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMContainer/NMCarousel"
+                    }
+                  },
+                  {
+                    "component": "NMCreditList",
+                    "props": {
+                      "title": {
+                        "key": "person.acting"
+                      },
+                      "items": [
+                        {
+                          "id": "movie-401-",
+                          "title": "Delta Film",
+                          "link": "/movie/401",
+                          "roles": [],
+                          "play": "/movie/401/watch"
+                        },
+                        {
+                          "id": "tv-2001-",
+                          "title": "Show 0001",
+                          "link": "/tv/2001",
+                          "roles": [],
+                          "play": "/tv/2001/watch"
+                        }
+                      ],
+                      "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMContainer/NMCreditList"
+                    }
+                  },
+                  {
+                    "component": "NMCreditList",
+                    "props": {
+                      "title": {
+                        "key": "person.directing"
+                      },
+                      "items": [
+                        {
+                          "id": "movie-401-",
+                          "title": "Delta Film",
+                          "link": "/movie/401",
+                          "roles": [
+                            "Director"
+                          ],
+                          "play": "/movie/401/watch"
+                        }
+                      ],
+                      "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMContainer/NMCreditList~2"
+                    }
+                  }
+                ],
+                "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMContainer"
+              }
+            },
+            "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101",
+            "shows": "person/7101",
+            "target": "/pages/person/7101/InfoHero?only=person%2F7101",
+            "actions": [
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/person/7101"
+                }
+              },
+              {
+                "id": "link-tmdb",
+                "title": "TMDB",
+                "icon": "tmdb",
+                "action": {
+                  "kind": "navigate",
+                  "target": "https://www.themoviedb.org/person/7101"
+                }
+              },
+              {
+                "id": "link-instagram",
+                "title": "Instagram",
+                "icon": "instagram",
+                "action": {
+                  "kind": "navigate",
+                  "target": "https://instagram.com/dee_made_up"
+                }
+              },
+              {
+                "id": "link-imdb",
+                "title": "IMDb",
+                "icon": "imdb",
+                "action": {
+                  "kind": "navigate",
+                  "target": "https://www.imdb.com/name/nm0000002"
+                }
+              },
+              {
+                "id": "manage",
+                "title": {
+                  "key": "components.cards.more_options"
+                },
+                "icon": "settings",
+                "action": {
+                  "kind": "menu",
+                  "target": "",
+                  "items": [
+                    {
+                      "id": "edit",
+                      "title": {
+                        "key": "library.base.edit_on_tmdb"
+                      },
+                      "icon": "edit",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "https://www.themoviedb.org/person/7101/edit"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
           }
         }
       ]
-    },
-    {
-      "key": [
-        "pages",
-        "person",
-        "7201",
-        "Acting"
-      ],
-      "link": "/pages/person/7201/Acting",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "person",
-        "7201",
-        "Making"
-      ],
-      "link": "/pages/person/7201/Making",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": []
     }
   ]
 }

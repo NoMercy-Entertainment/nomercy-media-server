@@ -22,6 +22,9 @@ namespace NoMercy.Tests.Pages.Media;
 /// <summary>Made-up cast, crew, related titles, seasons, people and lists. Movie 404 sits in a library the caller cannot see.</summary>
 internal static class MediaPageCatalog
 {
+    /// <summary>A living person with facts, links and credits in both kinds of title.</summary>
+    public const int PersonId = 7101;
+
     public static readonly Guid ListId = Guid.Parse("00000000-0000-4000-8000-0000000000a1");
     public static readonly Guid ForeignListId = Guid.Parse("00000000-0000-4000-8000-0000000000a2");
 
@@ -48,9 +51,18 @@ internal static class MediaPageCatalog
         context.AddRange(
             new Person
             {
-                Id = 7101,
+                Id = PersonId,
                 Name = "Dee Placeholder",
                 Biography = "Made up.",
+                BirthDay = new DateTime(1980, 5, 17),
+                PlaceOfBirth = "Madeupton",
+                KnownForDepartment = "Acting",
+                Profile = "/dee.jpg",
+                ExternalIds = new TmdbPersonExternalIds
+                {
+                    ImdbId = "nm0000002",
+                    InstagramId = "dee_made_up",
+                },
             },
             new Person { Id = 7102, Name = "Eli Placeholder" },
             new Person { Id = 7103, Name = "Fay Placeholder" },
