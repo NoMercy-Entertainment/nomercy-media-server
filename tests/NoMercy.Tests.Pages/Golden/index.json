@@ -495,6 +495,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/tv/{id}/missing",
+    "file": "pages/info/pages.tv.id.missing.desktop.json",
+    "screen": "Desktop"
+  },
+  {
     "route": "pages/{kind:regex(^(movie|tv)$)}/{id}",
     "file": "pages/info/pages.kind.id.movie.desktop.json",
     "screen": "Desktop"

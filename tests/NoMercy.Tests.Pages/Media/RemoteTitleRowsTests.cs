@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Moq;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
@@ -275,6 +276,7 @@ public class RemoteTitleRowsTests
             new TitleQueries(Source.Viewing()),
             new TitleHeadQueries(Source.Viewing()),
             new SeasonEpisodeQueries(Source.Viewing()),
+            new LibraryQueries(Source.Viewing()),
             new RemoteTitles(movies, shows, NoTmdb.Config, Source.Viewing().Viewer)
         );
 

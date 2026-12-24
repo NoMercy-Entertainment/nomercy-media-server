@@ -9,9 +9,17 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
 
 /// <summary>Who looks at an info hero: the screen in use and what the account may do with the title.</summary>
-public sealed record HeroViewer(Screen Screen, bool CanManage, bool CanWriteHistory);
+public sealed record HeroViewer(Screen Screen, bool CanManage, bool CanWriteHistory)
+{
+    /// <summary>The libraries a manager can put the title in; only the desktop page offers them.</summary>
+    public IReadOnlyList<LibraryMenuRow> Libraries { get; init; } = [];
+
+    /// <summary>Whether the page offers what only the menu of a manager on the desktop has.</summary>
+    public bool ManagesOnDesktop => CanManage && Screen == Screen.Desktop;
+}

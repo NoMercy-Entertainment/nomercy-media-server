@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Pages.Media.Info;
@@ -28,18 +29,27 @@ internal static class InfoPages
         Screen screen = Screen.Desktop,
         Guid? user = null,
         params string[] rights
-    ) =>
-        From(
-            new InfoPageProvider(
-                new TitleInfoQueries(source.Viewing(user)),
-                new TitleQueries(source.Viewing(user)),
-                new TitleHeadQueries(source.Viewing(user)),
-                new SeasonEpisodeQueries(source.Viewing(user)),
-                NoTmdb.Titles(source.Viewing(user).Viewer)
-            ),
-            screen,
-            user,
-            rights
+    ) => From(ProviderOf(source, user), screen, user, rights);
+
+    /// <summary>The page of the episodes without a file, without TMDB.</summary>
+    public static MissingEpisodesPageController MissingOn(BudgetDatabase source) =>
+        new(
+            ProviderOf(source, user: null),
+            new WatchResumeSettings(Moq.Mock.Of<IConfigurationStore>()),
+            TimeProvider.System
+        )
+        {
+            ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
+        };
+
+    public static InfoPageProvider ProviderOf(BudgetDatabase source, Guid? user) =>
+        new(
+            new TitleInfoQueries(source.Viewing(user)),
+            new TitleQueries(source.Viewing(user)),
+            new TitleHeadQueries(source.Viewing(user)),
+            new SeasonEpisodeQueries(source.Viewing(user)),
+            new LibraryQueries(source.Viewing(user)),
+            NoTmdb.Titles(source.Viewing(user).Viewer)
         );
 
     public static InfoPageController From(

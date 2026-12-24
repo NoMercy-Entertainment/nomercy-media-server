@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Configuration;
@@ -40,6 +41,8 @@ public static class TitleActions
     public const string DeleteTitle = "common.delete";
     public const string EditTitle = "library.base.edit_on_tmdb";
     public const string DeleteConfirm = "library.base.delete_title_confirm";
+    public const string AddToLibraryTitle = "Add to library";
+    public const string MissingTitle = "library.base.show_missing_episodes";
 
     public const string RemoveContinueTitle = "library.base.remove_from_continue_watching";
     public const string RemoveContinueConfirm =
@@ -63,6 +66,8 @@ public static class TitleActions
     private const string RefreshId = "refresh";
     private const string DeleteId = "delete";
     private const string EditId = "edit";
+    private const string AddToLibraryId = "add-to-library";
+    private const string MissingId = "missing";
     private const string RemoveContinueId = "remove-continue";
     private const string LikeId = "like";
     private const string WatchListId = "watch-list";
@@ -71,6 +76,7 @@ public static class TitleActions
     private const string WatchLeaf = "watch";
     private const string ValueField = "value";
     private const string AddField = "add";
+    private const string LibraryField = "libraryId";
     private const string KindField = "kind";
     private const string MediaIdField = "media_id";
     private const string IdField = "id";
@@ -91,6 +97,8 @@ public static class TitleActions
     private const string SettingsIcon = "settings";
     private const string ReloadIcon = "arrowRefreshHorizontal";
     private const string FolderRemoveIcon = "folderRemove";
+    private const string FolderAddIcon = "folderAdd";
+    private const string SearchIcon = "searchMagnifyingGlass";
     private const string EditIcon = "edit";
     private const string TrashIcon = "trash";
     private const string HeartIcon = "heart";
@@ -251,8 +259,40 @@ public static class TitleActions
     /// <summary>The menu at the end of the desktop row, for what a viewer does not need on every visit.</summary>
     public static UiAction More(params UiAction[] items) => Manage(items).WithTitle(MoreTitle);
 
-    /// <summary>Rescan, refresh and delete on the title's own routes, then the edit page of TMDB.</summary>
-    public static UiAction[] ManagerItems(string kind, int id, Uri link) =>
+    /// <summary>Puts the title in a library: a list when more than one library fits, null when none does.</summary>
+    public static UiAction? AddToLibrary(Uri link, IReadOnlyList<LibraryMenuRow> libraries)
+    {
+        UiAction[] requests =
+        [
+            .. libraries.Select(library =>
+                Route($"{library.Id}", HttpMethod.Post, AddAddress(link, library.Id)) with
+                {
+                    Title = Words.Verbatim(library.Title),
+                }
+            ),
+        ];
+        UiAction? action = requests switch
+        {
+            [] => null,
+            [UiAction only] => only with { Id = AddToLibraryId },
+            _ => UiActions.Menu(AddToLibraryId, requests),
+        };
+
+        return action?.WithTitle(AddToLibraryTitle).WithIcon(FolderAddIcon);
+    }
+
+    private static Uri AddAddress(Uri link, Ulid library) =>
+        Path(link, $"{AddField}?{LibraryField}={library}");
+
+    /// <summary>Opens the page of the episodes the server has no file of.</summary>
+    public static UiAction MissingEpisodes(Uri link) =>
+        UiActions
+            .Navigate(MissingId, Path(link, MissingId))
+            .WithTitle(MissingTitle)
+            .WithIcon(SearchIcon);
+
+    /// <summary>Rescan and refresh on the title's own routes.</summary>
+    public static UiAction[] ReloadItems(Uri link) =>
         [
             Route(RescanId, HttpMethod.Post, Path(link, RescanId))
                 .WithTitle(RescanTitle)
@@ -260,6 +300,11 @@ public static class TitleActions
             Route(RefreshId, HttpMethod.Post, Path(link, RefreshId))
                 .WithTitle(RefreshTitle)
                 .WithIcon(ReloadIcon),
+        ];
+
+    /// <summary>Delete on the title's own route, then the edit page of TMDB.</summary>
+    public static UiAction[] RecordItems(string kind, int id, Uri link) =>
+        [
             Route(DeleteId, HttpMethod.Delete, link)
                 .WithTitle(DeleteTitle)
                 .WithIcon(FolderRemoveIcon)

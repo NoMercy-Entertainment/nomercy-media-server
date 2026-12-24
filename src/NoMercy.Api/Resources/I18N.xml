@@ -1301,6 +1301,22 @@
     <Value lang="nl">Collecties</Value>
   </Entry>
   <Entry>
+    <Key>Add to library</Key>
+    <Value lang="nl">Toevoegen aan bibliotheek</Value>
+  </Entry>
+  <Entry>
+    <Key>Missing episodes</Key>
+    <Value lang="nl">Ontbrekende afleveringen</Value>
+  </Entry>
+  <Entry>
+    <Key>No missing episodes</Key>
+    <Value lang="nl">Geen ontbrekende afleveringen</Value>
+  </Entry>
+  <Entry>
+    <Key>The server has a file of every episode.</Key>
+    <Value lang="nl">De server heeft een bestand van elke aflevering.</Value>
+  </Entry>
+  <Entry>
     <Key>Writer &amp; Director</Key>
     <Value lang="nl">Schrijver &amp; Regisseur</Value>
   </Entry>

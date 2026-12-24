@@ -12,6 +12,7 @@
 using System.Reflection;
 using Newtonsoft.Json.Linq;
 using NoMercy.Authorization;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
@@ -115,7 +116,54 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
-    public async Task InfoHero_ManagerItems_AreRescanRefreshDeleteAndTheTmdbEdit()
+    public async Task InfoHero_OfAMovieWithoutAFile_CountsItsStoredMinutesAsMinutes()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.OfflineFilmId);
+
+        Assert.Equal(
+            InfoBaselineCatalog.OfflineMinutes * 60,
+            Assert.IsType<NMFacts>(hero.Info[0].Props).Duration
+        );
+    }
+
+    [Fact]
+    public void AddToLibrary_WithMoreThanOneLibrary_IsAListOfThem()
+    {
+        LibraryMenuRow films = new(BudgetDatabase.FilmsId, "Films", MovieKind, 0);
+        LibraryMenuRow classics = new(BudgetDatabase.DecoyId, "Classics", MovieKind, 1);
+
+        UiAction? add = TitleActions.AddToLibrary(
+            new("/movie/9", UriKind.Relative),
+            [films, classics]
+        );
+
+        Assert.Equal(("add-to-library", "menu"), (add?.Id, add?.Action.Kind));
+        Assert.Equal(
+            [
+                ("Films", $"/movie/9/add?libraryId={films.Id}"),
+                ("Classics", $"/movie/9/add?libraryId={classics.Id}"),
+            ],
+            add?.Action.Items?.Select(item => (item.Title?.Key, item.Action.Target))
+        );
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    public async Task InfoHero_ManagerItemsOffTheDesktop_AreTodaysFour(Screen screen)
+    {
+        InfoPageController page = InfoPages.On(Source, screen, user: null, ManagerRights);
+
+        NMInfoHero? hero = await page.InfoHero(TvKind, $"{InfoBaselineCatalog.ShowId}");
+
+        Assert.Equal(
+            ["rescan", "refresh", "delete", "edit"],
+            Control(Assert.IsType<NMInfoHero>(hero), "manage").Action.Items?.Select(item => item.Id)
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ManagerItems_AreReloadAddDeleteAndTheTmdbEdit()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId, rights: ManagerRights);
 
@@ -123,15 +171,25 @@ public class InfoHeroBaselineTests
         List<UiAction> items = [.. menu.Items!.Skip(ListItems)];
 
         Assert.Equal("menu", menu.Kind);
-        Assert.Equal(["rescan", "refresh", "delete", "edit"], items.Select(item => item.Id));
         Assert.Equal(
-            ["arrowRefreshHorizontal", "arrowRefreshHorizontal", "folderRemove", "edit"],
+            ["rescan", "refresh", "add-to-library", "delete", "edit"],
+            items.Select(item => item.Id)
+        );
+        Assert.Equal(
+            [
+                "arrowRefreshHorizontal",
+                "arrowRefreshHorizontal",
+                "folderAdd",
+                "folderRemove",
+                "edit",
+            ],
             items.Select(item => item.Icon)
         );
         Assert.Equal(
             [
                 ("POST", "/movie/601/rescan"),
                 ("POST", "/movie/601/refresh"),
+                ("POST", $"/movie/601/add?libraryId={BudgetDatabase.FilmsId}"),
                 ("DELETE", "/movie/601"),
                 (null, "https://www.themoviedb.org/movie/601/edit"),
             ],
@@ -159,6 +217,7 @@ public class InfoHeroBaselineTests
             [
                 "/tv/2001/rescan",
                 "/tv/2001/refresh",
+                "/tv/2001/missing",
                 "/tv/2001",
                 "https://www.themoviedb.org/tv/2001/edit",
             ],

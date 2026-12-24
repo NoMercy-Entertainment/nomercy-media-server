@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
@@ -27,11 +28,37 @@ public sealed class InfoPageProvider(
     TitleQueries titleQueries,
     TitleHeadQueries headQueries,
     SeasonEpisodeQueries episodeQueries,
+    LibraryQueries libraryQueries,
     RemoteTitles remoteTitles
 )
 {
     public const string PosterType = "poster";
     public const string BackdropType = "backdrop";
+
+    // A show can also stand in a library for anime.
+    private static readonly string[] ShowLibraries =
+    [
+        MediaTypes.TvMediaType,
+        MediaTypes.AnimeMediaType,
+    ];
+
+    /// <summary>The viewer's libraries that take a title of this kind, in the owner's order.</summary>
+    public async Task<List<LibraryMenuRow>> LibrariesFor(string kind, CancellationToken ct)
+    {
+        List<LibraryMenuRow> libraries = await libraryQueries.Menu(ct);
+        string[] types = kind switch
+        {
+            MediaTypes.TvMediaType => ShowLibraries,
+            _ => [kind],
+        };
+
+        return
+        [
+            .. libraries
+                .Where(library => types.Contains(library.Type))
+                .OrderBy(library => library.Order),
+        ];
+    }
 
     public Task<TitleCardRow?> Title(string kind, int id, CancellationToken ct) =>
         infoQueries.Title(kind, id, ct);

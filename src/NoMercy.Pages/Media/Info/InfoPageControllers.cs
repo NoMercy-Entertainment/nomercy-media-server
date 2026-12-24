@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
@@ -74,6 +75,8 @@ public class InfoPageController(
         TitleActions.DeleteTitle,
         TitleActions.EditTitle,
         TitleActions.DeleteConfirm,
+        TitleActions.AddToLibraryTitle,
+        TitleActions.MissingTitle,
         InfoHeroView.ExternalLinksTitle,
         InfoHeroView.CreditLine
     )]
@@ -91,6 +94,12 @@ public class InfoPageController(
             ClientInfo.Account.Can(manage),
             ClientInfo.Account.Can(MediaPermissionKeys.HistoryWrite)
         );
+
+        if (viewer.ManagesOnDesktop)
+        {
+            List<LibraryMenuRow> libraries = await infoPageProvider.LibrariesFor(kind, Aborted);
+            viewer = viewer with { Libraries = libraries };
+        }
 
         // No title for this viewer: no hero, so the page answers 404.
         return hero?.ToInfoHero(kind, viewer);

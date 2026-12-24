@@ -110,6 +110,7 @@ public sealed class PageRouteListTests
         "/specials/{id}",
         "/specials/{id}/watch",
         "/tv/{id}",
+        "/tv/{id}/missing",
         "/tv/{id}/watch",
     ];
 

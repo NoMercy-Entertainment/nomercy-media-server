@@ -54,6 +54,11 @@ public sealed class InfoDataTests
                 ("id", InfoBaselineCatalog.ShowId.ToString()),
             ]
         ),
+        GoldenPages.Of<MissingEpisodesPageController>(
+            "info",
+            MissingEpisodesPageTests.Source,
+            arguments: ("id", MissingEpisodesPageTests.ShowId.ToString())
+        ),
         GoldenPages.Of<PersonPageController>(
             "info",
             TitleHeadCatalog.Catalog,

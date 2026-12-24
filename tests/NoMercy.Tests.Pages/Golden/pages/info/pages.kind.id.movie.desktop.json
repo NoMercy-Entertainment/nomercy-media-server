@@ -383,6 +383,18 @@
                       }
                     },
                     {
+                      "id": "add-to-library",
+                      "title": {
+                        "key": "Add to library"
+                      },
+                      "icon": "folderAdd",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/601/add?libraryId=<id-3>",
+                        "method": "POST"
+                      }
+                    },
+                    {
                       "id": "delete",
                       "title": {
                         "key": "common.delete"

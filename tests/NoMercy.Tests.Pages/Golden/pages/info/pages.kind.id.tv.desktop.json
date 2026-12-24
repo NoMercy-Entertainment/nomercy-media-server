@@ -380,6 +380,17 @@
                       }
                     },
                     {
+                      "id": "missing",
+                      "title": {
+                        "key": "library.base.show_missing_episodes"
+                      },
+                      "icon": "searchMagnifyingGlass",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/tv/2001/missing"
+                      }
+                    },
+                    {
                       "id": "delete",
                       "title": {
                         "key": "common.delete"

@@ -41,7 +41,7 @@ internal static class HeroShapes
             {
                 Id = row.Id,
                 Date = row.ReleaseDate,
-                Stored = row.Duration,
+                StoredMinutes = row.Duration,
                 Vote = row.VoteAverage,
                 Imdb = row.ImdbId,
                 FileCount = row.VideoFiles.Count,

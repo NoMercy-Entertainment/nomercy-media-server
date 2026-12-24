@@ -32,6 +32,7 @@ internal static class InfoBaselineCatalog
     public const int UnofferedFilmId = 606;
     public const int ShowId = 2001;
     public const int Episodes = 24;
+    public const int OfflineMinutes = 138;
     public const int TvdbId = 2001001;
     public const string PictureColor = "#445566";
 
@@ -70,7 +71,8 @@ internal static class InfoBaselineCatalog
 
     private static void AddMovieWithoutAFile(MediaContext context, int id, string title)
     {
-        BudgetDatabase.AddMovie(context, id, title, BudgetDatabase.FilmsId);
+        BudgetDatabase.AddMovie(context, id, title, BudgetDatabase.FilmsId).Duration =
+            OfflineMinutes;
         context.VideoFiles.Remove(context.VideoFiles.Local.First(file => file.MovieId == id));
     }
 

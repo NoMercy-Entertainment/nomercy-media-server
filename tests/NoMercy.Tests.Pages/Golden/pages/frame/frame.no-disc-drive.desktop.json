@@ -298,6 +298,7 @@
     "/specials/{id}",
     "/specials/{id}/watch",
     "/tv/{id}",
+    "/tv/{id}/missing",
     "/tv/{id}/watch"
   ],
   "components": [
@@ -309,5 +310,5 @@
     "Plugin",
     "OpticalDrive"
   ],
-  "version": "6343c3a62b8099fb"
+  "version": "ddeb52f8592c0dd0"
 }

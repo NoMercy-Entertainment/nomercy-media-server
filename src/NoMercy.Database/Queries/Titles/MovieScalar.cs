@@ -18,9 +18,11 @@ internal class MovieScalar
 {
     public const char Divider = '|';
 
+    private const int SecondsPerMinute = 60;
+
     public int Id { get; init; }
     public DateTime? Date { get; init; }
-    public int? Stored { get; init; }
+    public int? StoredMinutes { get; init; }
     public double? Vote { get; init; }
     public string? Imdb { get; init; }
     public int FileCount { get; init; }
@@ -44,7 +46,7 @@ internal class MovieScalar
             Year = Date.ParseYear(),
             DurationSeconds = Files.Count switch
             {
-                0 => Stored ?? 0,
+                0 => (StoredMinutes ?? 0) * SecondsPerMinute,
                 _ => (int)Files.Average(duration => duration.ToSeconds()),
             },
             VoteAverage = Vote ?? 0,

@@ -123,7 +123,7 @@ public static class InfoHeroView
         UiAction addToList = TitleActions.AddToList(kind, hero.Title.Id, hero.Lists);
         UiAction[] managerItems = viewer.CanManage switch
         {
-            true => TitleActions.ManagerItems(kind, hero.Title.Id, link),
+            true => ManagerItems(hero, link, kind, viewer),
             false => [],
         };
 
@@ -149,6 +149,30 @@ public static class InfoHeroView
                 TitleActions.Manage(managerItems),
             ],
         };
+    }
+
+    // Only the desktop menu adds to a library and lists the missing episodes, as today.
+    private static UiAction[] ManagerItems(
+        InfoHeroRow hero,
+        Uri link,
+        string kind,
+        HeroViewer viewer
+    )
+    {
+        UiAction? missing = (kind, viewer.ManagesOnDesktop) switch
+        {
+            (MediaTypes.TvMediaType, true) => TitleActions.MissingEpisodes(link),
+            _ => null,
+        };
+        UiAction?[] items =
+        [
+            .. TitleActions.ReloadItems(link),
+            TitleActions.AddToLibrary(link, viewer.Libraries),
+            missing,
+            .. TitleActions.RecordItems(kind, hero.Title.Id, link),
+        ];
+
+        return [.. items.OfType<UiAction>()];
     }
 
     // Only the desktop page has a watched button.

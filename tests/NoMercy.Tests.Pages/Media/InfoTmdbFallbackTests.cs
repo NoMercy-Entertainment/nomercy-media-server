@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Moq;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
@@ -107,6 +108,7 @@ public class InfoTmdbFallbackTests
             new TitleQueries(Source.Viewing()),
             new TitleHeadQueries(Source.Viewing()),
             new SeasonEpisodeQueries(Source.Viewing()),
+            new LibraryQueries(Source.Viewing()),
             new RemoteTitles(
                 tmdb.Object,
                 shows ?? NoTmdb.Shows,

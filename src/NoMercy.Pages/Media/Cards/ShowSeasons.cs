@@ -20,4 +20,18 @@ public sealed record ShowSeasons(
     List<EpisodeRow> Episodes,
     ContinueTarget? NextUp,
     bool IsHeld = true
-);
+)
+{
+    /// <summary>The episodes without a file, in the seasons that have one.</summary>
+    public ShowSeasons OnlyMissing()
+    {
+        List<EpisodeRow> missing = [.. Episodes.Where(episode => !episode.Available)];
+        HashSet<int> numbers = [.. missing.Select(episode => episode.SeasonNumber)];
+
+        return this with
+        {
+            Seasons = [.. Seasons.Where(season => numbers.Contains(season.SeasonNumber))],
+            Episodes = missing,
+        };
+    }
+}

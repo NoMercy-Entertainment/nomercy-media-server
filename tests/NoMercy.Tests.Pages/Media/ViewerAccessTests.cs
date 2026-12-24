@@ -115,18 +115,9 @@ public sealed class ViewerAccessTests : IDisposable
             }
         );
 
-    private InfoPageProvider Provider(Guid user) =>
-        new(
-            new TitleInfoQueries(_database.Viewing(user)),
-            new TitleQueries(_database.Viewing(user)),
-            new TitleHeadQueries(_database.Viewing(user)),
-            new SeasonEpisodeQueries(_database.Viewing(user)),
-            NoTmdb.Titles(_database.Viewing(user).Viewer)
-        );
+    private InfoPageProvider Member => InfoPages.ProviderOf(_database, BudgetDatabase.Caller);
 
-    private InfoPageProvider Member => Provider(BudgetDatabase.Caller);
-
-    private InfoPageProvider Outsider => Provider(Stranger);
+    private InfoPageProvider Outsider => InfoPages.ProviderOf(_database, Stranger);
 
     [Fact]
     public async Task Title_ViewerWithoutTheLibrary_ReturnsNull() =>
@@ -286,7 +277,11 @@ public sealed class ViewerAccessTests : IDisposable
 
     [Fact]
     public async Task Title_NobodySignedIn_ReturnsNull() =>
-        (await Provider(Guid.Empty).Title(MediaTypes.MovieMediaType, FilmId, default))
+        (
+            await InfoPages
+                .ProviderOf(_database, Guid.Empty)
+                .Title(MediaTypes.MovieMediaType, FilmId, default)
+        )
             .Should()
             .BeNull();
 
