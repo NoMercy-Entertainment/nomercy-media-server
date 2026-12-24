@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="NoMercy.PluginSdk.Abstractions" Version="[$(PluginSdkVersion)]" />
     <PackageReference Include="NoMercy.PluginSdk.Mvc" Version="[$(PluginSdkVersion)]" />
+    <PackageReference Include="NoMercy.PluginSdk.Analyzers" Version="[$(PluginSdkVersion)]" />
   </ItemGroup>
 
   <ItemGroup Label="Third party">
