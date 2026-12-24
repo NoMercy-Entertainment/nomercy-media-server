@@ -22,6 +22,7 @@ using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Capabilities;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Quotas;
 using NoMercy.PluginSdk.Telemetry;
 using NoMercy.PluginSdk.Watchdog;
@@ -50,7 +51,9 @@ public class PluginBasePathController(
     IPluginCrashCounter crashes,
     PluginWatchdog watchdog,
     PluginQuotaStore quotas,
-    PluginQuotaMeter meter
+    PluginQuotaMeter meter,
+    IPluginRepository repository,
+    IPluginInstallSourceStore installSources
 ) : BaseController
 {
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/info")]
@@ -150,19 +153,27 @@ public class PluginBasePathController(
         Answer(
             id,
             ownerOnly: true,
-            plugin => new DataResponseDto<PluginUpdatePageDto>
+            plugin =>
             {
-                Data = new()
+                PluginOffer? offer = OfferFor(plugin);
+
+                return new DataResponseDto<PluginUpdatePageDto>
                 {
-                    InstalledVersion = plugin.VersionLabel,
-                    // What the repository offers is Phase 3's answer. Said
-                    // as "nothing newer" rather than guessed, because a
-                    // made-up version is an owner clicking update on air.
-                    AvailableVersion = null,
-                    UpdateAvailable = false,
-                },
+                    Data = new()
+                    {
+                        InstalledVersion = plugin.VersionLabel,
+                        AvailableVersion = offer?.Newest?.Version,
+                        UpdateAvailable = offer?.UpdateAvailable ?? false,
+                    },
+                };
             }
         );
+
+    /// <summary>Null when no repository lists the plugin, such as one installed from a file.</summary>
+    private PluginOffer? OfferFor(PluginInfo plugin) =>
+        repository.FindPlugin(plugin.Id) is { } entry
+            ? PluginOffer.Of(entry, installSources.ChannelOf(plugin.Id), plugin.VersionLabel)
+            : null;
 
     /// <summary>
     /// The owner sees every field. A member sees only the ones the plugin

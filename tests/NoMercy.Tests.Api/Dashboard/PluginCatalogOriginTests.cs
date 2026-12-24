@@ -163,4 +163,46 @@ public class PluginCatalogOriginTests
         listed["official_marketplace"]!.Value<bool>().Should().BeTrue();
         listed["publisher_id"]!.Value<string>().Should().Be(PublisherId);
     }
+
+    private static PluginRepositoryEntry Indexed(string icon, string storeUrl) =>
+        System.Text.Json.JsonSerializer.Deserialize<PluginRepositoryEntry>(
+            $$"""
+            {
+              "id": "01J0000000000000000000000A",
+              "name": "Snapshot Radio",
+              "description": "Stations.",
+              "category": "Music",
+              "icon": "{{icon}}",
+              "storeUrl": "{{storeUrl}}",
+              "versions": []
+            }
+            """
+        ) ?? throw new InvalidOperationException("The index entry did not parse.");
+
+    [Fact]
+    public void Available_NamesTheCategoryIconAndStorePageOfTheIndex()
+    {
+        JObject listed = Listed(
+            Indexed("https://example.test/icon", "https://example.test/plugins/radio"),
+            trustedKeys: null
+        );
+
+        listed.Value<string>("category").Should().Be("Music");
+        listed.Value<string>("icon_url").Should().Be("https://example.test/icon");
+        listed.Value<string>("store_url").Should().Be("https://example.test/plugins/radio");
+    }
+
+    [Theory]
+    [InlineData("http://example.test/radio")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("/plugins/radio")]
+    public void Available_AnAddressThatIsNotHttps_IsLeftOut(string address)
+    {
+        JObject listed = Listed(Indexed(address, address), trustedKeys: null);
+
+        listed["icon_url"]?.Type.Should().Be(JTokenType.Null);
+        listed["store_url"]?.Type.Should().Be(JTokenType.Null);
+        listed.ContainsKey("icon_url").Should().BeTrue();
+        listed.ContainsKey("store_url").Should().BeTrue();
+    }
 }

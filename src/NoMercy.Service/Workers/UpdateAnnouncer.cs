@@ -73,10 +73,12 @@ public sealed class UpdateAnnouncer(
             if (plugin is null)
                 continue;
 
-            string? newest = PluginVersionRules
-                .UpdateFor(entry, plugin.VersionLabel, installSources.ChannelOf(entry.Id))
-                ?.Version;
-            if (newest is null)
+            PluginOffer offer = PluginOffer.Of(
+                entry,
+                installSources.ChannelOf(entry.Id),
+                plugin.VersionLabel
+            );
+            if (offer is not { UpdateAvailable: true, Newest.Version: { } newest })
                 continue;
 
             string key = entry.Id.ToString();
@@ -93,7 +95,7 @@ public sealed class UpdateAnnouncer(
                     Message = $"{plugin.Name} {newest} is available. Review it in the dashboard.",
                     TitleKey = "notifications.plugin_update.title",
                     MessageKey = "notifications.plugin_update.message",
-                    Args = [plugin.Name, newest!],
+                    Args = [plugin.Name, newest],
                     Type = "info",
                     UserId = owner.Id,
                     Route = "/dashboard/plugins",
@@ -103,10 +105,10 @@ public sealed class UpdateAnnouncer(
 
             configuration.Update<UpdateAnnouncementRecord>(r =>
             {
-                r.Plugins[key] = newest!;
+                r.Plugins[key] = newest;
                 return true;
             });
-            record.Plugins[key] = newest!;
+            record.Plugins[key] = newest;
         }
     }
 

@@ -264,7 +264,7 @@ public class PluginRepositoryController(
             );
 
         PluginVersionEntry? target = string.IsNullOrWhiteSpace(version)
-            ? PluginVersionRules.Newest(entry, OfferedChannel(entry))
+            ? PluginOffer.Of(entry, ChosenChannel(entry.Id), installedVersion: null).Newest
             : repository.FindVersion(pluginId, version);
 
         if (target is null && entry.Versions.Count == 0)
@@ -450,16 +450,22 @@ public class PluginRepositoryController(
         && !name.Contains('\\')
         && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 
+    // Any repository can write an address here, and the owner's browser opens it.
+    private static string? HttpsOnly(string? address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out Uri? parsed)
+        && parsed.Scheme == Uri.UriSchemeHttps
+            ? address
+            : null;
+
     private PluginCatalogueEntryDto Describe(
         PluginRepositoryEntry entry,
         IReadOnlyList<PluginInfo> installed
     )
     {
-        string channel = OfferedChannel(entry);
-        PluginVersionEntry? newest = PluginVersionRules.Newest(entry, channel);
         string? installedVersion = installed
             .FirstOrDefault(plugin => plugin.Id == entry.Id)
             ?.VersionLabel;
+        PluginOffer offer = PluginOffer.Of(entry, ChosenChannel(entry.Id), installedVersion);
 
         return new()
         {
@@ -471,18 +477,20 @@ public class PluginRepositoryController(
             RepositoryName = origin.ListedBy(entry)?.Name,
             OfficialMarketplace = origin.IsFromOfficialMarketplace(entry),
             PublisherId = entry.PublisherId,
+            Category = entry.Category,
+            IconUrl = HttpsOnly(entry.Icon),
+            StoreUrl = HttpsOnly(entry.StoreUrl),
             Versions = entry
                 .Versions.Select(version => new PluginVersionDto(
                     version,
                     SignatureOf(entry, version)
                 ))
                 .ToList(),
-            LatestVersion = newest?.Version,
-            HasRelease = newest is not null,
+            LatestVersion = offer.Newest?.Version,
+            HasRelease = offer.Newest is not null,
             InstalledVersion = installedVersion,
-            Channel = channel,
-            UpdateAvailable =
-                PluginVersionRules.UpdateFor(entry, installedVersion, channel) is not null,
+            Channel = offer.Channel,
+            UpdateAvailable = offer.UpdateAvailable,
         };
     }
 
@@ -496,17 +504,6 @@ public class PluginRepositoryController(
 
     private string ChosenChannel(Ulid pluginId) =>
         installSources?.ChannelOf(pluginId) ?? PluginChannels.Default;
-
-    // A listing shared as a beta has no stable build, so beta is the only channel it offers.
-    private string OfferedChannel(PluginRepositoryEntry entry)
-    {
-        string chosen = ChosenChannel(entry.Id);
-        bool onlyBeta =
-            PluginVersionRules.Newest(entry, chosen) is null
-            && PluginVersionRules.Newest(entry, PluginChannels.Beta) is not null;
-
-        return onlyBeta ? PluginChannels.Beta : chosen;
-    }
 
     // Installing a beta by hand is the owner choosing beta for this plugin.
     private void RememberChannel(Ulid pluginId, PluginVersionEntry installed) =>
