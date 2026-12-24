@@ -194,7 +194,7 @@ public class GridPagesDataTests
     public async Task SpecialPageController_NothingToShow_IsTheEmptyStateOnlyForASpecialWithoutTitles()
     {
         SpecialPageController PageOf() =>
-            new(new TitleListQueries(Catalog.Viewing()), new OverviewQueries(Catalog.Viewing()))
+            new(new TitleListQueries(Catalog.Viewing()), new SpecialInfoQueries(Catalog.Viewing()))
             {
                 ControllerContext = Context(),
             };
@@ -219,21 +219,22 @@ public class GridPagesDataTests
     }
 
     [Fact]
-    public async Task SpecialPageController_Head_IsTheHomeCardOfTheSpecial_AndNothingForAnUnknownOne()
+    public async Task SpecialPageController_InfoHero_NamesTheSpecial_AndIsNothingForAnUnknownOne()
     {
-        SpecialPageController page = new(
-            new TitleListQueries(Catalog.Viewing()),
-            new OverviewQueries(Catalog.Viewing())
-        )
-        {
-            ControllerContext = Context(),
-        };
+        async Task<NMInfoHero?> HeroOf(string id) =>
+            await new SpecialPageController(
+                new TitleListQueries(Catalog.Viewing()),
+                new SpecialInfoQueries(Catalog.Viewing())
+            )
+            {
+                ControllerContext = Context(),
+            }.InfoHero(id);
 
-        NMHomeCard? head = await page.Head(GridPageCatalog.SpecialId.ToString());
+        NMInfoHero? hero = await HeroOf(GridPageCatalog.SpecialId.ToString());
 
-        Assert.Equal("Made Up Special", head?.Title);
-        Assert.Null(await page.Head(Ulid.NewUlid().ToString()));
-        Assert.Null(await page.Head("not-a-ulid"));
+        Assert.Equal("Made Up Special", Assert.IsType<NMTitle>(hero?.Title?.Props).Name);
+        Assert.Null(await HeroOf(Ulid.NewUlid().ToString()));
+        Assert.Null(await HeroOf("not-a-ulid"));
     }
 
     [Fact]

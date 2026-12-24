@@ -42,7 +42,6 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
     [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Desktop)]
     [NotFoundWhenEmpty]
-    [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     [Words(MusicListActions.PlayTitle, MusicListActions.QueueTitle)]
     public async Task<NMMusicHead?> Banner(string id)

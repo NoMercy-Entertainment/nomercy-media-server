@@ -13,6 +13,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.Events.Playback;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Changes;
@@ -33,7 +34,15 @@ public sealed class UserDataChange : EventSubscriber
         Track(
             eventBus.Subscribe<ContinueWatchingRemovedEvent>((removed, _) => Tell(removed.UserId))
         );
+        Track(eventBus.Subscribe<VideoItemSeenEvent>(OnVideoItemSeen));
     }
+
+    // The seen mark leaves the resume point alone, so only what shows the title loads again.
+    private Task OnVideoItemSeen(VideoItemSeenEvent marked, CancellationToken ct) =>
+        _publisher.ToUser(
+            marked.UserId.ToString(),
+            Change.UpdatedThing(Shown.As(marked.ItemType, marked.ItemId))
+        );
 
     private Task Tell(Guid userId) => _publisher.ToUser(userId.ToString(), Change.Of<UserData>());
 }

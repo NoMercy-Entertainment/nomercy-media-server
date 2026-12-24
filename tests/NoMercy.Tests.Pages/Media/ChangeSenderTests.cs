@@ -204,4 +204,34 @@ public sealed class ChangeSenderTests
         SentOnce<UserData>(BudgetDatabase.Caller);
         _publisher.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task A_seen_mark_names_the_title_and_no_whole_slot()
+    {
+        using UserDataChange sender = new(_bus, _publisher.Object);
+
+        await _bus.PublishAsync(
+            new VideoItemSeenEvent
+            {
+                UserId = BudgetDatabase.Caller,
+                ItemId = "11",
+                ItemType = MediaTypes.MovieMediaType,
+                Seen = true,
+            }
+        );
+
+        _publisher.Verify(
+            value =>
+                value.ToUser(
+                    BudgetDatabase.Caller.ToString(),
+                    It.Is<Change>(change =>
+                        change.Changed == null
+                        && change.Updated != null
+                        && change.Updated.SequenceEqual(new[] { "movie/11" })
+                    )
+                ),
+            Times.Once
+        );
+        _publisher.VerifyNoOtherCalls();
+    }
 }

@@ -11,14 +11,15 @@
 
 using NoMercy.Events;
 using NoMercy.Events.Music;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.EventHandlers;
 
 /// <summary>
-/// A like of a track, album or artist tells every device of that user that its music likes changed,
-/// so the rows that show them load again without a page reload.
+/// A like of a track, album or artist tells every device of that user that its music likes
+/// changed: the liked thing loads again alone, and the rows of liked music load whole.
 /// </summary>
 public sealed class MusicLikeChange : EventSubscriber
 {
@@ -31,5 +32,11 @@ public sealed class MusicLikeChange : EventSubscriber
     }
 
     private Task OnMusicItemLiked(MusicItemLikedEvent liked, CancellationToken ct) =>
-        _publisher.ToUser(liked.UserId.ToString(), Change.Of<MusicLike>());
+        _publisher.ToUser(
+            liked.UserId.ToString(),
+            Change.Of<MusicLike>() with
+            {
+                Updated = [Shown.As(liked.ItemType, liked.ItemId.ToString())],
+            }
+        );
 }

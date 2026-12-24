@@ -56,7 +56,9 @@
                     }
                   },
                   "title": "Action",
-                  "id": "/pages/genres/Grid#genres/NMGenreCard"
+                  "id": "/pages/genres/Grid#genres/NMGenreCard:genre/28",
+                  "shows": "genre/28",
+                  "target": "/pages/genres/Grid?only=genre%2F28"
                 }
               },
               {
@@ -74,7 +76,9 @@
                     }
                   },
                   "title": "Comedy",
-                  "id": "/pages/genres/Grid#genres/NMGenreCard~2"
+                  "id": "/pages/genres/Grid#genres/NMGenreCard:genre/12",
+                  "shows": "genre/12",
+                  "target": "/pages/genres/Grid?only=genre%2F12"
                 }
               }
             ],

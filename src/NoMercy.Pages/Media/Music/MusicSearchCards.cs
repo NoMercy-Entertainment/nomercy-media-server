@@ -19,6 +19,8 @@ namespace NoMercy.Pages.Media.Music;
 /// <summary>The music results of a search as kit rows: one carousel per kind, nothing when empty.</summary>
 public static class MusicSearchCards
 {
+    public const string TrackKind = "track";
+
     public static NMCarousel? Row<T>(
         string id,
         Text title,
@@ -36,8 +38,9 @@ public static class MusicSearchCards
     public static NMMusicCard Track(MusicTrackRow row)
     {
         NMMusicCard card = new NMMusicCard()
-            .WithKind("track")
+            .WithKind(TrackKind)
             .WithId(row.Id.ToString())
+            .WithShows(Shown.As(TrackKind, row.Id.ToString()))
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name));
 
         if (row.Artist is not null)

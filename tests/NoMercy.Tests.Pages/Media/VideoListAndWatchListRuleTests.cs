@@ -38,7 +38,8 @@ public class VideoListAndWatchListRuleTests
     [InlineData(typeof(MyListPageController), "Grid", "WatchList")]
     [InlineData(typeof(MyListPageController), "NothingToShow", "WatchList")]
     [InlineData(typeof(InfoPageController), "InfoHero", "WatchList")]
-    [InlineData(typeof(CollectionPageController), "Head", "WatchList")]
+    [InlineData(typeof(CollectionPageController), "InfoHero", "WatchList")]
+    [InlineData(typeof(SpecialPageController), "InfoHero", "WatchList")]
     public void ASlot_UpdatesOnTheChangeOfTheListItShows(Type page, string slot, string change)
     {
         Assert.Contains(change, ChangesOf(page, slot));

@@ -304,7 +304,7 @@ public class CatalogGridPageTests
             .. items.Movies.Select(movie => movie.Id.ToString()),
             .. items.Tvs.Select(show => show.Id.ToString()),
         ];
-        SpecialPageController page = new(Lists, new OverviewQueries(Database.Viewing()))
+        SpecialPageController page = new(Lists, new SpecialInfoQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };

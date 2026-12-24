@@ -39,7 +39,9 @@
                     }
                   },
                   "title": "blues",
-                  "id": "/pages/music/genres/Grid#genres/NMGroupCard"
+                  "id": "/pages/music/genres/Grid#genres/NMGroupCard:genre/<Blues>",
+                  "shows": "genre/<Blues>",
+                  "target": "/pages/music/genres/Grid?only=genre%2F<Blues>"
                 }
               },
               {
@@ -57,7 +59,9 @@
                     }
                   },
                   "title": "rock",
-                  "id": "/pages/music/genres/Grid#genres/NMGroupCard~2"
+                  "id": "/pages/music/genres/Grid#genres/NMGroupCard:genre/<Rock>",
+                  "shows": "genre/<Rock>",
+                  "target": "/pages/music/genres/Grid?only=genre%2F<Rock>"
                 }
               }
             ],

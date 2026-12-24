@@ -179,13 +179,12 @@ public sealed class CollectionOverviewCardTests : IDisposable
     [Fact]
     public async Task Card_OneCollection_IsTheCardOfTheCollectionsRow()
     {
-        OverviewCardRow? card = await new CollectionInfoQueries(_database.Viewing()).Card(
-            SagaId,
-            "nl",
-            default
-        );
+        CollectionInfoQueries queries = new(_database.Viewing(language: "nl"));
 
-        card.Should().Be(await Listed(SagaId, "nl"));
+        TitleSetHead? head = await queries.Head($"{SagaId}", default);
+
+        head?.Card.Should().Be(await Listed(SagaId, "nl"));
+        head.Should().NotBeNull();
     }
 
     [Fact]

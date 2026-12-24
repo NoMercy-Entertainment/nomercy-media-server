@@ -23,6 +23,7 @@ public static class PersonHeads
     public static NMPersonHead From(PersonFacts facts)
     {
         NMPersonHead head = new NMPersonHead()
+            .WithShows(PageCard.From(facts).Shows)
             .WithPersonId(facts.Id.ToString())
             .WithName(facts.Name);
         head = Set(head, facts.Profile, (own, value) => own.WithProfile(value));

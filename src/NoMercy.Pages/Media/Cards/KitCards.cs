@@ -22,7 +22,11 @@ public static class KitCards
 {
     public static NMCard Card(PageCard data)
     {
-        NMCard card = new NMCard().WithTitle(data.Title).WithKind(data.Kind).WithLink(data.Link);
+        NMCard card = new NMCard()
+            .WithShows(data.Shows)
+            .WithTitle(data.Title)
+            .WithKind(data.Kind)
+            .WithLink(data.Link);
 
         if (data.TitleSort.Length > 0)
             card = card.WithTitleSort(data.TitleSort);
@@ -52,16 +56,19 @@ public static class KitCards
     private const string PictureKind = "image";
 
     public static NMCard Poster(TitlePicture picture) =>
-        new NMCard()
-            .WithKind(PictureKind)
+        Picture(picture)
             .WithPoster(picture.FilePath)
             .WithColorPalette(new() { Poster = ColorsOf(picture) });
 
     public static NMCard Backdrop(TitlePicture picture) =>
-        new NMCard()
-            .WithKind(PictureKind)
+        Picture(picture)
             .WithBackdrop(picture.FilePath)
             .WithColorPalette(new() { Backdrop = ColorsOf(picture) });
+
+    private static NMCard Picture(TitlePicture picture) =>
+        new NMCard()
+            .WithShows(Shown.As(PictureKind, picture.FilePath.TrimStart('/')))
+            .WithKind(PictureKind);
 
     private static PaletteColors? ColorsOf(TitlePicture picture) =>
         KitPalette.Of(StoredColorPalette.FromJsonOrNull(picture.ColorPalette)?.Image);
@@ -70,6 +77,7 @@ public static class KitCards
     public static NMGroupCard GroupCard(PageGroup data)
     {
         NMGroupCard card = new NMGroupCard()
+            .WithShows(Shown.As(data.Kind, data.Id))
             .WithTitle(GroupTitle(data))
             .WithSubtitle(new Text(GroupItems, new { count = data.HaveItems }))
             .WithLink(data.Link)
@@ -124,6 +132,7 @@ public static class KitCards
     public static NMHomeCard HomeCard(HeroCard hero)
     {
         NMHomeCard card = new NMHomeCard()
+            .WithShows(hero.Shows)
             .WithTitle(hero.Title)
             .WithOverview(hero.Overview ?? string.Empty)
             .WithBackdrop(hero.Backdrop ?? string.Empty)

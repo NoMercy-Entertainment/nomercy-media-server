@@ -159,11 +159,12 @@ public class HomePageSlotTests
     }
 
     [Fact]
-    public async Task HomeCard_OnADesktop_ALikedTitleHasItsLikeOn()
+    public async Task HomeCard_OnADesktop_ALikedTitleHasItsLikeOnWithAFilledHeart()
     {
         NMHomeCard? card = await PageFor(Screen.Desktop, PageDatabases.Liker).HomeCard();
 
-        Assert.True(card?.Actions?.Single(action => action.Id == "like").IsOn);
+        UiAction? like = card?.Actions?.Single(action => action.Id == "like");
+        Assert.Equal((true, "heartFilled"), (like?.IsOn, like?.Icon));
     }
 
     [Fact]

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Authorization;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Titles;
@@ -28,13 +29,17 @@ public class CollectionHeadPageTests
 
     private static readonly BudgetDatabase Database = GridPageCatalog.Catalog;
 
-    private static CollectionPageController Page(Guid? user = null) =>
+    private static CollectionPageController Page(Guid? user = null, params string[] rights) =>
         new(
             new TitleListQueries(Database.Viewing(user)),
             new CollectionInfoQueries(Database.Viewing(user))
         )
         {
-            ControllerContext = PageDatabases.ContextFor(Screen.Desktop, user: user),
+            ControllerContext = PageDatabases.ContextFor(
+                Screen.Desktop,
+                user: user,
+                rights: rights
+            ),
         };
 
     private static List<string> Ids(NMCarousel? row) =>
@@ -69,11 +74,37 @@ public class CollectionHeadPageTests
     }
 
     [Fact]
-    public async Task Head_HoldsTheCollectionAsOneHeroCard()
+    public async Task InfoHero_ShowsTheYearsAndTheCountOfItsMovies()
     {
-        Assert.NotNull(await Page().Head(CollectionId.ToString()));
-        Assert.Null(await Page().Head("999"));
+        NMInfoHero? hero = await Page().InfoHero(CollectionId.ToString());
+
+        NMFacts facts = Assert.Single(hero!.Info.Select(item => item.Props).OfType<NMFacts>());
+        Assert.Equal((2019, 2020, 2), (facts.Year, facts.LastYear, facts.Total));
+        Assert.Null(await Page().InfoHero("999"));
     }
+
+    [Fact]
+    public async Task InfoHero_OfAViewer_HasNoManagerItems()
+    {
+        NMInfoHero? hero = await Page().InfoHero(CollectionId.ToString());
+
+        Assert.Equal(["watch-list"], MenuOf(hero!));
+    }
+
+    [Fact]
+    public async Task InfoHero_OfAManager_ReadsAgainAddsDeletesAndEdits()
+    {
+        NMInfoHero? hero = await Page(rights: MediaPermissionKeys.CollectionsManage)
+            .InfoHero(CollectionId.ToString());
+
+        Assert.Equal(
+            ["watch-list", "rescan", "refresh", "add-to-library", "delete", "edit"],
+            MenuOf(hero!)
+        );
+    }
+
+    private static IEnumerable<string> MenuOf(NMInfoHero hero) =>
+        hero.Actions!.Single(action => action.Id == "manage").Action.Items!.Select(item => item.Id);
 
     [Fact]
     public async Task ACallerWithoutTheLibrary_GetsNoHeroNoCastAndNoCrew()
@@ -81,7 +112,7 @@ public class CollectionHeadPageTests
         CollectionPageController page = Page(Guid.NewGuid());
         string id = CollectionId.ToString();
 
-        Assert.Null(await page.Head(id));
+        Assert.Null(await page.InfoHero(id));
         Assert.Empty(Ids(await page.Cast(id)));
         Assert.Empty(Ids(await page.Crew(id)));
     }

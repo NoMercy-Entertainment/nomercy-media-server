@@ -1,0 +1,455 @@
+{
+  "key": [
+    "pages",
+    "collection",
+    "601"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "InfoHero"
+      ],
+      "link": "/pages/collection/601/InfoHero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "WatchList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHero",
+          "props": {
+            "backdrop": {
+              "component": "NMBackdrop",
+              "props": {
+                "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMBackdrop"
+              }
+            },
+            "logo": {
+              "component": "NMLogo",
+              "props": {
+                "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMLogo"
+              }
+            },
+            "poster": {
+              "component": "NMCard",
+              "props": {
+                "titleSort": "bravo collection",
+                "link": "/collection/601",
+                "title": "",
+                "kind": "collection",
+                "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMCard:collection/601",
+                "shows": "collection/601",
+                "target": "/pages/collection/601/InfoHero?only=collection%2F601"
+              }
+            },
+            "title": {
+              "component": "NMTitle",
+              "props": {
+                "name": "Bravo",
+                "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMTitle"
+              }
+            },
+            "info": [
+              {
+                "component": "NMFacts",
+                "props": {
+                  "year": 2019,
+                  "lastYear": 2020,
+                  "duration": 0.0,
+                  "voteAverage": 0.0,
+                  "have": 2,
+                  "total": 2,
+                  "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMFacts"
+                }
+              },
+              {
+                "component": "NMOverview",
+                "props": {
+                  "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMOverview"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Genres"
+                  },
+                  "kind": "genre",
+                  "items": [
+                    {
+                      "id": "12",
+                      "name": "Comedy"
+                    },
+                    {
+                      "id": "28",
+                      "name": "Action"
+                    }
+                  ],
+                  "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMTags"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601",
+            "shows": "collection/601",
+            "target": "/pages/collection/601/InfoHero?only=collection%2F601",
+            "actions": [
+              {
+                "id": "play",
+                "title": {
+                  "key": "components.cards.watch"
+                },
+                "icon": "play",
+                "isPrimary": true,
+                "action": {
+                  "kind": "navigate",
+                  "target": "/collection/601/watch"
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/collection/601"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "components.buttons.favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/collection/601/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/collection/601/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "watch-list",
+                "title": {
+                  "key": "components.buttons.add_to_watchlist"
+                },
+                "icon": "bookmarkAdd",
+                "action": {
+                  "kind": "request",
+                  "target": "/collection/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/collection/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": false
+                  }
+                }
+              },
+              {
+                "id": "manage",
+                "title": {
+                  "key": "nav.manage"
+                },
+                "icon": "settings",
+                "action": {
+                  "kind": "menu",
+                  "target": "",
+                  "items": [
+                    {
+                      "id": "rescan",
+                      "title": {
+                        "key": "library.base.rescan_files"
+                      },
+                      "icon": "arrowRefreshHorizontal",
+                      "action": {
+                        "kind": "request",
+                        "target": "/collection/601/rescan",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "refresh",
+                      "title": {
+                        "key": "library.base.refresh_metadata"
+                      },
+                      "icon": "arrowRefreshHorizontal",
+                      "action": {
+                        "kind": "request",
+                        "target": "/collection/601/refresh",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "add-to-library",
+                      "title": {
+                        "key": "Add to library"
+                      },
+                      "icon": "folderAdd",
+                      "action": {
+                        "kind": "request",
+                        "target": "/collection/601/add",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "delete",
+                      "title": {
+                        "key": "common.delete"
+                      },
+                      "icon": "folderRemove",
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "request",
+                        "target": "/collection/601",
+                        "method": "DELETE",
+                        "confirm": {
+                          "key": "library.base.delete_title_confirm"
+                        }
+                      }
+                    },
+                    {
+                      "id": "edit",
+                      "title": {
+                        "key": "library.base.edit_on_tmdb"
+                      },
+                      "icon": "edit",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "https://www.themoviedb.org/collection/601/edit"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Grid"
+      ],
+      "link": "/pages/collection/601/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-302.jpg",
+                  "haveItems": 1,
+                  "titleSort": "charlie film",
+                  "link": "/movie/302",
+                  "logo": "/logo-302.png",
+                  "numberOfItems": 1,
+                  "overview": "About Charlie Film.",
+                  "poster": "/p-302.jpg",
+                  "title": "Charlie Film",
+                  "kind": "movie",
+                  "id": "/pages/collection/601/Grid#collection-parts/NMCard:movie/302",
+                  "shows": "movie/302",
+                  "target": "/pages/collection/601/Grid?only=movie%2F302"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "titleSort": "alpha film",
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/collection/601/Grid#collection-parts/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/collection/601/Grid?only=movie%2F301"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/Grid#collection-parts"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "NothingToShow"
+      ],
+      "link": "/pages/collection/601/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Cast"
+      ],
+      "link": "/pages/collection/601/Cast",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Cast"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7002",
+                  "title": "Bob Placeholder",
+                  "kind": "person",
+                  "id": "/pages/collection/601/Cast#NMCarousel/NMCard:person/7002",
+                  "shows": "person/7002",
+                  "target": "/pages/collection/601/Cast?only=person%2F7002"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/Cast#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Crew"
+      ],
+      "link": "/pages/collection/601/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Posters"
+      ],
+      "link": "/pages/collection/601/Posters",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Posters"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "colorPalette": {},
+                  "poster": "/x-301.jpg",
+                  "kind": "image",
+                  "id": "/pages/collection/601/Posters#NMCarousel/NMCard:image/x-301.jpg",
+                  "shows": "image/x-301.jpg",
+                  "target": "/pages/collection/601/Posters?only=image%2Fx-301.jpg"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "colorPalette": {},
+                  "poster": "/x-302.jpg",
+                  "kind": "image",
+                  "id": "/pages/collection/601/Posters#NMCarousel/NMCard:image/x-302.jpg",
+                  "shows": "image/x-302.jpg",
+                  "target": "/pages/collection/601/Posters?only=image%2Fx-302.jpg"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/Posters#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Backdrops"
+      ],
+      "link": "/pages/collection/601/Backdrops",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

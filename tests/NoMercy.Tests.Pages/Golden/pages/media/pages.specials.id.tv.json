@@ -1,0 +1,267 @@
+{
+  "key": [
+    "pages",
+    "specials",
+    "<id-1>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "BigPicture"
+      ],
+      "link": "/pages/specials/<id-1>/BigPicture",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "",
+            "logo": "",
+            "overview": "",
+            "title": "Made Up Special",
+            "id": "/pages/specials/<id-1>/BigPicture#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "InfoHero"
+      ],
+      "link": "/pages/specials/<id-1>/InfoHero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "WatchList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHero",
+          "props": {
+            "info": [],
+            "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>",
+            "shows": "specials/<id-1>",
+            "target": "/pages/specials/<id-1>/InfoHero?only=specials%2F<id-1>",
+            "actions": [
+              {
+                "id": "play",
+                "title": {
+                  "key": "components.cards.watch"
+                },
+                "icon": "play",
+                "isPrimary": true,
+                "action": {
+                  "kind": "navigate",
+                  "target": "/specials/<id-1>/watch"
+                }
+              },
+              {
+                "id": "watch-list",
+                "title": {
+                  "key": "components.buttons.add_to_watchlist"
+                },
+                "icon": "bookmarkAdd",
+                "action": {
+                  "kind": "request",
+                  "target": "/specials/<id-1>/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/specials/<id-1>/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Grid"
+      ],
+      "link": "/pages/specials/<id-1>/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "titleSort": "alpha film",
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/specials/<id-1>/Grid?only=movie%2F301"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-302.jpg",
+                  "haveItems": 1,
+                  "titleSort": "charlie film",
+                  "link": "/movie/302",
+                  "logo": "/logo-302.png",
+                  "numberOfItems": 1,
+                  "overview": "About Charlie Film.",
+                  "poster": "/p-302.jpg",
+                  "title": "Charlie Film",
+                  "kind": "movie",
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard:movie/302",
+                  "shows": "movie/302",
+                  "target": "/pages/specials/<id-1>/Grid?only=movie%2F302"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "titleSort": "show 0001",
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard:tv/2001",
+                  "shows": "tv/2001",
+                  "target": "/pages/specials/<id-1>/Grid?only=tv%2F2001"
+                }
+              }
+            ],
+            "id": "/pages/specials/<id-1>/Grid#special-items"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "NothingToShow"
+      ],
+      "link": "/pages/specials/<id-1>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Cast"
+      ],
+      "link": "/pages/specials/<id-1>/Cast",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Cast"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7001",
+                  "title": "Ann Placeholder",
+                  "kind": "person",
+                  "id": "/pages/specials/<id-1>/Cast#NMCarousel/NMCard:person/7001",
+                  "shows": "person/7001",
+                  "target": "/pages/specials/<id-1>/Cast?only=person%2F7001"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7002",
+                  "title": "Bob Placeholder",
+                  "kind": "person",
+                  "id": "/pages/specials/<id-1>/Cast#NMCarousel/NMCard:person/7002",
+                  "shows": "person/7002",
+                  "target": "/pages/specials/<id-1>/Cast?only=person%2F7002"
+                }
+              }
+            ],
+            "id": "/pages/specials/<id-1>/Cast#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Crew"
+      ],
+      "link": "/pages/specials/<id-1>/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

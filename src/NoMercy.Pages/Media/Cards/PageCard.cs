@@ -43,6 +43,9 @@ public sealed record PageCard
     public DateTime? Added { get; init; }
     public bool HasDied { get; init; }
 
+    /// <summary>The thing the card shows, so a change of it reaches this card alone.</summary>
+    public string Shows => Shown.As(Kind, Id);
+
     public static PageCard From(TitleCardRow row) =>
         Faced(
             row,
@@ -169,6 +172,7 @@ public sealed record PageCard
 /// <summary>The one title a home card or a hero leads with.</summary>
 public sealed record HeroCard
 {
+    public required string Shows { get; init; }
     public required string Title { get; init; }
     public required string Link { get; init; }
     public string? Overview { get; init; }
@@ -181,6 +185,7 @@ public sealed record HeroCard
     public static HeroCard From(PageCard card) =>
         new()
         {
+            Shows = card.Shows,
             Title = card.Title,
             Link = card.Link,
             Overview = card.Overview,

@@ -48,7 +48,8 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
         };
 }
 
-/// <summary>A head and one track list that follow the likes and the libraries, above the page's own rows.</summary>
+/// <summary>A head and one track list that follow the libraries, above the page's own rows.</summary>
+/// <remarks>A like loads the one head or row that shows the liked thing, never a whole slot.</remarks>
 public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailPage(queries)
 {
     protected abstract Task<MusicHeadRow?> HeadRow(Guid id);
@@ -60,7 +61,6 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
     [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [NotFoundWhenEmpty]
-    [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     [Words(
         MusicHeads.AlbumKind,
@@ -79,7 +79,6 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
     [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Tv)]
     [NotFoundWhenEmpty]
-    [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     [Words(
         MusicHeads.AlbumKind,
@@ -103,14 +102,12 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
 
     [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
-    [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     [Words(MusicListActions.PlayTitle, MusicListActions.QueueTitle)]
     public virtual async Task<NMTrackList?> Tracks(string id) =>
         MusicTrackRows.List(ListOf(IdOf(id)), await HeadRow(IdOf(id)), await Lines(IdOf(id)));
 
     [Slot(Order = AbovePageSlots)]
-    [UpdateOn<MusicLike>]
     [UpdateOn<Library>]
     [Words(OffsetGridPage.NothingTitle, OffsetGridPage.NothingMessage)]
     public virtual Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Lines(IdOf(id)));

@@ -105,7 +105,9 @@
                   "poster": "/p-11.jpg",
                   "title": "Test Film",
                   "kind": "movie",
-                  "id": "/pages/home/Genres#genre_28/NMCard"
+                  "id": "/pages/home/Genres#genre_28/NMCard:movie/11",
+                  "shows": "movie/11",
+                  "target": "/pages/home/Genres?only=movie%2F11"
                 }
               }
             ],

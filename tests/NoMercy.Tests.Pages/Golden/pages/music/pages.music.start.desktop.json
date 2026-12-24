@@ -116,7 +116,9 @@
                     }
                   },
                   "title": "Mix A",
-                  "id": "/pages/music/start/Playlists#playlists/NMMusicCard"
+                  "id": "/pages/music/start/Playlists#playlists/NMMusicCard:playlist/<id-1>",
+                  "shows": "playlist/<id-1>",
+                  "target": "/pages/music/start/Playlists?only=playlist%2F<id-1>"
                 }
               },
               {
@@ -131,7 +133,9 @@
                     }
                   },
                   "title": "Mix B",
-                  "id": "/pages/music/start/Playlists#playlists/NMMusicCard~2"
+                  "id": "/pages/music/start/Playlists#playlists/NMMusicCard:playlist/<id-2>",
+                  "shows": "playlist/<id-2>",
+                  "target": "/pages/music/start/Playlists?only=playlist%2F<id-2>"
                 }
               }
             ],
@@ -195,7 +199,9 @@
                     }
                   },
                   "title": "Alpha No Length",
-                  "id": "/pages/music/start/Albums#albums/NMMusicCard"
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard:album/<id-3>",
+                  "shows": "album/<id-3>",
+                  "target": "/pages/music/start/Albums?only=album%2F<id-3>"
                 }
               },
               {
@@ -211,7 +217,9 @@
                     }
                   },
                   "title": "Zulu Album",
-                  "id": "/pages/music/start/Albums#albums/NMMusicCard~2"
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard:album/<id-4>",
+                  "shows": "album/<id-4>",
+                  "target": "/pages/music/start/Albums?only=album%2F<id-4>"
                 }
               },
               {
@@ -227,7 +235,9 @@
                     }
                   },
                   "title": "Alpha Album",
-                  "id": "/pages/music/start/Albums#albums/NMMusicCard~3"
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard:album/<id-5>",
+                  "shows": "album/<id-5>",
+                  "target": "/pages/music/start/Albums?only=album%2F<id-5>"
                 }
               },
               {
@@ -243,7 +253,9 @@
                     }
                   },
                   "title": "9 Lives",
-                  "id": "/pages/music/start/Albums#albums/NMMusicCard~4"
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard:album/<id-6>",
+                  "shows": "album/<id-6>",
+                  "target": "/pages/music/start/Albums?only=album%2F<id-6>"
                 }
               }
             ],

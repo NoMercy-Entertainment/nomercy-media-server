@@ -14,7 +14,6 @@ library.movies.json | page lacks | NMCard props.menu[].icon: string
 library.movies.json | page lacks | NMCard props.menu[].id: string
 library.movies.json | page lacks | NMCard props.menu[].title: object
 library.movies.json | page lacks | NMCard props.menu[].title.key: string
-library.movies.json | page lacks | NMCard props.shows: string
 library.movies.json | page lacks | NMCard props.year: integer
 library.movies.json | page lacks | NMGrid props.next: string
 library.movies.json | page lacks | slot Titles has NMGrid
@@ -25,6 +24,7 @@ library.movies.json | only page | NMCard props.haveItems: integer
 library.movies.json | only page | NMCard props.kind: string
 library.movies.json | only page | NMCard props.logo: string
 library.movies.json | only page | NMCard props.numberOfItems: integer
+library.movies.json | only page | NMCard props.target: string
 library.movies.json | only page | NMCard props.titleSort: string
 library.movies.json | only page | NMLetterIndex props: object
 library.movies.json | only page | NMLetterIndex props.id: string
@@ -57,7 +57,6 @@ library.movies.tv.json | page lacks | NMCard props.menu[].icon: string
 library.movies.tv.json | page lacks | NMCard props.menu[].id: string
 library.movies.tv.json | page lacks | NMCard props.menu[].title: object
 library.movies.tv.json | page lacks | NMCard props.menu[].title.key: string
-library.movies.tv.json | page lacks | NMCard props.shows: string
 library.movies.tv.json | page lacks | NMCard props.year: integer
 library.movies.tv.json | page lacks | NMGrid props: object
 library.movies.tv.json | page lacks | NMGrid props.id: string
@@ -72,6 +71,7 @@ library.movies.tv.json | only page | NMCard props.haveItems: integer
 library.movies.tv.json | only page | NMCard props.kind: string
 library.movies.tv.json | only page | NMCard props.logo: string
 library.movies.tv.json | only page | NMCard props.numberOfItems: integer
+library.movies.tv.json | only page | NMCard props.target: string
 library.movies.tv.json | only page | NMCard props.titleSort: string
 library.movies.tv.json | only page | NMCarousel props: object
 library.movies.tv.json | only page | NMCarousel props.id: string

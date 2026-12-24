@@ -351,13 +351,11 @@ public class MusicDetailPageTests
         Assert.False(JObject.FromObject(like.Undo!.Body!)["value"]?.Value<bool>());
     }
 
+    // On the page of liked songs a like adds or takes a row; elsewhere it changes one row.
     [Fact]
-    public void MusicLike_RefreshesTheHeadsAndTheTrackLists()
+    public void MusicLike_RefreshesOnlyTheListOfLikedSongs()
     {
-        Assert.Equal(
-            ["Head", "NothingToShow", "Tracks", "TvTracks"],
-            SlotsChangedBy(typeof(AlbumPageController), "MusicLike")
-        );
+        Assert.Empty(SlotsChangedBy(typeof(AlbumPageController), "MusicLike"));
         Assert.Equal(
             ["Head", "NothingToShow", "Tracks", "TvTracks"],
             SlotsChangedBy(typeof(LikedTracksPageController), "MusicLike")

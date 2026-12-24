@@ -47,7 +47,9 @@
                       "year": 2022
                     }
                   },
-                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard"
+                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard:anime-season/3",
+                  "shows": "anime-season/3",
+                  "target": "/pages/anime/seasons/Grid?only=anime-season%2F3"
                 }
               },
               {
@@ -80,7 +82,9 @@
                       "year": 2022
                     }
                   },
-                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard~2"
+                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard:anime-season/2",
+                  "shows": "anime-season/2",
+                  "target": "/pages/anime/seasons/Grid?only=anime-season%2F2"
                 }
               },
               {
@@ -113,7 +117,9 @@
                       "year": 2021
                     }
                   },
-                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard~3"
+                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard:anime-season/1",
+                  "shows": "anime-season/1",
+                  "target": "/pages/anime/seasons/Grid?only=anime-season%2F1"
                 }
               }
             ],

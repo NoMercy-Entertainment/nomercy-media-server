@@ -32,7 +32,6 @@ libraries.latest.json | page lacks | NMCard props.rating: object
 libraries.latest.json | page lacks | NMCard props.rating.country: string
 libraries.latest.json | page lacks | NMCard props.rating.image: string
 libraries.latest.json | page lacks | NMCard props.rating.rating: string
-libraries.latest.json | page lacks | NMCard props.shows: string
 libraries.latest.json | page lacks | NMCard props.year: integer
 libraries.latest.json | page lacks | NMCarousel props.title.values: object
 libraries.latest.json | page lacks | NMCarousel props.title.values.library: string
@@ -44,6 +43,7 @@ libraries.latest.json | only page | NMCard props.subtitle: object
 libraries.latest.json | only page | NMCard props.subtitle.key: string
 libraries.latest.json | only page | NMCard props.subtitle.values: object
 libraries.latest.json | only page | NMCard props.subtitle.values.count: integer
+libraries.latest.json | only page | NMCard props.target: string
 libraries.latest.json | only page | NMCarousel props.moreLinkText: object
 libraries.latest.json | only page | NMCarousel props.moreLinkText.key: string
 libraries.latest.json | only page | NMCarousel props.title: string
@@ -56,6 +56,8 @@ libraries.latest.json | only page | NMHomeCard props.logo: string
 libraries.latest.json | only page | NMHomeCard props.overview: string
 libraries.latest.json | only page | NMHomeCard props.poster: string
 libraries.latest.json | only page | NMHomeCard props.posterIsTextless: boolean
+libraries.latest.json | only page | NMHomeCard props.shows: string
+libraries.latest.json | only page | NMHomeCard props.target: string
 libraries.latest.json | only page | NMHomeCard props.title: string
 libraries.latest.json | only page | slot Anime link /pages/libraries/Anime
 libraries.latest.json | only page | slot Anime update [{"when":"changed","data":"Library"}]
@@ -80,10 +82,12 @@ libraries.latest.tv.json | only page | NMCard props.logo: string
 libraries.latest.tv.json | only page | NMCard props.numberOfItems: integer
 libraries.latest.tv.json | only page | NMCard props.overview: string
 libraries.latest.tv.json | only page | NMCard props.poster: string
+libraries.latest.tv.json | only page | NMCard props.shows: string
 libraries.latest.tv.json | only page | NMCard props.subtitle: object
 libraries.latest.tv.json | only page | NMCard props.subtitle.key: string
 libraries.latest.tv.json | only page | NMCard props.subtitle.values: object
 libraries.latest.tv.json | only page | NMCard props.subtitle.values.count: integer
+libraries.latest.tv.json | only page | NMCard props.target: string
 libraries.latest.tv.json | only page | NMCard props.title: string
 libraries.latest.tv.json | only page | NMCard props.titleSort: string
 libraries.latest.tv.json | only page | NMCarousel props: object

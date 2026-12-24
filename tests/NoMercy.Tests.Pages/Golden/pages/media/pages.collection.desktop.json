@@ -31,7 +31,9 @@
                   "numberOfItems": 2,
                   "title": "Bravo",
                   "kind": "collection",
-                  "id": "/pages/collection/Grid#collections/NMCard"
+                  "id": "/pages/collection/Grid#collections/NMCard:collection/601",
+                  "shows": "collection/601",
+                  "target": "/pages/collection/Grid?only=collection%2F601"
                 }
               }
             ],

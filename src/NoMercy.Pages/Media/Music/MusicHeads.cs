@@ -83,6 +83,7 @@ public static class MusicHeads
 
     private static NMMusicHead Counted(MusicTrackList list, IReadOnlyList<MusicTrackLine> lines) =>
         new NMMusicHead()
+            .WithShows(list.Shows)
             .WithTrackCount(lines.Count)
             .WithDuration(lines.Sum(line => line.Seconds ?? 0))
             .WithLink(list.Link.OriginalString);

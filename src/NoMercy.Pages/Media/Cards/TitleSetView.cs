@@ -1,0 +1,94 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit.Own;
+using NoMercy.Rune;
+
+namespace NoMercy.Pages.Media.Cards;
+
+/// <summary>The hero of a collection or a special, built from the same parts as the hero of a title.</summary>
+public static class TitleSetView
+{
+    /// <summary>The picture, logo and overview of the set as a TV page draws them.</summary>
+    public static NMHero ToBigPicture(this TitleSetHead head) =>
+        KitCards.Hero(HeroCard.From(PageCard.From(head.Card)));
+
+    /// <param name="managerItems">What the account may do with the record; empty for a viewer</param>
+    public static NMInfoHero ToInfoHero(
+        this TitleSetHead head,
+        Screen screen,
+        UiAction[] managerItems
+    )
+    {
+        PageCard card = PageCard.From(head.Card);
+        Uri link = new(card.Link, UriKind.Relative);
+        UiAction play = PlayFor(screen, card, link);
+
+        NMInfoHero view = screen switch
+        {
+            Screen.Tv => new NMInfoHero().WithControls(
+                play,
+                HeroParts.TvWatchList(link, head.OnWatchList)
+            ),
+            _ => HeroParts
+                .Pictured(card, card.Backdrop)
+                .WithInfo(InfoItems(card, head.Facts, screen))
+                .WithControls([
+                    play,
+                    TitleActions.Share(link),
+                    TitleActions.Like(link, head.Liked),
+                    .. HeroParts.ListButtons(screen, link, head.OnWatchList, [], managerItems),
+                ]),
+        };
+
+        return view.WithShows(card.Shows);
+    }
+
+    // Only the desktop page says that it cannot play with an icon of its own.
+    private static UiAction PlayFor(Screen screen, PageCard card, Uri link) =>
+        (screen, card.HaveItems) switch
+        {
+            (_, > 0) => TitleActions.Play(link, available: true, nextUp: null),
+            (Screen.Desktop, _) => TitleActions.Play(link, available: false, nextUp: null),
+            _ => TitleActions.Unavailable(link),
+        };
+
+    private static IEnumerable<IComponent?> InfoItems(
+        PageCard card,
+        TitleSetFacts facts,
+        Screen screen
+    ) =>
+        [
+            NMFacts.From(HeroFactsOf(card, facts)),
+            NMOverview.From(card.Overview),
+            NMTags.From(
+                new TagList(TagKind.Genre, [.. facts.Genres.Select(genre => genre.ToTag())])
+            ),
+            screen switch
+            {
+                Screen.Desktop => NMCredit.From(InfoHeroView.CreditLine),
+                _ => null,
+            },
+        ];
+
+    // Today's pages show no vote of a set; 0 is "no vote" and draws nothing.
+    private static HeroFacts HeroFactsOf(PageCard card, TitleSetFacts facts) =>
+        new(
+            Year: facts.FirstYear ?? 0,
+            DurationSeconds: facts.DurationSeconds,
+            VoteAverage: 0,
+            Certification: facts.Certification,
+            Have: card.HaveItems,
+            Total: card.NumberOfItems,
+            LastYear: facts.LastYear
+        );
+}

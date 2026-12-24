@@ -28,6 +28,8 @@ namespace NoMercy.Pages.Media.Grids;
 [Page("pages/genres")]
 public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListRow>
 {
+    private const string GenreKind = "genre";
+
     protected override string GridId => "genres";
 
     protected override Task<List<GenreListRow>> All() =>
@@ -38,9 +40,10 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
         int held = row.MoviesWithVideo + row.TvShowsWithVideo;
 
         return new NMGenreCard()
+            .WithShows(Shown.As(GenreKind, row.Id))
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
             .WithSubtitle(KitCards.CountOf(held))
-            .WithKind("genre")
+            .WithKind(GenreKind)
             .WithIconKey(row.Canonical)
             .WithLink($"/genres/{row.Id}")
             .WithHaveItems(held)

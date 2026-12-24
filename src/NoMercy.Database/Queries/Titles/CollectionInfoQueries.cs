@@ -9,95 +9,37 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Queries.Overview;
-using NoMercy.Database.Queries.People;
 using NoMercy.Database.Viewers;
 
 namespace NoMercy.Database.Queries.Titles;
 
-/// <summary>
-/// The blocks of one collection page. Every read is empty for a collection in a library the user
-/// cannot see: today's GET /collection/{id} sends them to anyone who asks.
-/// </summary>
-public sealed class CollectionInfoQueries(ViewerContexts contexts)
+/// <summary>The blocks of one collection page: the movies of one series.</summary>
+public sealed class CollectionInfoQueries(ViewerContexts contexts) : TitleSetQueries(contexts)
 {
-    // How many people a row holds, as today's collection page.
-    private const int PeopleLimit = 50;
+    protected override int PicturesPerTitle => int.MaxValue;
 
-    /// <summary>The card of the collection itself, or null when the user cannot see it.</summary>
-    public async Task<OverviewCardRow?> Card(int id, string? language, CancellationToken ct)
+    protected override TitleSet? SetOf(MediaContext context, string id)
     {
-        await using MediaContext context = await contexts.Open(ct);
+        if (!int.TryParse(id, out int key))
+            return null;
 
-        return await context
-            .Collections.Where(collection => collection.Id == id)
-            .AsCards(language)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(ct);
-    }
+        IQueryable<Collection> collection = context.Collections.Where(row => row.Id == key);
+        IQueryable<int> movies = collection
+            .SelectMany(row => row.CollectionMovies)
+            .Select(link => link.MovieId);
 
-    /// <summary>Whether the user likes the collection, and whether it is on the watch list.</summary>
-    public async Task<(bool Liked, bool OnWatchList)> Marks(
-        Guid userId,
-        int id,
-        CancellationToken ct
-    )
-    {
-        await using MediaContext context = await contexts.Open(ct);
-
-        return (
-            await context
-                .Set<CollectionUser>()
-                .AnyAsync(row => row.CollectionId == id && row.UserId == userId, ct),
-            await context
-                .WatchListItems.Where(item => item.CollectionId == id)
-                .AnyAsync(item => item.UserId == userId, ct)
-        );
-    }
-
-    /// <summary>The people who act in the movies of the collection, by role order, each once.</summary>
-    public Task<List<PersonRow>> Cast(int id, CancellationToken ct) =>
-        Seen(
-            id,
-            (context, movies) =>
-                context
-                    .Casts.Where(cast => movies.Contains(cast.MovieId))
-                    .ByRole()
-                    .EachOnce(PeopleLimit, ct),
-            ct
-        );
-
-    /// <summary>The people who made the movies of the collection, by job order, each once.</summary>
-    public Task<List<PersonRow>> Crew(int id, CancellationToken ct) =>
-        Seen(
-            id,
-            (context, movies) =>
-                context
-                    .Crews.Where(crew => movies.Contains(crew.MovieId))
-                    .ByJob()
-                    .EachOnce(PeopleLimit, ct),
-            ct
-        );
-
-    private async Task<List<PersonRow>> Seen(
-        int id,
-        Func<MediaContext, List<int?>, Task<List<PersonRow>>> read,
-        CancellationToken ct
-    )
-    {
-        await using MediaContext context = await contexts.Open(ct);
-
-        if (!await context.Collections.AnyAsync(row => row.Id == id, ct))
-            return [];
-
-        List<int?> movies = await context
-            .Set<CollectionMovie>()
-            .Where(link => link.CollectionId == id)
-            .Select(link => (int?)link.MovieId)
-            .ToListAsync(ct);
-
-        return await read(context, movies);
+        return new()
+        {
+            Card = collection.AsCards(Viewer.Language),
+            Movies = context.Movies.Where(movie => movies.Contains(movie.Id)),
+            Shows = context.Tvs.Where(_ => false),
+            Episodes = context.Episodes.Where(_ => false),
+            Likes = collection.SelectMany(row => row.CollectionUser).Select(like => like.UserId),
+            Watchers = context
+                .WatchListItems.Where(item => item.CollectionId == key)
+                .Select(item => item.UserId),
+        };
     }
 }

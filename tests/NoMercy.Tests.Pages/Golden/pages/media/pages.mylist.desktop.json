@@ -39,7 +39,9 @@
                   "poster": "/p-401.jpg",
                   "title": "Delta Film",
                   "kind": "movie",
-                  "id": "/pages/mylist/Grid#mylist/NMCard"
+                  "id": "/pages/mylist/Grid#mylist/NMCard:movie/401",
+                  "shows": "movie/401",
+                  "target": "/pages/mylist/Grid?only=movie%2F401"
                 }
               }
             ],

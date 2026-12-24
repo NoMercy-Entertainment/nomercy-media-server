@@ -53,33 +53,8 @@ public class InfoPageController(
 
     [Slot]
     [NotFoundWhenEmpty]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
-    [Words(
-        TitleActions.FavoriteTitle,
-        TitleActions.WatchListTitle,
-        TitleActions.RemoveWatchListTitle,
-        TitleActions.PlayTitle,
-        TitleActions.ResumeTitle,
-        TitleActions.NotAvailableTitle,
-        TitleActions.UnavailableTitle,
-        TitleActions.WatchOptionsTitle,
-        TitleActions.TrailerTitle,
-        TitleActions.SeenTitle,
-        TitleActions.ShareTitle,
-        TitleActions.AddToListTitle,
-        TitleActions.NoListsTitle,
-        TitleActions.ManageTitle,
-        TitleActions.MoreTitle,
-        TitleActions.RescanTitle,
-        TitleActions.RefreshTitle,
-        TitleActions.DeleteTitle,
-        TitleActions.EditTitle,
-        TitleActions.DeleteConfirm,
-        TitleActions.AddToLibraryTitle,
-        TitleActions.MissingTitle,
-        InfoHeroView.ExternalLinksTitle,
-        InfoHeroView.CreditLine
-    )]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<WatchList>]
+    [Words(InfoHeroView.ExternalLinksTitle, InfoHeroView.CreditLine)]
     public async Task<NMInfoHero?> InfoHero(string kind, string id)
     {
         InfoHeroRow? hero = await HeroLoad(kind, id);
@@ -141,21 +116,19 @@ public class InfoPageController(
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    public async Task<NMCarousel?> Cast(string kind, string id)
-    {
-        List<PersonRow> people = await infoPageProvider.Cast(kind, RouteId.Number(id), Aborted);
-
-        return CardRows.From(RowKind.Cast, people.Select(PageCard.From));
-    }
+    public async Task<NMCarousel?> Cast(string kind, string id) =>
+        CardRows.People(
+            RowKind.Cast,
+            await infoPageProvider.Cast(kind, RouteId.Number(id), Aborted)
+        );
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    public async Task<NMCarousel?> Crew(string kind, string id)
-    {
-        List<PersonRow> people = await infoPageProvider.Crew(kind, RouteId.Number(id), Aborted);
-
-        return CardRows.From(RowKind.Crew, people.Select(PageCard.From));
-    }
+    public async Task<NMCarousel?> Crew(string kind, string id) =>
+        CardRows.People(
+            RowKind.Crew,
+            await infoPageProvider.Crew(kind, RouteId.Number(id), Aborted)
+        );
 
     // The TV page ends at the crew, as today: the picture and related rows are for the other screens.
     [Slot]

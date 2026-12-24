@@ -12,6 +12,7 @@
 using System.Reflection;
 using Moq;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Kit;
@@ -52,6 +53,7 @@ public class LibrariesPageSlotTests
         return new(
             new LibraryQueries(source.Viewing()),
             new OverviewQueries(source.Viewing()),
+            new GenreQueries(source.Viewing()),
             new AnimeGroupQueries(source.Viewing()),
             new AnimeCarouselSettings(NoSettings),
             TimeProvider.System

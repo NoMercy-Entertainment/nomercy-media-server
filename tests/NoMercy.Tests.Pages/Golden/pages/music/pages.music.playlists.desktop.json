@@ -36,7 +36,9 @@
                     }
                   },
                   "title": "Road Mix",
-                  "id": "/pages/music/playlists/Grid#playlists/NMMusicCard"
+                  "id": "/pages/music/playlists/Grid#playlists/NMMusicCard:playlist/<RoadMix>",
+                  "shows": "playlist/<RoadMix>",
+                  "target": "/pages/music/playlists/Grid?only=playlist%2F<RoadMix>"
                 }
               }
             ],

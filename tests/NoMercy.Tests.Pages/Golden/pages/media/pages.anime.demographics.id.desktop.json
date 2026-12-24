@@ -39,7 +39,9 @@
                   "poster": "/p-301.jpg",
                   "title": "Alpha Film",
                   "kind": "movie",
-                  "id": "/pages/anime/demographics/1/Grid#anime-demographic-items/NMCard"
+                  "id": "/pages/anime/demographics/1/Grid#anime-demographic-items/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/anime/demographics/1/Grid?only=movie%2F301"
                 }
               }
             ],

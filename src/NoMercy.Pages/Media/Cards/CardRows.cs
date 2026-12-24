@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.People;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
 
@@ -20,6 +21,10 @@ public static class CardRows
     /// <summary>A known row: the kit gives it its title, and an empty row is left out by its definition.</summary>
     public static NMCarousel From(RowKind kind, IEnumerable<PageCard> cards) =>
         NMCarousel.From(kind, cards.Select(KitCards.Card));
+
+    /// <summary>A known row of people: the cast or the crew.</summary>
+    public static NMCarousel People(RowKind kind, IEnumerable<PersonRow> people) =>
+        From(kind, people.Select(PageCard.From));
 
     public static NMCarousel? From(Text title, IEnumerable<PageCard> cards)
     {

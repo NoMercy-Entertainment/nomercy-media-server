@@ -26,12 +26,15 @@ public static class MusicListActions
     private const string TypeField = "type";
     private const string ListIdField = "listId";
     private const string TrackIdField = "trackId";
+    private const string PlayIcon = "play";
     private const string QueueIcon = "add";
 
     /// <summary>The buttons of the list: play from the first track, share, and like and add where a list has them.</summary>
     public static UiAction?[] Of(MusicTrackList list, Guid firstTrack, bool isLiked) =>
         [
-            Play(NMTrackList.ActionIds.MusicListPlay, firstTrack, list).WithTitle(PlayTitle),
+            Play(NMTrackList.ActionIds.MusicListPlay, firstTrack, list)
+                .WithTitle(PlayTitle)
+                .WithIcon(PlayIcon),
             TitleActions.Share(list.Link),
             list.IsRecord switch
             {

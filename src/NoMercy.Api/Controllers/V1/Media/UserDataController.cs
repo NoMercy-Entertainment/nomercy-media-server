@@ -184,6 +184,8 @@ public class UserDataController(
         if (added is null)
             return NotFoundResponse("Item not found");
 
+        await TellSeen(userId, body, seen: true);
+
         WatchStatus status = await watchHistoryRepository.GetStatusAsync(
             userId,
             body.Type,
@@ -205,6 +207,7 @@ public class UserDataController(
             return BadRequestResponse("Invalid id for the requested type");
 
         await watchHistoryEdits.ClearSeenAsync(userId, body.Type, intId, ulidId);
+        await TellSeen(userId, body, seen: false);
 
         return Ok(
             new StatusResponseDto<WatchHistoryDto>
@@ -213,6 +216,17 @@ public class UserDataController(
             }
         );
     }
+
+    private Task TellSeen(Guid userId, FavoriteRequest body, bool seen) =>
+        eventBus.PublishAsync(
+            new VideoItemSeenEvent
+            {
+                UserId = userId,
+                ItemId = body.Id,
+                ItemType = body.Type,
+                Seen = seen,
+            }
+        );
 
     [HttpGet]
     [Route("favorites")]

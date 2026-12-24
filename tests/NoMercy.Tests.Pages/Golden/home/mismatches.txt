@@ -48,7 +48,6 @@ home.desktop.json | page lacks | NMCard props.rating: object
 home.desktop.json | page lacks | NMCard props.rating.country: string
 home.desktop.json | page lacks | NMCard props.rating.image: string
 home.desktop.json | page lacks | NMCard props.rating.rating: string
-home.desktop.json | page lacks | NMCard props.shows: string
 home.desktop.json | page lacks | NMCard props.year: integer
 home.desktop.json | page lacks | NMHomeCard props.actions[].isPrimary: boolean
 home.desktop.json | page lacks | NMHomeCard props.colorPalette: object
@@ -71,7 +70,6 @@ home.desktop.json | page lacks | NMHomeCard props.rating: object
 home.desktop.json | page lacks | NMHomeCard props.rating.country: string
 home.desktop.json | page lacks | NMHomeCard props.rating.image: string
 home.desktop.json | page lacks | NMHomeCard props.rating.rating: string
-home.desktop.json | page lacks | NMHomeCard props.shows: string
 home.desktop.json | page lacks | NMHomeCard props.year: integer
 home.desktop.json | page lacks | slot continue has NMCarousel
 home.desktop.json | page lacks | slot continue link /home/continue
@@ -84,6 +82,7 @@ home.desktop.json | page lacks | slot latest link /libraries/latest
 home.desktop.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
 home.desktop.json | page lacks | slot NothingToShow link /home/NothingToShow
 home.desktop.json | only page | NMCard props.kind: string
+home.desktop.json | only page | NMCard props.target: string
 home.desktop.json | only page | NMCarousel props.moreLinkText: object
 home.desktop.json | only page | NMCarousel props.moreLinkText.key: string
 home.desktop.json | only page | NMHomeCard props.actions[].action.body: object
@@ -101,6 +100,7 @@ home.desktop.json | only page | NMHomeCard props.actions[].undo.kind: string
 home.desktop.json | only page | NMHomeCard props.actions[].undo.method: string
 home.desktop.json | only page | NMHomeCard props.actions[].undo.target: string
 home.desktop.json | only page | NMHomeCard props.extra: list
+home.desktop.json | only page | NMHomeCard props.target: string
 home.desktop.json | only page | slot continue link /pages/home/continue
 home.desktop.json | only page | slot Genres link /pages/home/Genres
 home.desktop.json | only page | slot HomeCard has NMHomeCard
@@ -160,7 +160,6 @@ home.tv.json | page lacks | NMCard props.rating: object
 home.tv.json | page lacks | NMCard props.rating.country: string
 home.tv.json | page lacks | NMCard props.rating.image: string
 home.tv.json | page lacks | NMCard props.rating.rating: string
-home.tv.json | page lacks | NMCard props.shows: string
 home.tv.json | page lacks | NMCard props.year: integer
 home.tv.json | page lacks | NMCarousel props.title: object
 home.tv.json | page lacks | NMCarousel props.title.key: string
@@ -212,6 +211,7 @@ home.tv.json | page lacks | slot Hero has NMHomeCard
 home.tv.json | page lacks | slot Hero link /home/Hero
 home.tv.json | page lacks | slot NothingToShow link /home/NothingToShow
 home.tv.json | only page | NMCard props.kind: string
+home.tv.json | only page | NMCard props.target: string
 home.tv.json | only page | NMCarousel props.moreLinkText: object
 home.tv.json | only page | NMCarousel props.moreLinkText.key: string
 home.tv.json | only page | NMHero props: object

@@ -10,28 +10,225 @@
         "pages",
         "specials",
         "<id-1>",
-        "Head"
+        "InfoHero"
       ],
-      "link": "/pages/specials/<id-1>/Head",
+      "link": "/pages/specials/<id-1>/InfoHero",
       "update": [
+        {
+          "when": "pageLoad"
+        },
         {
           "when": "changed",
           "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "WatchList"
         }
       ],
       "components": [
         {
-          "component": "NMHomeCard",
+          "component": "NMInfoHero",
           "props": {
-            "backdrop": "",
-            "link": "/specials/<id-1>",
-            "logo": "",
-            "overview": "",
-            "poster": "",
-            "posterIsTextless": false,
-            "title": "Made Up Special",
-            "extra": [],
-            "id": "/pages/specials/<id-1>/Head#NMHomeCard"
+            "backdrop": {
+              "component": "NMBackdrop",
+              "props": {
+                "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMBackdrop"
+              }
+            },
+            "logo": {
+              "component": "NMLogo",
+              "props": {
+                "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMLogo"
+              }
+            },
+            "poster": {
+              "component": "NMCard",
+              "props": {
+                "titleSort": "made up special",
+                "link": "/specials/<id-1>",
+                "title": "",
+                "kind": "specials",
+                "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMCard:specials/<id-1>",
+                "shows": "specials/<id-1>",
+                "target": "/pages/specials/<id-1>/InfoHero?only=specials%2F<id-1>"
+              }
+            },
+            "title": {
+              "component": "NMTitle",
+              "props": {
+                "name": "Made Up Special",
+                "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMTitle"
+              }
+            },
+            "info": [
+              {
+                "component": "NMFacts",
+                "props": {
+                  "year": 2019,
+                  "lastYear": 2020,
+                  "duration": 0.0,
+                  "voteAverage": 0.0,
+                  "have": 3,
+                  "total": 3,
+                  "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMFacts"
+                }
+              },
+              {
+                "component": "NMOverview",
+                "props": {
+                  "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMOverview"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Genres"
+                  },
+                  "kind": "genre",
+                  "items": [
+                    {
+                      "id": "12",
+                      "name": "Comedy"
+                    },
+                    {
+                      "id": "28",
+                      "name": "Action"
+                    }
+                  ],
+                  "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMTags"
+                }
+              },
+              {
+                "component": "NMCredit",
+                "props": {
+                  "line": {
+                    "key": "Data provided by The Movie Database (TMDB)."
+                  },
+                  "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMCredit"
+                }
+              }
+            ],
+            "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>",
+            "shows": "specials/<id-1>",
+            "target": "/pages/specials/<id-1>/InfoHero?only=specials%2F<id-1>",
+            "actions": [
+              {
+                "id": "play",
+                "title": {
+                  "key": "components.cards.watch"
+                },
+                "icon": "play",
+                "isPrimary": true,
+                "action": {
+                  "kind": "navigate",
+                  "target": "/specials/<id-1>/watch"
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "components.buttons.share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/specials/<id-1>"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "components.buttons.favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/specials/<id-1>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/specials/<id-1>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "manage",
+                "title": {
+                  "key": "components.cards.more_options"
+                },
+                "icon": "settings",
+                "action": {
+                  "kind": "menu",
+                  "target": "",
+                  "items": [
+                    {
+                      "id": "watch-list",
+                      "title": {
+                        "key": "components.buttons.add_to_watchlist"
+                      },
+                      "icon": "bookmarkAdd",
+                      "action": {
+                        "kind": "request",
+                        "target": "/specials/<id-1>/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "rescan",
+                      "title": {
+                        "key": "library.base.rescan_files"
+                      },
+                      "icon": "arrowRefreshHorizontal",
+                      "action": {
+                        "kind": "request",
+                        "target": "/specials/<id-1>/rescan",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "delete",
+                      "title": {
+                        "key": "common.delete"
+                      },
+                      "icon": "folderRemove",
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "request",
+                        "target": "/dashboard/specials/<id-1>",
+                        "method": "DELETE",
+                        "confirm": {
+                          "key": "library.base.delete_title_confirm"
+                        }
+                      }
+                    },
+                    {
+                      "id": "edit",
+                      "title": {
+                        "key": "library.base.edit_metadata"
+                      },
+                      "icon": "edit",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/dashboard/specials/<id-1>"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
           }
         }
       ]
@@ -68,7 +265,9 @@
                   "poster": "/p-301.jpg",
                   "title": "Alpha Film",
                   "kind": "movie",
-                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard"
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/specials/<id-1>/Grid?only=movie%2F301"
                 }
               },
               {
@@ -84,7 +283,9 @@
                   "poster": "/p-302.jpg",
                   "title": "Charlie Film",
                   "kind": "movie",
-                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard~2"
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard:movie/302",
+                  "shows": "movie/302",
+                  "target": "/pages/specials/<id-1>/Grid?only=movie%2F302"
                 }
               },
               {
@@ -98,7 +299,9 @@
                   "overview": "About show 0001.",
                   "title": "Show 0001",
                   "kind": "tv",
-                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard~3"
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard:tv/2001",
+                  "shows": "tv/2001",
+                  "target": "/pages/specials/<id-1>/Grid?only=tv%2F2001"
                 }
               }
             ],
@@ -122,6 +325,157 @@
         }
       ],
       "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Cast"
+      ],
+      "link": "/pages/specials/<id-1>/Cast",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Cast"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7001",
+                  "title": "Ann Placeholder",
+                  "kind": "person",
+                  "id": "/pages/specials/<id-1>/Cast#NMCarousel/NMCard:person/7001",
+                  "shows": "person/7001",
+                  "target": "/pages/specials/<id-1>/Cast?only=person%2F7001"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7002",
+                  "title": "Bob Placeholder",
+                  "kind": "person",
+                  "id": "/pages/specials/<id-1>/Cast#NMCarousel/NMCard:person/7002",
+                  "shows": "person/7002",
+                  "target": "/pages/specials/<id-1>/Cast?only=person%2F7002"
+                }
+              }
+            ],
+            "id": "/pages/specials/<id-1>/Cast#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Crew"
+      ],
+      "link": "/pages/specials/<id-1>/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Posters"
+      ],
+      "link": "/pages/specials/<id-1>/Posters",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Posters"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "colorPalette": {},
+                  "poster": "/x-301.jpg",
+                  "kind": "image",
+                  "id": "/pages/specials/<id-1>/Posters#NMCarousel/NMCard:image/x-301.jpg",
+                  "shows": "image/x-301.jpg",
+                  "target": "/pages/specials/<id-1>/Posters?only=image%2Fx-301.jpg"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "colorPalette": {},
+                  "poster": "/x-302.jpg",
+                  "kind": "image",
+                  "id": "/pages/specials/<id-1>/Posters#NMCarousel/NMCard:image/x-302.jpg",
+                  "shows": "image/x-302.jpg",
+                  "target": "/pages/specials/<id-1>/Posters?only=image%2Fx-302.jpg"
+                }
+              }
+            ],
+            "id": "/pages/specials/<id-1>/Posters#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Backdrops"
+      ],
+      "link": "/pages/specials/<id-1>/Backdrops",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Backdrops"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/b-2001.jpg",
+                  "colorPalette": {},
+                  "kind": "image",
+                  "id": "/pages/specials/<id-1>/Backdrops#NMCarousel/NMCard:image/b-2001.jpg",
+                  "shows": "image/b-2001.jpg",
+                  "target": "/pages/specials/<id-1>/Backdrops?only=image%2Fb-2001.jpg"
+                }
+              }
+            ],
+            "id": "/pages/specials/<id-1>/Backdrops#NMCarousel"
+          }
+        }
+      ]
     }
   ]
 }

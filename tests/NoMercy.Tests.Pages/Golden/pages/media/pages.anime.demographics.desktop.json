@@ -42,7 +42,9 @@
                     }
                   },
                   "title": "Seinen",
-                  "id": "/pages/anime/demographics/Grid#anime-demographics/NMGroupCard"
+                  "id": "/pages/anime/demographics/Grid#anime-demographics/NMGroupCard:anime-demographic/2",
+                  "shows": "anime-demographic/2",
+                  "target": "/pages/anime/demographics/Grid?only=anime-demographic%2F2"
                 }
               },
               {
@@ -70,7 +72,9 @@
                     }
                   },
                   "title": "Shounen",
-                  "id": "/pages/anime/demographics/Grid#anime-demographics/NMGroupCard~2"
+                  "id": "/pages/anime/demographics/Grid#anime-demographics/NMGroupCard:anime-demographic/1",
+                  "shows": "anime-demographic/1",
+                  "target": "/pages/anime/demographics/Grid?only=anime-demographic%2F1"
                 }
               }
             ],

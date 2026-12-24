@@ -204,7 +204,8 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         string? color = ColorOf(row);
         NMMusicHomeCard card = new NMMusicHomeCard()
             .WithId(id)
-            .WithKind(row.Kind.ToString().ToLowerInvariant())
+            .WithShows(ShownBy(row))
+            .WithKind(KindOf(row))
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
             .WithLabel(label)
             .WithLink(row.Link);
@@ -220,6 +221,10 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             _ => card.WithColor(color),
         };
     }
+
+    private static string KindOf(MusicCardRow row) => row.Kind.ToString().ToLowerInvariant();
+
+    private static string ShownBy(MusicCardRow row) => Shown.As(KindOf(row), row.Id);
 
     private static string? ColorOf(MusicCardRow row) =>
         CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover);
@@ -258,7 +263,8 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     internal static NMMusicCard Card(MusicCardRow row)
     {
         NMMusicCard card = new NMMusicCard()
-            .WithKind(row.Kind.ToString().ToLowerInvariant())
+            .WithShows(ShownBy(row))
+            .WithKind(KindOf(row))
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
             .WithSubtitle(TracksLine(row))
             .WithLink(row.Link);
@@ -275,6 +281,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     internal static NMGroupCard GenreCard(MusicCardRow row)
     {
         NMGroupCard card = new NMGroupCard()
+            .WithShows(ShownBy(row))
             .WithKind("genre")
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
             .WithSubtitle(new Text(KitCards.GroupItems, new { count = row.TrackCount }))

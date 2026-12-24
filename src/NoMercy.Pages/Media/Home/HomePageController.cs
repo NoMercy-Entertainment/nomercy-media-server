@@ -248,8 +248,10 @@ public class HomePageController(
     }
 
     // Shuffled from a fixed order, so one test seed gives the old and the new home the same rows.
-    private static Dictionary<int, List<GenreTitle>> Picks(List<GenreTitle> all) =>
-        all.GroupBy(title => title.GenreId)
+    // A title asked alone is on screen already, so the pick is that title.
+    private Dictionary<int, List<GenreTitle>> Picks(List<GenreTitle> all) =>
+        all.Where(title => AskedThing is null || Shown.As(title.Kind, title.TitleId) == AskedThing)
+            .GroupBy(title => title.GenreId)
             .ToDictionary(
                 genre => genre.Key,
                 genre =>

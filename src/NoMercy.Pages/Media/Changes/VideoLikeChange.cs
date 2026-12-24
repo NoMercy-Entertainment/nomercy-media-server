@@ -11,16 +11,20 @@
 
 using NoMercy.Events;
 using NoMercy.Events.Media;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Changes;
 
 /// <summary>
 /// A like of a movie, show, collection or special tells every device of that user that its video likes
-/// changed, so the slots that show them load again without a page reload.
+/// changed: the liked title loads again alone, and the rows of liked titles load whole.
 /// </summary>
 public sealed class VideoLikeChange : EventSubscriber
 {
+    private const string SpecialItemType = "special";
+
     private readonly IChangePublisher _publisher;
 
     public VideoLikeChange(IEventBus eventBus, IChangePublisher publisher)
@@ -30,5 +34,19 @@ public sealed class VideoLikeChange : EventSubscriber
     }
 
     private Task OnVideoItemLiked(VideoItemLikedEvent liked, CancellationToken ct) =>
-        _publisher.ToUser(liked.UserId.ToString(), Change.Of<VideoLike>());
+        _publisher.ToUser(
+            liked.UserId.ToString(),
+            Change.Of<VideoLike>() with
+            {
+                Updated = [Shown.As(KindOf(liked.ItemType), liked.ItemId)],
+            }
+        );
+
+    // The event says "special", the card of a special says "specials", as its address does.
+    private static string KindOf(string itemType) =>
+        itemType switch
+        {
+            SpecialItemType => MediaTypes.SpecialMediaType,
+            _ => itemType,
+        };
 }

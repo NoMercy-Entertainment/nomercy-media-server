@@ -53,10 +53,6 @@
         },
         {
           "when": "changed",
-          "data": "VideoLike"
-        },
-        {
-          "when": "changed",
           "data": "WatchList"
         }
       ],
@@ -65,7 +61,9 @@
           "component": "NMInfoHero",
           "props": {
             "info": [],
-            "id": "/pages/movie/601/InfoHero#NMInfoHero",
+            "id": "/pages/movie/601/InfoHero#NMInfoHero:movie/601",
+            "shows": "movie/601",
+            "target": "/pages/movie/601/InfoHero?only=movie%2F601",
             "actions": [
               {
                 "id": "play",
@@ -157,7 +155,9 @@
                   "subtitle": "Writer",
                   "title": "Wes Writer",
                   "kind": "person",
-                  "id": "/pages/movie/601/WriterAndDirector#NMCarousel/NMCard"
+                  "id": "/pages/movie/601/WriterAndDirector#NMCarousel/NMCard:person/7602",
+                  "shows": "person/7602",
+                  "target": "/pages/movie/601/WriterAndDirector?only=person%2F7602"
                 }
               },
               {
@@ -167,7 +167,9 @@
                   "subtitle": "Director",
                   "title": "Dana Director",
                   "kind": "person",
-                  "id": "/pages/movie/601/WriterAndDirector#NMCarousel/NMCard~2"
+                  "id": "/pages/movie/601/WriterAndDirector#NMCarousel/NMCard:person/7601",
+                  "shows": "person/7601",
+                  "target": "/pages/movie/601/WriterAndDirector?only=person%2F7601"
                 }
               }
             ],
@@ -219,7 +221,9 @@
                   "subtitle": "Director",
                   "title": "Dana Director",
                   "kind": "person",
-                  "id": "/pages/movie/601/Crew#NMCarousel/NMCard"
+                  "id": "/pages/movie/601/Crew#NMCarousel/NMCard:person/7601",
+                  "shows": "person/7601",
+                  "target": "/pages/movie/601/Crew?only=person%2F7601"
                 }
               },
               {
@@ -229,7 +233,9 @@
                   "subtitle": "Writer",
                   "title": "Wes Writer",
                   "kind": "person",
-                  "id": "/pages/movie/601/Crew#NMCarousel/NMCard~2"
+                  "id": "/pages/movie/601/Crew#NMCarousel/NMCard:person/7602",
+                  "shows": "person/7602",
+                  "target": "/pages/movie/601/Crew?only=person%2F7602"
                 }
               }
             ],

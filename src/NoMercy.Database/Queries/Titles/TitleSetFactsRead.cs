@@ -1,0 +1,119 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using NoMercy.NmSystem.Extensions;
+
+namespace NoMercy.Database.Queries.Titles;
+
+/// <summary>Adds up the titles of a set: the years they span, how long they play, their rating and their genres.</summary>
+internal static class TitleSetFactsRead
+{
+    private const int SecondsPerMinute = 60;
+
+    public static async Task<TitleSetFacts> Read(
+        MediaContext context,
+        TitleSet set,
+        RatingRules rules,
+        CancellationToken ct
+    )
+    {
+        List<TitlePart> titles =
+        [
+            .. await Movies(context, set, rules).AsNoTracking().ToListAsync(ct),
+            .. await Shows(context, set, rules).AsNoTracking().ToListAsync(ct),
+        ];
+        List<string?> episodes = await EpisodeDurations(set).ToListAsync(ct);
+        List<int?> years = [.. titles.Select(title => title.Date?.Year)];
+
+        return new(
+            FirstYear: years.Min(),
+            LastYear: years.Max(),
+            DurationSeconds: titles.Sum(title => title.Minutes) * SecondsPerMinute
+                + episodes.Sum(duration => duration.ToSeconds()),
+            Certification: titles
+                .Where(title => !string.IsNullOrEmpty(title.Rating))
+                .OrderBy(title => title.Date ?? DateTime.MaxValue)
+                .Select(title => title.Rating)
+                .FirstOrDefault(),
+            Genres: await TitleHeadLists.Listed(Genres(context, set), ct)
+        );
+    }
+
+    private static IQueryable<TitlePart> Movies(
+        MediaContext context,
+        TitleSet set,
+        RatingRules rules
+    ) =>
+        set.Movies.Select(movie => new TitlePart
+        {
+            Date = movie.ReleaseDate,
+            Minutes = movie.Runtime ?? 0,
+            Rating = context
+                .CertificationMovie.Where(link => link.MovieId == movie.Id)
+                .Select(link => link.Certification)
+                .OrderBy(rules.Rank)
+                .Select(rules.Text)
+                .FirstOrDefault(),
+        });
+
+    // A show has no length of its own here: the set plays only the episodes it holds.
+    private static IQueryable<TitlePart> Shows(
+        MediaContext context,
+        TitleSet set,
+        RatingRules rules
+    ) =>
+        set.Shows.Select(show => new TitlePart
+        {
+            Date = show.FirstAirDate,
+            Rating = context
+                .CertificationTv.Where(link => link.TvId == show.Id)
+                .Select(link => link.Certification)
+                .OrderBy(rules.Rank)
+                .Select(rules.Text)
+                .FirstOrDefault(),
+        });
+
+    // The length of the newest placed file, as today's page counts an episode; season 0 stays out.
+    private static IQueryable<string?> EpisodeDurations(TitleSet set) =>
+        set
+            .Episodes.Where(episode => episode.SeasonNumber > 0)
+            .Select(episode =>
+                episode
+                    .VideoFiles.Where(file => file.Folder != null)
+                    .OrderByDescending(file => file.Id)
+                    .Select(file => file.Duration)
+                    .FirstOrDefault()
+            );
+
+    private static IQueryable<HeadTag> Genres(MediaContext context, TitleSet set)
+    {
+        IQueryable<int> movies = set.Movies.Select(movie => movie.Id);
+        IQueryable<int> shows = set.Shows.Select(show => show.Id);
+        IQueryable<int> ofMovies = context
+            .GenreMovie.Where(link => movies.Contains(link.MovieId))
+            .Select(link => link.GenreId);
+        IQueryable<int> ofShows = context
+            .GenreTv.Where(link => shows.Contains(link.TvId))
+            .Select(link => link.GenreId);
+
+        return context
+            .Genres.Where(genre => ofMovies.Contains(genre.Id) || ofShows.Contains(genre.Id))
+            .Select(genre => new HeadTag(genre.Id, genre.Name, null));
+    }
+
+    private sealed class TitlePart
+    {
+        public DateTime? Date { get; init; }
+        public int Minutes { get; init; }
+        public string? Rating { get; init; }
+    }
+}

@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Titles;
@@ -35,6 +36,7 @@ namespace NoMercy.Pages.Media.Libraries;
 public class LibrariesPageController(
     LibraryQueries queries,
     OverviewQueries overview,
+    GenreQueries genres,
     AnimeGroupQueries anime,
     AnimeCarouselSettings animeOrder,
     TimeProvider time
@@ -56,7 +58,7 @@ public class LibrariesPageController(
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHomeCard?> HomeCard()
     {
-        TitleCardRow? pick = (await overview.RandomTitles(ClientInfo.Language, Aborted))
+        TitleCardRow? pick = (await HomeCardTitles())
             .Where(row => !string.IsNullOrWhiteSpace(row.Title))
             .Randomize()
             .FirstOrDefault();
@@ -67,6 +69,19 @@ public class LibrariesPageController(
             _ => KitCards.HomeCard(HeroCard.From(PageCard.From(pick))),
         };
     }
+
+    // A title asked alone is on screen already, so the card keeps it.
+    private Task<List<TitleCardRow>> HomeCardTitles() =>
+        AskedThing switch
+        {
+            null => overview.RandomTitles(ClientInfo.Language, Aborted),
+            { } asked => genres.Cards(
+                Shown.NumbersOf(asked, MediaTypes.MovieMediaType),
+                Shown.NumbersOf(asked, MediaTypes.TvMediaType),
+                ClientInfo.Language,
+                Aborted
+            ),
+        };
 
     // The hero of a TV and a cast screen. It starts on the first card; the kit view follows the focus.
     [Slot]

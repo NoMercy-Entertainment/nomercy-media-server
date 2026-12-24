@@ -124,6 +124,8 @@
                   "icon": "movieClap",
                   "link": "/movie/403",
                   "id": "/pages/lists/<id-1>/Rows#list-rows/<id-2>",
+                  "shows": "movie/403",
+                  "target": "/pages/lists/<id-1>/Rows?only=movie%2F403",
                   "actions": [
                     {
                       "id": "play",
@@ -204,6 +206,8 @@
                   "icon": "monitor",
                   "link": "/tv/2001",
                   "id": "/pages/lists/<id-1>/Rows#list-rows/<id-3>",
+                  "shows": "tv/2001",
+                  "target": "/pages/lists/<id-1>/Rows?only=tv%2F2001",
                   "actions": [
                     {
                       "id": "play",
@@ -284,6 +288,8 @@
                   "icon": "movieClap",
                   "link": "/movie/401",
                   "id": "/pages/lists/<id-1>/Rows#list-rows/<id-4>",
+                  "shows": "movie/401",
+                  "target": "/pages/lists/<id-1>/Rows?only=movie%2F401",
                   "actions": [
                     {
                       "id": "play",

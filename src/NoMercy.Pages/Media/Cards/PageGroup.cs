@@ -21,6 +21,7 @@ public sealed record PageGroup
     public const string PosterShape = "poster";
 
     public required string Kind { get; init; }
+    public required int Id { get; init; }
     public required string Title { get; init; }
     public required string Link { get; init; }
 
@@ -47,6 +48,7 @@ public sealed record PageGroup
         return new()
         {
             Kind = KindOf(row.Kind),
+            Id = row.Id,
             Title = title,
             Link = $"/anime/{PathOf(row.Kind)}/{row.Id}",
             Season = SeasonOf(row),

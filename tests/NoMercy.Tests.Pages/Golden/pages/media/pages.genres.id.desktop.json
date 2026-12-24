@@ -37,7 +37,9 @@
                   "poster": "/p-301.jpg",
                   "title": "Alpha Film",
                   "kind": "movie",
-                  "id": "/pages/genres/28/Grid#genre-items/NMCard"
+                  "id": "/pages/genres/28/Grid#genre-items/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/genres/28/Grid?only=movie%2F301"
                 }
               },
               {
@@ -51,7 +53,9 @@
                   "overview": "About show 0001.",
                   "title": "Show 0001",
                   "kind": "tv",
-                  "id": "/pages/genres/28/Grid#genre-items/NMCard~2"
+                  "id": "/pages/genres/28/Grid#genre-items/NMCard:tv/2001",
+                  "shows": "tv/2001",
+                  "target": "/pages/genres/28/Grid?only=tv%2F2001"
                 }
               }
             ],

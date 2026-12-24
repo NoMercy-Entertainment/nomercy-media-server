@@ -44,7 +44,9 @@
                     }
                   },
                   "title": "rock",
-                  "id": "/pages/music/genres/letter/R/Grid#genres/NMGroupCard"
+                  "id": "/pages/music/genres/letter/R/Grid#genres/NMGroupCard:genre/<Rock>",
+                  "shows": "genre/<Rock>",
+                  "target": "/pages/music/genres/letter/R/Grid?only=genre%2F<Rock>"
                 }
               }
             ],

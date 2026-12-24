@@ -55,6 +55,16 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/collection/{id}",
+    "file": "pages/media/pages.collection.id.phone.json",
+    "screen": "Phone"
+  },
+  {
+    "route": "pages/collection/{id}",
+    "file": "pages/media/pages.collection.id.tv.json",
+    "screen": "Tv"
+  },
+  {
     "route": "pages/dashboard",
     "file": "pages/dashboard/pages.dashboard.desktop.json",
     "screen": "Desktop"
@@ -503,6 +513,16 @@
     "route": "pages/specials/{id}",
     "file": "pages/media/pages.specials.id.desktop.json",
     "screen": "Desktop"
+  },
+  {
+    "route": "pages/specials/{id}",
+    "file": "pages/media/pages.specials.id.phone.json",
+    "screen": "Phone"
+  },
+  {
+    "route": "pages/specials/{id}",
+    "file": "pages/media/pages.specials.id.tv.json",
+    "screen": "Tv"
   },
   {
     "route": "pages/tv/{id}/missing",

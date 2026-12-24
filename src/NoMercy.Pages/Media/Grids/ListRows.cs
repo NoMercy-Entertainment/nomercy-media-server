@@ -13,6 +13,7 @@ using NoMercy.Database.Queries.Playlists;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Grids;
@@ -57,6 +58,7 @@ public static class ListRows
         ListItemRow item = place.Item;
         NMTitleRow row = new NMTitleRow()
             .WithId(item.Id.ToString())
+            .WithShows(Shown.As(item.Card.Kind, item.Card.Id))
             .WithTitle(item.Card.Title)
             .WithIcon(IconOf(item.Card.Kind))
             .WithLink(ListItemActions.LinkOf(item))

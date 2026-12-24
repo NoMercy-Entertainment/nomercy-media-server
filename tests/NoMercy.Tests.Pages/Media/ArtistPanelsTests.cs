@@ -60,6 +60,16 @@ public class ArtistPanelsTests
     }
 
     [Fact]
+    public async Task Banner_GivesEveryButtonAnIcon()
+    {
+        NMMusicHead banner = Assert.IsType<NMMusicHead>(
+            await Page().Banner(MusicDetailDatabases.MainArtist.ToString())
+        );
+
+        (banner.Actions ?? []).Should().NotBeEmpty().And.OnlyContain(action => action.Icon != null);
+    }
+
+    [Fact]
     public async Task Banner_OfAnUnknownArtist_IsNothing()
     {
         (await Page().Banner(Guid.NewGuid().ToString())).Should().BeNull();

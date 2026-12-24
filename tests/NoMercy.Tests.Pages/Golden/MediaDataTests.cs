@@ -78,13 +78,9 @@ public sealed class MediaDataTests
         GoldenPages.Of<AnimeSeasonsPageController>("media", Catalog),
         GoldenPages.Of<AnimeSeasonPageController>("media", Catalog, arguments: ("id", "1")),
         GoldenPages.Of<CollectionsPageController>("media", Catalog),
-        GoldenPages.Of<CollectionPageController>("media", Catalog, arguments: ("id", "601")),
+        .. OnEachScreen<CollectionPageController>("601"),
         GoldenPages.Of<NoMercy.Pages.Media.Grids.SpecialsPageController>("media", Catalog),
-        GoldenPages.Of<SpecialPageController>(
-            "media",
-            Catalog,
-            arguments: ("id", GridPageCatalog.SpecialId.ToString())
-        ),
+        .. OnEachScreen<SpecialPageController>(GridPageCatalog.SpecialId.ToString()),
         GoldenPages.Of<FavoritesPageController>("media", Catalog),
         GoldenPages.Of<ListsPageController>("media", Lists),
         GoldenPages.Of<ListPageController>(
@@ -99,6 +95,13 @@ public sealed class MediaDataTests
         GoldenPages.Of<RecommendedAnimePageController>("media", Catalog),
         GoldenPages.Of<PhysicalMediaPageController>("media", Catalog),
     ];
+
+    // The page of a set of titles differs per screen: a TV draws its hero in two slots.
+    private static IEnumerable<GoldenCase> OnEachScreen<TPage>(string id)
+        where TPage : PageController =>
+        new[] { Screen.Desktop, Screen.Phone, Screen.Tv }.Select(screen =>
+            GoldenPages.Of<TPage>("media", Catalog, ("id", id), screen)
+        );
 
     public static TheoryData<string> Names() => [.. Cases.Select(golden => golden.Name)];
 

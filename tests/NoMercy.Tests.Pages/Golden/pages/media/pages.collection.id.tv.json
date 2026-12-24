@@ -1,0 +1,240 @@
+{
+  "key": [
+    "pages",
+    "collection",
+    "601"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "BigPicture"
+      ],
+      "link": "/pages/collection/601/BigPicture",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "",
+            "logo": "",
+            "overview": "",
+            "title": "Bravo",
+            "id": "/pages/collection/601/BigPicture#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "InfoHero"
+      ],
+      "link": "/pages/collection/601/InfoHero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "WatchList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHero",
+          "props": {
+            "info": [],
+            "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601",
+            "shows": "collection/601",
+            "target": "/pages/collection/601/InfoHero?only=collection%2F601",
+            "actions": [
+              {
+                "id": "play",
+                "title": {
+                  "key": "components.cards.watch"
+                },
+                "icon": "play",
+                "isPrimary": true,
+                "action": {
+                  "kind": "navigate",
+                  "target": "/collection/601/watch"
+                }
+              },
+              {
+                "id": "watch-list",
+                "title": {
+                  "key": "components.buttons.add_to_watchlist"
+                },
+                "icon": "bookmarkAdd",
+                "action": {
+                  "kind": "request",
+                  "target": "/collection/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/collection/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Grid"
+      ],
+      "link": "/pages/collection/601/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-302.jpg",
+                  "haveItems": 1,
+                  "titleSort": "charlie film",
+                  "link": "/movie/302",
+                  "logo": "/logo-302.png",
+                  "numberOfItems": 1,
+                  "overview": "About Charlie Film.",
+                  "poster": "/p-302.jpg",
+                  "title": "Charlie Film",
+                  "kind": "movie",
+                  "id": "/pages/collection/601/Grid#collection-parts/NMCard:movie/302",
+                  "shows": "movie/302",
+                  "target": "/pages/collection/601/Grid?only=movie%2F302"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "titleSort": "alpha film",
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/collection/601/Grid#collection-parts/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/collection/601/Grid?only=movie%2F301"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/Grid#collection-parts"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "NothingToShow"
+      ],
+      "link": "/pages/collection/601/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Cast"
+      ],
+      "link": "/pages/collection/601/Cast",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Cast"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7002",
+                  "title": "Bob Placeholder",
+                  "kind": "person",
+                  "id": "/pages/collection/601/Cast#NMCarousel/NMCard:person/7002",
+                  "shows": "person/7002",
+                  "target": "/pages/collection/601/Cast?only=person%2F7002"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/Cast#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Crew"
+      ],
+      "link": "/pages/collection/601/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

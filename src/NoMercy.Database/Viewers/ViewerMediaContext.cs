@@ -59,7 +59,6 @@ public sealed class ViewerMediaContext : MediaContext
         Gate<TvUser>(modelBuilder, row => row.Tv.Library);
         GateEither<Cast>(modelBuilder, row => row.Movie!.Library, row => row.Tv!.Library);
         GateEither<Crew>(modelBuilder, row => row.Movie!.Library, row => row.Tv!.Library);
-        GateEither<WatchListItem>(modelBuilder, row => row.Movie!.Library, row => row.Tv!.Library);
         GateEither<Recommendation>(
             modelBuilder,
             row => row.MovieFrom!.Library,
@@ -72,7 +71,19 @@ public sealed class ViewerMediaContext : MediaContext
         );
         Gate<Library>(modelBuilder, library => library);
         GateSpecials(modelBuilder);
+        GateWatchList(modelBuilder);
     }
+
+    // A special has no library of its own: the gate of the special itself decides who sees it.
+    private void GateWatchList(ModelBuilder modelBuilder) =>
+        modelBuilder
+            .Entity<WatchListItem>()
+            .HasQueryFilter(row =>
+                row.SpecialId != null
+                || row.Movie!.Library.LibraryUsers.Any(user => user.UserId == ViewerId)
+                || row.Tv!.Library.LibraryUsers.Any(user => user.UserId == ViewerId)
+                || row.Collection!.Library.LibraryUsers.Any(user => user.UserId == ViewerId)
+            );
 
     // An empty special stays a page, as today; one with items needs an item the viewer may see.
     private void GateSpecials(ModelBuilder modelBuilder) =>

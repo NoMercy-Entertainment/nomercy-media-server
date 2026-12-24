@@ -32,9 +32,9 @@ namespace NoMercy.Tests.Api.EventHandlers;
 public sealed class ContinueWatchingRaiseTests
 {
     private const int Movie = 603;
-    private static readonly Guid Owner = Guid.Parse("00000000-0000-4000-8000-000000000001");
+    internal static readonly Guid Owner = Guid.Parse("00000000-0000-4000-8000-000000000001");
 
-    private static UserDataController Controller(InMemoryMedia media, InMemoryEventBus bus) =>
+    internal static UserDataController Controller(InMemoryMedia media, InMemoryEventBus bus) =>
         new(
             Mock.Of<IHomeRepository>(),
             new UserDataQueries(media),

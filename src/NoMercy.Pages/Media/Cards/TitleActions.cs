@@ -102,10 +102,12 @@ public static class TitleActions
     private const string EditIcon = "edit";
     private const string TrashIcon = "trash";
     private const string HeartIcon = "heart";
+    private const string HeartFilledIcon = "heartFilled";
     private const string BookmarkIcon = "bookmark";
     private const string BookmarkAddIcon = "bookmarkAdd";
 
     /// <summary>Opens the player on what the viewer continues; shows as not available while no file can play.</summary>
+    [Words(PlayTitle, ResumeTitle, NotAvailableTitle)]
     public static UiAction Play(Uri link, bool available, ContinueTarget? nextUp)
     {
         Uri target = nextUp?.Link ?? Path(link, WatchLeaf);
@@ -119,6 +121,7 @@ public static class TitleActions
     }
 
     /// <summary>The main button of a title no file can play, as today's phone and TV app show it.</summary>
+    [Words(UnavailableTitle)]
     public static UiAction Unavailable(Uri link) =>
         Play(link, available: false, nextUp: null)
             .WithTitle(UnavailableTitle)
@@ -126,6 +129,7 @@ public static class TitleActions
             .Primary();
 
     /// <summary>One link per streaming service that has the title; null when none has a link.</summary>
+    [Words(WatchOptionsTitle)]
     public static UiAction? WatchOptions(IEnumerable<HeadProvider> providers)
     {
         UiAction[] services =
@@ -167,6 +171,7 @@ public static class TitleActions
 
     // The catalog knows trailers of titles without a video of their own, so every title has the button.
     /// <summary>Plays the trailer the catalog has of the title, else one of its YouTube videos, named trailers first.</summary>
+    [Words(TrailerTitle)]
     public static UiAction Trailer(string kind, int id, IEnumerable<HeadVideo> videos)
     {
         MediaSource[] sources =
@@ -187,6 +192,7 @@ public static class TitleActions
         video.Name?.Contains(TrailerId, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Puts the whole title in the viewer's watch history, and takes it out again.</summary>
+    [Words(SeenTitle)]
     public static UiAction Seen(string kind, int id, bool isWatched) =>
         SeenRequest(HttpMethod.Post, kind, id)
             .WithTitle(SeenTitle)
@@ -201,6 +207,7 @@ public static class TitleActions
             new Dictionary<string, string> { [IdField] = $"{id}", [TypeField] = kind }
         );
 
+    [Words(ShareTitle)]
     public static UiAction Share(Uri link) =>
         UiActions
             .Share(
@@ -213,6 +220,7 @@ public static class TitleActions
             .WithIcon(ShareIcon);
 
     /// <summary>One request per list of the viewer; one disabled "no lists yet" item when there is none.</summary>
+    [Words(AddToListTitle, NoListsTitle)]
     public static UiAction AddToList(string kind, int id, IEnumerable<HeroList> lists)
     {
         UiAction[] items =
@@ -253,13 +261,16 @@ public static class TitleActions
             .Disabled();
 
     /// <summary>The menu of what a manager does with a title.</summary>
+    [Words(ManageTitle)]
     public static UiAction Manage(params UiAction[] items) =>
         UiActions.Menu(ManageId, items).WithTitle(ManageTitle).WithIcon(SettingsIcon);
 
     /// <summary>The menu at the end of the desktop row, for what a viewer does not need on every visit.</summary>
+    [Words(MoreTitle)]
     public static UiAction More(params UiAction[] items) => Manage(items).WithTitle(MoreTitle);
 
     /// <summary>Puts the title in a library: a list when more than one library fits, null when none does.</summary>
+    [Words(AddToLibraryTitle)]
     public static UiAction? AddToLibrary(Uri link, IReadOnlyList<LibraryMenuRow> libraries)
     {
         UiAction[] requests =
@@ -285,6 +296,7 @@ public static class TitleActions
         Path(link, $"{AddField}?{LibraryField}={library}");
 
     /// <summary>Opens the page of the episodes the server has no file of.</summary>
+    [Words(MissingTitle)]
     public static UiAction MissingEpisodes(Uri link) =>
         UiActions
             .Navigate(MissingId, Path(link, MissingId))
@@ -292,29 +304,49 @@ public static class TitleActions
             .WithIcon(SearchIcon);
 
     /// <summary>Rescan and refresh on the title's own routes.</summary>
+    [Words(RefreshTitle)]
     public static UiAction[] ReloadItems(Uri link) =>
         [
-            Route(RescanId, HttpMethod.Post, Path(link, RescanId))
-                .WithTitle(RescanTitle)
-                .WithIcon(ReloadIcon),
+            Rescan(link),
             Route(RefreshId, HttpMethod.Post, Path(link, RefreshId))
                 .WithTitle(RefreshTitle)
                 .WithIcon(ReloadIcon),
         ];
 
+    /// <summary>Looks for the files of the title again.</summary>
+    [Words(RescanTitle)]
+    public static UiAction Rescan(Uri link) =>
+        Route(RescanId, HttpMethod.Post, Path(link, RescanId))
+            .WithTitle(RescanTitle)
+            .WithIcon(ReloadIcon);
+
+    /// <summary>Puts every title of a collection in the library.</summary>
+    [Words(AddToLibraryTitle)]
+    public static UiAction AddAll(Uri link) =>
+        Route(AddToLibraryId, HttpMethod.Post, Path(link, AddField))
+            .WithTitle(AddToLibraryTitle)
+            .WithIcon(FolderAddIcon);
+
     /// <summary>Delete on the title's own route, then the edit page of TMDB.</summary>
     public static UiAction[] RecordItems(string kind, int id, Uri link) =>
         [
-            Route(DeleteId, HttpMethod.Delete, link)
-                .WithTitle(DeleteTitle)
-                .WithIcon(FolderRemoveIcon)
-                .Destructive()
-                .WithConfirm(DeleteConfirm),
-            UiActions
-                .Navigate(EditId, new Uri($"https://www.themoviedb.org/{kind}/{id}/edit"))
-                .WithTitle(EditTitle)
-                .WithIcon(EditIcon),
+            Delete(link),
+            Edit(new($"https://www.themoviedb.org/{kind}/{id}/edit")),
         ];
+
+    /// <summary>Deletes the record at this address, after a question.</summary>
+    [Words(DeleteTitle, DeleteConfirm)]
+    public static UiAction Delete(Uri record) =>
+        Route(DeleteId, HttpMethod.Delete, record)
+            .WithTitle(DeleteTitle)
+            .WithIcon(FolderRemoveIcon)
+            .Destructive()
+            .WithConfirm(DeleteConfirm);
+
+    /// <summary>Opens the page that edits the record.</summary>
+    [Words(EditTitle)]
+    public static UiAction Edit(Uri page) =>
+        UiActions.Navigate(EditId, page).WithTitle(EditTitle).WithIcon(EditIcon);
 
     private static UiAction Route(string id, HttpMethod method, Uri address) =>
         UiActions.Request(id, method, address);
@@ -336,10 +368,18 @@ public static class TitleActions
             .Destructive()
             .WithConfirm(RemoveContinueConfirm);
 
+    // The heart is filled once the title is liked.
     public static UiAction Like(Uri link, bool isLiked) =>
+        isLiked switch
+        {
+            true => LikeToggle(link, isLiked).WithIcon(HeartFilledIcon),
+            false => LikeToggle(link, isLiked).WithIcon(HeartIcon),
+        };
+
+    [Words(FavoriteTitle)]
+    private static UiAction LikeToggle(Uri link, bool isLiked) =>
         Write(LikeId, link, ValueField, true)
             .WithTitle(FavoriteTitle)
-            .WithIcon(HeartIcon)
             .AsToggle(isLiked, Write(LikeId, link, ValueField, false));
 
     // The icon is a plain bookmark once the title is on the list, and a bookmark with a plus before.
@@ -351,6 +391,7 @@ public static class TitleActions
         };
 
     /// <summary>The watch list as an item of a menu: its words say what a press does.</summary>
+    [Words(RemoveWatchListTitle)]
     public static UiAction WatchListItem(Uri link, bool isOnList)
     {
         UiAction item = Write(WatchListId, link, AddField, value: !isOnList);
@@ -362,6 +403,7 @@ public static class TitleActions
         };
     }
 
+    [Words(WatchListTitle)]
     private static UiAction WatchListToggle(Uri link, bool isOnList) =>
         Write(WatchListId, link, AddField, true)
             .WithTitle(WatchListTitle)

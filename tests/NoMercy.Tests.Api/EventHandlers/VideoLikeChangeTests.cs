@@ -26,13 +26,14 @@ public sealed class VideoLikeChangeTests
     private static readonly Guid Owner = Guid.Parse("00000000-0000-4000-8000-000000000001");
 
     [Theory]
-    [InlineData("movie", true)]
-    [InlineData("tv", false)]
-    [InlineData("collection", true)]
-    [InlineData("special", true)]
-    public async Task A_favorite_tells_every_device_of_that_user_that_its_video_likes_changed(
+    [InlineData("movie", true, "movie/11")]
+    [InlineData("tv", false, "tv/11")]
+    [InlineData("collection", true, "collection/11")]
+    [InlineData("special", true, "specials/11")]
+    public async Task A_favorite_tells_every_device_of_that_user_which_title_changed(
         string itemType,
-        bool liked
+        bool liked,
+        string shown
     )
     {
         InMemoryEventBus bus = new();
@@ -56,6 +57,8 @@ public sealed class VideoLikeChangeTests
                     It.Is<Change>(change =>
                         change.Changed != null
                         && change.Changed.SequenceEqual(new[] { nameof(VideoLike) })
+                        && change.Updated != null
+                        && change.Updated.SequenceEqual(new[] { shown })
                     )
                 ),
             Times.Once

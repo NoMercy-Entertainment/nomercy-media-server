@@ -77,7 +77,9 @@
                   },
                   "title": "Weekend",
                   "kind": "playlist",
-                  "id": "/pages/lists/Grid#lists/NMCard"
+                  "id": "/pages/lists/Grid#lists/NMCard:playlist/<id-1>",
+                  "shows": "playlist/<id-1>",
+                  "target": "/pages/lists/Grid?only=playlist%2F<id-1>"
                 }
               }
             ],

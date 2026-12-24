@@ -27,6 +27,7 @@ public static class EpisodeCards
     public static NMEpisodeCard From(EpisodeRow row, int rolloverPercent)
     {
         NMEpisodeCard card = new NMEpisodeCard()
+            .WithShows(Shown.As(EpisodeKind, row.Id))
             .WithEpisodeId(row.Id.ToString())
             .WithKind(
                 row.SeasonNumber switch

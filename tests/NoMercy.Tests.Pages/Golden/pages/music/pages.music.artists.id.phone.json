@@ -18,10 +18,6 @@
       "update": [
         {
           "when": "changed",
-          "data": "MusicLike"
-        },
-        {
-          "when": "changed",
           "data": "Library"
         }
       ],
@@ -36,7 +32,9 @@
             "trackCount": 4,
             "duration": 700.0,
             "link": "/music/artists/<MainArtist>",
-            "id": "/pages/music/artists/<MainArtist>/Head#NMMusicHead"
+            "id": "/pages/music/artists/<MainArtist>/Head#NMMusicHead:artist/<MainArtist>",
+            "shows": "artist/<MainArtist>",
+            "target": "/pages/music/artists/<MainArtist>/Head?only=artist%2F<MainArtist>"
           }
         }
       ]
@@ -51,10 +49,6 @@
       ],
       "link": "/pages/music/artists/<MainArtist>/Tracks",
       "update": [
-        {
-          "when": "changed",
-          "data": "MusicLike"
-        },
         {
           "when": "changed",
           "data": "Library"
@@ -97,7 +91,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<GuestSpot>",
+                  "shows": "track/<GuestSpot>",
+                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<GuestSpot>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -239,7 +235,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~2",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<FirstSong>",
+                  "shows": "track/<FirstSong>",
+                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<FirstSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -257,7 +255,7 @@
                       "title": {
                         "key": "components.buttons.favorite"
                       },
-                      "icon": "heart",
+                      "icon": "heartFilled",
                       "action": {
                         "kind": "request",
                         "target": "/music/tracks/<FirstSong>/like",
@@ -299,7 +297,7 @@
                       "title": {
                         "key": "components.context_menu.save_to_liked_songs"
                       },
-                      "icon": "heart",
+                      "icon": "heartFilled",
                       "action": {
                         "kind": "request",
                         "target": "/music/tracks/<FirstSong>/like",
@@ -381,7 +379,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~3",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<SecondSong>",
+                  "shows": "track/<SecondSong>",
+                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<SecondSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -523,7 +523,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~4",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<DiscTwoOpener>",
+                  "shows": "track/<DiscTwoOpener>",
+                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<DiscTwoOpener>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -645,12 +647,15 @@
               }
             ],
             "id": "/pages/music/artists/<MainArtist>/Tracks#tracks",
+            "shows": "artist/<MainArtist>",
+            "target": "/pages/music/artists/<MainArtist>/Tracks?only=artist%2F<MainArtist>",
             "actions": [
               {
                 "id": "music.list.play",
                 "title": {
                   "key": "common.play"
                 },
+                "icon": "play",
                 "action": {
                   "kind": "music.track.play",
                   "target": "<GuestSpot>",
@@ -676,7 +681,7 @@
                 "title": {
                   "key": "components.buttons.favorite"
                 },
-                "icon": "heart",
+                "icon": "heartFilled",
                 "action": {
                   "kind": "request",
                   "target": "/music/artists/<MainArtist>/like",
@@ -723,10 +728,6 @@
       "update": [
         {
           "when": "changed",
-          "data": "MusicLike"
-        },
-        {
-          "when": "changed",
           "data": "Library"
         }
       ],
@@ -768,7 +769,9 @@
                     }
                   },
                   "title": "Sunrise",
-                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard"
+                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard:album/<Sunrise>",
+                  "shows": "album/<Sunrise>",
+                  "target": "/pages/music/artists/<MainArtist>/Albums?only=album%2F<Sunrise>"
                 }
               },
               {
@@ -784,7 +787,9 @@
                     }
                   },
                   "title": "Moonlight",
-                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard~2"
+                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard:album/<Moonlight>",
+                  "shows": "album/<Moonlight>",
+                  "target": "/pages/music/artists/<MainArtist>/Albums?only=album%2F<Moonlight>"
                 }
               }
             ],
@@ -829,7 +834,9 @@
                     }
                   },
                   "title": "Crossroads",
-                  "id": "/pages/music/artists/<MainArtist>/Featured#featured/NMMusicCard"
+                  "id": "/pages/music/artists/<MainArtist>/Featured#featured/NMMusicCard:album/<Crossroads>",
+                  "shows": "album/<Crossroads>",
+                  "target": "/pages/music/artists/<MainArtist>/Featured?only=album%2F<Crossroads>"
                 }
               }
             ],
@@ -874,7 +881,9 @@
                     }
                   },
                   "title": "Moonlight",
-                  "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked/NMMusicCard"
+                  "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked/NMMusicCard:album/<Moonlight>",
+                  "shows": "album/<Moonlight>",
+                  "target": "/pages/music/artists/<MainArtist>/LikedAlbums?only=album%2F<Moonlight>"
                 }
               }
             ],

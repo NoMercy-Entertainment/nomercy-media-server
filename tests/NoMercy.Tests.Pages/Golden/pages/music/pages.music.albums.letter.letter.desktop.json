@@ -42,7 +42,9 @@
                     }
                   },
                   "title": "Sunrise",
-                  "id": "/pages/music/albums/letter/S/Grid#albums/NMMusicCard"
+                  "id": "/pages/music/albums/letter/S/Grid#albums/NMMusicCard:album/<Sunrise>",
+                  "shows": "album/<Sunrise>",
+                  "target": "/pages/music/albums/letter/S/Grid?only=album%2F<Sunrise>"
                 }
               }
             ],

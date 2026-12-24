@@ -22,10 +22,6 @@
         },
         {
           "when": "changed",
-          "data": "MusicLike"
-        },
-        {
-          "when": "changed",
           "data": "Library"
         }
       ],
@@ -40,7 +36,9 @@
             "trackCount": 3,
             "duration": 580.0,
             "link": "/music/playlists/<RoadMix>",
-            "id": "/pages/music/playlists/<RoadMix>/Head#NMMusicHead"
+            "id": "/pages/music/playlists/<RoadMix>/Head#NMMusicHead:playlist/<RoadMix>",
+            "shows": "playlist/<RoadMix>",
+            "target": "/pages/music/playlists/<RoadMix>/Head?only=playlist%2F<RoadMix>"
           }
         }
       ]
@@ -58,10 +56,6 @@
         {
           "when": "changed",
           "data": "Playlist"
-        },
-        {
-          "when": "changed",
-          "data": "MusicLike"
         },
         {
           "when": "changed",
@@ -100,7 +94,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow",
+                  "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow:track/<DiscTwoOpener>",
+                  "shows": "track/<DiscTwoOpener>",
+                  "target": "/pages/music/playlists/<RoadMix>/Tracks?only=track%2F<DiscTwoOpener>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -266,7 +262,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow~2",
+                  "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow:track/<FirstSong>",
+                  "shows": "track/<FirstSong>",
+                  "target": "/pages/music/playlists/<RoadMix>/Tracks?only=track%2F<FirstSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -284,7 +282,7 @@
                       "title": {
                         "key": "components.buttons.favorite"
                       },
-                      "icon": "heart",
+                      "icon": "heartFilled",
                       "action": {
                         "kind": "request",
                         "target": "/music/tracks/<FirstSong>/like",
@@ -339,7 +337,7 @@
                       "title": {
                         "key": "components.context_menu.save_to_liked_songs"
                       },
-                      "icon": "heart",
+                      "icon": "heartFilled",
                       "action": {
                         "kind": "request",
                         "target": "/music/tracks/<FirstSong>/like",
@@ -432,7 +430,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow~3",
+                  "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks/NMTrackRow:track/<SecondSong>",
+                  "shows": "track/<SecondSong>",
+                  "target": "/pages/music/playlists/<RoadMix>/Tracks?only=track%2F<SecondSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -578,12 +578,15 @@
               }
             ],
             "id": "/pages/music/playlists/<RoadMix>/Tracks#tracks",
+            "shows": "playlist/<RoadMix>",
+            "target": "/pages/music/playlists/<RoadMix>/Tracks?only=playlist%2F<RoadMix>",
             "actions": [
               {
                 "id": "music.list.play",
                 "title": {
                   "key": "common.play"
                 },
+                "icon": "play",
                 "action": {
                   "kind": "music.track.play",
                   "target": "<DiscTwoOpener>",
@@ -622,10 +625,6 @@
         {
           "when": "changed",
           "data": "Playlist"
-        },
-        {
-          "when": "changed",
-          "data": "MusicLike"
         },
         {
           "when": "changed",

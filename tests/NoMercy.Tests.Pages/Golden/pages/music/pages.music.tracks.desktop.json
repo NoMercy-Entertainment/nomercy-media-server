@@ -32,7 +32,9 @@
             "trackCount": 1,
             "duration": 130.0,
             "link": "/music/tracks",
-            "id": "/pages/music/tracks/Head#NMMusicHead"
+            "id": "/pages/music/tracks/Head#NMMusicHead:favorites/<id-1>",
+            "shows": "favorites/<id-1>",
+            "target": "/pages/music/tracks/Head?only=favorites%2F<id-1>"
           }
         }
       ]
@@ -83,7 +85,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "id": "/pages/music/tracks/Tracks#tracks/NMTrackRow",
+                  "id": "/pages/music/tracks/Tracks#tracks/NMTrackRow:track/<FirstSong>",
+                  "shows": "track/<FirstSong>",
+                  "target": "/pages/music/tracks/Tracks?only=track%2F<FirstSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -101,7 +105,7 @@
                       "title": {
                         "key": "components.buttons.favorite"
                       },
-                      "icon": "heart",
+                      "icon": "heartFilled",
                       "action": {
                         "kind": "request",
                         "target": "/music/tracks/<FirstSong>/like",
@@ -143,7 +147,7 @@
                       "title": {
                         "key": "components.context_menu.save_to_liked_songs"
                       },
-                      "icon": "heart",
+                      "icon": "heartFilled",
                       "action": {
                         "kind": "request",
                         "target": "/music/tracks/<FirstSong>/like",
@@ -216,12 +220,15 @@
               }
             ],
             "id": "/pages/music/tracks/Tracks#tracks",
+            "shows": "favorites/<id-1>",
+            "target": "/pages/music/tracks/Tracks?only=favorites%2F<id-1>",
             "actions": [
               {
                 "id": "music.list.play",
                 "title": {
                   "key": "common.play"
                 },
+                "icon": "play",
                 "action": {
                   "kind": "music.track.play",
                   "target": "<FirstSong>",

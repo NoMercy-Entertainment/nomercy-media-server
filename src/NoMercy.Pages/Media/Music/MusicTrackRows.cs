@@ -49,6 +49,7 @@ public static class MusicTrackRows
     {
         NMTrackList list = new NMTrackList()
             .WithId(ListId)
+            .WithShows(source.Shows)
             .WithColumns(source.Columns)
             .WithUnder(source.Under)
             .WithItems(lines.Select(line => Row(line, source)));
@@ -74,6 +75,7 @@ public static class MusicTrackRows
             line.Favorite
         );
         NMTrackRow row = new NMTrackRow()
+            .WithShows(Shown.As(MusicSearchCards.TrackKind, line.Id.ToString()))
             .WithTrackId(line.Id.ToString())
             .WithNumber(line.Number)
             .WithDisc(line.Disc)

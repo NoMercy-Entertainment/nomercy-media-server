@@ -629,10 +629,12 @@ public class InfoHeroBaselineTests
     [Fact]
     public void InfoHero_ListsEveryTextOfItsNewPartsAsWords()
     {
-        IReadOnlyList<string> words = typeof(InfoPageController)
-            .GetMethod(nameof(InfoPageController.InfoHero))!
-            .GetCustomAttribute<WordsAttribute>()!
-            .Keys;
+        PageWordTableAttribute table = typeof(InfoPageController)
+            .Assembly.GetCustomAttributes<PageWordTableAttribute>()
+            .Single(each => each.Page == typeof(InfoPageController).FullName);
+        IReadOnlyList<string> words = Assert.IsAssignableFrom<IReadOnlyList<string>>(
+            table.Table.GetProperty(nameof(IPageWords.PageWords))?.GetValue(null)
+        );
 
         Assert.Subset(
             words.ToHashSet(),

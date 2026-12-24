@@ -268,8 +268,9 @@ internal static class GoldenPages
         });
     }
 
+    // The target of a card holds its id after an escaped slash: "%2F".
     private static readonly Regex RandomId = new(
-        @"(?<![0-9A-Za-z])(?:[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}|[0-9][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25})(?![0-9A-Za-z])",
+        @"(?:(?<=%2F)|(?<![0-9A-Za-z]))(?:[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}|[0-9][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25})(?![0-9A-Za-z])",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1)
     );

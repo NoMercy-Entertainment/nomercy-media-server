@@ -11,12 +11,7 @@
 
 namespace NoMercy.Events.Media;
 
-public sealed class VideoItemLikedEvent : EventBase
+public sealed class VideoItemLikedEvent : VideoItemEvent
 {
-    public override string Source => "Media";
-
-    public required Guid UserId { get; init; }
-    public required string ItemId { get; init; }
-    public required string ItemType { get; init; }
     public required bool Liked { get; init; }
 }

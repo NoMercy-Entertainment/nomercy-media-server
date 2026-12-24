@@ -77,7 +77,7 @@ public class UnknownIdPageTests
                 With(
                     new SpecialPageController(
                         new TitleListQueries(Grids.Viewing()),
-                        new OverviewQueries(Grids.Viewing())
+                        new SpecialInfoQueries(Grids.Viewing())
                     )
                 ),
             GridPageCatalog.SpecialId.ToString(),

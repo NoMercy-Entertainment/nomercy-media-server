@@ -39,7 +39,9 @@
                   "poster": "/p-301.jpg",
                   "title": "Alpha Film",
                   "kind": "movie",
-                  "id": "/pages/anime/themes/1/Grid#anime-theme-items/NMCard"
+                  "id": "/pages/anime/themes/1/Grid#anime-theme-items/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/anime/themes/1/Grid?only=movie%2F301"
                 }
               },
               {
@@ -53,7 +55,9 @@
                   "overview": "About show 0001.",
                   "title": "Show 0001",
                   "kind": "tv",
-                  "id": "/pages/anime/themes/1/Grid#anime-theme-items/NMCard~2"
+                  "id": "/pages/anime/themes/1/Grid#anime-theme-items/NMCard:tv/2001",
+                  "shows": "tv/2001",
+                  "target": "/pages/anime/themes/1/Grid?only=tv%2F2001"
                 }
               }
             ],

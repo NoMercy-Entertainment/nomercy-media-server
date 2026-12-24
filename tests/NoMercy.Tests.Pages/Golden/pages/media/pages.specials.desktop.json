@@ -31,7 +31,9 @@
                   "numberOfItems": 3,
                   "title": "Made Up Special",
                   "kind": "specials",
-                  "id": "/pages/specials/Grid#specials/NMCard"
+                  "id": "/pages/specials/Grid#specials/NMCard:specials/<id-1>",
+                  "shows": "specials/<id-1>",
+                  "target": "/pages/specials/Grid?only=specials%2F<id-1>"
                 }
               }
             ],

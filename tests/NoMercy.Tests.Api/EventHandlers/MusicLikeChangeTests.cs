@@ -29,7 +29,7 @@ public sealed class MusicLikeChangeTests
     [InlineData("track", true)]
     [InlineData("album", false)]
     [InlineData("artist", true)]
-    public async Task A_like_tells_every_device_of_that_user_that_its_music_likes_changed(
+    public async Task A_like_tells_every_device_of_that_user_which_thing_changed(
         string itemType,
         bool liked
     )
@@ -55,6 +55,10 @@ public sealed class MusicLikeChangeTests
                     It.Is<Change>(change =>
                         change.Changed != null
                         && change.Changed.SequenceEqual(new[] { nameof(MusicLike) })
+                        && change.Updated != null
+                        && change.Updated.SequenceEqual(
+                            new[] { $"{itemType}/00000000-0000-4000-8000-000000000002" }
+                        )
                     )
                 ),
             Times.Once

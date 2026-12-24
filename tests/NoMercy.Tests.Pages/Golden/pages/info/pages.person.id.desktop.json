@@ -34,7 +34,9 @@
               "imdbId": "nm0000001",
               "instagramId": "gil_made_up"
             },
-            "id": "/pages/person/7201/Head#NMPersonHead"
+            "id": "/pages/person/7201/Head#NMPersonHead:person/7201",
+            "shows": "person/7201",
+            "target": "/pages/person/7201/Head?only=person%2F7201"
           }
         }
       ]

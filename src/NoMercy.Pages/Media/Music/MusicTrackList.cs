@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Pages.Media.Cards;
+
 namespace NoMercy.Pages.Media.Music;
 
 /// <summary>The list a page's tracks belong to: what the music hub plays, its page, and what a row shows.</summary>
@@ -32,6 +34,9 @@ public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
 
     /// <summary>An album or an artist: the user can like it and add it to the queue.</summary>
     public bool IsRecord { get; private init; }
+
+    /// <summary>The thing the head and the list of this page show.</summary>
+    public string Shows => Shown.As(Type, Id.ToString());
 
     public static MusicTrackList Album(Guid id) =>
         new(AlbumType, id, AlbumPage($"{id}")) { Columns = [ReleaseDateColumn], IsRecord = true };

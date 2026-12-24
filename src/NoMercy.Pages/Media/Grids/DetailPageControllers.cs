@@ -13,13 +13,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Anime;
-using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Titles;
-using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
-using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
-using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Pages.Media.Grids;
 
@@ -74,71 +70,29 @@ public class AnimeSeasonPageController(TitleListQueries lists) : AnimeGroupTitle
 [Tags("Media")]
 [Page("pages/collection/{id}")]
 public class CollectionPageController(TitleListQueries lists, CollectionInfoQueries info)
-    : DetailGridPage
+    : TitleSetPage(info)
 {
     protected override string GridId => "collection-parts";
+    protected override string ManagePermission => MediaPermissionKeys.CollectionsManage;
 
-    private Guid UserId => ClientInfo.Account.UserId();
+    protected override UiAction[] ManagerItems(string id, Uri link) =>
+        TitleSetActions.OfCollection(id, link);
 
     protected override Task<List<TitleCardRow>> All(string id) =>
         lists.OfCollection(NumberOf(id), ClientInfo.Language, Aborted);
-
-    [Slot(Order = AbovePageSlots)]
-    [NotFoundWhenEmpty]
-    [UpdateOn(When.PageLoad)]
-    [UpdateOn<WatchList>]
-    [UpdateOn<VideoLike>]
-    [UpdateOn<Library>]
-    [Words(TitleActions.WatchListTitle, TitleActions.FavoriteTitle)]
-    public Task<NMHomeCard?> Head(string id) => HeadOf(NumberOf(id));
-
-    private async Task<NMHomeCard?> HeadOf(int collection)
-    {
-        OverviewCardRow? row = await info.Card(collection, ClientInfo.Language, Aborted);
-        if (row is null)
-            return null;
-
-        (bool liked, bool onList) = await info.Marks(UserId, collection, Aborted);
-
-        return TitleHead.From(PageCard.From(row), liked, onList);
-    }
-
-    [Slot]
-    [UpdateOn(When.PageLoad)]
-    public async Task<NMCarousel?> Cast(string id) =>
-        TitleHead.Cast(await info.Cast(NumberOf(id), Aborted));
-
-    [Slot]
-    [UpdateOn(When.PageLoad)]
-    public async Task<NMCarousel?> Crew(string id) =>
-        TitleHead.Crew(await info.Crew(NumberOf(id), Aborted));
 }
 
 /// <summary>The titles of one special as a Rune page, beside today's GET /specials/{id}.</summary>
 [Tags("Media")]
 [Page("pages/specials/{id}")]
-public class SpecialPageController(TitleListQueries lists, OverviewQueries info) : DetailGridPage
+public class SpecialPageController(TitleListQueries lists, SpecialInfoQueries info)
+    : TitleSetPage(info)
 {
     protected override string GridId => "special-items";
+    protected override string ManagePermission => MediaPermissionKeys.SpecialsManage;
 
-    [Slot(Order = AbovePageSlots)]
-    [NotFoundWhenEmpty]
-    [UpdateOn<Library>]
-    public Task<NMHomeCard?> Head(string id) => HeadOf(id);
-
-    private async Task<NMHomeCard?> HeadOf(string id)
-    {
-        if (!Ulid.TryParse(id, out Ulid special))
-            return null;
-
-        OverviewCardRow? row = await info.SpecialCard(special, Aborted);
-
-        return row switch
-        {
-            null => null,
-            _ => KitCards.HomeCard(HeroCard.From(PageCard.From(row))),
-        };
-    }
+    protected override UiAction[] ManagerItems(string id, Uri link) =>
+        TitleSetActions.OfSpecial(id, link);
 
     protected override Task<List<TitleCardRow>> All(string id) =>
         Ulid.TryParse(id, out Ulid special) switch

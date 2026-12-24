@@ -174,9 +174,9 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
     {
         CollectionInfoQueries queries = new(Outsider);
 
-        (await queries.Card(CollectionId, "en", default)).Should().BeNull();
-        (await queries.Cast(CollectionId, default)).Should().BeEmpty();
-        (await queries.Crew(CollectionId, default)).Should().BeEmpty();
+        (await queries.Head($"{CollectionId}", default)).Should().BeNull();
+        (await queries.Cast($"{CollectionId}", default)).Should().BeEmpty();
+        (await queries.Crew($"{CollectionId}", default)).Should().BeEmpty();
     }
 
     [Fact]
@@ -184,8 +184,8 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
     {
         CollectionInfoQueries queries = new(Member);
 
-        (await queries.Card(CollectionId, "en", default))!.Id.Should().Be(CollectionId.ToString());
-        (await queries.Cast(CollectionId, default))
+        (await queries.Head($"{CollectionId}", default))!.Card.Id.Should().Be($"{CollectionId}");
+        (await queries.Cast($"{CollectionId}", default))
             .Select(person => person.Id)
             .Should()
             .Equal(PersonId);

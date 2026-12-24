@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
@@ -62,30 +61,23 @@ public static class InfoHeroView
         PageCard card = PageCard.From(hero.Title);
         Uri link = new(card.Link, UriKind.Relative);
 
-        return viewer.Screen switch
+        NMInfoHero view = viewer.Screen switch
         {
             Screen.Tv => TvButtons(hero, link, kind),
             _ => FullHero(hero, card, link, kind, viewer),
         };
+
+        return view.WithShows(card.Shows);
     }
 
-    // A TV button shows its words, so the watch list one names what a press does now.
-    private static NMInfoHero TvButtons(InfoHeroRow hero, Uri link, string kind)
-    {
-        UiAction watchList = TitleActions.WatchList(link, hero.OnWatchList);
-
-        return new NMInfoHero().WithControls(
+    private static NMInfoHero TvButtons(InfoHeroRow hero, Uri link, string kind) =>
+        new NMInfoHero().WithControls(
             PlayFor(Screen.Tv, hero, link),
             TitleActions
                 .Trailer(kind, hero.Title.Id, hero.Facts.Videos)
                 .WithIcon(TitleActions.TvTrailerIcon),
-            hero.OnWatchList switch
-            {
-                true => watchList.WithTitle(TitleActions.RemoveWatchListTitle),
-                false => watchList,
-            }
+            HeroParts.TvWatchList(link, hero.OnWatchList)
         );
-    }
 
     private static NMInfoHero FullHero(
         InfoHeroRow hero,
@@ -97,11 +89,8 @@ public static class InfoHeroView
     {
         int id = hero.Title.Id;
 
-        return new NMInfoHero()
-            .WithBackdrop(NMBackdrop.From(hero.Backdrop ?? card.Backdrop))
-            .WithLogo(NMLogo.From(card.Logo))
-            .WithPoster(KitCards.Card(PosterOf(card)))
-            .WithTitle(NMTitle.From(card.Title))
+        return HeroParts
+            .Pictured(card, hero.Backdrop ?? card.Backdrop)
             .WithControls([
                 PlayFor(viewer.Screen, hero, link),
                 TitleActions.Trailer(kind, id, hero.Facts.Videos),
@@ -113,7 +102,6 @@ public static class InfoHeroView
             .WithInfo(InfoItems(card, hero.Facts, kind, viewer.Screen));
     }
 
-    // The desktop row stays short: the lists stand in its menu, before what only a manager does.
     private static UiAction[] ListButtons(
         InfoHeroRow hero,
         Uri link,
@@ -128,28 +116,13 @@ public static class InfoHeroView
             false => [],
         };
 
-        return (viewer.Screen, managerItems) switch
-        {
-            (Screen.Desktop, _) =>
-            [
-                TitleActions.More([
-                    TitleActions.WatchListItem(link, hero.OnWatchList),
-                    addToList,
-                    .. managerItems,
-                ]),
-            ],
-            (_, []) =>
-            [
-                TitleActions.WatchList(link, hero.OnWatchList),
-                addToList,
-            ],
-            _ =>
-            [
-                TitleActions.WatchList(link, hero.OnWatchList),
-                addToList,
-                TitleActions.Manage(managerItems),
-            ],
-        };
+        return HeroParts.ListButtons(
+            viewer.Screen,
+            link,
+            hero.OnWatchList,
+            [addToList],
+            managerItems
+        );
     }
 
     // Only the desktop menu adds to a library and lists the missing episodes, as today.
@@ -200,15 +173,6 @@ public static class InfoHeroView
             _ => play,
         };
     }
-
-    // The poster of the page is the picture alone: no have-of-total count (the facts carry it) and no name strip (the title is beside it).
-    private static PageCard PosterOf(PageCard card) =>
-        card with
-        {
-            HaveItems = null,
-            NumberOfItems = null,
-            Title = string.Empty,
-        };
 
     private static IEnumerable<IComponent?> InfoItems(
         PageCard card,
@@ -291,21 +255,21 @@ public static class InfoHeroView
     private static IEnumerable<Tag> TagsOf(TitleHeadFacts facts, TagKind kind) =>
         kind switch
         {
-            TagKind.Genre => facts.Genres.Select(Plain),
-            TagKind.Keyword => facts.Keywords.Select(Plain),
-            TagKind.Company => facts.Companies.Select(Plain),
-            TagKind.Network => facts.Networks.Select(Plain),
+            TagKind.Genre => facts.Genres.Select(HeroParts.ToTag),
+            TagKind.Keyword => facts.Keywords.Select(HeroParts.ToTag),
+            TagKind.Company => facts.Companies.Select(HeroParts.ToTag),
+            TagKind.Network => facts.Networks.Select(HeroParts.ToTag),
             TagKind.Creator => facts.Creators.Select(Person),
             TagKind.Writer => facts.Writers.Select(Person),
             TagKind.Director => facts.Directors.Select(Person),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
-    private static string IdOf(HeadTag tag) => tag.Id.ToString(CultureInfo.InvariantCulture);
-
-    private static Tag Plain(HeadTag tag) => new(IdOf(tag), tag.Name, tag.Image);
-
     // The info page lists a person by name, as a link to the person; the photo is on the cast and crew rows.
     private static Tag Person(HeadTag person) =>
-        new(IdOf(person), person.Name, null, $"/person/{person.Id}");
+        person.ToTag() with
+        {
+            Image = null,
+            Link = $"/person/{person.Id}",
+        };
 }

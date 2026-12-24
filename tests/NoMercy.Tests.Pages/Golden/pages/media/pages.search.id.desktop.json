@@ -37,7 +37,9 @@
                   "poster": "/p-301.jpg",
                   "title": "Alpha Film",
                   "kind": "movie",
-                  "id": "/pages/search/Alpha/Grid#search-titles/NMCard"
+                  "id": "/pages/search/Alpha/Grid#search-titles/NMCard:movie/301",
+                  "shows": "movie/301",
+                  "target": "/pages/search/Alpha/Grid?only=movie%2F301"
                 }
               }
             ],

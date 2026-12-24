@@ -35,7 +35,9 @@
             "posterIsTextless": false,
             "title": "Alpha Film",
             "extra": [],
-            "id": "/pages/libraries/HomeCard#NMHomeCard"
+            "id": "/pages/libraries/HomeCard#NMHomeCard:movie/11",
+            "shows": "movie/11",
+            "target": "/pages/libraries/HomeCard?only=movie%2F11"
           }
         }
       ]
@@ -76,7 +78,9 @@
                   "poster": "/p-11.jpg",
                   "title": "Alpha Film",
                   "kind": "movie",
-                  "id": "/pages/libraries/Libraries#library_<id-1>/NMCard"
+                  "id": "/pages/libraries/Libraries#library_<id-1>/NMCard:movie/11",
+                  "shows": "movie/11",
+                  "target": "/pages/libraries/Libraries?only=movie%2F11"
                 }
               }
             ],
@@ -143,7 +147,9 @@
                   },
                   "title": "Weekend",
                   "kind": "playlist",
-                  "id": "/pages/libraries/Sections#library_lists/NMCard"
+                  "id": "/pages/libraries/Sections#library_lists/NMCard:playlist/<id-2>",
+                  "shows": "playlist/<id-2>",
+                  "target": "/pages/libraries/Sections?only=playlist%2F<id-2>"
                 }
               }
             ],

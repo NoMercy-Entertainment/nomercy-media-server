@@ -213,7 +213,9 @@
                   "poster": "/p-11.jpg",
                   "title": "Alpha Film",
                   "kind": "movie",
-                  "id": "/pages/libraries/<id-1>/Grid#titles/NMCard"
+                  "id": "/pages/libraries/<id-1>/Grid#titles/NMCard:movie/11",
+                  "shows": "movie/11",
+                  "target": "/pages/libraries/<id-1>/Grid?only=movie%2F11"
                 }
               }
             ],

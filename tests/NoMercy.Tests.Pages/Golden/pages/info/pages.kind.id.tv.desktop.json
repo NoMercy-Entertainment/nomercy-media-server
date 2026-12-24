@@ -23,10 +23,6 @@
         },
         {
           "when": "changed",
-          "data": "VideoLike"
-        },
-        {
-          "when": "changed",
           "data": "WatchList"
         }
       ],
@@ -38,14 +34,14 @@
               "component": "NMBackdrop",
               "props": {
                 "src": "/b-2001.jpg",
-                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMBackdrop"
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMBackdrop"
               }
             },
             "logo": {
               "component": "NMLogo",
               "props": {
                 "src": "/logo-2001.png",
-                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMLogo"
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMLogo"
               }
             },
             "poster": {
@@ -57,14 +53,16 @@
                 "overview": "About show 0001.",
                 "title": "",
                 "kind": "tv",
-                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMCard"
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMCard:tv/2001",
+                "shows": "tv/2001",
+                "target": "/pages/tv/2001/InfoHero?only=tv%2F2001"
               }
             },
             "title": {
               "component": "NMTitle",
               "props": {
                 "name": "Show 0001",
-                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTitle"
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTitle"
               }
             },
             "info": [
@@ -77,14 +75,14 @@
                   "episodeCount": 24,
                   "have": 1,
                   "total": 24,
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMFacts"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMFacts"
                 }
               },
               {
                 "component": "NMOverview",
                 "props": {
                   "text": "About show 0001.",
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMOverview"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMOverview"
                 }
               },
               {
@@ -95,7 +93,7 @@
                   },
                   "kind": "genre",
                   "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags"
                 }
               },
               {
@@ -106,7 +104,7 @@
                   },
                   "kind": "writer",
                   "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~2"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags~2"
                 }
               },
               {
@@ -117,7 +115,7 @@
                   },
                   "kind": "creator",
                   "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~3"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags~3"
                 }
               },
               {
@@ -128,7 +126,7 @@
                   },
                   "kind": "director",
                   "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~4"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags~4"
                 }
               },
               {
@@ -139,7 +137,7 @@
                   },
                   "kind": "keyword",
                   "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~5"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags~5"
                 }
               },
               {
@@ -150,7 +148,7 @@
                   },
                   "kind": "network",
                   "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~6"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags~6"
                 }
               },
               {
@@ -161,7 +159,7 @@
                   },
                   "kind": "company",
                   "items": [],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~7"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags~7"
                 }
               },
               {
@@ -187,7 +185,7 @@
                       "link": "https://thetvdb.com/?tab=series&id=2001001&lid=eng"
                     }
                   ],
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~8"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMTags~8"
                 }
               },
               {
@@ -196,11 +194,13 @@
                   "line": {
                     "key": "Data provided by The Movie Database (TMDB)."
                   },
-                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMCredit"
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMCredit"
                 }
               }
             ],
-            "id": "/pages/tv/2001/InfoHero#NMInfoHero",
+            "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001",
+            "shows": "tv/2001",
+            "target": "/pages/tv/2001/InfoHero?only=tv%2F2001",
             "actions": [
               {
                 "id": "play",
@@ -521,7 +521,9 @@
                   "backdrop": "/b-2001.jpg",
                   "colorPalette": {},
                   "kind": "image",
-                  "id": "/pages/tv/2001/Backdrops#NMCarousel/NMCard"
+                  "id": "/pages/tv/2001/Backdrops#NMCarousel/NMCard:image/b-2001.jpg",
+                  "shows": "image/b-2001.jpg",
+                  "target": "/pages/tv/2001/Backdrops?only=image%2Fb-2001.jpg"
                 }
               }
             ],
