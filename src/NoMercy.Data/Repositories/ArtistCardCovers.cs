@@ -1,0 +1,102 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using NoMercy.Database;
+
+namespace NoMercy.Data.Repositories;
+
+/// <summary>
+/// Gives an artist card without a cover a picture: a photo of the artist, else the cover of an
+/// album with a track of theirs, their own albums first.
+/// </summary>
+public static class ArtistCardCovers
+{
+    private const string Portrait = "thumb";
+    private const string WidePhoto = "background";
+
+    private sealed record Candidate(Guid ArtistId, string Path, bool IsFirstChoice);
+
+    public static async Task<List<ArtistCardDto>> FillAsync(
+        MediaContext context,
+        List<ArtistCardDto> cards,
+        CancellationToken ct
+    )
+    {
+        List<ArtistCardDto> coverless = [.. cards.Where(card => string.IsNullOrEmpty(card.Cover))];
+        await FillFromAsync(coverless, artistIds => PhotosAsync(context, artistIds, ct));
+        await FillFromAsync(
+            [.. coverless.Where(card => string.IsNullOrEmpty(card.Cover))],
+            artistIds => AlbumCoversAsync(context, artistIds, ct)
+        );
+        return cards;
+    }
+
+    private static async Task FillFromAsync(
+        List<ArtistCardDto> cards,
+        Func<List<Guid>, Task<List<Candidate>>> findCandidates
+    )
+    {
+        if (cards.Count == 0)
+            return;
+
+        ILookup<Guid, Candidate> candidates = (
+            await findCandidates([.. cards.Select(card => card.Id)])
+        ).ToLookup(candidate => candidate.ArtistId);
+        foreach (ArtistCardDto card in cards)
+            card.Cover = candidates[card.Id]
+                .OrderByDescending(candidate => candidate.IsFirstChoice)
+                .ThenBy(candidate => candidate.Path, StringComparer.Ordinal)
+                .FirstOrDefault()
+                ?.Path;
+    }
+
+    private static async Task<List<Candidate>> PhotosAsync(
+        MediaContext context,
+        List<Guid> artistIds,
+        CancellationToken ct
+    ) =>
+        await context
+            .Images.AsNoTracking()
+            .Where(image => image.ArtistId != null && artistIds.Contains(image.ArtistId.Value))
+            .Where(image => image.Type == Portrait || image.Type == WidePhoto)
+            .Select(image => new Candidate(
+                image.ArtistId!.Value,
+                image.FilePath,
+                image.Type == Portrait
+            ))
+            .ToListAsync(ct);
+
+    // A track can also sit on an album in a library this user cannot open: only the artist's own counts.
+    private static async Task<List<Candidate>> AlbumCoversAsync(
+        MediaContext context,
+        List<Guid> artistIds,
+        CancellationToken ct
+    ) =>
+        await context
+            .ArtistTrack.AsNoTracking()
+            .Where(link => artistIds.Contains(link.ArtistId))
+            .Join(
+                context.AlbumTrack,
+                link => link.TrackId,
+                albumTrack => albumTrack.TrackId,
+                (link, albumTrack) => new { link.Artist, albumTrack.Album }
+            )
+            .Where(row => row.Album.LibraryId == row.Artist.LibraryId)
+            .Where(row => row.Album.Cover != null && row.Album.Cover != "")
+            .Select(row => new Candidate(
+                row.Artist.Id,
+                row.Album.Cover!,
+                row.Album.AlbumArtist.Any(albumArtist => albumArtist.ArtistId == row.Artist.Id)
+            ))
+            .Distinct()
+            .ToListAsync(ct);
+}
