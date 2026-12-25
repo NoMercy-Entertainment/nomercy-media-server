@@ -303,6 +303,7 @@ public partial class MusicRepository
                     List<PlaylistCardDto> playlists = await GetPlaylistCardsQuery(ctx, userId)
                         .Take(36)
                         .ToListAsync(ct);
+                    await ArtistCardCovers.FillAsync(ctx, artists, ct);
                     await MusicGroupCovers.FillPlaylistsAsync(ctx, playlists, ct);
                     return (artists, albums, playlists);
                 },
