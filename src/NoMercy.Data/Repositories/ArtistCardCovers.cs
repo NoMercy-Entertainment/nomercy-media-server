@@ -23,7 +23,13 @@ public static class ArtistCardCovers
     private const string Portrait = "thumb";
     private const string WidePhoto = "background";
 
-    private sealed record Candidate(Guid ArtistId, string Path, bool IsFirstChoice);
+    // An album cover names its library: a track can also sit on an album this user cannot open.
+    private sealed record Candidate(
+        Guid ArtistId,
+        string Path,
+        bool IsFirstChoice,
+        Ulid? LibraryId
+    );
 
     public static async Task<List<ArtistCardDto>> FillAsync(
         MediaContext context,
@@ -53,6 +59,9 @@ public static class ArtistCardCovers
         ).ToLookup(candidate => candidate.ArtistId);
         foreach (ArtistCardDto card in cards)
             card.Cover = candidates[card.Id]
+                .Where(candidate =>
+                    candidate.LibraryId is null || candidate.LibraryId == card.LibraryId
+                )
                 .OrderByDescending(candidate => candidate.IsFirstChoice)
                 .ThenBy(candidate => candidate.Path, StringComparer.Ordinal)
                 .FirstOrDefault()
@@ -71,11 +80,12 @@ public static class ArtistCardCovers
             .Select(image => new Candidate(
                 image.ArtistId!.Value,
                 image.FilePath,
-                image.Type == Portrait
+                image.Type == Portrait,
+                null
             ))
             .ToListAsync(ct);
 
-    // A track can also sit on an album in a library this user cannot open: only the artist's own counts.
+    // Comparing the libraries in SQL makes SQLite walk every album per artist (67 s for 4,482 artists).
     private static async Task<List<Candidate>> AlbumCoversAsync(
         MediaContext context,
         List<Guid> artistIds,
@@ -88,14 +98,14 @@ public static class ArtistCardCovers
                 context.AlbumTrack,
                 link => link.TrackId,
                 albumTrack => albumTrack.TrackId,
-                (link, albumTrack) => new { link.Artist, albumTrack.Album }
+                (link, albumTrack) => new { link.ArtistId, albumTrack.Album }
             )
-            .Where(row => row.Album.LibraryId == row.Artist.LibraryId)
             .Where(row => row.Album.Cover != null && row.Album.Cover != "")
             .Select(row => new Candidate(
-                row.Artist.Id,
+                row.ArtistId,
                 row.Album.Cover!,
-                row.Album.AlbumArtist.Any(albumArtist => albumArtist.ArtistId == row.Artist.Id)
+                row.Album.AlbumArtist.Any(albumArtist => albumArtist.ArtistId == row.ArtistId),
+                row.Album.LibraryId
             ))
             .Distinct()
             .ToListAsync(ct);
