@@ -85,4 +85,44 @@ public class MusicPlayerStateQueueTests
         state.Time.Should().Be(0);
         state.IgnoreCurrentTimeUntil.Should().BeAfter(DateTime.UtcNow);
     }
+
+    [Fact]
+    public void GoBackTo_ContinuesWithTheTrackAfterThePickedOne()
+    {
+        PlaylistTrackDto first = Track("first");
+        PlaylistTrackDto second = Track("second");
+        PlaylistTrackDto third = Track("third");
+        PlaylistTrackDto fourth = Track("fourth");
+        // The list was started on its first track, which a new list also puts in the backlog.
+        MusicPlayerState state = new()
+        {
+            CurrentItem = third,
+            Backlog = [first, first, second],
+            Playlist = [fourth],
+            PlayState = false,
+        };
+        state.SetPosition(90_000);
+
+        state.GoBackTo(first).Should().BeTrue();
+
+        state.CurrentItem.Should().BeSameAs(first);
+        state.Playlist.Should().Equal(second, third, fourth);
+        state.Backlog.Should().Equal(first);
+        state.PlayState.Should().BeTrue();
+        state.Time.Should().Be(0);
+    }
+
+    [Fact]
+    public void GoBackTo_ATrackThatWasNotPlayed_ChangesNothing()
+    {
+        PlaylistTrackDto current = Track("current");
+        PlaylistTrackDto played = Track("played");
+        MusicPlayerState state = new() { CurrentItem = current, Backlog = [played] };
+
+        state.GoBackTo(Track("unknown")).Should().BeFalse();
+
+        state.CurrentItem.Should().BeSameAs(current);
+        state.Backlog.Should().Equal(played);
+        state.Playlist.Should().BeEmpty();
+    }
 }
