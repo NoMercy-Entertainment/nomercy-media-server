@@ -14,27 +14,9 @@ using NoMercy.Database.Models.Media;
 
 namespace NoMercy.Database.Queries.Segments;
 
-/// <summary>Whether a title has intro or credit markers, so the watch page loads segment skip only for it.</summary>
+/// <summary>The intro and credit markers of movies and episodes.</summary>
 public sealed class SegmentQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public async Task<bool> MovieHasMarkers(int movieId, CancellationToken ct)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        return await context
-            .ContentSegments.AsNoTracking()
-            .AnyAsync(segment => segment.MovieId == movieId, ct);
-    }
-
-    public async Task<bool> ShowHasMarkers(int tvId, CancellationToken ct)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        return await context
-            .ContentSegments.AsNoTracking()
-            .AnyAsync(segment => segment.Episode != null && segment.Episode.TvId == tvId, ct);
-    }
-
     /// <summary>One page of every segment, last changed first; a type keeps only that type. The caller keeps the page size above 0.</summary>
     public async Task<List<ContentSegment>> Listed(
         int pageSize,

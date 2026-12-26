@@ -23,8 +23,8 @@ public static class DefaultPlayerSetups
     // so those entries carry no rule. A custom setup may still limit any entry with "when".
     private static readonly PlayerWhen TvScreens = new(["tv", "cast"], []);
 
-    /// <summary>The watch page player. A title with intro or credit markers also gets segment skip.</summary>
-    public static PlayerSetup Video(bool hasSegments) =>
+    /// <summary>The watch page player. Segment skip also loads without markers: it skips by chapters.</summary>
+    public static PlayerSetup Video() =>
         new(
             "default-video",
             [
@@ -38,7 +38,7 @@ public static class DefaultPlayerSetups
                     "touch-zones",
                     new Dictionary<string, object> { ["seek_seconds"] = TouchSeekSeconds }
                 ),
-                .. SegmentSkip(hasSegments),
+                new("segment-skip", Services: ["segments"]),
                 new("cast-sender", Services: ["castSender", "pause"]),
                 new("desktop-ui"),
                 new("tv-key-handler", When: TvScreens),
@@ -67,11 +67,4 @@ public static class DefaultPlayerSetups
             ],
             []
         );
-
-    private static PlayerPluginEntry[] SegmentSkip(bool hasSegments) =>
-        hasSegments switch
-        {
-            true => [new("segment-skip", Services: ["segments"])],
-            false => [],
-        };
 }

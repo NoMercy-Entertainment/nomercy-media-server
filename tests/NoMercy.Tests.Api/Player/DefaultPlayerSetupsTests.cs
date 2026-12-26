@@ -31,6 +31,7 @@ public class DefaultPlayerSetupsTests
                 "audio-focus",
                 "message",
                 "touch-zones",
+                "segment-skip",
                 "cast-sender",
                 "desktop-ui",
                 "tv-key-handler",
@@ -40,19 +41,8 @@ public class DefaultPlayerSetupsTests
                 "subtitles-ass",
                 "media-session",
             ],
-            DefaultPlayerSetups.Video(hasSegments: false).Plugins.Select(plugin => plugin.Id)
+            DefaultPlayerSetups.Video().Plugins.Select(plugin => plugin.Id)
         );
-    }
-
-    [Fact]
-    public void ATitleWithMarkers_AlsoGetsSegmentSkip_AfterTheTouchZones()
-    {
-        List<string> ids =
-        [
-            .. DefaultPlayerSetups.Video(hasSegments: true).Plugins.Select(plugin => plugin.Id),
-        ];
-
-        Assert.Equal(ids.IndexOf("touch-zones") + 1, ids.IndexOf("segment-skip"));
     }
 
     [Fact]
@@ -77,7 +67,7 @@ public class DefaultPlayerSetupsTests
     public void TheTouchZones_SeekTenSeconds()
     {
         PlayerPluginEntry touch = DefaultPlayerSetups
-            .Video(hasSegments: false)
+            .Video()
             .Plugins.Single(plugin => plugin.Id == "touch-zones");
 
         Assert.Equal(10, touch.Settings!["seek_seconds"]);
@@ -91,7 +81,7 @@ public class DefaultPlayerSetupsTests
     public void TheControlPlugins_LoadOnEveryDevice_AsTodaysPlayersDo(string id)
     {
         PlayerPluginEntry entry = DefaultPlayerSetups
-            .Video(hasSegments: false)
+            .Video()
             .Plugins.Single(plugin => plugin.Id == id);
 
         Assert.Null(entry.When);
@@ -134,7 +124,7 @@ public class DefaultPlayerSetupsTests
     public void EverySetting_IsPureData()
     {
         IEnumerable<object> settings = DefaultPlayerSetups
-            .Video(hasSegments: true)
+            .Video()
             .Plugins.Concat(DefaultPlayerSetups.Music().Plugins)
             .SelectMany(plugin => plugin.Settings?.Values ?? []);
 

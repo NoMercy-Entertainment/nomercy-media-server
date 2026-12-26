@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Kit;
@@ -72,12 +73,13 @@ public class WatchPageTests : IDisposable
         );
 
         return new(
-            new SegmentQueries(_database),
+            new NoMercy.Database.Queries.Watch.WatchPlaylistQueries(_database),
             new ProgressQueries(_database.Viewing()),
             new WatchResumeSettings(
                 Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()
             ),
-            new NoMercy.Database.Queries.Overview.OverviewQueries(_database.Viewing())
+            new NoMercy.Database.Queries.Overview.OverviewQueries(_database.Viewing()),
+            new NoMercy.Database.Viewers.Viewer(BudgetDatabase.Caller, "en", "US")
         )
         {
             ControllerContext = new()
@@ -198,14 +200,53 @@ public class WatchPageTests : IDisposable
     }
 
     [Fact]
-    public async Task A_title_with_markers_gets_segment_skip_and_one_without_does_not()
+    public async Task A_title_with_and_without_markers_gets_segment_skip()
     {
         KitPlayerSetup marked = await Setup("movie", "1001");
         IReadOnlyList<PlayerPlugin> plain = await Plugins("movie", "1002");
 
         Assert.Equal("default-video", marked.Name);
         Assert.Contains(marked.Plugins ?? [], plugin => plugin.Id == "segment-skip");
-        Assert.DoesNotContain(plain, plugin => plugin.Id == "segment-skip");
+        Assert.Contains(plain, plugin => plugin.Id == "segment-skip");
+    }
+
+    [Fact]
+    public async Task A_named_season_and_episode_is_the_start_item()
+    {
+        using (MediaContext context = _database.CreateDbContext())
+        {
+            context.Seasons.Add(
+                new()
+                {
+                    Id = 21,
+                    TvId = 2001,
+                    SeasonNumber = 1,
+                }
+            );
+            foreach (Episode episode in context.Episodes.Where(one => one.TvId == 2001))
+                episode.SeasonId = 21;
+            context.VideoFiles.Add(
+                new()
+                {
+                    Id = Ulid.NewUlid(),
+                    EpisodeId = 20011,
+                    Folder = "/s",
+                    HostFolder = "/s",
+                    Filename = "s-two.mkv",
+                    Languages = "en",
+                    Quality = "1080p",
+                    Share = "s",
+                }
+            );
+            context.SaveChanges();
+        }
+
+        NMPlayerHost named = (await Page().Player("tv", "2001", season: 1, episode: 2))!;
+        NMPlayerHost unknown = (await Page().Player("tv", "2001", season: 1, episode: 7))!;
+
+        Assert.Equal(new PlayerItem("tv", "2001", "20011"), named.Item);
+        Assert.Equal(0, named.StartAtS);
+        Assert.Equal((await Page().Player("tv", "2001"))!.Item, unknown.Item);
     }
 
     [Fact]
