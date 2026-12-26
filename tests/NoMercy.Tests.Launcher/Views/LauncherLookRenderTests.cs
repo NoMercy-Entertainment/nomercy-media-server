@@ -23,7 +23,7 @@ using Xunit;
 
 namespace NoMercy.Tests.Launcher.Views;
 
-// Avalonia has one UI thread per process: a test beside this one that touches it first takes it away.
+// Avalonia has one UI thread per process. LauncherTestFramework takes it for these tests before any other runs.
 [CollectionDefinition(CollectionName, DisableParallelization = true)]
 [Collection(CollectionName)]
 public sealed class LauncherLookRenderTests
@@ -31,8 +31,10 @@ public sealed class LauncherLookRenderTests
     private const string CollectionName = "LauncherLook";
 
     private static readonly Lazy<HeadlessUnitTestSession> Session = new(() =>
-        HeadlessUnitTestSession.StartNew(typeof(ThemeApp))
+        HeadlessUnitTestSession.StartNew(typeof(ThemeApp), AvaloniaTestIsolationLevel.PerAssembly)
     );
+
+    internal static void TakeUiThread() => OnUiThread(() => true);
 
     public sealed class ThemeApp : Application
     {
@@ -63,9 +65,30 @@ public sealed class LauncherLookRenderTests
         }
     }
 
+    // The tests share one UI thread: a window left open keeps drawing and slows every test after it.
     private static T OnUiThread<T>(Func<T> work)
     {
-        return Session.Value.Dispatch(work, CancellationToken.None).GetAwaiter().GetResult();
+        return Session
+            .Value.Dispatch(() => ClosingItsWindows(work), CancellationToken.None)
+            .GetAwaiter()
+            .GetResult();
+    }
+
+    private static T ClosingItsWindows<T>(Func<T> work)
+    {
+        List<Window> opened = [];
+        using IDisposable opening = Window.WindowOpenedEvent.AddClassHandler<Window>(
+            (window, _) => opened.Add(window)
+        );
+
+        try
+        {
+            return work();
+        }
+        finally
+        {
+            opened.ForEach(window => window.Close());
+        }
     }
 
     private static Color Resolve(string key)
@@ -118,6 +141,17 @@ public sealed class LauncherLookRenderTests
 
         colors[0].Should().Be(colors[2]);
         colors[1].Should().Be(colors[2]);
+    }
+
+    // The log viewer and the tray post from background threads while these tests draw.
+    [Fact]
+    public async Task PostsFromAnotherThread_LeaveTheUiThreadWhereItIs()
+    {
+        for (int draw = 0; draw < 20; draw++)
+        {
+            await Task.Run(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => { }));
+            OnUiThread(() => Resolve("Nm-Accent-9")).Should().Be(Color.Parse("#6E56CF"));
+        }
     }
 
     [Fact]
