@@ -710,6 +710,8 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Encoder.TrustedPublisherKeyQueries>();
         services.AddScoped<NoMercy.Database.Queries.Activity.ActivityLogQueries>();
         services.AddScoped<NoMercy.Database.Queries.Progress.ProgressQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Watch.WatchPlaylistQueries>();
+        services.AddScoped<NoMercy.Api.Services.WatchItemsService>();
         services.AddScoped<NoMercy.Database.Queries.Activity.ActivityQueries>();
         services.AddScoped<NoMercy.Database.Queries.Jobs.JobQueries>();
         services.AddScoped<AnimeGroupRowsService>();

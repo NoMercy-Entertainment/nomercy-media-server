@@ -11,12 +11,13 @@
 
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
-using NoMercy.Authorization;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Progress;
-using NoMercy.Database.Queries.Segments;
+using NoMercy.Database.Queries.Watch;
+using NoMercy.Database.Viewers;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media;
 using NoMercy.Rune;
 
@@ -26,82 +27,91 @@ namespace NoMercy.Pages.Media.Watch;
 [Tags("Media Watch")]
 [Page("pages/{type:regex(^(movie|tv|collection|specials)$)}/{id}/watch")]
 public class WatchPageController(
-    SegmentQueries segments,
+    WatchPlaylistQueries playlists,
     ProgressQueries progress,
     WatchResumeSettings resumeSettings,
-    OverviewQueries overview
+    OverviewQueries overview,
+    Viewer viewer
 ) : MediaPage
 {
     [Slot]
     [NotFoundWhenEmpty]
-    public async Task<NMPlayerHost?> Player(string type, string id)
+    public async Task<NMPlayerHost?> Player(
+        string type,
+        string id,
+        int? season = null,
+        int? episode = null
+    )
     {
-        bool? hasSegments = await HasSegments(type, id);
-        if (hasSegments is null)
+        if (!await Exists(type, id))
             return null;
 
-        ResumePoint? resume = await Resume(type, id);
-        string? start = resume?.ItemId.ToString(CultureInfo.InvariantCulture);
+        ResumePoint? start = await Start(type, id, season, episode);
+        string? item = start?.ItemId.ToString(CultureInfo.InvariantCulture);
 
         return new NMPlayerHost()
             .WithKind("video")
-            .WithItem(new PlayerItem(type, id, start))
-            .WithStartAtS(resume?.Seconds ?? await MovieSeconds(type, id))
+            .WithItem(new PlayerItem(type, id, item))
+            .WithStartAtS(start?.Seconds ?? await MovieSeconds(type, id))
             .WithMode("fullscreen")
             .WithAutoplay(true)
-            .WithSetup(DefaultPlayerSetups.Video(hasSegments.Value).ToKit());
+            .WithSetup(DefaultPlayerSetups.Video().ToKit());
+    }
+
+    // The named item, at its second when the user stopped in it; else where the user stopped.
+    private async Task<ResumePoint?> Start(string type, string id, int? season, int? episode)
+    {
+        ResumePoint? resume = await progress.ResumeOf(
+            viewer.UserId,
+            type,
+            id,
+            resumeSettings.RolloverPercent,
+            Aborted
+        );
+        int? named = await Named(type, id, season, episode);
+        if (named is null || resume?.ItemId == named)
+            return resume;
+
+        return new ResumePoint(named.Value, 0);
+    }
+
+    // Only an item the playlist can play is a start item.
+    private async Task<int?> Named(string type, string id, int? season, int? episode)
+    {
+        if (season is null || episode is null)
+            return null;
+        if (playlists.For(type, id, viewer) is not { } playlist)
+            return null;
+        if (await playlist.Named(season.Value, episode.Value, Aborted) is not { } item)
+            return null;
+        if (await playlist.PlaceOf(item, Aborted) is null)
+            return null;
+
+        return item;
     }
 
     // A movie is one item: it starts where the user stopped.
     private async Task<int> MovieSeconds(string type, string id) =>
         type switch
         {
-            "movie" when int.TryParse(id, out int movieId) => await progress.MovieSeconds(
-                ClientInfo.Account.UserId(),
-                movieId,
-                Aborted
-            ),
+            MediaTypes.MovieMediaType when int.TryParse(id, out int movieId) =>
+                await progress.MovieSeconds(viewer.UserId, movieId, Aborted),
             _ => 0,
         };
 
-    // A show, a collection and a special hold many items: the item and its second, as today's players pick them.
-    private async Task<ResumePoint?> Resume(string type, string id)
-    {
-        Guid userId = ClientInfo.Account.UserId();
-        int rollover = resumeSettings.RolloverPercent;
-
-        switch (type)
-        {
-            case "tv" when int.TryParse(id, out int tvId):
-                return await progress.ShowResume(userId, tvId, rollover, Aborted);
-            case "collection" when int.TryParse(id, out int collectionId):
-                return await progress.CollectionResume(userId, collectionId, rollover, Aborted);
-            case "specials" when Ulid.TryParse(id, out Ulid specialId):
-                return await progress.SpecialResume(userId, specialId, rollover, Aborted);
-            default:
-                return null;
-        }
-    }
-
-    // A collection and a special keep segment skip as today; movies and shows ask for markers.
-    private async Task<bool?> HasSegments(string type, string id)
+    // A special must be there; the other kinds only need an id of their shape.
+    private async Task<bool> Exists(string type, string id)
     {
         switch (type)
         {
-            case "collection":
+            case MediaTypes.CollectionMediaType:
                 return true;
-            case "specials" when Ulid.TryParse(id, out Ulid specialId):
-                return await overview.SpecialCard(specialId, Aborted) switch
-                {
-                    null => null,
-                    _ => true,
-                };
-            case "movie" when int.TryParse(id, out int movieId):
-                return await segments.MovieHasMarkers(movieId, Aborted);
-            case "tv" when int.TryParse(id, out int tvId):
-                return await segments.ShowHasMarkers(tvId, Aborted);
+            case MediaTypes.SpecialMediaType when Ulid.TryParse(id, out Ulid specialId):
+                return await overview.SpecialCard(specialId, Aborted) is not null;
+            case MediaTypes.MovieMediaType or MediaTypes.TvMediaType:
+                return int.TryParse(id, out int _);
             default:
-                return null;
+                return false;
         }
     }
 }

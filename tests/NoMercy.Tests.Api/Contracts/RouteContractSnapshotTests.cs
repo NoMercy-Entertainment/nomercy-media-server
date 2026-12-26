@@ -656,6 +656,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "GET api/v{version:apiVersion}/userData/favorites [UserData.Favorites]",
         "GET api/v{version:apiVersion}/userData/watch-history [UserData.GetWatchHistory]",
         "GET api/v{version:apiVersion}/userData/watched [UserData.Watched]",
+        "GET api/v{version:apiVersion}/{type:regex(^(movie|tv|collection|specials)$)}/{id}/watch/items [WatchItems.Items]",
         "GET api/v{version:apiVersion}/worker-source [WorkerSource.Stream]",
         "GET api/v{version:apiVersion}/worker/source [WorkerSource.Stream]",
         "GET images/{type}/{path} [Image.Image]",

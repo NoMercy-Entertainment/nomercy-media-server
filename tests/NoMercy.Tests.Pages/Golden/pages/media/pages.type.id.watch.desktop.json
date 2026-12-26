@@ -58,6 +58,12 @@
                   }
                 },
                 {
+                  "id": "segment-skip",
+                  "services": [
+                    "segments"
+                  ]
+                },
+                {
                   "id": "cast-sender",
                   "services": [
                     "castSender",

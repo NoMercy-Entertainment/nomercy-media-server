@@ -15,9 +15,9 @@ using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Progress;
-using NoMercy.Database.Queries.Segments;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.Database.Queries.Watch;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Pages.Media.Info;
@@ -163,12 +163,13 @@ public class UnknownIdPageTests
     private static WatchPageController WatchPage() =>
         With(
             new WatchPageController(
-                new SegmentQueries(Grids),
+                new WatchPlaylistQueries(Grids),
                 new ProgressQueries(Grids.Viewing()),
                 new WatchResumeSettings(
                     Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()
                 ),
-                new OverviewQueries(Grids.Viewing())
+                new OverviewQueries(Grids.Viewing()),
+                Grids.Viewing().Viewer
             )
         );
 

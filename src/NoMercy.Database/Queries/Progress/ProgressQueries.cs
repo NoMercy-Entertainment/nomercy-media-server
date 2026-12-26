@@ -57,6 +57,28 @@ public sealed class ProgressQueries(ViewerContexts contexts)
         CancellationToken ct
     ) => Resume(context => context.SpecialPlaylist(userId, specialId), rollover, ct);
 
+    /// <summary>The resume item of a title with many items; null for a movie or an unknown one.</summary>
+    public async Task<ResumePoint?> ResumeOf(
+        Guid userId,
+        string type,
+        string id,
+        int rollover,
+        CancellationToken ct
+    )
+    {
+        switch (type)
+        {
+            case MediaTypes.TvMediaType when int.TryParse(id, out int tvId):
+                return await ShowResume(userId, tvId, rollover, ct);
+            case MediaTypes.CollectionMediaType when int.TryParse(id, out int collectionId):
+                return await CollectionResume(userId, collectionId, rollover, ct);
+            case MediaTypes.SpecialMediaType when Ulid.TryParse(id, out Ulid specialId):
+                return await SpecialResume(userId, specialId, rollover, ct);
+            default:
+                return null;
+        }
+    }
+
     // Past the rollover percent of the item played last, the next item starts fresh.
     private async Task<ResumePoint?> Resume(
         Func<MediaContext, IQueryable<PlaylistFile>> playlist,
