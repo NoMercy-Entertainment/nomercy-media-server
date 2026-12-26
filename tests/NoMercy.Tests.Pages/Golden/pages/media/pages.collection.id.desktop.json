@@ -85,7 +85,7 @@
                 "props": {
                   "layout": "chips",
                   "header": {
-                    "key": "Genres"
+                    "key": "info.genres"
                   },
                   "kind": "genre",
                   "items": [
@@ -105,7 +105,7 @@
                 "component": "NMCredit",
                 "props": {
                   "line": {
-                    "key": "Data provided by The Movie Database (TMDB)."
+                    "key": "info.tmdb_credit"
                   },
                   "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMCredit"
                 }
@@ -214,7 +214,7 @@
                     {
                       "id": "add-to-library",
                       "title": {
-                        "key": "Add to library"
+                        "key": "library.base.add_to_library"
                       },
                       "icon": "folderAdd",
                       "action": {
@@ -353,7 +353,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Cast"
+              "key": "info.cast"
             },
             "items": [
               {
@@ -406,7 +406,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Posters"
+              "key": "info.posters"
             },
             "items": [
               {

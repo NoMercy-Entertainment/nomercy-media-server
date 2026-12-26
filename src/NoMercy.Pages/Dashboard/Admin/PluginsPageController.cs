@@ -25,7 +25,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The plugins installed on this server. Only a caller who manages plugins reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugins")]
-[Page("pages/dashboard/plugins", Title = "Plugins")]
+[Page("pages/dashboard/plugins", Title = "nav.plugins")]
 public class PluginsPageController(IPluginManager plugins, IPluginWrites writes)
     : ActionTablePage<PluginInfo, PluginsPageController>
 {
@@ -45,16 +45,22 @@ public class PluginsPageController(IPluginManager plugins, IPluginWrites writes)
         [
             new(
                 Enable,
-                "Enable plugin",
+                "dashboard.plugins.enable_plugin",
                 MediaPermissionKeys.PluginsManage,
                 (key, ct) => Switch(key, plugins.EnablePluginAsync, ct, refuseUnapproved: true),
                 plugin => plugin.ApprovalReason is null
             ),
-            new(Disable, "Disable plugin", MediaPermissionKeys.PluginsManage, (key, ct) =>
-                Switch(key, plugins.DisablePluginAsync, ct)
+            new(
+                Disable,
+                "dashboard.plugins.disable_plugin",
+                MediaPermissionKeys.PluginsManage,
+                (key, ct) => Switch(key, plugins.DisablePluginAsync, ct)
             ),
-            new(Consent, "Grant consent", MediaPermissionKeys.PluginsManage, async (key, _) =>
-                GrantConsent(await writes.Consent(RowKeys.UlidOf(key), [])),
+            new(
+                Consent,
+                "dashboard.plugins.grant_consent",
+                MediaPermissionKeys.PluginsManage,
+                async (key, _) => GrantConsent(await writes.Consent(RowKeys.UlidOf(key), [])),
                 plugin => plugin.ApprovalReason is null
             ),
         ];
@@ -94,15 +100,15 @@ public class PluginsPageController(IPluginManager plugins, IPluginWrites writes)
 
     private static readonly IReadOnlyList<Column<PluginInfo>> Columns =
     [
-        new("name", "Name", ColumnKind.Text, row => row.Name),
-        new("version", "Version", ColumnKind.Text, row => row.Version.ToString()),
-        new("status", "Status", ColumnKind.State, row => row.Status.ToString()),
-        new("author", "Author", ColumnKind.Text, row => row.Author ?? string.Empty),
-        new("approval", "Waiting for approval", ColumnKind.Text, row =>
+        new("name", "common.name", ColumnKind.Text, row => row.Name),
+        new("version", "common.version", ColumnKind.Text, row => row.Version.ToString()),
+        new("status", "common.status", ColumnKind.State, row => row.Status.ToString()),
+        new("author", "common.author", ColumnKind.Text, row => row.Author ?? string.Empty),
+        new("approval", "dashboard.plugins.waiting_for_approval", ColumnKind.Text, row =>
             row.ApprovalReason ?? string.Empty
         ),
-        new("trusted", "Trusted", ColumnKind.State, row => Raw.Flag(row.Trusted)),
-        new("verified", "Verified", ColumnKind.State, row => Raw.Flag(row.Verified)),
+        new("trusted", "common.trusted", ColumnKind.State, row => Raw.Flag(row.Trusted)),
+        new("verified", "common.verified", ColumnKind.State, row => Raw.Flag(row.Verified)),
     ];
 
     [Slot]

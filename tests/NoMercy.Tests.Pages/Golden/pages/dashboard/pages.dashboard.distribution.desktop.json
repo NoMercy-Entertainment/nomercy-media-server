@@ -5,7 +5,7 @@
     "distribution"
   ],
   "title": {
-    "key": "Distribution"
+    "key": "dashboard.distribution.distribution"
   },
   "slots": [
     {
@@ -28,42 +28,42 @@
             "columns": [
               {
                 "key": "worker_id",
-                "label": "Worker",
+                "label": "dashboard.distribution.worker",
                 "kind": "text"
               },
               {
                 "key": "status",
-                "label": "Status",
+                "label": "common.status",
                 "kind": "text"
               },
               {
                 "key": "gpu_slots",
-                "label": "Free GPU slots",
+                "label": "dashboard.distribution.free_gpu_slots",
                 "kind": "number"
               },
               {
                 "key": "cpu_threads",
-                "label": "Free CPU threads",
+                "label": "dashboard.distribution.free_cpu_threads",
                 "kind": "number"
               },
               {
                 "key": "cpu_cores",
-                "label": "CPU cores",
+                "label": "dashboard.distribution.cpu_cores",
                 "kind": "number"
               },
               {
                 "key": "gpu_count",
-                "label": "GPUs",
+                "label": "dashboard.distribution.gpus",
                 "kind": "number"
               },
               {
                 "key": "failures",
-                "label": "Failures in a row",
+                "label": "dashboard.distribution.failures_in_a_row",
                 "kind": "number"
               },
               {
                 "key": "last_seen",
-                "label": "Last seen",
+                "label": "common.last_seen",
                 "kind": "time"
               }
             ],
@@ -71,7 +71,7 @@
             "rowActions": [
               {
                 "key": "unregister",
-                "label": "Unregister"
+                "label": "dashboard.distribution.unregister"
               }
             ],
             "sortBy": "worker_id",
@@ -110,7 +110,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Dispatch encode tasks"
+                    "key": "dashboard.distribution.dispatch_tasks"
                   },
                   "items": [
                     {
@@ -118,7 +118,7 @@
                       "props": {
                         "action": "tasks",
                         "label": {
-                          "key": "One task per line: task_id|output_path",
+                          "key": "dashboard.distribution.tasks_format",
                           "values": {}
                         },
                         "value": "",
@@ -129,7 +129,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Dispatch encode tasks"
+                          "key": "dashboard.distribution.dispatch_tasks"
                         },
                         "id": "/pages/dashboard/distribution/Dispatch#NMContainer/NMContainer/NMButton",
                         "on": {
@@ -182,37 +182,37 @@
             "columns": [
               {
                 "key": "task_id",
-                "label": "Task",
+                "label": "dashboard.distribution.task",
                 "kind": "text"
               },
               {
                 "key": "worker_id",
-                "label": "Worker",
+                "label": "dashboard.distribution.worker",
                 "kind": "text"
               },
               {
                 "key": "stage",
-                "label": "Stage",
+                "label": "dashboard.jobs.stage",
                 "kind": "text"
               },
               {
                 "key": "percent",
-                "label": "Percent",
+                "label": "dashboard.distribution.percent",
                 "kind": "number"
               },
               {
                 "key": "fps",
-                "label": "Frames per second",
+                "label": "dashboard.jobs.fps",
                 "kind": "number"
               },
               {
                 "key": "speed",
-                "label": "Speed",
+                "label": "dashboard.jobs.speed",
                 "kind": "number"
               },
               {
                 "key": "received_at",
-                "label": "Updated",
+                "label": "common.updated",
                 "kind": "time"
               }
             ],

@@ -22,28 +22,32 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The titles a reclaim scan found, beside GET /dashboard/reclaim. Reading only: nothing is scanned, moved or deleted here.</summary>
 [Authorize(Policy = MediaPermissionKeys.ReclaimManage)]
 [Tags("Dashboard Reclaim")]
-[Page("pages/dashboard/reclaim", Title = "Reclaim")]
+[Page("pages/dashboard/reclaim", Title = "dashboard.reclaim.title")]
 public class ReclaimPageController(IReclaimSource reclaim, DashboardTableSettings settings)
     : DashboardPage
 {
-    public const string StatusLabel = "Scan status";
-    public const string LastScannedLabel = "Last scanned";
-    public const string ReclaimableLabel = "Total reclaimable";
-    public const string ItemCountLabel = "Titles found";
-    public const string JunkCountLabel = "Partial files";
-    public const string JunkBytesLabel = "Partial files size";
+    public const string StatusLabel = "dashboard.reclaim.scan_status";
+    public const string LastScannedLabel = "dashboard.reclaim.last_scanned";
+    public const string ReclaimableLabel = "dashboard.reclaim.total";
+    public const string ItemCountLabel = "dashboard.reclaim.titles_found";
+    public const string JunkCountLabel = "dashboard.reclaim.partial_files";
+    public const string JunkBytesLabel = "dashboard.reclaim.partial_files_size";
 
     private static readonly TableSort Biggest = new() { Key = "reclaimable", Descending = true };
 
     private static readonly IReadOnlyList<Column<ReclaimRow>> Columns =
     [
-        new("title", "Title", ColumnKind.Text, row => row.Title),
-        new("media_type", "Type", ColumnKind.Text, row => row.MediaType),
-        new("kind", "Kind", ColumnKind.Text, row => row.Kind),
-        new("folder", "Folder", ColumnKind.Text, row => row.Folder),
-        new("served_copy", "Served copy", ColumnKind.Text, row => row.ServedCopy),
-        new("targets", "Files", ColumnKind.Number, row => Raw.Number(row.TargetCount)),
-        new("reclaimable", "Reclaimable", ColumnKind.Size, row => Raw.Number(row.ReclaimableBytes)),
+        new("title", "common.title", ColumnKind.Text, row => row.Title),
+        new("media_type", "common.type", ColumnKind.Text, row => row.MediaType),
+        new("kind", "common.kind", ColumnKind.Text, row => row.Kind),
+        new("folder", "common.folder", ColumnKind.Text, row => row.Folder),
+        new("served_copy", "dashboard.reclaim.served_copy", ColumnKind.Text, row => row.ServedCopy),
+        new("targets", "dashboard.reclaim.files", ColumnKind.Number, row =>
+            Raw.Number(row.TargetCount)
+        ),
+        new("reclaimable", "dashboard.reclaim.reclaimable", ColumnKind.Size, row =>
+            Raw.Number(row.ReclaimableBytes)
+        ),
     ];
 
     [Slot]

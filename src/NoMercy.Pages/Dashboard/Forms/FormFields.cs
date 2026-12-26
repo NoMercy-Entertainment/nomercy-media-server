@@ -46,10 +46,24 @@ public static class FormFields
         [ConstantExpected] string label,
         IEnumerable<(string Value, string Label)> options,
         string value = ""
+    ) => Chooser(name, label, Options(options), value);
+
+    public static NMChoiceField Choice(
+        string name,
+        [ConstantExpected] string label,
+        IEnumerable<(string Value, Text Label)> options,
+        string value = ""
+    ) => Chooser(name, label, Options(options), value);
+
+    private static NMChoiceField Chooser(
+        string name,
+        [ConstantExpected] string label,
+        List<ChoiceOption> options,
+        string value
     ) =>
         new NMChoiceField()
             .WithLabel(Label(label))
-            .WithOptions(Options(options))
+            .WithOptions(options)
             .WithValue(value)
             .WithAction(name);
 
@@ -58,11 +72,15 @@ public static class FormFields
 
     /// <summary>The choices of a choice field. Their labels are data and go out as plain strings.</summary>
     public static List<ChoiceOption> Options(IEnumerable<(string Value, string Label)> options) =>
+        Options(options.Select(option => (option.Value, Words.Verbatim(option.Label))));
+
+    /// <summary>The choices of a choice field with fixed words: each label is a translation key.</summary>
+    public static List<ChoiceOption> Options(IEnumerable<(string Value, Text Label)> options) =>
         [
             .. options.Select(option => new ChoiceOption
             {
                 Value = option.Value,
-                Label = Words.Verbatim(option.Label),
+                Label = option.Label,
             }),
         ];
 
@@ -74,7 +92,10 @@ public static class FormFields
     public static NMContainer Form(Text title, UiAction submit, params IComponent[] fields) =>
         new NMContainer()
             .WithTitle(title)
-            .WithItems([.. fields, SubmitButton(title, submit)])
+            .WithItems([
+                .. fields,
+                SubmitButton(title, submit),
+            ])
             .WithOn(Triggers.Submit, submit);
 
     /// <summary>The button that sends the form: Enter is not a control a TV remote or a phone has.</summary>

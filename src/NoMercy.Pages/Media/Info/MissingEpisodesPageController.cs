@@ -28,9 +28,9 @@ public class MissingEpisodesPageController(
     TimeProvider time
 ) : MediaPage
 {
-    public const string PageTitle = "Missing episodes";
-    public const string NothingTitle = "No missing episodes";
-    public const string NothingMessage = "The server has a file of every episode.";
+    public const string PageTitle = "info.missing_episodes";
+    public const string NothingTitle = "info.no_missing_episodes";
+    public const string NothingMessage = "info.no_missing_episodes_message";
 
     private Task<ShowSeasons>? _missing;
 
@@ -63,7 +63,8 @@ public class MissingEpisodesPageController(
             await MissingLoad(id),
             Screen.Desktop,
             resumeSettings.RolloverPercent,
-            time.GetUtcNow().UtcDateTime
+            time.GetUtcNow().UtcDateTime,
+            Texts
         );
 
     [Slot]

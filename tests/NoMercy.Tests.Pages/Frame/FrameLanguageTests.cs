@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Pages.Frame;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 using Xunit;
 
@@ -27,14 +28,29 @@ public sealed class FrameLanguageTests
     public async Task Frame_ReadsTheLanguageOfTheClientInfo_NeverItsOwnParseOfTheHeader()
     {
         LanguageProbe probe = new();
-        FrameController controller = new(probe, new NoActions())
+
+        await FrameOf(probe);
+
+        probe.Language.Should().Be("nl");
+    }
+
+    [Fact]
+    public async Task Frame_BringsTheTextsOfItsMenusInThatLanguage()
+    {
+        FrameAnswer frame = await FrameOf(new LanguageProbe());
+
+        frame.Words!.Language.Should().Be("nl");
+        frame.Words.Texts["nav.libraries"].Should().Be("Bibliotheken");
+    }
+
+    private static Task<FrameAnswer> FrameOf(IFrameFacts facts)
+    {
+        FrameController controller = new(facts, new NoActions(), new PageTexts())
         {
             ControllerContext = Asking("nl", "*"),
         };
 
-        await controller.Get(CancellationToken.None);
-
-        probe.Language.Should().Be("nl");
+        return controller.Get(CancellationToken.None);
     }
 
     private static ControllerContext Asking(string language, string acceptLanguage)

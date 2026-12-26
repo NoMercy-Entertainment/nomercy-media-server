@@ -87,7 +87,10 @@ public sealed class DashboardLibraryDataTests
         NMChoiceField? choice = await Inbox(MediaPermissionKeys.LibraryManage).Targets();
 
         List<string> strings = DashboardSlotReads.Strings(choice);
-        strings.Should().Contain("Assign to library").And.Contain(InboxPageController.Assign);
+        strings
+            .Should()
+            .Contain("dashboard.inbox.assign_to_library")
+            .And.Contain(InboxPageController.Assign);
         strings
             .Should()
             .Contain([
@@ -141,7 +144,7 @@ public sealed class DashboardLibraryDataTests
             .Strings(form)
             .Should()
             .Contain([
-                "Add a folder",
+                "dashboard.libraries.add_folder",
                 NasId.ToString(),
                 "Nas",
                 $"/pages/dashboard/libraries/{BudgetDatabase.FilmsId}/folders",
@@ -158,7 +161,7 @@ public sealed class DashboardLibraryDataTests
         strings
             .Should()
             .Contain([
-                "Add content",
+                "dashboard.libraries.add_content",
                 $"/pages/dashboard/libraries/{BudgetDatabase.FilmsId}/content",
                 MoviesFolder.ToString(),
                 "/media/movies (Nas)",

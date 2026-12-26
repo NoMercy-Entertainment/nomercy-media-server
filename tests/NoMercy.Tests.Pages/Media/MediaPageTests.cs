@@ -177,8 +177,8 @@ public class MediaPageTests
         Assert.NotNull(await page.InfoHero(TvKind, "2001"));
         NMRowPicker? seasons = await page.Seasons(TvKind, "2001");
         Assert.Equal(
-            ["1 - Season 1", "2 - Season 2"],
-            seasons?.Rows.Select(row => Assert.IsType<NMCarousel>(row.Props).Title?.Key)
+            ["{ number = 1 }", "{ number = 2 }"],
+            seasons?.Rows.Select(row => $"{Assert.IsType<NMCarousel>(row.Props).Title?.Values}")
         );
         Assert.Equal(["7101"], Ids(await page.Cast(TvKind, "2001")));
     }

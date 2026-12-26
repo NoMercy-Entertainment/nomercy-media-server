@@ -5,7 +5,7 @@
     "backups"
   ],
   "title": {
-    "key": "Backups"
+    "key": "dashboard.backups.title"
   },
   "slots": [
     {
@@ -28,32 +28,32 @@
             "columns": [
               {
                 "key": "created_at",
-                "label": "Made",
+                "label": "dashboard.backups.made",
                 "kind": "time"
               },
               {
                 "key": "reason",
-                "label": "Reason",
+                "label": "common.reason",
                 "kind": "text"
               },
               {
                 "key": "server_version",
-                "label": "Version",
+                "label": "common.version",
                 "kind": "text"
               },
               {
                 "key": "size",
-                "label": "Size",
+                "label": "common.size",
                 "kind": "size"
               },
               {
                 "key": "databases",
-                "label": "Databases",
+                "label": "dashboard.backups.databases",
                 "kind": "number"
               },
               {
                 "key": "config_files",
-                "label": "Settings files",
+                "label": "dashboard.backups.settings_files",
                 "kind": "number"
               }
             ],

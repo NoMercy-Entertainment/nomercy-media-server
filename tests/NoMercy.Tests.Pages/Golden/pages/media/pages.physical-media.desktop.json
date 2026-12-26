@@ -35,10 +35,10 @@
           "component": "NMEmptyState",
           "props": {
             "title": {
-              "key": "No drives found"
+              "key": "library.discs.no_drives"
             },
             "message": {
-              "key": "Connect a disc drive to see it here."
+              "key": "library.discs.no_drives_message"
             },
             "icon": "disc",
             "id": "/pages/physical-media/NothingToShow#NMEmptyState"

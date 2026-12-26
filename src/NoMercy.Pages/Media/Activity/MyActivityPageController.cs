@@ -20,7 +20,7 @@ namespace NoMercy.Pages.Media.Activity;
 /// <summary>What the signed-in user did and watched, for every user with media access. Only the
 /// caller's own rows, the owner's too; the owner reads everyone's on the dashboard page.</summary>
 [Tags("Activity")]
-[Page("pages/activity", Title = "Activity")]
+[Page("pages/activity", Title = "nav.activity")]
 public class MyActivityPageController(ActivityFeedReader feed) : MediaPage
 {
     [Slot]

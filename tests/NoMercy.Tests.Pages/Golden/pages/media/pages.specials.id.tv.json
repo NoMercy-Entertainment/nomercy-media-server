@@ -217,7 +217,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Cast"
+              "key": "info.cast"
             },
             "items": [
               {

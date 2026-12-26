@@ -18,7 +18,14 @@ using NoMercy.Rune;
 namespace NoMercy.Pages.Dashboard.Tables;
 
 /// <summary>One line of a facts table: a key, its label, the raw value and, for a shortcut, the app route it opens.</summary>
-public sealed record StatusRow(string Key, string Label, string Value, string? Link = null);
+/// <remarks><paramref name="Device"/> is a hardware name shown before the label's word.</remarks>
+public sealed record StatusRow(
+    string Key,
+    Text Label,
+    string Value,
+    string? Link = null,
+    string? Device = null
+);
 
 /// <summary>A page whose slots are lists of facts: label and value. Each list holds values of one kind.</summary>
 public abstract class StatusPage : DashboardPage
@@ -41,6 +48,13 @@ public abstract class StatusPage : DashboardPage
 
     private static readonly TableSort ByLabel = new() { Key = "label", Descending = false };
 
+    private string Name(StatusRow row) =>
+        row.Device switch
+        {
+            null => Texts.Of(row.Label.Key),
+            { } device => $"{device} {Texts.Of(row.Label.Key)}",
+        };
+
     /// <summary>The facts as a two-column table, or null when the caller lacks <paramref name="right"/>; the rows are not read then.</summary>
     protected NMDataTable? Facts(string right, string valueKind, Func<IEnumerable<StatusRow>> rows)
     {
@@ -49,8 +63,8 @@ public abstract class StatusPage : DashboardPage
 
         return DashboardTable.Build(
             [
-                new Column<StatusRow>("label", "Name", ColumnKind.Text, row => row.Label),
-                new Column<StatusRow>("value", "Value", valueKind, row => row.Value),
+                new Column<StatusRow>("label", "common.name", ColumnKind.Text, Name),
+                new Column<StatusRow>("value", "common.value", valueKind, row => row.Value),
             ],
             rows(),
             row => row.Key,

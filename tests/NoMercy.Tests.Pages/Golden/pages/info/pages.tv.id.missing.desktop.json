@@ -6,7 +6,7 @@
     "missing"
   ],
   "title": {
-    "key": "Missing episodes"
+    "key": "info.missing_episodes"
   },
   "slots": [
     {
@@ -28,7 +28,7 @@
           "component": "NMPageTitle",
           "props": {
             "title": {
-              "key": "Missing episodes"
+              "key": "info.missing_episodes"
             },
             "id": "/pages/tv/2001/missing/Title#NMPageTitle"
           }

@@ -27,7 +27,10 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The counts the recommendation engine reports, beside GET recommendations/diagnostics. Only a caller who sees the server status reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
 [Tags("Dashboard Recommendations")]
-[Page("pages/dashboard/recommendations/diagnostics", Title = "Recommendation diagnostics")]
+[Page(
+    "pages/dashboard/recommendations/diagnostics",
+    Title = "dashboard.recommendations.diagnostics"
+)]
 public class RecommendationDiagnosticsPageController(IRecommendationInsight insight) : DashboardPage
 {
     [Slot]
@@ -42,35 +45,47 @@ public class RecommendationDiagnosticsPageController(IRecommendationInsight insi
 
     private static IEnumerable<FactRow> Facts(RecommendationDiagnostics found) =>
         [
-            new("libraries", "Libraries", string.Join(", ", found.Libraries)),
+            new("libraries", "nav.libraries", string.Join(", ", found.Libraries)),
             new(
                 "anime_by_library_type",
-                "Anime by library type",
+                "dashboard.recommendations.anime_by_library_type",
                 Raw.Number(found.AnimeByLibraryType)
             ),
-            new("anime_by_media_type", "Anime by media type", Raw.Number(found.AnimeByMediaType)),
+            new(
+                "anime_by_media_type",
+                "dashboard.recommendations.anime_by_media_type",
+                Raw.Number(found.AnimeByMediaType)
+            ),
             new(
                 "total_recs_with_tv",
-                "Recommendations with a show",
+                "dashboard.recommendations.recommendations_with_show",
                 Raw.Number(found.TotalRecsWithTv)
             ),
             new(
                 "anime_recs_by_media_type",
-                "Anime recommendations",
+                "dashboard.recommendations.anime_recommendations",
                 Raw.Number(found.AnimeRecsByMediaType)
             ),
             new(
                 "total_sim_with_tv",
-                "Similar titles with a show",
+                "dashboard.recommendations.similar_with_show",
                 Raw.Number(found.TotalSimWithTv)
             ),
             new(
                 "anime_sim_by_media_type",
-                "Anime similar titles",
+                "dashboard.recommendations.anime_similar",
                 Raw.Number(found.AnimeSimByMediaType)
             ),
-            new("sample_anime_ids", "Sample anime ids", string.Join(", ", found.SampleAnimeIds)),
-            new("sample_recs_count", "Sample recommendations", Raw.Number(found.SampleRecsCount)),
+            new(
+                "sample_anime_ids",
+                "dashboard.recommendations.sample_anime_ids",
+                string.Join(", ", found.SampleAnimeIds)
+            ),
+            new(
+                "sample_recs_count",
+                "dashboard.recommendations.sample_recommendations",
+                Raw.Number(found.SampleRecsCount)
+            ),
         ];
 }
 
@@ -90,7 +105,10 @@ public sealed record RecommendationAddForm
 /// <summary>One recommended title and what led to it, beside GET recommendations/{type}/{id}.</summary>
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Recommendation Detail")]
-[Page("pages/dashboard/recommendations/{type}/{id}", Title = "Recommendation")]
+[Page(
+    "pages/dashboard/recommendations/{type}/{id}",
+    Title = "dashboard.recommendations.recommendation"
+)]
 public class RecommendationDetailPageController(
     IRecommendationInsight insight,
     IRecommendationAdds adds
@@ -99,13 +117,14 @@ public class RecommendationDetailPageController(
     public const string AddId = "recommendation-add";
     public const string BadType = "Type must be 'movie', 'tv', or 'anime'";
     public const string Missing = "Recommendation not found";
+    private const string IdLabel = "common.id";
 
     private static readonly string[] Types = ["movie", "tv", "anime"];
 
     private static readonly IReadOnlyList<Column<RecommendationSource>> Sources =
     [
-        new("id", "Id", ColumnKind.Number, row => Raw.Number(row.Id)),
-        new("title", "Title", ColumnKind.Text, row => row.Title),
+        new("id", IdLabel, ColumnKind.Number, row => Raw.Number(row.Id)),
+        new("title", "common.title", ColumnKind.Text, row => row.Title),
     ];
 
     [Slot]
@@ -135,7 +154,7 @@ public class RecommendationDetailPageController(
         {
             true => FormFields.Group(
                 FormFields.Form(
-                    "Add to a library",
+                    "dashboard.recommendations.add_to_library",
                     UiActions.Request<RecommendationDetailPageController>(
                         AddId,
                         nameof(AddToLibrary),
@@ -143,12 +162,9 @@ public class RecommendationDetailPageController(
                         type,
                         id
                     ),
-                    FormFields.Text("type", "Type", type),
-                    FormFields.Text("id", "Id", id.ToString()),
-                    FormFields.Text(
-                        "library_id",
-                        "Library id (empty picks the first library of this kind)"
-                    )
+                    FormFields.Text("type", "common.type", type),
+                    FormFields.Text("id", IdLabel, id.ToString()),
+                    FormFields.Text("library_id", "dashboard.recommendations.library_id_or_first")
                 )
             ),
             false => null,
@@ -196,12 +212,12 @@ public class RecommendationDetailPageController(
 
     private static IEnumerable<FactRow> Facts(RecommendationDetail found) =>
         [
-            new("id", "Id", Raw.Number(found.Id)),
-            new("title", "Title", found.Title),
-            new("media_type", "Type", found.MediaType),
+            new("id", IdLabel, Raw.Number(found.Id)),
+            new("title", "common.title", found.Title),
+            new("media_type", "common.type", found.MediaType),
             new(
                 "year",
-                "Year",
+                "common.year",
                 found.Year switch
                 {
                     { } year => Raw.Number(year),
@@ -210,17 +226,17 @@ public class RecommendationDetailPageController(
             ),
             new(
                 "vote_average",
-                "Vote average",
+                "dashboard.recommendations.vote_average",
                 found.VoteAverage switch
                 {
                     { } vote => Raw.Number(vote),
                     _ => null,
                 }
             ),
-            new("genres", "Genres", string.Join(", ", found.Genres)),
-            new("overview", "Overview", found.Overview),
-            new("poster", "Poster", found.Poster),
-            new("backdrop", "Backdrop", found.Backdrop),
-            new("logo", "Logo", found.Logo),
+            new("genres", "info.genres", string.Join(", ", found.Genres)),
+            new("overview", "common.overview", found.Overview),
+            new("poster", "common.poster", found.Poster),
+            new("backdrop", "common.backdrop", found.Backdrop),
+            new("logo", "common.logo", found.Logo),
         ];
 }

@@ -36,7 +36,7 @@ public sealed record QuotaBody(
 /// <summary>What the owner allows one plugin, in the units of the old route. Zero or less means no limit.</summary>
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugins")]
-[Page("pages/dashboard/plugins/quotas", Title = "Plugin limits")]
+[Page("pages/dashboard/plugins/quotas", Title = "dashboard.plugins.limits")]
 public class PluginQuotasPageController(IPluginManager plugins, IPluginQuotaWrites quotas)
     : MediaPage
 {
@@ -52,10 +52,10 @@ public class PluginQuotasPageController(IPluginManager plugins, IPluginQuotaWrit
             PluginForms.PluginChoice(
                 plugins.GetInstalledPlugins().Select(plugin => (plugin.Id, plugin.Name))
             ),
-            Number("cpuPercent", "Processor limit (percent)"),
-            Number("memoryBytes", "Memory limit (bytes)"),
-            Number("diskBytes", "Disk limit (bytes)"),
-            Number("uploadBytesPerSecond", "Upload limit (bytes per second)")
+            Number("cpuPercent", "dashboard.plugins.processor_limit"),
+            Number("memoryBytes", "dashboard.plugins.memory_limit"),
+            Number("diskBytes", "dashboard.plugins.disk_limit"),
+            Number("uploadBytesPerSecond", "dashboard.plugins.upload_limit")
         );
 
     private static NMTextField Number(string name, [ConstantExpected] string label) =>
@@ -72,6 +72,6 @@ public class PluginQuotasPageController(IPluginManager plugins, IPluginQuotaWrit
         );
         quotas.Set(PluginForms.PluginOf(body.PluginId), input).Ensure();
 
-        return Changed<PluginQuotaChange>("Quota saved");
+        return Changed<PluginQuotaChange>("dashboard.plugins.quota_saved");
     }
 }

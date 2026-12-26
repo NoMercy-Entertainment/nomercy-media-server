@@ -33,7 +33,7 @@
                   "link": "/music/genres/<Blues>",
                   "numberOfItems": 2,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 2
                     }
@@ -53,7 +53,7 @@
                   "link": "/music/genres/<Rock>",
                   "numberOfItems": 3,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 3
                     }

@@ -26,7 +26,7 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
     where TSelf : ActionTablePage<TRow, TSelf>
 {
     public const string ActionId = "row-action";
-    public const string ActionDone = "Done";
+    public const string ActionDone = "common.done";
 
     protected abstract IReadOnlyList<RowAction<TRow>> Actions { get; }
 

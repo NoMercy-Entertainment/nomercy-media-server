@@ -26,7 +26,7 @@
           "component": "NMMusicHead",
           "props": {
             "kind": {
-              "key": "Artist"
+              "key": "common.artist"
             },
             "title": "Aria North",
             "trackCount": 4,
@@ -191,7 +191,7 @@
                     {
                       "id": "album",
                       "title": {
-                        "key": "Go to album"
+                        "key": "components.context_menu.go_to_album"
                       },
                       "icon": "disk",
                       "action": {
@@ -335,7 +335,7 @@
                     {
                       "id": "album",
                       "title": {
-                        "key": "Go to album"
+                        "key": "components.context_menu.go_to_album"
                       },
                       "icon": "disk",
                       "action": {
@@ -479,7 +479,7 @@
                     {
                       "id": "album",
                       "title": {
-                        "key": "Go to album"
+                        "key": "components.context_menu.go_to_album"
                       },
                       "icon": "disk",
                       "action": {
@@ -623,7 +623,7 @@
                     {
                       "id": "album",
                       "title": {
-                        "key": "Go to album"
+                        "key": "components.context_menu.go_to_album"
                       },
                       "icon": "disk",
                       "action": {
@@ -753,7 +753,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Albums"
+              "key": "nav.albums"
             },
             "items": [
               {
@@ -818,7 +818,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Featured on"
+              "key": "music.featured_on"
             },
             "items": [
               {
@@ -865,7 +865,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Liked albums"
+              "key": "music.liked_albums"
             },
             "items": [
               {

@@ -84,7 +84,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Genres"
+                    "key": "info.genres"
                   },
                   "kind": "genre",
                   "items": [
@@ -344,7 +344,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Cast"
+              "key": "info.cast"
             },
             "items": [
               {
@@ -408,7 +408,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Posters"
+              "key": "info.posters"
             },
             "items": [
               {
@@ -457,7 +457,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Backdrops"
+              "key": "info.backdrops"
             },
             "items": [
               {

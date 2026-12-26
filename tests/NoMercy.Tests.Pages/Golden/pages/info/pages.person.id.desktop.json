@@ -77,7 +77,7 @@
                     {
                       "id": "credits",
                       "label": {
-                        "key": "person.credits"
+                        "key": "person.known_credits"
                       },
                       "value": "3"
                     },
@@ -109,6 +109,9 @@
               {
                 "component": "NMOverview",
                 "props": {
+                  "title": {
+                    "key": "library.base.biography"
+                  },
                   "text": "Made up.",
                   "id": "/pages/person/7101/InfoHero#NMInfoHero:person/7101/NMOverview"
                 }

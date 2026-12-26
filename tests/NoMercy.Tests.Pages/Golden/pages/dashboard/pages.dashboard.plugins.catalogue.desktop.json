@@ -6,7 +6,7 @@
     "catalogue"
   ],
   "title": {
-    "key": "Plugin catalogue"
+    "key": "dashboard.plugins.catalogue"
   },
   "slots": [
     {
@@ -38,27 +38,27 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "description",
-                "label": "Description",
+                "label": "common.description",
                 "kind": "text"
               },
               {
                 "key": "author",
-                "label": "Author",
+                "label": "common.author",
                 "kind": "text"
               },
               {
                 "key": "latest",
-                "label": "Latest version",
+                "label": "dashboard.plugins.latest_version",
                 "kind": "text"
               },
               {
                 "key": "installed",
-                "label": "Installed version",
+                "label": "dashboard.plugins.installed_version",
                 "kind": "text"
               }
             ],
@@ -66,11 +66,11 @@
             "rowActions": [
               {
                 "key": "install",
-                "label": "Install latest"
+                "label": "dashboard.plugins.install_latest"
               },
               {
                 "key": "install-version",
-                "label": "Install version"
+                "label": "dashboard.plugins.install_version"
               }
             ],
             "sortBy": "name",

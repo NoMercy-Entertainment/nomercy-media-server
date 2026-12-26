@@ -56,7 +56,7 @@ public sealed class NotificationsDataTests
         words
             .Should()
             .Contain([
-                "Everyone",
+                "dashboard.notifications.everyone",
                 "Made Up",
                 "Second Viewer",
                 BudgetDatabase.Caller.ToString(),

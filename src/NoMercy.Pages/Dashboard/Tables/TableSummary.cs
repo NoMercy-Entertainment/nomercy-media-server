@@ -10,25 +10,26 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Kit.Own;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Tables;
 
 /// <summary>One total above a table, raw: the kit kind says which display helper shows it. A date that is not there gives no entry.</summary>
 public static class TableSummary
 {
-    public static DataTableSummary Count(string key, string label, long value) =>
-        new(key, label, Raw.Number(value), "count");
+    public static DataTableSummary Count(string key, Text label, long value) =>
+        new(key, label.Key, Raw.Number(value), "count");
 
-    public static DataTableSummary Bytes(string key, string label, long value) =>
-        new(key, label, Raw.Number(value), "bytes");
+    public static DataTableSummary Bytes(string key, Text label, long value) =>
+        new(key, label.Key, Raw.Number(value), "bytes");
 
-    public static DataTableSummary Text(string key, string label, string value) =>
-        new(key, label, value, "text");
+    public static DataTableSummary Text(string key, Text label, string value) =>
+        new(key, label.Key, value, "text");
 
-    public static DataTableSummary? Date(string key, string label, DateTime? value) =>
+    public static DataTableSummary? Date(string key, Text label, DateTime? value) =>
         value switch
         {
-            { } time => new(key, label, Raw.Time(time), "date"),
+            { } time => new(key, label.Key, Raw.Time(time), "date"),
             null => null,
         };
 

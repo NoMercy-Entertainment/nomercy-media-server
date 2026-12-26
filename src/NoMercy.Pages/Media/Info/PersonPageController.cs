@@ -37,7 +37,8 @@ public class PersonPageController(PersonPageProvider people) : MediaPage
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
-    public async Task<NMInfoHero?> InfoHero(string id) => (await PersonLoad(id))?.ToInfoHero();
+    public async Task<NMInfoHero?> InfoHero(string id) =>
+        (await PersonLoad(id))?.ToInfoHero(ClientInfo.Device.Screen, Texts);
 
     [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Tv)]

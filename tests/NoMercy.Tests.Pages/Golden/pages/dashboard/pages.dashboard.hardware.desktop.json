@@ -5,7 +5,7 @@
     "hardware"
   ],
   "title": {
-    "key": "Hardware"
+    "key": "nav.hardware"
   },
   "slots": [
     {
@@ -32,37 +32,37 @@
             "columns": [
               {
                 "key": "codec",
-                "label": "Codec",
+                "label": "common.codec",
                 "kind": "text"
               },
               {
                 "key": "encoder",
-                "label": "Encoder",
+                "label": "common.encoder",
                 "kind": "text"
               },
               {
                 "key": "width",
-                "label": "Width",
+                "label": "common.width",
                 "kind": "number"
               },
               {
                 "key": "device",
-                "label": "Device",
+                "label": "dashboard.system_info.device",
                 "kind": "text"
               },
               {
                 "key": "fps",
-                "label": "Frames per second",
+                "label": "dashboard.jobs.fps",
                 "kind": "number"
               },
               {
                 "key": "speed",
-                "label": "Speed",
+                "label": "dashboard.jobs.speed",
                 "kind": "number"
               },
               {
                 "key": "measured_at",
-                "label": "Measured",
+                "label": "common.measured",
                 "kind": "time"
               }
             ],
@@ -70,25 +70,25 @@
             "summary": [
               {
                 "key": "is_running",
-                "label": "Benchmark running",
+                "label": "dashboard.hardware.benchmark_running",
                 "value": "false",
                 "kind": "text"
               },
               {
                 "key": "needs_recalibration",
-                "label": "Needs recalibration",
+                "label": "dashboard.hardware.needs_recalibration",
                 "value": "false",
                 "kind": "text"
               },
               {
                 "key": "percent_complete",
-                "label": "Progress",
+                "label": "common.progress",
                 "value": "0",
                 "kind": "count"
               },
               {
                 "key": "stage",
-                "label": "Stage",
+                "label": "dashboard.jobs.stage",
                 "value": "",
                 "kind": "text"
               }

@@ -26,8 +26,8 @@ namespace NoMercy.Pages.Media.Grids;
 [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
 public class PhysicalMediaPageController(IDriveMonitor monitor) : MediaPage
 {
-    public const string NothingTitle = "No drives found";
-    public const string NothingMessage = "Connect a disc drive to see it here.";
+    public const string NothingTitle = "library.discs.no_drives";
+    public const string NothingMessage = "library.discs.no_drives_message";
     public const string DrivesTitle = "components.drives";
 
     // The drive list has no change sender yet: the drive monitor only feeds the DriveState hub event.

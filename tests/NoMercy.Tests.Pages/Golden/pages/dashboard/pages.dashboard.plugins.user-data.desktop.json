@@ -6,7 +6,7 @@
     "user-data"
   ],
   "title": {
-    "key": "Plugin data about me"
+    "key": "dashboard.plugins.data_about_me"
   },
   "slots": [
     {
@@ -32,7 +32,7 @@
                 "component": "NMChoiceField",
                 "props": {
                   "label": {
-                    "key": "Plugin",
+                    "key": "common.plugin",
                     "values": {}
                   },
                   "options": [],
@@ -47,7 +47,7 @@
                 "component": "NMTextField",
                 "props": {
                   "label": {
-                    "key": "Account (empty is your own)",
+                    "key": "dashboard.plugins.account_or_own",
                     "values": {}
                   },
                   "id": "/pages/dashboard/plugins/user-data/Delete#NMContainer/NMTextField",

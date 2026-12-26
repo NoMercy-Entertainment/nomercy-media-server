@@ -11,11 +11,11 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Authorization;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Rune;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace NoMercy.Pages.Dashboard.PluginPages;
 
@@ -30,7 +30,7 @@ public abstract class PluginTablePage<TRow, TSelf> : ActionTablePage<TRow, TSelf
     /// <summary>A row action every plugin table has the same right for.</summary>
     protected static RowAction<TRow> Manage(
         string key,
-        string label,
+        Text label,
         Func<string, CancellationToken, Task> run,
         Func<TRow, bool>? applies = null
     ) => new(key, label, MediaPermissionKeys.PluginsManage, run, applies);
@@ -38,7 +38,9 @@ public abstract class PluginTablePage<TRow, TSelf> : ActionTablePage<TRow, TSelf
     /// <summary>Tells every client the table's data changed, with a message that holds a value only known now.</summary>
     protected async Task<WriteAnswer> Published(Text message)
     {
-        await HttpContext.RequestServices.GetRequiredService<IChangePublisher>().ToEveryone(ActionChange);
+        await HttpContext
+            .RequestServices.GetRequiredService<IChangePublisher>()
+            .ToEveryone(ActionChange);
 
         return new() { Message = message, Change = ActionChange };
     }

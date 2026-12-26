@@ -32,7 +32,12 @@ public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSetti
 
     private static readonly ContainerProperties CardsRoom = RowsRoom with { Spacing = 8 };
 
-    private static readonly ContainerProperties GridRoom = RowsRoom with { Spacing = 16 };
+    private static readonly ContainerProperties GridRoom = new()
+    {
+        HorizontalPadding = 16,
+        VerticalPadding = 16,
+        Spacing = 16,
+    };
 
     /// <summary>The newest rows the account may see: the owner every row, anyone else their own.</summary>
     public async Task<IEnumerable<NMActivityItem>> Read(

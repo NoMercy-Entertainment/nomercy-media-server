@@ -31,7 +31,7 @@ namespace NoMercy.Pages.Media.Music;
 /// <summary>The music start page as a Rune page, beside today's GET /music/start, which old clients keep reading.</summary>
 [Tags("Music")]
 // The apps open this screen at "/music/start" (web and kmp); the frame lists the page under that path.
-[Page("pages/music/start", Title = "Music")]
+[Page("pages/music/start", Title = "nav.music")]
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public class MusicStartPageController(MusicQueries queries) : MediaPage
 {
@@ -100,33 +100,33 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     [Slot]
     [UpdateOn<Playlist>]
-    [Words("Playlists")]
+    [Words("music.playlists")]
     public async Task<NMCarousel> Playlists() =>
         Row(
             "playlists",
-            "Playlists",
+            "music.playlists",
             "/music/playlists",
             await queries.Playlists(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Artists")]
+    [Words("nav.artists")]
     public async Task<NMCarousel> Artists() =>
         Row(
             "artists",
-            "Artists",
+            "nav.artists",
             "/music/artists/letter/_",
             await queries.NewestArtists(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Albums")]
+    [Words("nav.albums")]
     public async Task<NMCarousel> Albums() =>
         Row(
             "albums",
-            "Albums",
+            "nav.albums",
             "/music/albums/letter/_",
             await queries.NewestAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
         );

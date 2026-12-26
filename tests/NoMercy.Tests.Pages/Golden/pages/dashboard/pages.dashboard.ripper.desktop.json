@@ -5,7 +5,7 @@
     "ripper"
   ],
   "title": {
-    "key": "Ripper"
+    "key": "nav.ripper"
   },
   "slots": [
     {
@@ -32,22 +32,22 @@
             "columns": [
               {
                 "key": "path",
-                "label": "Drive",
+                "label": "dashboard.ripper.drive",
                 "kind": "text"
               },
               {
                 "key": "label",
-                "label": "Label",
+                "label": "dashboard.ripper.label",
                 "kind": "text"
               },
               {
                 "key": "has_disc",
-                "label": "Has disc",
+                "label": "dashboard.ripper.has_disc",
                 "kind": "state"
               },
               {
                 "key": "disc_type",
-                "label": "Disc type",
+                "label": "dashboard.ripper.disc_type",
                 "kind": "text"
               }
             ],
@@ -55,15 +55,15 @@
             "rowActions": [
               {
                 "key": "open",
-                "label": "Open tray"
+                "label": "dashboard.ripper.open_tray"
               },
               {
                 "key": "close",
-                "label": "Close tray"
+                "label": "dashboard.ripper.close_tray"
               },
               {
                 "key": "stop",
-                "label": "Stop playing"
+                "label": "dashboard.ripper.stop_playing"
               }
             ],
             "sortBy": "path",
@@ -104,27 +104,27 @@
             "columns": [
               {
                 "key": "drive",
-                "label": "Drive",
+                "label": "dashboard.ripper.drive",
                 "kind": "text"
               },
               {
                 "key": "index",
-                "label": "Title",
+                "label": "common.title",
                 "kind": "number"
               },
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "duration",
-                "label": "Duration",
+                "label": "common.duration",
                 "kind": "duration"
               },
               {
                 "key": "main",
-                "label": "Main feature",
+                "label": "dashboard.ripper.main_feature",
                 "kind": "state"
               }
             ],
@@ -160,27 +160,27 @@
             "columns": [
               {
                 "key": "drive",
-                "label": "Drive",
+                "label": "dashboard.ripper.drive",
                 "kind": "text"
               },
               {
                 "key": "title",
-                "label": "Match",
+                "label": "common.match",
                 "kind": "text"
               },
               {
                 "key": "type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "year",
-                "label": "Year",
+                "label": "common.year",
                 "kind": "number"
               },
               {
                 "key": "confidence",
-                "label": "Confidence",
+                "label": "common.confidence",
                 "kind": "number"
               }
             ],
@@ -214,7 +214,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Play a title"
+                    "key": "dashboard.ripper.play_title"
                   },
                   "items": [
                     {
@@ -222,7 +222,7 @@
                       "props": {
                         "action": "drive_path",
                         "label": {
-                          "key": "Drive",
+                          "key": "dashboard.ripper.drive",
                           "values": {}
                         },
                         "value": "",
@@ -234,7 +234,7 @@
                       "props": {
                         "action": "title",
                         "label": {
-                          "key": "Title number",
+                          "key": "dashboard.ripper.title_number",
                           "values": {}
                         },
                         "value": "",
@@ -245,7 +245,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Play a title"
+                          "key": "dashboard.ripper.play_title"
                         },
                         "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer/NMButton",
                         "on": {
@@ -272,7 +272,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Look at a title"
+                    "key": "dashboard.ripper.inspect_title"
                   },
                   "items": [
                     {
@@ -280,7 +280,7 @@
                       "props": {
                         "action": "drive_path",
                         "label": {
-                          "key": "Drive",
+                          "key": "dashboard.ripper.drive",
                           "values": {}
                         },
                         "value": "",
@@ -292,7 +292,7 @@
                       "props": {
                         "action": "title",
                         "label": {
-                          "key": "Title number",
+                          "key": "dashboard.ripper.title_number",
                           "values": {}
                         },
                         "value": "",
@@ -303,7 +303,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Look at a title"
+                          "key": "dashboard.ripper.inspect_title"
                         },
                         "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer~2/NMButton",
                         "on": {
@@ -354,7 +354,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Rip a disc"
+                    "key": "dashboard.ripper.rip_disc"
                   },
                   "items": [
                     {
@@ -362,7 +362,7 @@
                       "props": {
                         "action": "drive_path",
                         "label": {
-                          "key": "Drive",
+                          "key": "dashboard.ripper.drive",
                           "values": {}
                         },
                         "value": "",
@@ -374,7 +374,7 @@
                       "props": {
                         "action": "titles",
                         "label": {
-                          "key": "Titles, split by commas",
+                          "key": "dashboard.ripper.title_numbers",
                           "values": {}
                         },
                         "value": "",
@@ -386,7 +386,7 @@
                       "props": {
                         "action": "library_id",
                         "label": {
-                          "key": "Library id",
+                          "key": "dashboard.libraries.library_id",
                           "values": {}
                         },
                         "value": "",
@@ -398,7 +398,7 @@
                       "props": {
                         "action": "folder_id",
                         "label": {
-                          "key": "Folder id",
+                          "key": "dashboard.libraries.folder_id",
                           "values": {}
                         },
                         "value": "",
@@ -410,7 +410,7 @@
                       "props": {
                         "action": "encoding_profile_id",
                         "label": {
-                          "key": "Encoding profile id",
+                          "key": "dashboard.encoder.profile_id",
                           "values": {}
                         },
                         "value": "",
@@ -422,7 +422,7 @@
                       "props": {
                         "action": "raw_only",
                         "label": {
-                          "key": "Copy without encoding",
+                          "key": "dashboard.ripper.copy_only",
                           "values": {}
                         },
                         "value": false,
@@ -433,7 +433,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Rip a disc"
+                          "key": "dashboard.ripper.rip_disc"
                         },
                         "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMButton",
                         "on": {

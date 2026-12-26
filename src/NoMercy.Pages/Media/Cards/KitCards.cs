@@ -113,8 +113,8 @@ public static class KitCards
     }
 
     /// <summary>The second line of a group card: how many titles of the group the library holds.</summary>
-    public const string GroupItems = "{count} items";
-    public const string OneItem = "{count} item";
+    public const string GroupItems = "library.base.item_count";
+    public const string OneItem = "library.base.one_item";
 
     /// <summary>A count of titles in words: "1 item", "7 items".</summary>
     public static Text CountOf(int count) =>
@@ -124,10 +124,10 @@ public static class KitCards
             _ => new Text(GroupItems, new { count }),
         };
 
-    public const string Winter = "Winter {year}";
-    public const string Spring = "Spring {year}";
-    public const string Summer = "Summer {year}";
-    public const string Fall = "Fall {year}";
+    public const string Winter = "library.season.winter";
+    public const string Spring = "library.season.spring";
+    public const string Summer = "library.season.summer";
+    public const string Fall = "library.season.fall";
 
     public static NMHomeCard HomeCard(HeroCard hero)
     {

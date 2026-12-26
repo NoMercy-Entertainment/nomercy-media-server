@@ -7,7 +7,7 @@
     "11"
   ],
   "title": {
-    "key": "Recommendation"
+    "key": "dashboard.recommendations.recommendation"
   },
   "slots": [
     {
@@ -32,12 +32,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Setting",
+                "label": "common.setting",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "text"
               }
             ],
@@ -142,12 +142,12 @@
             "columns": [
               {
                 "key": "id",
-                "label": "Id",
+                "label": "common.id",
                 "kind": "number"
               },
               {
                 "key": "title",
-                "label": "Title",
+                "label": "common.title",
                 "kind": "text"
               }
             ],
@@ -183,7 +183,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Add to a library"
+                    "key": "dashboard.recommendations.add_to_library"
                   },
                   "items": [
                     {
@@ -191,7 +191,7 @@
                       "props": {
                         "action": "type",
                         "label": {
-                          "key": "Type",
+                          "key": "common.type",
                           "values": {}
                         },
                         "value": "movie",
@@ -203,7 +203,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Id",
+                          "key": "common.id",
                           "values": {}
                         },
                         "value": "11",
@@ -215,7 +215,7 @@
                       "props": {
                         "action": "library_id",
                         "label": {
-                          "key": "Library id (empty picks the first library of this kind)",
+                          "key": "dashboard.recommendations.library_id_or_first",
                           "values": {}
                         },
                         "value": "",
@@ -226,7 +226,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Add to a library"
+                          "key": "dashboard.recommendations.add_to_library"
                         },
                         "id": "/pages/dashboard/recommendations/movie/11/Add#NMContainer/NMContainer/NMButton",
                         "on": {

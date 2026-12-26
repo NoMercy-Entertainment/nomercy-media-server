@@ -83,7 +83,7 @@ public sealed record DriverForm
 /// <summary>The storage drivers of this server, with a form to add or edit one. Only a caller who may read drivers sees them; managing needs its own right.</summary>
 [Authorize(Policy = MediaPermissionKeys.DriversRead)]
 [Tags("Dashboard Storage")]
-[Page("pages/dashboard/storage", Title = "Storage")]
+[Page("pages/dashboard/storage", Title = "nav.storage")]
 public class StoragePageController(IDriverWrites writes)
     : ActionTablePage<DriverView, StoragePageController>
 {
@@ -94,17 +94,19 @@ public class StoragePageController(IDriverWrites writes)
 
     private static readonly IReadOnlyList<Column<DriverView>> Columns =
     [
-        new("name", "Name", ColumnKind.Text, row => row.Name),
-        new("type", "Type", ColumnKind.Text, row => row.Type),
-        new("config", "Settings", ColumnKind.Text, row =>
+        new("name", "common.name", ColumnKind.Text, row => row.Name),
+        new("type", "common.type", ColumnKind.Text, row => row.Type),
+        new("config", "dashboard.storage.settings", ColumnKind.Text, row =>
             row.Config?.ToString(Formatting.None) ?? string.Empty
         ),
-        new("credentials", "Credentials set", ColumnKind.State, row =>
+        new("credentials", "dashboard.storage.credentials_set", ColumnKind.State, row =>
             Raw.Flag(row.CredentialsConfigured)
         ),
-        new("system", "Built in", ColumnKind.State, row => Raw.Flag(row.IsSystem)),
-        new("folders", "Folders", ColumnKind.Number, row => Raw.Number(row.FolderCount)),
-        new("created_at", "Added", ColumnKind.Time, row => Raw.Time(row.CreatedAt.UtcDateTime)),
+        new("system", "common.built_in", ColumnKind.State, row => Raw.Flag(row.IsSystem)),
+        new("folders", "common.folders", ColumnKind.Number, row => Raw.Number(row.FolderCount)),
+        new("created_at", "common.added", ColumnKind.Time, row =>
+            Raw.Time(row.CreatedAt.UtcDateTime)
+        ),
     ];
 
     protected override string RowPrefix => "driver_";
@@ -115,7 +117,7 @@ public class StoragePageController(IDriverWrites writes)
         [
             new(
                 Delete,
-                "Delete driver",
+                "dashboard.storage.delete_driver",
                 MediaPermissionKeys.DriversManage,
                 async (key, ct) => (await writes.Delete(RowKeys.UlidOf(key), ct)).OrThrow(),
                 row => !row.IsSystem
@@ -147,23 +149,23 @@ public class StoragePageController(IDriverWrites writes)
         IReadOnlyList<DriverView> drivers = await writes.List(Aborted);
 
         return FormFields.Form(
-            "Add or edit a driver",
+            "dashboard.storage.edit_driver",
             UiActions.Request<StoragePageController>(SaveId, nameof(Save)),
             FormFields.Choice(
                 "id",
-                "Driver",
+                "dashboard.storage.driver",
                 [
-                    (string.Empty, "New driver"),
+                    (string.Empty, "dashboard.storage.new_driver"),
                     .. drivers
                         .Where(driver => !driver.IsSystem)
-                        .Select(driver => (driver.Id.ToString(), driver.Name)),
+                        .Select(driver => (driver.Id.ToString(), Words.Verbatim(driver.Name))),
                 ]
             ),
-            FormFields.Text("name", "Name"),
-            FormFields.Choice("type", "Type", writes.Types().Select(type => (type, type))),
-            FormFields.Text("config", "Settings (JSON)"),
-            FormFields.Text("access_key", "Access key"),
-            FormFields.Text("secret_key", "Secret key")
+            FormFields.Text("name", "common.name"),
+            FormFields.Choice("type", "common.type", writes.Types().Select(type => (type, type))),
+            FormFields.Text("config", "dashboard.storage.settings_json"),
+            FormFields.Text("access_key", "dashboard.storage.access_key"),
+            FormFields.Text("secret_key", "dashboard.storage.secret_key")
         );
     }
 

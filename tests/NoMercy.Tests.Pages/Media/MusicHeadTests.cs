@@ -52,7 +52,7 @@ public class MusicHeadTests
             .Head(MusicDetailDatabases.Sunrise.ToString());
 
         Assert.Equal(
-            ("Album", "Sunrise", 2001, $"/music/albums/{MusicDetailDatabases.Sunrise}"),
+            ("common.album", "Sunrise", 2001, $"/music/albums/{MusicDetailDatabases.Sunrise}"),
             (head?.Kind?.Key, head?.Title?.Key, head?.Year, head?.Link)
         );
         MusicHeadArtist artist = Assert.Single(head?.Artists ?? []);
@@ -68,7 +68,7 @@ public class MusicHeadTests
         NMMusicHead? head = await Page(new ArtistPageController(Queries))
             .Head(MusicDetailDatabases.MainArtist.ToString());
 
-        Assert.Equal(("Artist", "Aria North"), (head?.Kind?.Key, head?.Title?.Key));
+        Assert.Equal(("common.artist", "Aria North"), (head?.Kind?.Key, head?.Title?.Key));
         Assert.Null(head?.Artists);
     }
 
@@ -81,10 +81,10 @@ public class MusicHeadTests
             .Head(MusicDetailDatabases.Rock.ToString());
 
         Assert.Equal(
-            ("Playlist", "Road Mix", 3),
+            ("common.playlist", "Road Mix", 3),
             (playlist?.Kind?.Key, playlist?.Title?.Key, playlist?.TrackCount)
         );
-        Assert.Equal(("Genre", "rock"), (genre?.Kind?.Key, genre?.Title?.Key));
+        Assert.Equal(("common.genre", "rock"), (genre?.Kind?.Key, genre?.Title?.Key));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class MusicHeadTests
         NMMusicHead head = await Page(new LikedTracksPageController(Queries)).Head();
 
         Assert.Equal(
-            ("Track", "Favorite Tracks", 1, 130d, null),
+            ("common.track", "music.favorite_tracks", 1, 130d, null),
             (head.Kind?.Key, head.Title?.Key, head.TrackCount, head.Duration, head.Cover)
         );
     }

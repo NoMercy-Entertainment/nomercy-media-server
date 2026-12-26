@@ -28,7 +28,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// </summary>
 [Authorize(Policy = MediaPermissionKeys.DevicesManage)]
 [Tags("Dashboard Notifications")]
-[Page("pages/dashboard/notifications/{id}", Title = "Notification device")]
+[Page("pages/dashboard/notifications/{id}", Title = "dashboard.notifications.device")]
 public class NotificationDevicePageController(
     AdminDetailQueries queries,
     ActivityFeedReader feed,
@@ -41,7 +41,12 @@ public class NotificationDevicePageController(
     public Task<NMDataTable?> Device(string id) =>
         TableOf(
             MediaPermissionKeys.DevicesManage,
-            async () => await Found(id) switch { { } row => [row], _ => [] },
+            async () =>
+                await Found(id) switch
+                {
+                    { } row => [row],
+                    _ => [],
+                },
             DeviceTable.Columns(online),
             row => DeviceTable.Prefix + row.Id,
             null,

@@ -26,27 +26,33 @@ public sealed record HardwareRow(SpeedKey Key, SpeedMeasurement Speed);
 /// <summary>The hardware benchmark beside GET /dashboard/hardware/benchmark. Running it needs the encoder admin right.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Hardware")]
-[Page("pages/dashboard/hardware", Title = "Hardware")]
+[Page("pages/dashboard/hardware", Title = "nav.hardware")]
 public class HardwarePageController(IHardwareBenchmark benchmark, DashboardTableSettings settings)
     : DashboardPage
 {
-    public const string RunningLabel = "Benchmark running";
-    public const string RecalibrationLabel = "Needs recalibration";
-    public const string ProgressLabel = "Progress";
-    public const string StageLabel = "Stage";
-    public const string Finished = "Benchmark complete";
+    public const string RunningLabel = "dashboard.hardware.benchmark_running";
+    public const string RecalibrationLabel = "dashboard.hardware.needs_recalibration";
+    public const string ProgressLabel = "common.progress";
+    public const string StageLabel = "dashboard.jobs.stage";
+    public const string Finished = "dashboard.hardware.benchmark_complete";
 
     private static readonly TableSort Fastest = new() { Key = "speed", Descending = true };
 
     private static readonly IReadOnlyList<Column<HardwareRow>> Columns =
     [
-        new("codec", "Codec", ColumnKind.Text, row => row.Key.Codec.ToString()),
-        new("encoder", "Encoder", ColumnKind.Text, row => row.Key.Encoder),
-        new("width", "Width", ColumnKind.Number, row => Raw.Number(row.Key.Width)),
-        new("device", "Device", ColumnKind.Text, row => row.Key.DeviceName ?? string.Empty),
-        new("fps", "Frames per second", ColumnKind.Number, row => Raw.Number(row.Speed.Fps)),
-        new("speed", "Speed", ColumnKind.Number, row => Raw.Number(row.Speed.SpeedMultiplier)),
-        new("measured_at", "Measured", ColumnKind.Time, row => Raw.Time(row.Speed.MeasuredAt)),
+        new("codec", "common.codec", ColumnKind.Text, row => row.Key.Codec.ToString()),
+        new("encoder", "common.encoder", ColumnKind.Text, row => row.Key.Encoder),
+        new("width", "common.width", ColumnKind.Number, row => Raw.Number(row.Key.Width)),
+        new("device", "dashboard.system_info.device", ColumnKind.Text, row =>
+            row.Key.DeviceName ?? string.Empty
+        ),
+        new("fps", "dashboard.jobs.fps", ColumnKind.Number, row => Raw.Number(row.Speed.Fps)),
+        new("speed", "dashboard.jobs.speed", ColumnKind.Number, row =>
+            Raw.Number(row.Speed.SpeedMultiplier)
+        ),
+        new("measured_at", "common.measured", ColumnKind.Time, row =>
+            Raw.Time(row.Speed.MeasuredAt)
+        ),
     ];
 
     [Slot]

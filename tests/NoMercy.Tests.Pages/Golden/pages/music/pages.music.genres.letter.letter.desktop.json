@@ -201,7 +201,7 @@
                   "link": "/music/genres/<Rock>",
                   "numberOfItems": 3,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 3
                     }

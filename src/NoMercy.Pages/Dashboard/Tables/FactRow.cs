@@ -9,16 +9,19 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Pages.Texts;
+using NoMercy.Rune;
+
 namespace NoMercy.Pages.Dashboard.Tables;
 
 /// <summary>One named value of a settings or status page: the key, the label and the value as text.</summary>
-public sealed record FactRow(string Key, string Label, string? Value)
+public sealed record FactRow(string Key, Text Label, string? Value)
 {
-    public static readonly IReadOnlyList<Column<FactRow>> Columns =
-    [
-        new("label", "Setting", ColumnKind.Text, row => row.Label),
-        new("value", "Value", ColumnKind.Text, row => row.Value),
-    ];
+    public static IReadOnlyList<Column<FactRow>> Columns(ViewerTexts texts) =>
+        [
+            new("label", "common.setting", ColumnKind.Text, row => texts.Of(row.Label.Key)),
+            new("value", "common.value", ColumnKind.Text, row => row.Value),
+        ];
 
     public static readonly TableSort ByLabel = new() { Key = "label" };
 

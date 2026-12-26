@@ -4,7 +4,7 @@
     "home"
   ],
   "title": {
-    "key": "Home"
+    "key": "nav.home"
   },
   "slots": [
     {
@@ -57,7 +57,7 @@
               {
                 "id": "seen",
                 "title": {
-                  "key": "Toggle seen"
+                  "key": "home.toggle_seen"
                 },
                 "icon": "check",
                 "action": {
@@ -146,7 +146,7 @@
           "props": {
             "moreLink": "/libraries/<id-1>",
             "moreLinkText": {
-              "key": "See all"
+              "key": "components.carousel.see_all"
             },
             "title": {
               "key": "library.base.latest_in",
@@ -198,7 +198,7 @@
           "props": {
             "moreLink": "/genres/28",
             "moreLinkText": {
-              "key": "See all"
+              "key": "components.carousel.see_all"
             },
             "title": "Action",
             "items": [

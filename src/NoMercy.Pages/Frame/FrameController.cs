@@ -24,15 +24,21 @@ namespace NoMercy.Pages.Frame;
 [ApiController]
 [Authorize]
 [Route("api/v{version:apiVersion}/frame")]
-public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollectionProvider actions)
-    : ControllerBase
+public sealed class FrameController(
+    IFrameFacts facts,
+    IActionDescriptorCollectionProvider actions,
+    IPageTexts texts
+) : ControllerBase
 {
     [HttpGet]
     public async Task<FrameAnswer> Get(CancellationToken ct)
     {
         ClientInfo client = HttpContext.RequestServices.GetRequiredService<ClientInfo>();
         FrameFacts read = await facts.ReadAsync(User.UserId(), client.Language, ct);
-        return AppFrame.Build(read, PageRoutes(), client.Device.Screen);
+
+        return AppFrame
+            .Build(read, PageRoutes(), client.Device.Screen)
+            .WithWords(texts, client.Language);
     }
 
     private List<string> PageRoutes() =>

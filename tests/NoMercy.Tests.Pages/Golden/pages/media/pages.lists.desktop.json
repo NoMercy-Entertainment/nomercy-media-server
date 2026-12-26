@@ -70,7 +70,7 @@
                   "titleSort": "Weekend",
                   "link": "/lists/<id-1>",
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 4
                     }

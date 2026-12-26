@@ -44,7 +44,7 @@ public class LibraryPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet)]
     [UpdateOn<Library>]
-    [Words("Libraries")]
+    [Words("nav.libraries")]
     public async Task<NMSectionTabs> Tabs(Ulid libraryId)
     {
         FrameFacts facts = await frame.ReadAsync(
@@ -67,7 +67,7 @@ public class LibraryPageController(
         return new NMSectionTabs()
             .WithItems(tabs)
             .WithActive($"/libraries/{libraryId}")
-            .WithAriaLabel("Libraries");
+            .WithAriaLabel("nav.libraries");
     }
 
     // The letter index of today's library: every letter, the ones with no title dim.
@@ -92,10 +92,10 @@ public class LibraryPageController(
     [Slot]
     [UpdateOn<Library>]
     [Words(
-        "Scanning your libraries",
-        "Content will appear as it's found. This usually takes a few minutes.",
-        "This library is empty",
-        "Add media to the library folders and it will appear here."
+        "library.scanning.title",
+        "library.scanning.message",
+        "library.empty.title",
+        "library.empty.message"
     )]
     public async Task<NMEmptyState?> NothingToShow(Ulid libraryId)
     {
@@ -105,12 +105,12 @@ public class LibraryPageController(
         return scanProgress.Snapshot().Scanning switch
         {
             true => new NMEmptyState()
-                .WithTitle("Scanning your libraries")
-                .WithMessage("Content will appear as it's found. This usually takes a few minutes.")
+                .WithTitle("library.scanning.title")
+                .WithMessage("library.scanning.message")
                 .WithIcon("scanning"),
             false => new NMEmptyState()
-                .WithTitle("This library is empty")
-                .WithMessage("Add media to the library folders and it will appear here.")
+                .WithTitle("library.empty.title")
+                .WithMessage("library.empty.message")
                 .WithIcon("library"),
         };
     }

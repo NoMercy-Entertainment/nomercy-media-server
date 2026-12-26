@@ -73,11 +73,7 @@ public sealed class PluginHostPagesTests
         IPluginRepositoryWrites writes,
         IPluginOfflineWrites? offline = null
     ) =>
-        new(
-            Mock.Of<IPluginRepository>(),
-            writes,
-            offline ?? Mock.Of<IPluginOfflineWrites>()
-        )
+        new(Mock.Of<IPluginRepository>(), writes, offline ?? Mock.Of<IPluginOfflineWrites>())
         {
             ControllerContext = Manager(),
         };
@@ -109,12 +105,12 @@ public sealed class PluginHostPagesTests
         Mock<IPluginRepositoryWrites> writes = new();
         writes
             .Setup(value => value.Add("Example", "https://example.com/index.json", Any))
-            .ReturnsAsync(PluginWrite.Done("Repository added"));
+            .ReturnsAsync(PluginWrite.Done("dashboard.plugins.repository_added"));
 
         WriteAnswer answer = await Repositories(writes.Object)
             .Add(new("Example", "https://example.com/index.json"), default);
 
-        answer.Message!.Key.Should().Be("Repository added");
+        answer.Message!.Key.Should().Be("dashboard.plugins.repository_added");
     }
 
     [Fact]
@@ -172,10 +168,7 @@ public sealed class PluginHostPagesTests
     }
 
     private static PluginCataloguePageController Catalogue(IPluginInstallWrites installs) =>
-        new(Mock.Of<IPluginRepository>(), NoPlugins(), installs)
-        {
-            ControllerContext = Manager(),
-        };
+        new(Mock.Of<IPluginRepository>(), NoPlugins(), installs) { ControllerContext = Manager() };
 
     [Fact]
     public async Task Act_InstallVersion_InstallsThatVersionOfThatPlugin()
@@ -185,7 +178,8 @@ public sealed class PluginHostPagesTests
             .Setup(value => value.Install(Plugin, "1.2.0", Any))
             .ReturnsAsync(PluginWrite.Done("Installed"));
 
-        await Catalogue(installs.Object).Act(Request($"plugin_{Plugin}", "install-version", "1.2.0"));
+        await Catalogue(installs.Object)
+            .Act(Request($"plugin_{Plugin}", "install-version", "1.2.0"));
 
         installs.Verify(value => value.Install(Plugin, "1.2.0", Any), Times.Once);
     }
@@ -276,7 +270,9 @@ public sealed class PluginHostPagesTests
             .Setup(value => value.Set(Plugin, It.IsAny<PluginQuotaInput>()))
             .Returns(PluginWrite.NotFound("Plugin not found"));
 
-        ServerError refused = await Refused(() => Quotas(writes.Object).Set(Quota(Plugin.ToString())));
+        ServerError refused = await Refused(() =>
+            Quotas(writes.Object).Set(Quota(Plugin.ToString()))
+        );
 
         refused.Code.Should().Be(ProblemCatalogue.Content.NotFound);
     }
@@ -287,11 +283,11 @@ public sealed class PluginHostPagesTests
         Mock<IPluginQuotaWrites> writes = new();
         writes
             .Setup(value => value.Set(Plugin, new(50, 1048576, 0, 0)))
-            .Returns(PluginWrite.Done("Quota saved"));
+            .Returns(PluginWrite.Done("dashboard.plugins.quota_saved"));
 
         WriteAnswer answer = await Quotas(writes.Object).Set(Quota(Plugin.ToString()));
 
-        answer.Message!.Key.Should().Be("Quota saved");
+        answer.Message!.Key.Should().Be("dashboard.plugins.quota_saved");
     }
 
     private static PluginLanDevicesPageController Devices(IPluginLanDeviceWrites writes) =>
@@ -325,16 +321,22 @@ public sealed class PluginHostPagesTests
                 new PluginWrite<PluginLanDeviceAdded>(
                     PluginWriteStatus.Done,
                     "Device added",
-                    new("device-1", "Kitchen tablet", "secret-1", "/api/v1/plugins/x/lan/device-1/secret-1")
+                    new(
+                        "device-1",
+                        "Kitchen tablet",
+                        "secret-1",
+                        "/api/v1/plugins/x/lan/device-1/secret-1"
+                    )
                 )
             );
 
-        WriteAnswer answer = await Devices(writes.Object).Add(new(Plugin.ToString(), "Kitchen tablet"));
+        WriteAnswer answer = await Devices(writes.Object)
+            .Add(new(Plugin.ToString(), "Kitchen tablet"));
 
         answer.Message!.Key.Should().Be(PluginLanDevicesPageController.AddedKey);
-        answer.Message.Values.Should().BeEquivalentTo(
-            new { address = "/api/v1/plugins/x/lan/device-1/secret-1" }
-        );
+        answer
+            .Message.Values.Should()
+            .BeEquivalentTo(new { address = "/api/v1/plugins/x/lan/device-1/secret-1" });
     }
 
     [Fact]
@@ -363,10 +365,7 @@ public sealed class PluginHostPagesTests
     }
 
     private static PluginUserDataPageController UserData(IPluginUserDataWrites writes) =>
-        new(NoPlugins(), writes)
-        {
-            ControllerContext = DashboardPages.As(Publisher().Object),
-        };
+        new(NoPlugins(), writes) { ControllerContext = DashboardPages.As(Publisher().Object) };
 
     [Fact]
     public void Delete_ListsThePluginAndTheAccountAsFields()
@@ -381,7 +380,9 @@ public sealed class PluginHostPagesTests
     {
         Mock<IPluginUserDataWrites> writes = new();
         writes
-            .Setup(value => value.Delete(It.IsAny<ClaimsPrincipal>(), Plugin, DashboardPages.Caller))
+            .Setup(value =>
+                value.Delete(It.IsAny<ClaimsPrincipal>(), Plugin, DashboardPages.Caller)
+            )
             .Returns(PluginWrite.Done("Gone"));
 
         await UserData(writes.Object).DeleteData(new(Plugin.ToString(), null));

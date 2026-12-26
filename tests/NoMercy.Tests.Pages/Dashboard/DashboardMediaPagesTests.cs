@@ -181,7 +181,7 @@ public sealed class DashboardMediaPagesTests
 
         WriteAnswer answer = await page.RotateToken();
 
-        answer.Message!.Key.Should().Be("New token: {token}");
+        answer.Message!.Key.Should().Be("dashboard.intake.new_token");
         JsonConvert.SerializeObject(answer.Message.Values).Should().Contain("token-made-up");
         answer.Change!.Changed.Should().Contain(typeof(IntakeState).Name);
     }

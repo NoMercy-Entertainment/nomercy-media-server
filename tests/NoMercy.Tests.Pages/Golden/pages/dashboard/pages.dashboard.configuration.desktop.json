@@ -5,7 +5,7 @@
     "configuration"
   ],
   "title": {
-    "key": "Configuration"
+    "key": "nav.configuration"
   },
   "slots": [
     {
@@ -30,7 +30,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "Server configuration"
+              "key": "dashboard.configuration.title"
             },
             "items": [
               {
@@ -38,7 +38,7 @@
                 "props": {
                   "action": "name",
                   "label": {
-                    "key": "Server name",
+                    "key": "dashboard.configuration.server_name",
                     "values": {}
                   },
                   "value": "",
@@ -50,7 +50,7 @@
                 "props": {
                   "action": "internal_port",
                   "label": {
-                    "key": "Internal port",
+                    "key": "dashboard.configuration.internal_port",
                     "values": {}
                   },
                   "value": 0,
@@ -62,7 +62,7 @@
                 "props": {
                   "action": "external_port",
                   "label": {
-                    "key": "External port",
+                    "key": "dashboard.configuration.external_port",
                     "values": {}
                   },
                   "value": 0,
@@ -74,7 +74,7 @@
                 "props": {
                   "action": "swagger",
                   "label": {
-                    "key": "API documentation (Swagger)",
+                    "key": "dashboard.configuration.swagger",
                     "values": {}
                   },
                   "value": false,
@@ -86,7 +86,7 @@
                 "props": {
                   "action": "allow_adult_content",
                   "label": {
-                    "key": "Allow adult content",
+                    "key": "dashboard.configuration.allow_adult",
                     "values": {}
                   },
                   "value": false,
@@ -98,7 +98,7 @@
                 "props": {
                   "action": "use_synthesized_dns",
                   "label": {
-                    "key": "Use synthesized DNS",
+                    "key": "dashboard.configuration.synthesized_dns",
                     "values": {}
                   },
                   "value": false,
@@ -110,21 +110,27 @@
                 "props": {
                   "action": "update_channel",
                   "label": {
-                    "key": "Update channel",
+                    "key": "dashboard.configuration.update_channel",
                     "values": {}
                   },
                   "options": [
                     {
                       "value": "stable",
-                      "label": "Stable"
+                      "label": {
+                        "key": "dashboard.configuration.channel_stable"
+                      }
                     },
                     {
                       "value": "beta",
-                      "label": "Beta"
+                      "label": {
+                        "key": "dashboard.configuration.channel_beta"
+                      }
                     },
                     {
                       "value": "nightly",
-                      "label": "Nightly"
+                      "label": {
+                        "key": "dashboard.configuration.channel_nightly"
+                      }
                     }
                   ],
                   "value": "stable",
@@ -136,7 +142,7 @@
                 "props": {
                   "action": "library_workers",
                   "label": {
-                    "key": "Library workers",
+                    "key": "dashboard.configuration.library_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -148,7 +154,7 @@
                 "props": {
                   "action": "import_workers",
                   "label": {
-                    "key": "Import workers",
+                    "key": "dashboard.configuration.import_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -160,7 +166,7 @@
                 "props": {
                   "action": "extras_workers",
                   "label": {
-                    "key": "Extras workers",
+                    "key": "dashboard.configuration.extras_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -172,7 +178,7 @@
                 "props": {
                   "action": "encoder_workers",
                   "label": {
-                    "key": "Encoder workers",
+                    "key": "dashboard.configuration.encoder_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -184,7 +190,7 @@
                 "props": {
                   "action": "cron_workers",
                   "label": {
-                    "key": "Cron workers",
+                    "key": "dashboard.configuration.cron_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -196,7 +202,7 @@
                 "props": {
                   "action": "image_workers",
                   "label": {
-                    "key": "Image workers",
+                    "key": "dashboard.configuration.image_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -208,7 +214,7 @@
                 "props": {
                   "action": "file_workers",
                   "label": {
-                    "key": "File workers",
+                    "key": "dashboard.configuration.file_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -220,7 +226,7 @@
                 "props": {
                   "action": "music_workers",
                   "label": {
-                    "key": "Music workers",
+                    "key": "dashboard.configuration.music_workers",
                     "values": {}
                   },
                   "value": 0,
@@ -231,7 +237,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "Server configuration"
+                    "key": "dashboard.configuration.title"
                   },
                   "id": "/pages/dashboard/configuration/Settings#NMContainer/NMButton",
                   "on": {

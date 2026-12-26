@@ -5,7 +5,7 @@
     "users"
   ],
   "title": {
-    "key": "Users"
+    "key": "nav.users"
   },
   "slots": [
     {
@@ -32,37 +32,37 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "email",
-                "label": "Email",
+                "label": "common.email",
                 "kind": "text"
               },
               {
                 "key": "owner",
-                "label": "Owner",
+                "label": "dashboard.users.owner",
                 "kind": "state"
               },
               {
                 "key": "manage",
-                "label": "Manager",
+                "label": "dashboard.users.manager",
                 "kind": "state"
               },
               {
                 "key": "allowed",
-                "label": "Allowed",
+                "label": "dashboard.users.allowed",
                 "kind": "state"
               },
               {
                 "key": "all_libraries",
-                "label": "All libraries",
+                "label": "dashboard.users.all_libraries",
                 "kind": "state"
               },
               {
                 "key": "libraries",
-                "label": "Libraries",
+                "label": "nav.libraries",
                 "kind": "number"
               }
             ],
@@ -136,7 +136,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "New user"
+              "key": "dashboard.users.new_user"
             },
             "items": [
               {
@@ -144,7 +144,7 @@
                 "props": {
                   "action": "id",
                   "label": {
-                    "key": "User id",
+                    "key": "dashboard.users.user_id",
                     "values": {}
                   },
                   "value": "",
@@ -156,7 +156,7 @@
                 "props": {
                   "action": "email",
                   "label": {
-                    "key": "Email",
+                    "key": "common.email",
                     "values": {}
                   },
                   "value": "",
@@ -168,7 +168,7 @@
                 "props": {
                   "action": "name",
                   "label": {
-                    "key": "Name",
+                    "key": "common.name",
                     "values": {}
                   },
                   "value": "",
@@ -180,7 +180,7 @@
                 "props": {
                   "action": "allowed",
                   "label": {
-                    "key": "Allowed",
+                    "key": "dashboard.users.allowed",
                     "values": {}
                   },
                   "value": false,
@@ -192,7 +192,7 @@
                 "props": {
                   "action": "audio_transcoding",
                   "label": {
-                    "key": "Audio transcoding",
+                    "key": "dashboard.users.audio_transcoding",
                     "values": {}
                   },
                   "value": false,
@@ -204,7 +204,7 @@
                 "props": {
                   "action": "video_transcoding",
                   "label": {
-                    "key": "Video transcoding",
+                    "key": "dashboard.users.video_transcoding",
                     "values": {}
                   },
                   "value": false,
@@ -216,7 +216,7 @@
                 "props": {
                   "action": "no_transcoding",
                   "label": {
-                    "key": "No transcoding",
+                    "key": "dashboard.users.no_transcoding",
                     "values": {}
                   },
                   "value": false,
@@ -228,7 +228,7 @@
                 "props": {
                   "action": "manage",
                   "label": {
-                    "key": "Manager",
+                    "key": "dashboard.users.manager",
                     "values": {}
                   },
                   "value": false,
@@ -240,7 +240,7 @@
                 "props": {
                   "action": "owner",
                   "label": {
-                    "key": "Owner",
+                    "key": "dashboard.users.owner",
                     "values": {}
                   },
                   "value": false,
@@ -269,7 +269,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "New user"
+                    "key": "dashboard.users.new_user"
                   },
                   "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMButton",
                   "on": {

@@ -200,9 +200,11 @@ internal static class GoldenPages
         PageRenderer renderer = (PageRenderer)
             page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
         PageAnswer answer = await renderer.WholePage(page, arguments);
-        string json = JObject.Parse(RuneJson.Write(answer)).ToString(Formatting.Indented);
+        // The words have their own test; a changed text is no change of the page.
+        JObject shown = JObject.Parse(RuneJson.Write(answer with { Words = null }));
+        ShownWords.AssertInTheTable(page.GetType(), shown);
 
-        return Anonymised(json, golden.SeedTypes);
+        return Anonymised(shown.ToString(Formatting.Indented), golden.SeedTypes);
     }
 
     private static string PathOf(GoldenCase golden) =>

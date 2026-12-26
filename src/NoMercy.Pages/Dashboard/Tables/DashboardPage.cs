@@ -63,7 +63,7 @@ public abstract class DashboardPage : MediaPage
         string right,
         Func<Task<IEnumerable<FactRow>>> facts,
         TableSort? sort
-    ) => TableOf(right, facts, FactRow.Columns, FactRow.IdOf, sort, FactRow.ByLabel);
+    ) => TableOf(right, facts, FactRow.Columns(Texts), FactRow.IdOf, sort, FactRow.ByLabel);
 
     /// <summary>Tells every client <paramref name="change"/> happened and answers the write.</summary>
     protected async Task<WriteAnswer> Tell(Change change, Text message)

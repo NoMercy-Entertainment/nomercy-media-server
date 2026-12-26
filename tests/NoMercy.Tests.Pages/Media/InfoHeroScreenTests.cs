@@ -39,7 +39,7 @@ public class InfoHeroScreenTests
         NMInfoHero hero = await Film(InfoBaselineCatalog.FullFilmId, screen);
 
         Assert.Equal(
-            ["Genres", "Writer", "Director", "Keywords"],
+            ["info.genres", "info.writer", "info.director", "info.keywords"],
             hero.Info.Select(item => item.Props).OfType<NMTags>().Select(tags => tags.Header!.Key)
         );
         Assert.DoesNotContain(hero.Info, item => item.Props is NMCredit);

@@ -145,7 +145,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Writer & Director"
+              "key": "info.writer_and_director"
             },
             "items": [
               {
@@ -211,7 +211,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Crew"
+              "key": "info.crew"
             },
             "items": [
               {

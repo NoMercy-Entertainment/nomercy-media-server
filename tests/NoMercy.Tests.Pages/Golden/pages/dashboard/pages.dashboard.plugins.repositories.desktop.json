@@ -6,7 +6,7 @@
     "repositories"
   ],
   "title": {
-    "key": "Plugin repositories"
+    "key": "dashboard.plugins.repositories"
   },
   "slots": [
     {
@@ -34,22 +34,22 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "url",
-                "label": "Address",
+                "label": "common.address",
                 "kind": "text"
               },
               {
                 "key": "enabled",
-                "label": "Enabled",
+                "label": "common.enabled",
                 "kind": "state"
               },
               {
                 "key": "trusted",
-                "label": "Trusted",
+                "label": "common.trusted",
                 "kind": "state"
               }
             ],
@@ -57,15 +57,15 @@
             "rowActions": [
               {
                 "key": "remove",
-                "label": "Remove repository"
+                "label": "dashboard.plugins.remove_repository"
               },
               {
                 "key": "trust",
-                "label": "Trust repository"
+                "label": "dashboard.plugins.trust_repository"
               },
               {
                 "key": "untrust",
-                "label": "Stop trusting"
+                "label": "dashboard.plugins.stop_trusting"
               }
             ],
             "sortBy": "name",
@@ -100,7 +100,7 @@
                 "component": "NMTextField",
                 "props": {
                   "label": {
-                    "key": "Repository name",
+                    "key": "dashboard.plugins.repository_name",
                     "values": {}
                   },
                   "id": "/pages/dashboard/plugins/repositories/NewRepository#NMContainer/NMTextField",
@@ -115,7 +115,7 @@
                 "component": "NMTextField",
                 "props": {
                   "label": {
-                    "key": "Repository address",
+                    "key": "dashboard.plugins.repository_address",
                     "values": {}
                   },
                   "id": "/pages/dashboard/plugins/repositories/NewRepository#NMContainer/NMTextField~2",
@@ -154,7 +154,7 @@
           "component": "NMButton",
           "props": {
             "default": {
-              "key": "Refresh repositories"
+              "key": "dashboard.plugins.refresh_repositories"
             },
             "id": "/pages/dashboard/plugins/repositories/Refresh#NMButton",
             "on": {
@@ -191,7 +191,7 @@
                 "component": "NMToggleField",
                 "props": {
                   "label": {
-                    "key": "Offline mode",
+                    "key": "dashboard.plugins.offline_mode",
                     "values": {}
                   },
                   "id": "/pages/dashboard/plugins/repositories/OfflineMode#NMContainer/NMToggleField",
@@ -205,7 +205,7 @@
                 "component": "NMTextField",
                 "props": {
                   "label": {
-                    "key": "Days a bundle is good for",
+                    "key": "dashboard.plugins.bundle_days",
                     "values": {}
                   },
                   "value": "0",

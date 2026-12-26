@@ -23,7 +23,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The recommended titles of one kind, the cards the old movies, tv and anime routes list.</summary>
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Recommendations")]
-[Page("pages/dashboard/recommendations/{type}", Title = "Recommendations")]
+[Page("pages/dashboard/recommendations/{type}", Title = "nav.recommendations")]
 public class RecommendationListPageController(
     IRecommendationSource source,
     RecommendationsPageSettings settings
@@ -45,9 +45,9 @@ public class RecommendationListPageController(
     protected override Text GridTitle =>
         Type switch
         {
-            "movies" => "Recommended Movies",
-            "tv" => "Recommended TV Shows",
-            _ => "Recommended Anime",
+            "movies" => "library.recommended.movies",
+            "tv" => "library.recommended.tv_shows",
+            _ => "library.recommended.anime",
         };
 
     private string? Type => RouteData.Values["type"]?.ToString();

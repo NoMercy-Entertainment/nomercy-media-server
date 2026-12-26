@@ -5,7 +5,7 @@
     "logs"
   ],
   "title": {
-    "key": "Logs"
+    "key": "nav.logs"
   },
   "slots": [
     {
@@ -117,22 +117,22 @@
             "columns": [
               {
                 "key": "time",
-                "label": "Time",
+                "label": "dashboard.logs.time",
                 "kind": "time"
               },
               {
                 "key": "level",
-                "label": "Level",
+                "label": "dashboard.logs.level",
                 "kind": "state"
               },
               {
                 "key": "type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "message",
-                "label": "Message",
+                "label": "common.message",
                 "kind": "text"
               }
             ],

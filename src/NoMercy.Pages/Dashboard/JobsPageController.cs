@@ -29,7 +29,7 @@ namespace NoMercy.Pages.Dashboard;
 /// The list loads again when a job starts or ends; each line follows its own job room for progress.</summary>
 [Authorize(Policy = MediaPermissionKeys.TasksManage)]
 [Tags("Dashboard Jobs")]
-[Page("pages/dashboard/jobs", Title = "Jobs")]
+[Page("pages/dashboard/jobs", Title = "dashboard.jobs.title")]
 public class JobsPageController(
     JobQueries queries,
     JobsPageSettings settings,
@@ -47,13 +47,13 @@ public class JobsPageController(
         encoderQueue.IsPaused() switch
         {
             true => new NMButton()
-                .WithLabel("Resume encoding")
+                .WithLabel("dashboard.jobs.resume_encoding")
                 .WithOn(
                     Triggers.Press,
                     UiActions.Request<JobsPageController>(ResumeId, nameof(ResumeEncoder))
                 ),
             false => new NMButton()
-                .WithLabel("Pause encoding")
+                .WithLabel("dashboard.jobs.pause_encoding")
                 .WithOn(
                     Triggers.Press,
                     UiActions.Request<JobsPageController>(PauseId, nameof(PauseEncoder))
@@ -64,14 +64,14 @@ public class JobsPageController(
     public async Task<WriteAnswer> PauseEncoder()
     {
         await encoderQueue.Pause(Aborted);
-        return await Changed<QueueJob>("Encoding paused");
+        return await Changed<QueueJob>("dashboard.jobs.encoding_paused");
     }
 
     [HttpPost("encoder/resume")]
     public async Task<WriteAnswer> ResumeEncoder()
     {
         await encoderQueue.Resume(Aborted);
-        return await Changed<QueueJob>("Encoding resumed");
+        return await Changed<QueueJob>("dashboard.jobs.encoding_resumed");
     }
 
     // The kit line has no tablet case yet: a tablet keeps the app's own jobs list.

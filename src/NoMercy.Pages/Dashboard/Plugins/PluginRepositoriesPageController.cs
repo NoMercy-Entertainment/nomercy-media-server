@@ -26,7 +26,7 @@ public sealed record RepositoryBody(string? Name, string? Url);
 public sealed record OfflineModeBody(bool? Enabled, string? Days);
 
 /// <summary>The repositories this server pulls plugins from, and the offline mode that goes with them.</summary>
-[Page("pages/dashboard/plugins/repositories", Title = "Plugin repositories")]
+[Page("pages/dashboard/plugins/repositories", Title = "dashboard.plugins.repositories")]
 public class PluginRepositoriesPageController(
     IPluginRepository repository,
     IPluginRepositoryWrites writes,
@@ -46,16 +46,18 @@ public class PluginRepositoriesPageController(
 
     protected override IReadOnlyList<RowAction<PluginRepositoryInfo>> Actions =>
         [
-            Manage(Remove, "Remove repository", (key, ct) => Ensured(writes.Remove(key, ct))),
+            Manage(Remove, "dashboard.plugins.remove_repository", (key, ct) =>
+                Ensured(writes.Remove(key, ct))
+            ),
             Manage(
                 Trust,
-                "Trust repository",
+                "dashboard.plugins.trust_repository",
                 (key, ct) => Ensured(writes.SetTrust(key, true, ct)),
                 repo => !repo.Trusted
             ),
             Manage(
                 Untrust,
-                "Stop trusting",
+                "dashboard.plugins.stop_trusting",
                 (key, ct) => Ensured(writes.SetTrust(key, false, ct)),
                 repo => repo.Trusted
             ),
@@ -63,10 +65,10 @@ public class PluginRepositoriesPageController(
 
     private static readonly IReadOnlyList<Column<PluginRepositoryInfo>> Columns =
     [
-        new("name", "Name", ColumnKind.Text, row => row.Name),
-        new("url", "Address", ColumnKind.Text, row => row.Url),
-        new("enabled", "Enabled", ColumnKind.State, row => Raw.Flag(row.Enabled)),
-        new("trusted", "Trusted", ColumnKind.State, row => Raw.Flag(row.Trusted)),
+        new("name", "common.name", ColumnKind.Text, row => row.Name),
+        new("url", "common.address", ColumnKind.Text, row => row.Url),
+        new("enabled", "common.enabled", ColumnKind.State, row => Raw.Flag(row.Enabled)),
+        new("trusted", "common.trusted", ColumnKind.State, row => Raw.Flag(row.Trusted)),
     ];
 
     [Slot]
@@ -91,15 +93,20 @@ public class PluginRepositoriesPageController(
         PluginForms.Form(
             AddId,
             "/pages/dashboard/plugins/repositories/add",
-            PluginForms.TextField("name", "Repository name", true),
-            PluginForms.TextField("url", "Repository address", true, FieldTypes.Url)
+            PluginForms.TextField("name", "dashboard.plugins.repository_name", true),
+            PluginForms.TextField(
+                "url",
+                "dashboard.plugins.repository_address",
+                true,
+                FieldTypes.Url
+            )
         );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public NMButton Refresh() =>
         PluginForms.Button(
-            "Refresh repositories",
+            "dashboard.plugins.refresh_repositories",
             RefreshId,
             "/pages/dashboard/plugins/repositories/refresh"
         );
@@ -115,10 +122,10 @@ public class PluginRepositoriesPageController(
             OfflineId,
             "/pages/dashboard/plugins/repositories/offline-mode",
             new NMToggleField()
-                .WithLabel(FormFields.Label("Offline mode"))
+                .WithLabel(FormFields.Label("dashboard.plugins.offline_mode"))
                 .AsField("enabled", enabled),
             PluginForms
-                .TextField("days", "Days a bundle is good for", true, FieldTypes.Number)
+                .TextField("days", "dashboard.plugins.bundle_days", true, FieldTypes.Number)
                 .WithValue(days.ToString(System.Globalization.CultureInfo.InvariantCulture))
         );
     }
@@ -130,7 +137,7 @@ public class PluginRepositoriesPageController(
             await writes.Add(PluginForms.Needed(body.Name), PluginForms.Needed(body.Url), ct)
         ).Ensure();
 
-        return await Changed<PluginRepositoryInfo>("Repository added");
+        return await Changed<PluginRepositoryInfo>("dashboard.plugins.repository_added");
     }
 
     [HttpPost("refresh")]
@@ -138,7 +145,7 @@ public class PluginRepositoriesPageController(
     {
         (await writes.Refresh(ct)).Ensure();
 
-        return await Changed<PluginRepositoryInfo>("Repositories refreshed");
+        return await Changed<PluginRepositoryInfo>("dashboard.plugins.repositories_refreshed");
     }
 
     [HttpPost("offline-mode")]
@@ -147,6 +154,6 @@ public class PluginRepositoriesPageController(
         bool enabled = body.Enabled ?? throw RowKeys.NoValue();
         offline.SetMode(enabled, RowKeys.IntValueOf(body.Days)).Ensure();
 
-        return Done("Offline mode saved");
+        return Done("dashboard.plugins.offline_mode_saved");
     }
 }

@@ -5,7 +5,7 @@
     "live-sessions"
   ],
   "title": {
-    "key": "Live sessions"
+    "key": "nav.live_sessions"
   },
   "slots": [
     {
@@ -32,57 +32,57 @@
             "columns": [
               {
                 "key": "session",
-                "label": "Session",
+                "label": "dashboard.live.session",
                 "kind": "text"
               },
               {
                 "key": "state",
-                "label": "State",
+                "label": "common.state",
                 "kind": "state"
               },
               {
                 "key": "quality",
-                "label": "Quality",
+                "label": "common.quality",
                 "kind": "text"
               },
               {
                 "key": "width",
-                "label": "Width",
+                "label": "common.width",
                 "kind": "number"
               },
               {
                 "key": "height",
-                "label": "Height",
+                "label": "dashboard.live.height",
                 "kind": "number"
               },
               {
                 "key": "bitrate_kbps",
-                "label": "Bitrate",
+                "label": "dashboard.live.bitrate",
                 "kind": "number"
               },
               {
                 "key": "position",
-                "label": "Position",
+                "label": "dashboard.live.position",
                 "kind": "duration"
               },
               {
                 "key": "buffer",
-                "label": "Buffer ahead",
+                "label": "dashboard.live.buffer_ahead",
                 "kind": "duration"
               },
               {
                 "key": "segments",
-                "label": "Segments",
+                "label": "dashboard.live.segments",
                 "kind": "number"
               },
               {
                 "key": "complete",
-                "label": "Complete",
+                "label": "dashboard.live.complete",
                 "kind": "state"
               },
               {
                 "key": "last_access",
-                "label": "Last access",
+                "label": "dashboard.live.last_access",
                 "kind": "time"
               }
             ],

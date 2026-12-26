@@ -31,7 +31,7 @@ namespace NoMercy.Pages.Dashboard.Encoding;
 /// <summary>The jobs of the encoder queues, running first. Only a caller who manages tasks reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.TasksManage)]
 [Tags("Dashboard Encoding")]
-[Page("pages/dashboard/encoding", Title = "Encoding")]
+[Page("pages/dashboard/encoding", Title = "dashboard.encoder.encoding")]
 public class EncodingPageController(
     JobQueries queries,
     DashboardTableSettings settings,
@@ -50,12 +50,12 @@ public class EncodingPageController(
 
     protected override IReadOnlyList<RowAction<EncoderJobRow>> Actions =>
         [
-            new(Cancel, "Cancel", MediaPermissionKeys.TasksManage, async (key, ct) =>
+            new(Cancel, "common.cancel", MediaPermissionKeys.TasksManage, async (key, ct) =>
                 RowKeys.Found(await writes.Cancel(RowKeys.IntOf(key), ct), Missing)
             ),
             RowAction<EncoderJobRow>.WithValue(
                 Priority,
-                "Set priority",
+                "dashboard.encoder.set_priority",
                 MediaPermissionKeys.TasksManage,
                 async (key, value, ct) =>
                     RowKeys.Found(
@@ -67,17 +67,21 @@ public class EncodingPageController(
 
     private static readonly IReadOnlyList<Column<EncoderJobRow>> Columns =
     [
-        new("queue", "Queue", ColumnKind.Text, row => row.Queue),
-        new("status", "Status", ColumnKind.State, row =>
+        new("queue", "dashboard.jobs.queue", ColumnKind.Text, row => row.Queue),
+        new("status", "common.status", ColumnKind.State, row =>
             row.Running switch
             {
                 true => "running",
                 false => "pending",
             }
         ),
-        new("priority", "Priority", ColumnKind.Number, row => Raw.Number(row.Priority)),
-        new("attempts", "Attempts", ColumnKind.Number, row => Raw.Number(row.Attempts)),
-        new("created_at", "Queued", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
+        new("priority", "dashboard.encoder.priority", ColumnKind.Number, row =>
+            Raw.Number(row.Priority)
+        ),
+        new("attempts", "common.attempts", ColumnKind.Number, row => Raw.Number(row.Attempts)),
+        new("created_at", "dashboard.encoder.queued", ColumnKind.Time, row =>
+            Raw.Time(row.CreatedAt)
+        ),
     ];
 
     private static readonly TableView<EncoderJobRow> View = new(
@@ -151,7 +155,7 @@ public sealed record EncoderProfileImportForm
 /// <summary>The encoding profiles, built-in first. Only a caller who manages the encoder reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Encoder Profiles")]
-[Page("pages/dashboard/encoderprofiles", Title = "Encoder profiles")]
+[Page("pages/dashboard/encoderprofiles", Title = "nav.encoder_profiles")]
 public class EncoderProfilesPageController(
     EncoderQueries queries,
     DashboardTableSettings settings,
@@ -175,14 +179,14 @@ public class EncoderProfilesPageController(
         [
             new(
                 Delete,
-                "Delete",
+                "common.delete",
                 MediaPermissionKeys.EncoderManage,
                 async (key, ct) => (await writes.Delete(RowKeys.UlidOf(key), ct)).OrThrow(),
                 row => !row.IsBuiltIn
             ),
             RowAction<EncoderProfileRow>.WithValue(
                 Clone,
-                "Clone",
+                "dashboard.encoder.clone",
                 MediaPermissionKeys.EncoderManage,
                 async (key, name, ct) =>
                     (await adds.Clone(RowKeys.UlidOf(key), name, null, ct)).OrThrow()
@@ -191,15 +195,17 @@ public class EncoderProfilesPageController(
 
     private static readonly IReadOnlyList<Column<EncoderProfileRow>> Columns =
     [
-        new("export", "Export", ColumnKind.Text, row =>
+        new("export", "dashboard.encoder.export", ColumnKind.Text, row =>
             $"/api/v1/encoder/profiles/{row.Id}/export"
         ),
-        new("name", "Name", ColumnKind.Text, row => row.Name),
-        new("built_in", "Built in", ColumnKind.State, row => Raw.Flag(row.IsBuiltIn)),
-        new("updated_at", "Updated", ColumnKind.Time, row => Raw.Time(row.UpdatedAt)),
-        new("description", "Description", ColumnKind.Text, row => row.Description ?? string.Empty),
-        new("author", "Author", ColumnKind.Text, row => row.Author ?? string.Empty),
-        new("tags", "Tags", ColumnKind.Text, row => row.Tags ?? string.Empty),
+        new("name", "common.name", ColumnKind.Text, row => row.Name),
+        new("built_in", "common.built_in", ColumnKind.State, row => Raw.Flag(row.IsBuiltIn)),
+        new("updated_at", "common.updated", ColumnKind.Time, row => Raw.Time(row.UpdatedAt)),
+        new("description", "common.description", ColumnKind.Text, row =>
+            row.Description ?? string.Empty
+        ),
+        new("author", "common.author", ColumnKind.Text, row => row.Author ?? string.Empty),
+        new("tags", "common.tags", ColumnKind.Text, row => row.Tags ?? string.Empty),
     ];
 
     private static readonly TableView<EncoderProfileRow> View = new(
@@ -217,30 +223,36 @@ public class EncoderProfilesPageController(
         if (!ClientInfo.Account.Can(MediaPermissionKeys.EncoderManage))
             return null;
 
-        IComponent json = FormFields.Text("profile_json", "Profile JSON");
+        IComponent json = FormFields.Text("profile_json", "dashboard.encoder.profile_json");
         return FormFields.Group(
-            FormOf(
-                "Create a profile",
-                CreateId,
-                nameof(Create),
-                json,
-                FormFields.Text("name", "Name"),
-                FormFields.Text("description", "Description"),
-                FormFields.Text("author", "Author"),
-                FormFields.Text("tags", "Tags"),
-                FormFields.Text("parent_id", "Parent profile id")
-            ),
-            FormOf(
-                "Import a profile",
-                ImportId,
-                nameof(Import),
-                json,
-                FormFields.Text("url", "Or an address to load it from"),
-                FormFields.Toggle("trust_unsigned", "Accept an unsigned profile", false)
-            ),
-            FormOf("Check a profile", ValidateId, nameof(Validate), json)
+            CreateForm(json),
+            ImportForm(json),
+            FormOf("dashboard.encoder.check_profile", ValidateId, nameof(Validate), json)
         );
     }
+
+    private static NMContainer CreateForm(IComponent json) =>
+        FormOf(
+            "dashboard.encoder.create_profile",
+            CreateId,
+            nameof(Create),
+            json,
+            FormFields.Text("name", "common.name"),
+            FormFields.Text("description", "common.description"),
+            FormFields.Text("author", "common.author"),
+            FormFields.Text("tags", "common.tags"),
+            FormFields.Text("parent_id", "dashboard.encoder.parent_profile_id")
+        );
+
+    private static NMContainer ImportForm(IComponent json) =>
+        FormOf(
+            "dashboard.encoder.import_profile",
+            ImportId,
+            nameof(Import),
+            json,
+            FormFields.Text("url", "dashboard.encoder.profile_address"),
+            FormFields.Toggle("trust_unsigned", "dashboard.encoder.accept_unsigned", false)
+        );
 
     private static NMContainer FormOf(
         Text title,
@@ -296,7 +308,7 @@ public class EncoderProfilesPageController(
             Change.Of<EncodingPreset>(),
             envelope.Valid switch
             {
-                true => "The profile is valid",
+                true => "dashboard.encoder.profile_valid",
                 false => Words.Verbatim(envelope.Errors[0].Message),
             }
         );

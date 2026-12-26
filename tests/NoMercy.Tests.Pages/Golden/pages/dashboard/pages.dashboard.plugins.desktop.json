@@ -5,7 +5,7 @@
     "plugins"
   ],
   "title": {
-    "key": "Plugins"
+    "key": "nav.plugins"
   },
   "slots": [
     {
@@ -32,37 +32,37 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "version",
-                "label": "Version",
+                "label": "common.version",
                 "kind": "text"
               },
               {
                 "key": "status",
-                "label": "Status",
+                "label": "common.status",
                 "kind": "state"
               },
               {
                 "key": "author",
-                "label": "Author",
+                "label": "common.author",
                 "kind": "text"
               },
               {
                 "key": "approval",
-                "label": "Waiting for approval",
+                "label": "dashboard.plugins.waiting_for_approval",
                 "kind": "text"
               },
               {
                 "key": "trusted",
-                "label": "Trusted",
+                "label": "common.trusted",
                 "kind": "state"
               },
               {
                 "key": "verified",
-                "label": "Verified",
+                "label": "common.verified",
                 "kind": "state"
               }
             ],
@@ -70,15 +70,15 @@
             "rowActions": [
               {
                 "key": "enable",
-                "label": "Enable plugin"
+                "label": "dashboard.plugins.enable_plugin"
               },
               {
                 "key": "disable",
-                "label": "Disable plugin"
+                "label": "dashboard.plugins.disable_plugin"
               },
               {
                 "key": "consent",
-                "label": "Grant consent"
+                "label": "dashboard.plugins.grant_consent"
               }
             ],
             "sortBy": "name",

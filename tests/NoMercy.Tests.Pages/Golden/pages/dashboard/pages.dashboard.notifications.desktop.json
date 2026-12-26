@@ -5,7 +5,7 @@
     "notifications"
   ],
   "title": {
-    "key": "Notifications"
+    "key": "nav.notifications"
   },
   "slots": [
     {
@@ -26,7 +26,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "Send a notification"
+              "key": "dashboard.notifications.send"
             },
             "items": [
               {
@@ -34,13 +34,15 @@
                 "props": {
                   "action": "user_id",
                   "label": {
-                    "key": "Send to",
+                    "key": "dashboard.notifications.send_to",
                     "values": {}
                   },
                   "options": [
                     {
                       "value": "",
-                      "label": "Everyone"
+                      "label": {
+                        "key": "dashboard.notifications.everyone"
+                      }
                     },
                     {
                       "value": "<id-1>",
@@ -60,7 +62,7 @@
                 "props": {
                   "action": "title",
                   "label": {
-                    "key": "Title",
+                    "key": "common.title",
                     "values": {}
                   },
                   "value": "",
@@ -72,7 +74,7 @@
                 "props": {
                   "action": "body",
                   "label": {
-                    "key": "Message",
+                    "key": "common.message",
                     "values": {}
                   },
                   "value": "",
@@ -84,25 +86,33 @@
                 "props": {
                   "action": "type",
                   "label": {
-                    "key": "Type",
+                    "key": "common.type",
                     "values": {}
                   },
                   "options": [
                     {
                       "value": "info",
-                      "label": "Info"
+                      "label": {
+                        "key": "dashboard.notifications.type_info"
+                      }
                     },
                     {
                       "value": "warning",
-                      "label": "Warning"
+                      "label": {
+                        "key": "dashboard.notifications.type_warning"
+                      }
                     },
                     {
                       "value": "success",
-                      "label": "Success"
+                      "label": {
+                        "key": "dashboard.notifications.type_success"
+                      }
                     },
                     {
                       "value": "error",
-                      "label": "Error"
+                      "label": {
+                        "key": "common.error"
+                      }
                     }
                   ],
                   "value": "info",
@@ -114,7 +124,7 @@
                 "props": {
                   "action": "route",
                   "label": {
-                    "key": "Open in the app (optional)",
+                    "key": "dashboard.notifications.open_in_app",
                     "values": {}
                   },
                   "value": "",
@@ -125,7 +135,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "Send a notification"
+                    "key": "dashboard.notifications.send"
                   },
                   "id": "/pages/dashboard/notifications/Compose#NMContainer/NMButton",
                   "on": {

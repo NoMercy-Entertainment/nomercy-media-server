@@ -26,7 +26,7 @@ public static class ListActions
     public const string EditTitle = "common.edit";
     public const string DeleteId = "delete-list";
     public const string DeleteTitle = "common.delete";
-    public const string DeleteConfirm = "Delete this list? Its titles stay in your library.";
+    public const string DeleteConfirm = "library.base.delete_list_confirm";
 
     private const string NameField = "name";
     private const string DescriptionField = "description";

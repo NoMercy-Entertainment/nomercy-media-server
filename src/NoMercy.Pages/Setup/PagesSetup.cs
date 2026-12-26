@@ -25,6 +25,7 @@ using NoMercy.Pages.Media.Changes;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Problems;
+using NoMercy.Pages.Texts;
 using NoMercy.Realtime.Jobs;
 using NoMercy.Realtime.Setup;
 using NoMercy.Rune;
@@ -38,6 +39,7 @@ public static class PagesSetup
     public static IServiceCollection AddPages(this IServiceCollection services)
     {
         services.Configure<MvcOptions>(options => options.Filters.Add(new ServerErrorFilter()));
+        services.AddSingleton<IPageTexts, PageTexts>();
         services.AddSingleton<PictureRenditions>();
         services.AddSingleton<LibraryViewers>();
         services.AddSingleton<LibraryChange>();

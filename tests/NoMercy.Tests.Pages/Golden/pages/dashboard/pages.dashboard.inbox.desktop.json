@@ -5,7 +5,7 @@
     "inbox"
   ],
   "title": {
-    "key": "Inbox"
+    "key": "nav.inbox"
   },
   "slots": [
     {
@@ -31,7 +31,7 @@
           "props": {
             "action": "assign",
             "label": {
-              "key": "Assign to library",
+              "key": "dashboard.inbox.assign_to_library",
               "values": {}
             },
             "options": [
@@ -74,37 +74,37 @@
             "columns": [
               {
                 "key": "source",
-                "label": "Source",
+                "label": "dashboard.inbox.source",
                 "kind": "text"
               },
               {
                 "key": "type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "confidence",
-                "label": "Confidence",
+                "label": "common.confidence",
                 "kind": "text"
               },
               {
                 "key": "status",
-                "label": "Status",
+                "label": "common.status",
                 "kind": "state"
               },
               {
                 "key": "error",
-                "label": "Error",
+                "label": "common.error",
                 "kind": "text"
               },
               {
                 "key": "created_at",
-                "label": "Found",
+                "label": "dashboard.inbox.found",
                 "kind": "time"
               },
               {
                 "key": "updated_at",
-                "label": "Updated",
+                "label": "common.updated",
                 "kind": "time"
               }
             ],
@@ -112,11 +112,11 @@
             "rowActions": [
               {
                 "key": "dismiss",
-                "label": "Dismiss"
+                "label": "dashboard.inbox.dismiss"
               },
               {
                 "key": "assign",
-                "label": "Assign to library"
+                "label": "dashboard.inbox.assign_to_library"
               }
             ],
             "sortBy": "created_at",

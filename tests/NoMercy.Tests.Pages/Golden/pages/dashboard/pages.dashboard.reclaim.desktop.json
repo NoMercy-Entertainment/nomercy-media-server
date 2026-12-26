@@ -5,7 +5,7 @@
     "reclaim"
   ],
   "title": {
-    "key": "Reclaim"
+    "key": "dashboard.reclaim.title"
   },
   "slots": [
     {
@@ -28,37 +28,37 @@
             "columns": [
               {
                 "key": "title",
-                "label": "Title",
+                "label": "common.title",
                 "kind": "text"
               },
               {
                 "key": "media_type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "kind",
-                "label": "Kind",
+                "label": "common.kind",
                 "kind": "text"
               },
               {
                 "key": "folder",
-                "label": "Folder",
+                "label": "common.folder",
                 "kind": "text"
               },
               {
                 "key": "served_copy",
-                "label": "Served copy",
+                "label": "dashboard.reclaim.served_copy",
                 "kind": "text"
               },
               {
                 "key": "targets",
-                "label": "Files",
+                "label": "dashboard.reclaim.files",
                 "kind": "number"
               },
               {
                 "key": "reclaimable",
-                "label": "Reclaimable",
+                "label": "dashboard.reclaim.reclaimable",
                 "kind": "size"
               }
             ],
@@ -66,31 +66,31 @@
             "summary": [
               {
                 "key": "status",
-                "label": "Scan status",
+                "label": "dashboard.reclaim.scan_status",
                 "value": "",
                 "kind": "text"
               },
               {
                 "key": "total_reclaimable_bytes",
-                "label": "Total reclaimable",
+                "label": "dashboard.reclaim.total",
                 "value": "0",
                 "kind": "bytes"
               },
               {
                 "key": "item_count",
-                "label": "Titles found",
+                "label": "dashboard.reclaim.titles_found",
                 "value": "0",
                 "kind": "count"
               },
               {
                 "key": "partial_junk_count",
-                "label": "Partial files",
+                "label": "dashboard.reclaim.partial_files",
                 "value": "0",
                 "kind": "count"
               },
               {
                 "key": "total_partial_junk_bytes",
-                "label": "Partial files size",
+                "label": "dashboard.reclaim.partial_files_size",
                 "value": "0",
                 "kind": "bytes"
               }

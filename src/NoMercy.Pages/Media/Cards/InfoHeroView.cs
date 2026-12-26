@@ -19,8 +19,8 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>The hero of an info page: each part is built from one piece of the row.</summary>
 public static class InfoHeroView
 {
-    public const string ExternalLinksTitle = "External links";
-    public const string CreditLine = "Data provided by The Movie Database (TMDB).";
+    public const string ExternalLinksTitle = "library.base.external_links";
+    public const string CreditLine = "info.tmdb_credit";
 
     // The lists of the phone app; a TV shows none.
     private static readonly TagKind[] TouchTags =

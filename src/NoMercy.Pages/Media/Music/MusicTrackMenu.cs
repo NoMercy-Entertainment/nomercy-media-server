@@ -25,8 +25,8 @@ public static class MusicTrackMenu
     public const string PlaylistTitle = "components.context_menu.add_to_playlist";
     public const string LikeTitle = "components.context_menu.save_to_liked_songs";
     public const string QueueTitle = "components.context_menu.add_to_queue";
-    public const string AlbumTitle = "Go to album";
-    public const string ArtistTitle = "Go to artist";
+    public const string AlbumTitle = "components.context_menu.go_to_album";
+    public const string ArtistTitle = "components.context_menu.go_to_artist";
 
     private const string RemoveId = "remove-from-playlist";
     private const string AlbumId = "album";

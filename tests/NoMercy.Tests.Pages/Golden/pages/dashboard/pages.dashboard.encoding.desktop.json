@@ -5,7 +5,7 @@
     "encoding"
   ],
   "title": {
-    "key": "Encoding"
+    "key": "dashboard.encoder.encoding"
   },
   "slots": [
     {
@@ -36,27 +36,27 @@
             "columns": [
               {
                 "key": "queue",
-                "label": "Queue",
+                "label": "dashboard.jobs.queue",
                 "kind": "text"
               },
               {
                 "key": "status",
-                "label": "Status",
+                "label": "common.status",
                 "kind": "state"
               },
               {
                 "key": "priority",
-                "label": "Priority",
+                "label": "dashboard.encoder.priority",
                 "kind": "number"
               },
               {
                 "key": "attempts",
-                "label": "Attempts",
+                "label": "common.attempts",
                 "kind": "number"
               },
               {
                 "key": "created_at",
-                "label": "Queued",
+                "label": "dashboard.encoder.queued",
                 "kind": "time"
               }
             ],
@@ -64,11 +64,11 @@
             "rowActions": [
               {
                 "key": "cancel",
-                "label": "Cancel"
+                "label": "common.cancel"
               },
               {
                 "key": "priority",
-                "label": "Set priority"
+                "label": "dashboard.encoder.set_priority"
               }
             ],
             "sortBy": "status",

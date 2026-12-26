@@ -9,12 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Rune;
+
 namespace NoMercy.Pages.Dashboard.Actions;
 
 /// <summary>One action a table row offers: it runs on the id of the row and needs one right. <paramref name="Applies"/> hides it on rows it does not fit.</summary>
 public sealed record RowAction<T>(
     string Key,
-    string Label,
+    Text Label,
     string Right,
     Func<string, CancellationToken, Task> Run,
     Func<T, bool>? Applies = null
@@ -25,7 +27,7 @@ public sealed record RowAction<T>(
 
     public static RowAction<T> WithValue(
         string key,
-        string label,
+        Text label,
         string right,
         Func<string, string, CancellationToken, Task> run,
         Func<T, bool>? applies = null
@@ -38,7 +40,7 @@ public sealed record RowAction<T>(
         Func<Ulid, int, CancellationToken, Task<bool>> set,
         string missing
     ) =>
-        WithValue(key, "Set position", right, async (row, value, ct) =>
+        WithValue(key, "common.set_position", right, async (row, value, ct) =>
             RowKeys.Found(await set(RowKeys.UlidOf(row), RowKeys.IntValueOf(value), ct), missing)
         );
 

@@ -159,7 +159,7 @@ public sealed class EncodingWritesDataTests
 
         WriteAnswer answer = await page.Validate(new() { ProfileJson = "{}" });
 
-        answer.Message!.Key.Should().Be("The profile is valid");
+        answer.Message!.Key.Should().Be("dashboard.encoder.profile_valid");
         DashboardPages.Column(await page.Profiles(null), "name").Should().Equal(ExistingName);
         publisher.Sent<EncodingPreset>().Should().BeTrue(nameof(EncodingPreset));
     }

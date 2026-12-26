@@ -5,7 +5,7 @@
     "encoding-history"
   ],
   "title": {
-    "key": "Encoding history"
+    "key": "nav.encoding_history"
   },
   "slots": [
     {
@@ -32,57 +32,57 @@
             "columns": [
               {
                 "key": "input",
-                "label": "Input",
+                "label": "dashboard.encoder.input",
                 "kind": "text"
               },
               {
                 "key": "profile",
-                "label": "Profile",
+                "label": "common.profile",
                 "kind": "text"
               },
               {
                 "key": "encoder",
-                "label": "Encoder",
+                "label": "common.encoder",
                 "kind": "text"
               },
               {
                 "key": "gpu",
-                "label": "GPU",
+                "label": "dashboard.encoder.gpu",
                 "kind": "text"
               },
               {
                 "key": "duration",
-                "label": "Duration",
+                "label": "common.duration",
                 "kind": "duration"
               },
               {
                 "key": "input_size",
-                "label": "Input size",
+                "label": "dashboard.encoder.input_size",
                 "kind": "size"
               },
               {
                 "key": "output_size",
-                "label": "Output size",
+                "label": "dashboard.encoder.output_size",
                 "kind": "size"
               },
               {
                 "key": "ratio",
-                "label": "Ratio",
+                "label": "dashboard.encoder.ratio",
                 "kind": "number"
               },
               {
                 "key": "speed",
-                "label": "Speed",
+                "label": "dashboard.jobs.speed",
                 "kind": "number"
               },
               {
                 "key": "fps",
-                "label": "FPS",
+                "label": "dashboard.encoder.fps",
                 "kind": "number"
               },
               {
                 "key": "created_at",
-                "label": "Finished",
+                "label": "dashboard.jobs.completed",
                 "kind": "time"
               }
             ],

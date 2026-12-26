@@ -84,7 +84,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Genres"
+                    "key": "info.genres"
                   },
                   "kind": "genre",
                   "items": [
@@ -213,7 +213,7 @@
                     {
                       "id": "add-to-library",
                       "title": {
-                        "key": "Add to library"
+                        "key": "library.base.add_to_library"
                       },
                       "icon": "folderAdd",
                       "action": {
@@ -352,7 +352,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Cast"
+              "key": "info.cast"
             },
             "items": [
               {
@@ -405,7 +405,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Posters"
+              "key": "info.posters"
             },
             "items": [
               {

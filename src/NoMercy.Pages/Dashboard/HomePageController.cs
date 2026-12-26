@@ -33,7 +33,7 @@ namespace NoMercy.Pages.Dashboard;
 /// <summary>One place the dashboard home sends a user to, and the right that place needs (none: every dashboard user).</summary>
 public sealed record Shortcut(
     string Key,
-    string Label,
+    Text Label,
     string Route,
     string? Right = null,
     bool NeedsDiscDrive = false
@@ -42,7 +42,7 @@ public sealed record Shortcut(
 /// <summary>The landing page of the dashboard: the server, how much it holds, recent activity and a way into every dashboard page.</summary>
 [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
 [Tags("Dashboard Home")]
-[Page("pages/dashboard", Title = "Dashboard")]
+[Page("pages/dashboard", Title = "dashboard.home.title")]
 public class HomePageController(
     IServerStatus status,
     AdminQueries queries,
@@ -56,48 +56,48 @@ public class HomePageController(
 
     public static readonly IReadOnlyList<Shortcut> Shortcuts =
     [
-        new("system", "System", "/dashboard/system", MediaPermissionKeys.ServerStatus),
-        new("encoding", "Encoding", "/dashboard/encoding"),
-        new("activity", "Activity", "/dashboard/activity", MediaPermissionKeys.ActivityRead),
-        new("libraries", "Libraries", "/dashboard/libraries"),
-        new("users", "Users", "/dashboard/users", MediaPermissionKeys.UsersManage),
-        new("devices", "Devices", "/dashboard/devices", MediaPermissionKeys.DevicesManage),
+        new("system", "nav.system", "/dashboard/system", MediaPermissionKeys.ServerStatus),
+        new("encoding", "dashboard.encoder.encoding", "/dashboard/encoding"),
+        new("activity", "nav.activity", "/dashboard/activity", MediaPermissionKeys.ActivityRead),
+        new("libraries", "nav.libraries", "/dashboard/libraries"),
+        new("users", "nav.users", "/dashboard/users", MediaPermissionKeys.UsersManage),
+        new("devices", "nav.devices", "/dashboard/devices", MediaPermissionKeys.DevicesManage),
         new(
             "configuration",
-            "Configuration",
+            "nav.configuration",
             "/dashboard/configuration",
             MediaPermissionKeys.ServerConfigure
         ),
-        new("logs", "Logs", "/dashboard/logs"),
-        new("specials", "Specials", "/dashboard/specials"),
-        new("recommendations", "Recommendations", "/dashboard/recommendations/movies"),
-        new("ripper", "Ripper", "/dashboard/ripper", NeedsDiscDrive: true),
-        new("incomplete-encodes", "Incomplete encodes", "/dashboard/incomplete-encodes"),
-        new("live-sessions", "Live sessions", "/dashboard/live-sessions"),
+        new("logs", "nav.logs", "/dashboard/logs"),
+        new("specials", "library.base.specials", "/dashboard/specials"),
+        new("recommendations", "nav.recommendations", "/dashboard/recommendations/movies"),
+        new("ripper", "nav.ripper", "/dashboard/ripper", NeedsDiscDrive: true),
+        new("incomplete-encodes", "nav.incomplete_encodes", "/dashboard/incomplete-encodes"),
+        new("live-sessions", "nav.live_sessions", "/dashboard/live-sessions"),
         new(
             "notifications",
-            "Notifications",
+            "nav.notifications",
             "/dashboard/notifications",
             MediaPermissionKeys.NotificationsSend
         ),
-        new("inbox", "Inbox", "/dashboard/inbox"),
-        new("storage", "Storage", "/dashboard/storage", MediaPermissionKeys.DriversRead),
+        new("inbox", "nav.inbox", "/dashboard/inbox"),
+        new("storage", "nav.storage", "/dashboard/storage", MediaPermissionKeys.DriversRead),
         new(
             "storage-usage",
-            "Storage usage",
+            "dashboard.storage_usage.title",
             "/dashboard/storage/usage",
             MediaPermissionKeys.StorageManage
         ),
-        new("backups", "Backups", "/dashboard/backups"),
-        new("intake", "Intake", "/dashboard/intake"),
-        new("encoding-history", "Encoding history", "/dashboard/encoding-history"),
-        new("encoder-profiles", "Encoder profiles", "/dashboard/encoderprofiles"),
-        new("plugins", "Plugins", "/dashboard/plugins"),
-        new("content-analysis", "Content analysis", "/dashboard/content-analysis"),
-        new("distribution", "Distribution", "/dashboard/distribution"),
-        new("reclaim", "Reclaim", "/dashboard/reclaim"),
-        new("hardware", "Hardware", "/dashboard/hardware"),
-        new("jobs", "Server tasks", "/dashboard/jobs"),
+        new("backups", "dashboard.backups.title", "/dashboard/backups"),
+        new("intake", "nav.intake", "/dashboard/intake"),
+        new("encoding-history", "nav.encoding_history", "/dashboard/encoding-history"),
+        new("encoder-profiles", "nav.encoder_profiles", "/dashboard/encoderprofiles"),
+        new("plugins", "nav.plugins", "/dashboard/plugins"),
+        new("content-analysis", "nav.content_analysis", "/dashboard/content-analysis"),
+        new("distribution", "dashboard.distribution.distribution", "/dashboard/distribution"),
+        new("reclaim", "dashboard.reclaim.title", "/dashboard/reclaim"),
+        new("hardware", "nav.hardware", "/dashboard/hardware"),
+        new("jobs", "dashboard.jobs.server_tasks", "/dashboard/jobs"),
     ];
 
     [Slot]
@@ -109,10 +109,10 @@ public class HomePageController(
 
         return Facts(MediaPermissionKeys.ServerInfo, ColumnKind.Text, () =>
             [
-                new("server", "Server", facts.Name),
-                new("version", "Version", facts.Version ?? string.Empty),
-                new("os", "System", facts.Os),
-                new("arch", "Architecture", facts.Arch),
+                new("server", "common.server", facts.Name),
+                new("version", "common.version", facts.Version ?? string.Empty),
+                new("os", "nav.system", facts.Os),
+                new("arch", "common.architecture", facts.Arch),
             ]
         );
     }
@@ -171,7 +171,7 @@ public class HomePageController(
     public NMButton? Power() =>
         Button(
             MediaPermissionKeys.ServerPower,
-            "Shut the server down",
+            "dashboard.server.shut_down",
             UiActions.Request<HomePageController>(ShutdownId, nameof(Shutdown))
         );
 
@@ -181,7 +181,7 @@ public class HomePageController(
     public NMButton? Restart() =>
         Button(
             MediaPermissionKeys.ServerPower,
-            "Restart the server",
+            "dashboard.server.restart",
             UiActions.Request<HomePageController>(RestartId, nameof(RestartServer))
         );
 
@@ -217,13 +217,13 @@ public class HomePageController(
         [
             new(
                 "libraries",
-                "Libraries",
+                "nav.libraries",
                 Raw.Number((await queries.Libraries(ClientInfo.Account.UserId(), Aborted)).Count)
             ),
             .. await ManagedCounts(),
             new(
                 "inbox",
-                "Inbox items",
+                "dashboard.home.inbox_items",
                 Raw.Number((await queries.Inbox(null, InboxLimit, Aborted)).Count)
             ),
         ];
@@ -233,11 +233,11 @@ public class HomePageController(
         List<StatusRow> rows = [];
 
         if (ClientInfo.Account.Can(MediaPermissionKeys.UsersManage))
-            rows.Add(new("users", "Users", Raw.Number((await queries.Users(Aborted)).Count)));
+            rows.Add(new("users", "nav.users", Raw.Number((await queries.Users(Aborted)).Count)));
 
         if (ClientInfo.Account.Can(MediaPermissionKeys.DevicesManage))
             rows.Add(
-                new("devices", "Devices", Raw.Number((await queries.AllDevices(Aborted)).Count))
+                new("devices", "nav.devices", Raw.Number((await queries.AllDevices(Aborted)).Count))
             );
 
         return rows;

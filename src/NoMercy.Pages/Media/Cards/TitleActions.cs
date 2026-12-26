@@ -41,7 +41,7 @@ public static class TitleActions
     public const string DeleteTitle = "common.delete";
     public const string EditTitle = "library.base.edit_on_tmdb";
     public const string DeleteConfirm = "library.base.delete_title_confirm";
-    public const string AddToLibraryTitle = "Add to library";
+    public const string AddToLibraryTitle = "library.base.add_to_library";
     public const string MissingTitle = "library.base.show_missing_episodes";
 
     public const string RemoveContinueTitle = "library.base.remove_from_continue_watching";

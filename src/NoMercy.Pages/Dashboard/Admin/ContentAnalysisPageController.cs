@@ -52,7 +52,7 @@ public sealed record AnalysisForm
 /// <summary>The on-demand content analysis probes, beside the content-analysis routes. Only a caller who may run analysis sees or runs them.</summary>
 [Authorize(Policy = MediaPermissionKeys.AnalysisRun)]
 [Tags("Dashboard Content Analysis")]
-[Page("pages/dashboard/content-analysis", Title = "Content analysis")]
+[Page("pages/dashboard/content-analysis", Title = "nav.content_analysis")]
 public class ContentAnalysisPageController(
     VideoFileQueries files,
     IContentAnalysisRuns runs,
@@ -64,21 +64,24 @@ public class ContentAnalysisPageController(
     public const string TranscribeId = "analysis-transcribe";
     public const string IntroId = "analysis-intro";
     public const string NeedsLanguage = "language is required";
+    private const string VideoFileIdLabel = "dashboard.content_analysis.video_file_id";
 
     private static readonly TableView<VideoFileRow> View = new(
         MediaPermissionKeys.AnalysisRun,
         [
-            new("filename", "File", ColumnKind.Text, row => row.Filename),
-            new("quality", "Quality", ColumnKind.Text, row => row.Quality),
-            new("duration", "Duration", ColumnKind.Text, row => row.Duration),
-            new("movie_id", "Movie", ColumnKind.Number, row =>
+            new("filename", "dashboard.content_analysis.file", ColumnKind.Text, row =>
+                row.Filename
+            ),
+            new("quality", "common.quality", ColumnKind.Text, row => row.Quality),
+            new("duration", "common.duration", ColumnKind.Text, row => row.Duration),
+            new("movie_id", "dashboard.content_analysis.movie", ColumnKind.Number, row =>
                 row.MovieId switch
                 {
                     { } id => Raw.Number(id),
                     _ => null,
                 }
             ),
-            new("episode_id", "Episode", ColumnKind.Number, row =>
+            new("episode_id", "dashboard.content_analysis.episode", ColumnKind.Number, row =>
                 row.EpisodeId switch
                 {
                     { } id => Raw.Number(id),
@@ -111,32 +114,36 @@ public class ContentAnalysisPageController(
         {
             true => FormFields.Group(
                 FormOf(
-                    "Detect crop",
+                    "dashboard.content_analysis.detect_crop",
                     CropId,
                     nameof(Crop),
-                    FormFields.Text("video_file_id", "Video file id")
+                    FormFields.Text("video_file_id", VideoFileIdLabel)
                 ),
                 FormOf(
-                    "Read bitmap subtitles",
+                    "dashboard.content_analysis.read_bitmap_subtitles",
                     OcrId,
                     nameof(Ocr),
-                    FormFields.Text("video_file_id", "Video file id"),
-                    FormFields.Number("stream_index", "Stream index"),
-                    FormFields.Text("language", "Language")
+                    FormFields.Text("video_file_id", VideoFileIdLabel),
+                    FormFields.Number("stream_index", "dashboard.content_analysis.stream_index"),
+                    FormFields.Text("language", "common.language")
                 ),
                 FormOf(
-                    "Transcribe audio",
+                    "dashboard.content_analysis.transcribe_audio",
                     TranscribeId,
                     nameof(Transcribe),
-                    FormFields.Text("video_file_id", "Video file id"),
-                    FormFields.Text("language", "Language"),
-                    FormFields.Toggle("translate_to_english", "Translate to English", false)
+                    FormFields.Text("video_file_id", VideoFileIdLabel),
+                    FormFields.Text("language", "common.language"),
+                    FormFields.Toggle(
+                        "translate_to_english",
+                        "dashboard.content_analysis.translate_to_english",
+                        false
+                    )
                 ),
                 FormOf(
-                    "Find intro and credits",
+                    "dashboard.content_analysis.find_intro",
                     IntroId,
                     nameof(QueueIntro),
-                    FormFields.Number("season_id", "Season id")
+                    FormFields.Number("season_id", "dashboard.content_analysis.season_id")
                 )
             ),
             false => null,

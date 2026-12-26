@@ -4,7 +4,7 @@
     "activity"
   ],
   "title": {
-    "key": "Activity"
+    "key": "nav.activity"
   },
   "slots": [
     {
@@ -29,8 +29,8 @@
           "props": {
             "layout": "cards",
             "properties": {
-              "horizontalPadding": 0,
-              "verticalPadding": 0,
+              "horizontalPadding": 16,
+              "verticalPadding": 16,
               "spacing": 16
             },
             "items": [

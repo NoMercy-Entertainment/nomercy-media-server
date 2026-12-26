@@ -244,13 +244,13 @@ public sealed class PluginHostDataTests
         words
             .Should()
             .Contain([
-                "Enable",
-                "Disable",
-                "Restart",
-                "Approve",
-                "Consent to what it asks",
-                "Withdraw consent",
-                "Update",
+                "common.enable",
+                "common.disable",
+                "common.restart",
+                "dashboard.plugins.approve",
+                "dashboard.plugins.give_consent",
+                "dashboard.plugins.withdraw_consent",
+                "common.update",
             ]);
         words.Count(word => word == Alpha.ToString()).Should().Be(7);
     }
@@ -334,7 +334,10 @@ public sealed class PluginHostDataTests
         List<string> words = DashboardSlotReads.Strings(button);
         words
             .Should()
-            .Contain(["Refresh repositories", "/pages/dashboard/plugins/repositories/refresh"]);
+            .Contain([
+                "dashboard.plugins.refresh_repositories",
+                "/pages/dashboard/plugins/repositories/refresh",
+            ]);
     }
 
     [Fact]

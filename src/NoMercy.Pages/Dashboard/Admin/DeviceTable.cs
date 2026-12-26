@@ -24,20 +24,28 @@ public static class DeviceTable
     public static readonly TableSort ByName = new() { Key = "name", Descending = false };
 
     public static RowAction<DeviceRow> RemoveOne(string key, IDeviceWrites writes) =>
-        new(key, "Remove device", MediaPermissionKeys.DevicesManage, async (id, ct) =>
-            RowKeys.Found(await writes.RemoveOne(RowKeys.UlidOf(id), ct), "Device not found")
+        new(
+            key,
+            "dashboard.devices.remove_device",
+            MediaPermissionKeys.DevicesManage,
+            async (id, ct) =>
+                RowKeys.Found(await writes.RemoveOne(RowKeys.UlidOf(id), ct), "Device not found")
         );
 
     public static IReadOnlyList<Column<DeviceRow>> Columns(IDeviceOnline online) =>
         [
-            new("name", "Name", ColumnKind.Text, row => row.CustomName ?? row.Name),
-            new("type", "Type", ColumnKind.Text, row => row.Type),
-            new("os", "OS", ColumnKind.Text, row => row.Os),
-            new("browser", "Browser", ColumnKind.Text, row => row.Browser),
-            new("version", "Version", ColumnKind.Text, row => row.Version),
-            new("ip", "IP", ColumnKind.Text, row => row.Ip),
-            new("online", "Online", ColumnKind.State, row => Raw.Flag(online.IsOnline(row.Id))),
-            new("created_at", "Added", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
-            new("activity", "Activity", ColumnKind.Number, row => Raw.Number(row.ActivityCount)),
+            new("name", "common.name", ColumnKind.Text, row => row.CustomName ?? row.Name),
+            new("type", "common.type", ColumnKind.Text, row => row.Type),
+            new("os", "dashboard.devices.os", ColumnKind.Text, row => row.Os),
+            new("browser", "dashboard.devices.browser", ColumnKind.Text, row => row.Browser),
+            new("version", "common.version", ColumnKind.Text, row => row.Version),
+            new("ip", "dashboard.devices.ip", ColumnKind.Text, row => row.Ip),
+            new("online", "dashboard.devices.online", ColumnKind.State, row =>
+                Raw.Flag(online.IsOnline(row.Id))
+            ),
+            new("created_at", "common.added", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
+            new("activity", "nav.activity", ColumnKind.Number, row =>
+                Raw.Number(row.ActivityCount)
+            ),
         ];
 }

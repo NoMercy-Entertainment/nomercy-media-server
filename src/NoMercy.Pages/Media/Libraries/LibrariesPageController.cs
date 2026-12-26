@@ -32,7 +32,7 @@ namespace NoMercy.Pages.Media.Libraries;
 /// which the Play app keeps reading.
 /// </summary>
 [Tags("Media Libraries")]
-[Page("pages/libraries", Title = "Libraries")]
+[Page("pages/libraries", Title = "nav.libraries")]
 public class LibrariesPageController(
     LibraryQueries queries,
     OverviewQueries overview,
@@ -128,9 +128,9 @@ public class LibrariesPageController(
     [Slot]
     [UpdateOn<Library>]
     [Words(
-        "Anime Themes",
-        "Anime Demographics",
-        "Anime Seasons",
+        "library.base.anime_themes",
+        "library.base.anime_demographics",
+        "library.base.anime_seasons",
         KitCards.GroupItems,
         KitCards.Winter,
         KitCards.Spring,
@@ -181,25 +181,35 @@ public class LibrariesPageController(
     // The anime rows in the order of today's /libraries routes; a kind with no group has no row.
     private static readonly (AnimeGroupKind Kind, string Id, Text Title)[] AnimeRows =
     [
-        (AnimeGroupKind.Theme, "anime_themes", "Anime Themes"),
-        (AnimeGroupKind.Demographic, "anime_demographics", "Anime Demographics"),
-        (AnimeGroupKind.Season, "anime_seasons", "Anime Seasons"),
+        (AnimeGroupKind.Theme, "anime_themes", "library.base.anime_themes"),
+        (AnimeGroupKind.Demographic, "anime_demographics", "library.base.anime_demographics"),
+        (AnimeGroupKind.Season, "anime_seasons", "library.base.anime_seasons"),
     ];
 
     // Favorites, the user's lists, collections and specials, in the order of today's routes.
     [Slot]
     [UpdateOn<Library>, UpdateOn<UserData>]
-    [Words("Favorites", "My Lists", "Collections", "Specials")]
+    [Words(
+        "library.base.favorites",
+        "library.base.my_lists",
+        "library.base.collections",
+        "library.base.specials"
+    )]
     public async Task<IEnumerable<NMCarousel>> Sections()
     {
         OverviewSections sections = await SectionLoad();
 
         return
         [
-            Row("library_favorites", "Favorites", "/favorites", sections.Favorites),
-            Row("library_lists", "My Lists", "/lists", sections.MyLists),
-            Row("library_collections", "Collections", "/collection", sections.Collections),
-            Row("library_specials", "Specials", "/specials", sections.Specials),
+            Row("library_favorites", "library.base.favorites", "/favorites", sections.Favorites),
+            Row("library_lists", "library.base.my_lists", "/lists", sections.MyLists),
+            Row(
+                "library_collections",
+                "library.base.collections",
+                "/collection",
+                sections.Collections
+            ),
+            Row("library_specials", "library.base.specials", "/specials", sections.Specials),
         ];
     }
 

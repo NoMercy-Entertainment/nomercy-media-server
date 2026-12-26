@@ -5,7 +5,7 @@
     "specials"
   ],
   "title": {
-    "key": "Specials"
+    "key": "library.base.specials"
   },
   "slots": [
     {
@@ -32,22 +32,22 @@
             "columns": [
               {
                 "key": "title",
-                "label": "Title",
+                "label": "common.title",
                 "kind": "text"
               },
               {
                 "key": "creator",
-                "label": "Creator",
+                "label": "dashboard.specials.creator",
                 "kind": "text"
               },
               {
                 "key": "created_at",
-                "label": "Created",
+                "label": "common.created",
                 "kind": "time"
               },
               {
                 "key": "order",
-                "label": "Order",
+                "label": "common.order",
                 "kind": "number"
               }
             ],
@@ -55,7 +55,7 @@
             "rowActions": [
               {
                 "key": "delete",
-                "label": "Delete special"
+                "label": "dashboard.specials.delete_special"
               },
               {
                 "key": "rescan",
@@ -63,7 +63,7 @@
               },
               {
                 "key": "sort",
-                "label": "Set position"
+                "label": "common.set_position"
               }
             ],
             "sortBy": "order",
@@ -98,14 +98,14 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "New special"
+              "key": "dashboard.specials.new_special"
             },
             "items": [
               {
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "New special"
+                    "key": "dashboard.specials.new_special"
                   },
                   "id": "/pages/dashboard/specials/NewSpecialForm#NMContainer/NMButton",
                   "on": {

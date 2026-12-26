@@ -33,7 +33,7 @@
               "component": "NMMusicHead",
               "props": {
                 "kind": {
-                  "key": "Album"
+                  "key": "common.album"
                 },
                 "title": "Sunrise",
                 "cover": "/images/music/cover.jpg",
@@ -176,7 +176,7 @@
                     {
                       "id": "artist",
                       "title": {
-                        "key": "Go to artist"
+                        "key": "components.context_menu.go_to_artist"
                       },
                       "icon": "user",
                       "action": {
@@ -320,7 +320,7 @@
                     {
                       "id": "artist",
                       "title": {
-                        "key": "Go to artist"
+                        "key": "components.context_menu.go_to_artist"
                       },
                       "icon": "user",
                       "action": {
@@ -464,7 +464,7 @@
                     {
                       "id": "artist",
                       "title": {
-                        "key": "Go to artist"
+                        "key": "components.context_menu.go_to_artist"
                       },
                       "icon": "user",
                       "action": {

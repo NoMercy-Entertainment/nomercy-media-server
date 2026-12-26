@@ -24,10 +24,10 @@
           "component": "NMMusicHead",
           "props": {
             "kind": {
-              "key": "Track"
+              "key": "common.track"
             },
             "title": {
-              "key": "Favorite Tracks"
+              "key": "music.favorite_tracks"
             },
             "trackCount": 1,
             "duration": 130.0,
@@ -185,7 +185,7 @@
                     {
                       "id": "album",
                       "title": {
-                        "key": "Go to album"
+                        "key": "components.context_menu.go_to_album"
                       },
                       "icon": "disk",
                       "action": {
@@ -196,7 +196,7 @@
                     {
                       "id": "artist",
                       "title": {
-                        "key": "Go to artist"
+                        "key": "components.context_menu.go_to_artist"
                       },
                       "icon": "user",
                       "action": {

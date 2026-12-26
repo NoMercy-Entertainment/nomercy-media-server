@@ -19,12 +19,12 @@ namespace NoMercy.Pages.Media.Music;
 /// <summary>The head of a music page: its kind, name, cover and colors, and what its tracks add up to.</summary>
 public static class MusicHeads
 {
-    public const string AlbumKind = "Album";
-    public const string ArtistKind = "Artist";
-    public const string PlaylistKind = "Playlist";
-    public const string GenreKind = "Genre";
-    public const string TrackKind = "Track";
-    public const string LikedTitle = "Favorite Tracks";
+    public const string AlbumKind = "common.album";
+    public const string ArtistKind = "common.artist";
+    public const string PlaylistKind = "common.playlist";
+    public const string GenreKind = "common.genre";
+    public const string TrackKind = "common.track";
+    public const string LikedTitle = "music.favorite_tracks";
 
     public static NMMusicHead Of(
         MusicHeadRow row,

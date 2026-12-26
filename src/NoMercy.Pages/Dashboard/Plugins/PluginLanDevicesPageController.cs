@@ -9,12 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.PluginSdk.Abstractions;
-using NoMercy.Pages.Dashboard.Actions;
+using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Kit.Own;
-using Microsoft.AspNetCore.Mvc;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Problems;
 using NoMercy.Rune;
 
@@ -23,13 +23,13 @@ namespace NoMercy.Pages.Dashboard.PluginPages;
 public sealed record LanDeviceBody(string? PluginId, string? Name);
 
 /// <summary>The devices on the owner's network that plugins serve. A device is added here and revoked here.</summary>
-[Page("pages/dashboard/plugins/lan-devices", Title = "Plugin devices")]
+[Page("pages/dashboard/plugins/lan-devices", Title = "dashboard.plugins.devices")]
 public class PluginLanDevicesPageController(IPluginManager plugins, IPluginLanDeviceWrites devices)
     : PluginTablePage<PluginLanDeviceRow, PluginLanDevicesPageController>
 {
     public const string Revoke = "revoke";
     public const string AddId = "add-lan-device";
-    public const string AddedKey = "Device added. Its address, shown once: {address}";
+    public const string AddedKey = "dashboard.plugins.device_added";
     private const char Joint = '_';
 
     protected override string RowPrefix => "device_";
@@ -38,7 +38,12 @@ public class PluginLanDevicesPageController(IPluginManager plugins, IPluginLanDe
 
     protected override IReadOnlyList<RowAction<PluginLanDeviceRow>> Actions =>
         [
-            Manage(Revoke, "Revoke device", (key, _) => Revoked(key), device => !device.Revoked),
+            Manage(
+                Revoke,
+                "dashboard.plugins.revoke_device",
+                (key, _) => Revoked(key),
+                device => !device.Revoked
+            ),
         ];
 
     private Task Revoked(string key)
@@ -54,10 +59,10 @@ public class PluginLanDevicesPageController(IPluginManager plugins, IPluginLanDe
 
     private static readonly IReadOnlyList<Column<PluginLanDeviceRow>> Columns =
     [
-        new("name", "Name", ColumnKind.Text, row => row.Name),
-        new("plugin", "Plugin", ColumnKind.Text, row => row.PluginId.ToString()),
-        new("created", "Added", ColumnKind.Time, row => Raw.Time(row.CreatedAt.UtcDateTime)),
-        new("revoked", "Revoked", ColumnKind.State, row => Raw.Flag(row.Revoked)),
+        new("name", "common.name", ColumnKind.Text, row => row.Name),
+        new("plugin", "common.plugin", ColumnKind.Text, row => row.PluginId.ToString()),
+        new("created", "common.added", ColumnKind.Time, row => Raw.Time(row.CreatedAt.UtcDateTime)),
+        new("revoked", "dashboard.plugins.revoked", ColumnKind.State, row => Raw.Flag(row.Revoked)),
     ];
 
     [Slot]
@@ -66,9 +71,12 @@ public class PluginLanDevicesPageController(IPluginManager plugins, IPluginLanDe
     public Task<NMDataTable?> Devices([FromBody] TableSort? sort) =>
         ActionTableOf(
             MediaPermissionKeys.PluginsManage,
-            () => Task.FromResult<IEnumerable<PluginLanDeviceRow>>(
-                [.. plugins.GetInstalledPlugins().SelectMany(plugin => devices.Devices(plugin.Id))]
-            ),
+            () =>
+                Task.FromResult<IEnumerable<PluginLanDeviceRow>>([
+                    .. plugins
+                        .GetInstalledPlugins()
+                        .SelectMany(plugin => devices.Devices(plugin.Id)),
+                ]),
             Columns,
             row => $"{row.PluginId}{Joint}{row.DeviceId}",
             sort,
@@ -82,15 +90,20 @@ public class PluginLanDevicesPageController(IPluginManager plugins, IPluginLanDe
         PluginForms.Form(
             AddId,
             "/pages/dashboard/plugins/lan-devices/add",
-            PluginForms.PluginChoice(plugins.GetInstalledPlugins().Select(plugin => (plugin.Id, plugin.Name))),
-            PluginForms.TextField("name", "Device name", true)
+            PluginForms.PluginChoice(
+                plugins.GetInstalledPlugins().Select(plugin => (plugin.Id, plugin.Name))
+            ),
+            PluginForms.TextField("name", "dashboard.plugins.device_name", true)
         );
 
     /// <summary>The address that carries the device's credential is in the answer, once; it is not stored.</summary>
     [HttpPost("add")]
     public async Task<WriteAnswer> Add([FromBody] LanDeviceBody body)
     {
-        PluginWrite<PluginLanDeviceAdded> write = devices.Add(PluginForms.PluginOf(body.PluginId), PluginForms.Needed(body.Name));
+        PluginWrite<PluginLanDeviceAdded> write = devices.Add(
+            PluginForms.PluginOf(body.PluginId),
+            PluginForms.Needed(body.Name)
+        );
         write.Ensure();
 
         return await Published(new(AddedKey, new { address = write.Value!.Url }));

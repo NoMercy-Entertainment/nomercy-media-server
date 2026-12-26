@@ -80,12 +80,12 @@ public sealed class MissingEpisodesPageTests
         string id = $"{CompleteShowId}";
 
         Assert.Null(await Page.Seasons(id));
-        Assert.Equal("No missing episodes", (await Page.NothingToShow(id))?.Title?.Key);
+        Assert.Equal("info.no_missing_episodes", (await Page.NothingToShow(id))?.Title?.Key);
     }
 
     [Fact]
     public async Task Title_NamesThePageOfAHeldShow() =>
-        Assert.Equal("Missing episodes", (await Page.Title($"{ShowId}")).Title?.Key);
+        Assert.Equal("info.missing_episodes", (await Page.Title($"{ShowId}")).Title?.Key);
 
     [Fact]
     public async Task AShowTheServerDoesNotHold_IsNotFound()

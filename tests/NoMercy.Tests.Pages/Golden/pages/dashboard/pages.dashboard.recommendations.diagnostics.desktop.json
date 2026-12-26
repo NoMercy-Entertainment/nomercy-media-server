@@ -6,7 +6,7 @@
     "diagnostics"
   ],
   "title": {
-    "key": "Recommendation diagnostics"
+    "key": "dashboard.recommendations.diagnostics"
   },
   "slots": [
     {
@@ -30,12 +30,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Setting",
+                "label": "common.setting",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "text"
               }
             ],

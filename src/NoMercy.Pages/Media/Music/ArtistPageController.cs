@@ -27,9 +27,8 @@ namespace NoMercy.Pages.Media.Music;
 [Page("pages/music/artists/{id}")]
 public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(queries)
 {
-    public const string AlbumsTitle = "Albums";
-    public const string FeaturedTitle = "Featured on";
-    public const string LikedTitle = "Liked albums";
+    public const string FeaturedTitle = "music.featured_on";
+    public const string LikedTitle = "music.liked_albums";
 
     protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
         Queries.ArtistHead(UserId, id, Aborted);
@@ -90,11 +89,11 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv, Screen.Cast)]
     [UpdateOn<Library>]
-    [Words(AlbumsTitle)]
+    [Words(ArtistPanels.AlbumsTitle)]
     public async Task<NMCarousel?> Albums(string id) =>
         MusicCarousels.From(
             "albums",
-            AlbumsTitle,
+            ArtistPanels.AlbumsTitle,
             await Queries.ArtistAlbums(UserId, IdOf(id), Aborted)
         );
 

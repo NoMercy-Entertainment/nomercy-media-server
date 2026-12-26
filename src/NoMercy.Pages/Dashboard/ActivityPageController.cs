@@ -29,7 +29,7 @@ namespace NoMercy.Pages.Dashboard;
 /// as on the old dashboard list. The owner sees every row; a moderator sees their own rows.</summary>
 [Authorize(Policy = MediaPermissionKeys.ActivityRead)]
 [Tags("Dashboard Activity")]
-[Page("pages/dashboard/activity", Title = "Activity")]
+[Page("pages/dashboard/activity", Title = "nav.activity")]
 public class ActivityPageController(ActivityFeedReader feed, ActivityQueries queries) : MediaPage
 {
     // A page draws its slots in this order: the note about the list, its filters, then the list.
@@ -76,7 +76,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     private static NMActivityFilter ProblemsBox(ActivityFeedRequest? filter) =>
         Filter(
             ActivityFeedRequest.ProblemsField,
-            [new ActivityOption { Value = ProblemsOn, Label = ProblemsLabel }],
+            [new ActivityOption { Value = ProblemsOn, Label = ((Text)ProblemsLabel).Key }],
             filter?.ProblemsOnly switch
             {
                 true => ProblemsOn,
@@ -85,7 +85,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
         );
 
     private const string ProblemsOn = "true";
-    public const string ProblemsLabel = "Problems only";
+    public const string ProblemsLabel = "dashboard.activity.problems_only";
 
     private static List<NMActivityFilter> OwnerFilters(
         ActivityFilterChoices choices,
@@ -169,11 +169,9 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             .WithSize(DrawerSize.Sm);
 
     public const string AboutName = "about";
-    public const string AboutLabel = "About this list";
-    public const string OwnerAbout =
-        "You see the activity of every user and device on this server.";
-    public const string ModeratorAbout =
-        "You see your own activity. Only the owner sees other people.";
+    public const string AboutLabel = "dashboard.activity.about";
+    public const string OwnerAbout = "dashboard.activity.sees_everyone";
+    public const string ModeratorAbout = "dashboard.activity.sees_own";
 
     private static Text AboutBody(bool isOwner) =>
         isOwner switch

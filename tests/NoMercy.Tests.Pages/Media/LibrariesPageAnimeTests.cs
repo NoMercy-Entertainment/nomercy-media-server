@@ -67,7 +67,10 @@ public class LibrariesPageAnimeTests
     {
         List<NMCarousel> rows = [.. await PageWithAnime(screen).Anime()];
 
-        Assert.Equal(["Anime Themes", "Anime Seasons"], rows.Select(row => row.Title?.Key));
+        Assert.Equal(
+            ["library.base.anime_themes", "library.base.anime_seasons"],
+            rows.Select(row => row.Title?.Key)
+        );
         Assert.Equal(["/anime/themes", "/anime/seasons"], rows.Select(row => row.MoreLink));
         Assert.All(rows, row =>
             Assert.All(row.Items, item => Assert.Equal("NMGroupCard", item.Component))
@@ -100,7 +103,7 @@ public class LibrariesPageAnimeTests
         NMCarousel seasons = (await PageWithAnime(Screen.Phone).Anime()).Last();
         NMGroupCard card = Assert.IsType<NMGroupCard>(Assert.Single(seasons.Items).Props);
 
-        Assert.Equal("Winter {year}", card.Title?.Key);
+        Assert.Equal("library.season.winter", card.Title?.Key);
         Assert.True(card.Title?.Translate);
         Assert.Equal(2024, (int?)JObject.FromObject(card.Title!.Values!)["year"]);
         Assert.Equal("/anime/seasons/3", card.Link);

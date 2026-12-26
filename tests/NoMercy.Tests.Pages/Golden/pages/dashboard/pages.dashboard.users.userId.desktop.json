@@ -6,7 +6,7 @@
     "<id-1>"
   ],
   "title": {
-    "key": "User permissions"
+    "key": "dashboard.users.permissions"
   },
   "slots": [
     {
@@ -34,12 +34,12 @@
             "columns": [
               {
                 "key": "permission",
-                "label": "Permission",
+                "label": "dashboard.users.permission",
                 "kind": "text"
               },
               {
                 "key": "allowed",
-                "label": "Allowed",
+                "label": "dashboard.users.allowed",
                 "kind": "state"
               }
             ],
@@ -107,7 +107,7 @@
               {
                 "id": "permission_<id-1>|optical_access",
                 "cells": [
-                  "Optical drive access",
+                  "Optical access",
                   "false"
                 ],
                 "actions": [
@@ -138,11 +138,11 @@
             "rowActions": [
               {
                 "key": "enable",
-                "label": "Allow"
+                "label": "dashboard.users.allow"
               },
               {
                 "key": "disable",
-                "label": "Revoke"
+                "label": "common.revoke"
               }
             ],
             "sortBy": "permission",

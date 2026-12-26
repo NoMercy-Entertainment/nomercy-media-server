@@ -5,7 +5,7 @@
     "content-analysis"
   ],
   "title": {
-    "key": "Content analysis"
+    "key": "nav.content_analysis"
   },
   "slots": [
     {
@@ -28,27 +28,27 @@
             "columns": [
               {
                 "key": "filename",
-                "label": "File",
+                "label": "dashboard.content_analysis.file",
                 "kind": "text"
               },
               {
                 "key": "quality",
-                "label": "Quality",
+                "label": "common.quality",
                 "kind": "text"
               },
               {
                 "key": "duration",
-                "label": "Duration",
+                "label": "common.duration",
                 "kind": "text"
               },
               {
                 "key": "movie_id",
-                "label": "Movie",
+                "label": "dashboard.content_analysis.movie",
                 "kind": "number"
               },
               {
                 "key": "episode_id",
-                "label": "Episode",
+                "label": "dashboard.content_analysis.episode",
                 "kind": "number"
               }
             ],
@@ -123,7 +123,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Detect crop"
+                    "key": "dashboard.content_analysis.detect_crop"
                   },
                   "items": [
                     {
@@ -131,7 +131,7 @@
                       "props": {
                         "action": "video_file_id",
                         "label": {
-                          "key": "Video file id",
+                          "key": "dashboard.content_analysis.video_file_id",
                           "values": {}
                         },
                         "value": "",
@@ -142,7 +142,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Detect crop"
+                          "key": "dashboard.content_analysis.detect_crop"
                         },
                         "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer/NMButton",
                         "on": {
@@ -169,7 +169,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Read bitmap subtitles"
+                    "key": "dashboard.content_analysis.read_bitmap_subtitles"
                   },
                   "items": [
                     {
@@ -177,7 +177,7 @@
                       "props": {
                         "action": "video_file_id",
                         "label": {
-                          "key": "Video file id",
+                          "key": "dashboard.content_analysis.video_file_id",
                           "values": {}
                         },
                         "value": "",
@@ -189,7 +189,7 @@
                       "props": {
                         "action": "stream_index",
                         "label": {
-                          "key": "Stream index",
+                          "key": "dashboard.content_analysis.stream_index",
                           "values": {}
                         },
                         "value": 0,
@@ -201,7 +201,7 @@
                       "props": {
                         "action": "language",
                         "label": {
-                          "key": "Language",
+                          "key": "common.language",
                           "values": {}
                         },
                         "value": "",
@@ -212,7 +212,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Read bitmap subtitles"
+                          "key": "dashboard.content_analysis.read_bitmap_subtitles"
                         },
                         "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~2/NMButton",
                         "on": {
@@ -239,7 +239,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Transcribe audio"
+                    "key": "dashboard.content_analysis.transcribe_audio"
                   },
                   "items": [
                     {
@@ -247,7 +247,7 @@
                       "props": {
                         "action": "video_file_id",
                         "label": {
-                          "key": "Video file id",
+                          "key": "dashboard.content_analysis.video_file_id",
                           "values": {}
                         },
                         "value": "",
@@ -259,7 +259,7 @@
                       "props": {
                         "action": "language",
                         "label": {
-                          "key": "Language",
+                          "key": "common.language",
                           "values": {}
                         },
                         "value": "",
@@ -271,7 +271,7 @@
                       "props": {
                         "action": "translate_to_english",
                         "label": {
-                          "key": "Translate to English",
+                          "key": "dashboard.content_analysis.translate_to_english",
                           "values": {}
                         },
                         "value": false,
@@ -282,7 +282,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Transcribe audio"
+                          "key": "dashboard.content_analysis.transcribe_audio"
                         },
                         "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~3/NMButton",
                         "on": {
@@ -309,7 +309,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Find intro and credits"
+                    "key": "dashboard.content_analysis.find_intro"
                   },
                   "items": [
                     {
@@ -317,7 +317,7 @@
                       "props": {
                         "action": "season_id",
                         "label": {
-                          "key": "Season id",
+                          "key": "dashboard.content_analysis.season_id",
                           "values": {}
                         },
                         "value": 0,
@@ -328,7 +328,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Find intro and credits"
+                          "key": "dashboard.content_analysis.find_intro"
                         },
                         "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~4/NMButton",
                         "on": {

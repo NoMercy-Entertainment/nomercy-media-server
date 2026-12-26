@@ -18,6 +18,7 @@ using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Pages.Texts;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Problems;
 using NoMercy.Rune;
@@ -50,7 +51,7 @@ public sealed record PluginControlForm
 /// <summary>One installed plugin: its facts, the newer versions on offer, what it asks for, and uninstall.</summary>
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugin")]
-[Page("pages/dashboard/plugins/manage/{id}", Title = "Plugin")]
+[Page("pages/dashboard/plugins/manage/{id}", Title = "common.plugin")]
 public class PluginShowPageController(
     IPluginManager plugins,
     IPluginRepository repository,
@@ -77,7 +78,7 @@ public class PluginShowPageController(
         [
             new(
                 Revoke,
-                "Revoke",
+                "common.revoke",
                 MediaPermissionKeys.PluginsManage,
                 async (key, ct) =>
                 {
@@ -88,14 +89,14 @@ public class PluginShowPageController(
             ),
             new(
                 Allow,
-                "Grant",
+                "dashboard.plugins.grant",
                 MediaPermissionKeys.PluginsManage,
                 (key, _) => Resolve(key, granted: true),
                 row => !row.Held
             ),
             new(
                 Deny,
-                "Deny",
+                "dashboard.plugins.deny",
                 MediaPermissionKeys.PluginsManage,
                 (key, _) => Resolve(key, granted: false),
                 row => !row.Held
@@ -120,22 +121,22 @@ public class PluginShowPageController(
 
     private static readonly IReadOnlyList<Column<PluginVersionEntry>> Versions =
     [
-        new("version", "Version", ColumnKind.Text, row => row.Version),
+        new("version", "common.version", ColumnKind.Text, row => row.Version),
     ];
 
-    private static readonly IReadOnlyList<Column<GrantRow>> Asks =
-    [
-        new("kind", "Kind", ColumnKind.Text, row => row.Kind),
-        new("value", "Value", ColumnKind.Text, row => row.Value),
-        new("reason", "Reason", ColumnKind.Text, row => row.Reason),
-        new("state", "State", ColumnKind.Text, row =>
-            row.Held switch
-            {
-                true => "Granted",
-                false => "Asked for",
-            }
-        ),
-    ];
+    private static IReadOnlyList<Column<GrantRow>> Asks(ViewerTexts texts) =>
+        [
+            new("kind", "common.kind", ColumnKind.Text, row => row.Kind),
+            new("value", "common.value", ColumnKind.Text, row => row.Value),
+            new("reason", "common.reason", ColumnKind.Text, row => row.Reason),
+            new("state", "common.state", ColumnKind.Text, row =>
+                row.Held switch
+                {
+                    true => texts.Of("dashboard.plugins.granted"),
+                    false => texts.Of("dashboard.plugins.asked_for"),
+                }
+            ),
+        ];
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -173,7 +174,7 @@ public class PluginShowPageController(
         return ActionTableOf(
             MediaPermissionKeys.PluginsManage,
             () => Task.FromResult(GrantRows(Installed(id).Id)),
-            Asks,
+            Asks(Texts),
             row => $"{id}|{row.Kind}|{row.Value}",
             sort,
             new() { Key = "kind" },
@@ -214,17 +215,17 @@ public class PluginShowPageController(
             return null;
 
         return FormFields.Group(
-            ControlForm("Enable", nameof(Enable), id),
-            ControlForm("Disable", nameof(Disable), id),
-            ControlForm("Restart", nameof(Restart), id),
-            ControlForm("Approve", nameof(Approve), id),
-            ControlForm("Consent to what it asks", nameof(Consent), id),
-            ControlForm("Withdraw consent", nameof(WithdrawConsent), id),
+            ControlForm("common.enable", nameof(Enable), id),
+            ControlForm("common.disable", nameof(Disable), id),
+            ControlForm("common.restart", nameof(Restart), id),
+            ControlForm("dashboard.plugins.approve", nameof(Approve), id),
+            ControlForm("dashboard.plugins.give_consent", nameof(Consent), id),
+            ControlForm("dashboard.plugins.withdraw_consent", nameof(WithdrawConsent), id),
             ControlForm(
-                "Update",
+                "common.update",
                 nameof(Update),
                 id,
-                FormFields.Text("version", "Version, empty for the newest")
+                FormFields.Text("version", "dashboard.plugins.version_or_newest")
             )
         );
     }
@@ -244,7 +245,7 @@ public class PluginShowPageController(
                 id
             ),
             [
-                FormFields.Text("id", "Plugin id", id),
+                FormFields.Text("id", "dashboard.plugins.plugin_id", id),
                 .. more,
             ]
         );
@@ -263,9 +264,9 @@ public class PluginShowPageController(
 
     private static IReadOnlyList<Column<PluginUiMount>> Screens(Ulid pluginId) =>
         [
-            new("label", "Screen", ColumnKind.Text, row => row.Label),
-            new("section", "Section", ColumnKind.Text, row => row.Section),
-            new("link", "Link", ColumnKind.Text, row => LinkOf(pluginId, row)),
+            new("label", "dashboard.plugins.screen", ColumnKind.Text, row => row.Label),
+            new("section", "dashboard.plugins.section", ColumnKind.Text, row => row.Section),
+            new("link", "dashboard.plugins.link", ColumnKind.Text, row => LinkOf(pluginId, row)),
         ];
 
     private static readonly IReadOnlySet<string> FrontendSections = new HashSet<string>(
@@ -291,25 +292,23 @@ public class PluginShowPageController(
 
     [HttpPost("enable")]
     public Task<WriteAnswer> Enable([FromBody] PluginControlForm form) =>
-        Control(form, "Plugin enabled successfully", (id, ct) =>
+        Control(form, "dashboard.plugins.enabled", (id, ct) =>
             Approved(id, plugins.EnablePluginAsync, ct)
         );
 
     [HttpPost("disable")]
     public Task<WriteAnswer> Disable([FromBody] PluginControlForm form) =>
-        Control(form, "Plugin disabled successfully", (id, ct) =>
-            plugins.DisablePluginAsync(id, ct)
-        );
+        Control(form, "dashboard.plugins.disabled", (id, ct) => plugins.DisablePluginAsync(id, ct));
 
     [HttpPost("restart")]
     public Task<WriteAnswer> Restart([FromBody] PluginControlForm form) =>
-        Control(form, "Plugin restarted successfully", (id, ct) =>
+        Control(form, "dashboard.plugins.restarted", (id, ct) =>
             Approved(id, plugins.RestartPluginAsync, ct)
         );
 
     [HttpPost("approve")]
     public Task<WriteAnswer> Approve([FromBody] PluginControlForm form) =>
-        Control(form, "Plugin approved", (id, ct) =>
+        Control(form, "dashboard.plugins.approved", (id, ct) =>
             IsAwaiting(id) switch
             {
                 true => plugins.ApprovePluginAsync(id, ct),
@@ -322,7 +321,7 @@ public class PluginShowPageController(
 
     [HttpPost("consent")]
     public Task<WriteAnswer> Consent([FromBody] PluginControlForm form) =>
-        Control(form, "Plugin consent granted", async (id, _) =>
+        Control(form, "dashboard.plugins.consent_granted", async (id, _) =>
         {
             PluginConsentOutcome outcome = await consent.Consent(id, []);
             if (outcome == PluginConsentOutcome.NotFound)
@@ -333,13 +332,13 @@ public class PluginShowPageController(
 
     [HttpPost("withdraw-consent")]
     public Task<WriteAnswer> WithdrawConsent([FromBody] PluginControlForm form) =>
-        Control(form, "Plugin consent withdrawn", async (id, _) =>
+        Control(form, "dashboard.plugins.consent_withdrawn", async (id, _) =>
             (await grants.RevokeConsent(id)).Ensure()
         );
 
     [HttpPost("update")]
     public Task<WriteAnswer> Update([FromBody] PluginControlForm form) =>
-        Control(form, "Plugin updated", async (id, ct) =>
+        Control(form, "dashboard.plugins.updated", async (id, ct) =>
             (await installs.Install(id, VersionOf(form), ct)).Ensure()
         );
 
@@ -393,7 +392,7 @@ public class PluginShowPageController(
             plugins.UninstallPluginAsync(id, form.KeepData, ct)
         );
 
-        return await Tell(Change.Of<PluginInfo>(), "Plugin uninstalled successfully");
+        return await Tell(Change.Of<PluginInfo>(), "dashboard.plugins.uninstalled");
     }
 
     private PluginInfo Installed(string id)
@@ -413,16 +412,16 @@ public class PluginShowPageController(
 
     private static IEnumerable<FactRow> Facts(PluginInfo plugin) =>
         [
-            new("name", "Name", plugin.Name),
-            new("description", "Description", plugin.Description),
-            new("version", "Version", plugin.VersionLabel),
-            new("status", "Status", plugin.Status.ToString()),
-            new("author", "Author", plugin.Author),
-            new("license", "License", plugin.License),
-            new("project_url", "Project", plugin.ProjectUrl),
-            new("approval", "Waiting for approval", plugin.ApprovalReason),
-            new("malfunction", "Malfunction", plugin.Malfunction),
-            new("trusted", "Trusted", Raw.Flag(plugin.Trusted)),
-            new("verified", "Verified", Raw.Flag(plugin.Verified)),
+            new("name", "common.name", plugin.Name),
+            new("description", "common.description", plugin.Description),
+            new("version", "common.version", plugin.VersionLabel),
+            new("status", "common.status", plugin.Status.ToString()),
+            new("author", "common.author", plugin.Author),
+            new("license", "dashboard.plugins.license", plugin.License),
+            new("project_url", "dashboard.plugins.project", plugin.ProjectUrl),
+            new("approval", "dashboard.plugins.waiting_for_approval", plugin.ApprovalReason),
+            new("malfunction", "dashboard.plugins.malfunction", plugin.Malfunction),
+            new("trusted", "common.trusted", Raw.Flag(plugin.Trusted)),
+            new("verified", "common.verified", Raw.Flag(plugin.Verified)),
         ];
 }

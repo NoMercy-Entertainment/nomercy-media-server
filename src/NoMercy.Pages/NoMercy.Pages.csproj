@@ -11,6 +11,10 @@
     <InternalsVisibleTo Include="NoMercy.Tests.Pages" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The words of every page, one list per language. A new language is one more file. -->
+    <EmbeddedResource Include="Texts\*.json" LogicalName="NoMercy.Pages.Texts.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\NoMercy.Authorization\NoMercy.Authorization.csproj" />
     <ProjectReference Include="..\NoMercy.Database\NoMercy.Database.csproj" />
     <ProjectReference Include="..\NoMercy.Encoder\NoMercy.Encoder.csproj" />

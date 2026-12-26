@@ -14,6 +14,7 @@ using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 using Xunit;
 
@@ -25,6 +26,8 @@ public sealed class SeasonPickerTests
 {
     private const int ShowId = 2001;
     private const int RolloverPercent = 90;
+
+    private static readonly ViewerTexts Dutch = new(new PageTexts(), "nl");
 
     private static readonly List<SeasonRow> SpecialsAndTwoSeasons =
     [
@@ -65,7 +68,7 @@ public sealed class SeasonPickerTests
         );
 
     private static NMRowPicker? Picker(ShowSeasons show, Screen screen = Screen.Phone) =>
-        SeasonPicker.From(show, screen, RolloverPercent, Now);
+        SeasonPicker.From(show, screen, RolloverPercent, Now, Dutch);
 
     private static List<NMCarousel> Rows(NMRowPicker? picker) =>
         [.. picker?.Rows.Select(row => Assert.IsType<NMCarousel>(row.Props)) ?? []];
@@ -82,6 +85,15 @@ public sealed class SeasonPickerTests
             ["0 - Specials", "1 - Season 1", "2 - Season 2"],
             Titles(Picker(new(SpecialsAndTwoSeasons, OnePerSeason, null)))
         );
+
+    [Fact]
+    public void Season_WithoutAName_IsNamedByItsNumberInTheViewersLanguage()
+    {
+        Text? title = Assert.Single(Rows(Picker(new([new(3, null)], [], null)))).Title;
+
+        Assert.Equal(SeasonPicker.UnnamedTitle, title?.Key);
+        Assert.Equal("{ number = 3 }", $"{title?.Values}");
+    }
 
     [Fact]
     public void OpenSeason_WithoutANextEpisode_IsSeasonOneAndNotTheSpecials() =>
@@ -165,7 +177,7 @@ public sealed class SeasonPickerTests
         NMRowPicker? picker = Picker(new([new(1, "Season 1")], [], null));
 
         NMEpisodeCard card = Assert.Single(Rows(picker).SelectMany(Cards));
-        Assert.Equal(SeasonPicker.AnnouncedTitle, card.Name);
+        Assert.Equal("Nog niet bekend", card.Name);
         Assert.True(card.Unavailable);
         Assert.Null(card.Link);
     }

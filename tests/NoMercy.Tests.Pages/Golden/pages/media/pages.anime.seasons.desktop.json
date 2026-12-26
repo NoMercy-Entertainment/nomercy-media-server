@@ -36,13 +36,13 @@
                   "link": "/anime/seasons/3",
                   "numberOfItems": 1,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 1
                     }
                   },
                   "title": {
-                    "key": "Spring {year}",
+                    "key": "library.season.spring",
                     "values": {
                       "year": 2022
                     }
@@ -71,13 +71,13 @@
                   "link": "/anime/seasons/2",
                   "numberOfItems": 1,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 1
                     }
                   },
                   "title": {
-                    "key": "Fall {year}",
+                    "key": "library.season.fall",
                     "values": {
                       "year": 2022
                     }
@@ -106,13 +106,13 @@
                   "link": "/anime/seasons/1",
                   "numberOfItems": 1,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 1
                     }
                   },
                   "title": {
-                    "key": "Winter {year}",
+                    "key": "library.season.winter",
                     "values": {
                       "year": 2021
                     }

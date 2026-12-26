@@ -207,7 +207,7 @@ public sealed class InfoPeopleRowTests : IDisposable
             .On(_database, Screen.Tv)
             .WriterAndDirector(MovieKind, Film);
 
-        Assert.Equal("Writer & Director", row!.Title!.Key);
+        Assert.Equal("info.writer_and_director", row!.Title!.Key);
         Assert.Equal(
             [
                 ("Wim Writer", "Writer"),

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Tables;
 
@@ -25,7 +26,7 @@ public static class ColumnKind
 }
 
 /// <summary>One column of a table: its key, head words, kind and how a row of <typeparamref name="T"/> fills it.</summary>
-public sealed record Column<T>(string Key, string Label, string Kind, Func<T, string?> Cell)
+public sealed record Column<T>(string Key, Text Label, string Kind, Func<T, string?> Cell)
 {
     /// <summary>The cell text; a cell with no value is empty text.</summary>
     public string Text(T item) => Cell(item) ?? string.Empty;

@@ -64,7 +64,7 @@ public sealed record SecuritySettingsForm
 /// <summary>Bans and abuse thresholds beside GET /dashboard/security/bans and /settings. Only a caller who manages security sees or changes them.</summary>
 [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
 [Tags("Dashboard Security")]
-[Page("pages/dashboard/security", Title = "Security")]
+[Page("pages/dashboard/security", Title = "dashboard.security.title")]
 public class SecurityPageController(ISecurityWrites security, DashboardTableSettings settings)
     : ActionTablePage<IpBan, SecurityPageController>
 {
@@ -72,18 +72,26 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
     public const string SettingsId = "security-settings";
     public const string RotateId = "rotate-blocklist";
     public const string FeedPath = "/security/blocklist/";
+    private const string AddressLabel = "common.address";
+    private const string ReasonLabel = "common.reason";
 
     private static readonly TableView<IpBan> View = new(
         MediaPermissionKeys.SecurityManage,
         [
-            new("address", "Address", ColumnKind.Text, row => row.Address),
-            new("reason", "Reason", ColumnKind.Text, row => row.Reason),
-            new("offence_count", "Offences", ColumnKind.Number, row =>
+            new("address", AddressLabel, ColumnKind.Text, row => row.Address),
+            new("reason", ReasonLabel, ColumnKind.Text, row => row.Reason),
+            new("offence_count", "dashboard.security.offences", ColumnKind.Number, row =>
                 Raw.Number(row.OffenceCount)
             ),
-            new("manual", "Manual", ColumnKind.State, row => Raw.Flag(row.Manual)),
-            new("banned_at", "Banned", ColumnKind.Time, row => Raw.Time(row.BannedAt)),
-            new("expires_at", "Expires", ColumnKind.Time, row => Raw.Time(row.ExpiresAt)),
+            new("manual", "dashboard.security.manual", ColumnKind.State, row =>
+                Raw.Flag(row.Manual)
+            ),
+            new("banned_at", "dashboard.security.banned", ColumnKind.Time, row =>
+                Raw.Time(row.BannedAt)
+            ),
+            new("expires_at", "dashboard.security.expires", ColumnKind.Time, row =>
+                Raw.Time(row.ExpiresAt)
+            ),
         ],
         row => row.Address,
         new() { Key = "banned_at", Descending = true },
@@ -96,8 +104,11 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
 
     protected override IReadOnlyList<RowAction<IpBan>> Actions =>
         [
-            new("unban", "Lift ban", MediaPermissionKeys.SecurityManage, async (key, ct) =>
-                (await security.Unban(key, ct)).OrThrow()
+            new(
+                "unban",
+                "dashboard.security.lift_ban",
+                MediaPermissionKeys.SecurityManage,
+                async (key, ct) => (await security.Unban(key, ct)).OrThrow()
             ),
         ];
 
@@ -171,39 +182,55 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
 
     private static NMContainer BanFormOf() =>
         FormFields.Form(
-            "Ban an address",
+            "dashboard.security.ban_address",
             UiActions.Request<SecurityPageController>(BanId, nameof(Ban)),
-            FormFields.Text("address", "Address"),
-            FormFields.Number("minutes", "Minutes", SecurityDefaults.BanMinutes),
-            FormFields.Text("reason", "Reason")
+            FormFields.Text("address", AddressLabel),
+            FormFields.Number("minutes", "dashboard.security.minutes", SecurityDefaults.BanMinutes),
+            FormFields.Text("reason", ReasonLabel)
         );
 
     private static NMContainer SettingsFormOf(SecuritySettings now) =>
         FormFields.Form(
-            "Thresholds",
+            "dashboard.security.thresholds",
             UiActions.Request<SecurityPageController>(SettingsId, nameof(UpdateSettings)),
-            FormFields.Toggle("enabled", "Abuse guard on", now.Enabled),
-            FormFields.Number("max_score", "Offence threshold", now.MaxScore),
-            FormFields.Number("window_minutes", "Window minutes", now.WindowMinutes),
-            FormFields.Number("ban_minutes", "Ban minutes", now.BanMinutes),
-            FormFields.Number("max_ban_minutes", "Longest ban minutes", now.MaxBanMinutes),
-            FormFields.Text("allowlist", "Allowlist", now.Allowlist)
+            FormFields.Toggle("enabled", "dashboard.security.guard_enabled", now.Enabled),
+            FormFields.Number("max_score", "dashboard.security.offence_threshold", now.MaxScore),
+            FormFields.Number(
+                "window_minutes",
+                "dashboard.security.window_minutes",
+                now.WindowMinutes
+            ),
+            FormFields.Number("ban_minutes", "dashboard.security.ban_minutes", now.BanMinutes),
+            FormFields.Number(
+                "max_ban_minutes",
+                "dashboard.security.longest_ban_minutes",
+                now.MaxBanMinutes
+            ),
+            FormFields.Text("allowlist", "dashboard.security.allowlist", now.Allowlist)
         );
 
     private static NMContainer RotateFormOf() =>
         FormFields.Form(
-            "Blocklist feed address",
+            "dashboard.security.blocklist_address",
             UiActions.Request<SecurityPageController>(RotateId, nameof(RotateBlocklistUrl))
         );
 
     private static IEnumerable<FactRow> Facts(SecuritySettings now) =>
         [
-            new("enabled", "Abuse guard on", Raw.Flag(now.Enabled)),
-            new("max_score", "Offence threshold", Raw.Number(now.MaxScore)),
-            new("window_minutes", "Window minutes", Raw.Number(now.WindowMinutes)),
-            new("ban_minutes", "Ban minutes", Raw.Number(now.BanMinutes)),
-            new("max_ban_minutes", "Longest ban minutes", Raw.Number(now.MaxBanMinutes)),
-            new("allowlist", "Allowlist", now.Allowlist),
+            new("enabled", "dashboard.security.guard_enabled", Raw.Flag(now.Enabled)),
+            new("max_score", "dashboard.security.offence_threshold", Raw.Number(now.MaxScore)),
+            new(
+                "window_minutes",
+                "dashboard.security.window_minutes",
+                Raw.Number(now.WindowMinutes)
+            ),
+            new("ban_minutes", "dashboard.security.ban_minutes", Raw.Number(now.BanMinutes)),
+            new(
+                "max_ban_minutes",
+                "dashboard.security.longest_ban_minutes",
+                Raw.Number(now.MaxBanMinutes)
+            ),
+            new("allowlist", "dashboard.security.allowlist", now.Allowlist),
         ];
 }
 

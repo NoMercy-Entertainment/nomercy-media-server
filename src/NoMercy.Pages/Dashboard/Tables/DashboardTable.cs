@@ -42,7 +42,7 @@ public static class DashboardTable
             .WithColumns([
                 .. columns.Select(column => new DataTableColumn(
                     column.Key,
-                    column.Label,
+                    column.Label.Key,
                     column.Kind
                 )),
             ])
@@ -98,7 +98,7 @@ public static class DashboardTable
             .WithRowActions([
                 .. actions.Allowed.Select(action => new DataTableRowAction(
                     action.Key,
-                    action.Label
+                    action.Label.Key
                 )),
             ])
             .WithOn(ActionTrigger, actions.OnAction);

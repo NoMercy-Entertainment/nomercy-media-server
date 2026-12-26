@@ -245,7 +245,7 @@ public sealed class DashboardSystemDataTests
         DashboardSlotReads
             .Strings(page.BenchmarkRun())
             .Should()
-            .Contain("Run the hardware benchmark")
+            .Contain("dashboard.hardware.run_benchmark")
             .And.Contain("/pages/dashboard/system/benchmark/run");
     }
 

@@ -20,7 +20,7 @@ using NoMercy.Rune;
 namespace NoMercy.Pages.Dashboard.PluginPages;
 
 /// <summary>What the repositories offer. An install runs every check of the old install route.</summary>
-[Page("pages/dashboard/plugins/catalogue", Title = "Plugin catalogue")]
+[Page("pages/dashboard/plugins/catalogue", Title = "dashboard.plugins.catalogue")]
 public class PluginCataloguePageController(
     IPluginRepository repository,
     IPluginManager plugins,
@@ -36,10 +36,10 @@ public class PluginCataloguePageController(
 
     protected override IReadOnlyList<RowAction<PluginRepositoryEntry>> Actions =>
         [
-            Manage(Install, "Install latest", (key, ct) => Run(key, null, ct)),
+            Manage(Install, "dashboard.plugins.install_latest", (key, ct) => Run(key, null, ct)),
             RowAction<PluginRepositoryEntry>.WithValue(
                 InstallVersion,
-                "Install version",
+                "dashboard.plugins.install_version",
                 MediaPermissionKeys.PluginsManage,
                 (key, version, ct) => Run(key, version, ct)
             ),
@@ -50,13 +50,15 @@ public class PluginCataloguePageController(
 
     private IReadOnlyList<Column<PluginRepositoryEntry>> Columns =>
         [
-            new("name", "Name", ColumnKind.Text, row => row.Name),
-            new("description", "Description", ColumnKind.Text, row => row.Description),
-            new("author", "Author", ColumnKind.Text, row => row.Author ?? string.Empty),
-            new("latest", "Latest version", ColumnKind.Text, row =>
+            new("name", "common.name", ColumnKind.Text, row => row.Name),
+            new("description", "common.description", ColumnKind.Text, row => row.Description),
+            new("author", "common.author", ColumnKind.Text, row => row.Author ?? string.Empty),
+            new("latest", "dashboard.plugins.latest_version", ColumnKind.Text, row =>
                 installs.Latest(row)?.Version ?? string.Empty
             ),
-            new("installed", "Installed version", ColumnKind.Text, row => InstalledVersion(row.Id)),
+            new("installed", "dashboard.plugins.installed_version", ColumnKind.Text, row =>
+                InstalledVersion(row.Id)
+            ),
         ];
 
     private string InstalledVersion(Ulid id) =>

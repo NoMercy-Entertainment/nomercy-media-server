@@ -231,11 +231,11 @@ public sealed class DashboardActivityDataTests
 
         strings
             .Should()
-            .Contain("Resume encoding")
+            .Contain("dashboard.jobs.resume_encoding")
             .And.Contain("/pages/dashboard/jobs/encoder/resume");
         strings
             .Should()
-            .NotContain("Pause encoding")
+            .NotContain("dashboard.jobs.pause_encoding")
             .And.NotContain("/pages/dashboard/jobs/encoder/pause");
     }
 
@@ -250,11 +250,11 @@ public sealed class DashboardActivityDataTests
 
         strings
             .Should()
-            .Contain("Pause encoding")
+            .Contain("dashboard.jobs.pause_encoding")
             .And.Contain("/pages/dashboard/jobs/encoder/pause");
         strings
             .Should()
-            .NotContain("Resume encoding")
+            .NotContain("dashboard.jobs.resume_encoding")
             .And.NotContain("/pages/dashboard/jobs/encoder/resume");
     }
 }

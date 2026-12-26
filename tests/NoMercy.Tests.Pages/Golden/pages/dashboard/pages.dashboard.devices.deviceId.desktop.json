@@ -6,7 +6,7 @@
     "<id-1>"
   ],
   "title": {
-    "key": "Device"
+    "key": "dashboard.system_info.device"
   },
   "slots": [
     {
@@ -34,47 +34,47 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "os",
-                "label": "OS",
+                "label": "dashboard.devices.os",
                 "kind": "text"
               },
               {
                 "key": "browser",
-                "label": "Browser",
+                "label": "dashboard.devices.browser",
                 "kind": "text"
               },
               {
                 "key": "version",
-                "label": "Version",
+                "label": "common.version",
                 "kind": "text"
               },
               {
                 "key": "ip",
-                "label": "IP",
+                "label": "dashboard.devices.ip",
                 "kind": "text"
               },
               {
                 "key": "online",
-                "label": "Online",
+                "label": "dashboard.devices.online",
                 "kind": "state"
               },
               {
                 "key": "created_at",
-                "label": "Added",
+                "label": "common.added",
                 "kind": "time"
               },
               {
                 "key": "activity",
-                "label": "Activity",
+                "label": "nav.activity",
                 "kind": "number"
               }
             ],
@@ -100,7 +100,7 @@
             "rowActions": [
               {
                 "key": "remove",
-                "label": "Remove device"
+                "label": "dashboard.devices.remove_device"
               }
             ],
             "sortBy": "name",

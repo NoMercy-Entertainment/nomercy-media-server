@@ -286,7 +286,7 @@ public sealed class DashboardHomeDataTests
         DashboardSlotReads
             .Strings(page.Power())
             .Should()
-            .Contain("Shut the server down")
+            .Contain("dashboard.server.shut_down")
             .And.Contain("/pages/dashboard/shutdown");
     }
 

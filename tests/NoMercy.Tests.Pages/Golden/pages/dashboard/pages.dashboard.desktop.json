@@ -4,7 +4,7 @@
     "dashboard"
   ],
   "title": {
-    "key": "Dashboard"
+    "key": "dashboard.home.title"
   },
   "slots": [
     {
@@ -26,12 +26,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "text"
               }
             ],
@@ -107,12 +107,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "number"
               }
             ],
@@ -172,12 +172,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "link"
               }
             ],
@@ -521,7 +521,7 @@
           "component": "NMButton",
           "props": {
             "default": {
-              "key": "Shut the server down"
+              "key": "dashboard.server.shut_down"
             },
             "id": "/pages/dashboard/Power#NMButton",
             "on": {
@@ -552,7 +552,7 @@
           "component": "NMButton",
           "props": {
             "default": {
-              "key": "Restart the server"
+              "key": "dashboard.server.restart"
             },
             "id": "/pages/dashboard/Restart#NMButton",
             "on": {

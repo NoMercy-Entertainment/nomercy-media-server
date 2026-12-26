@@ -23,18 +23,18 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>One inbox item and the titles the scan proposed for it. Only a caller who manages libraries reads it.</summary>
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Inbox")]
-[Page("pages/dashboard/inbox/{id}", Title = "Inbox item")]
+[Page("pages/dashboard/inbox/{id}", Title = "dashboard.inbox.item")]
 public class InboxDetailPageController(AdminDetailQueries queries) : DashboardPage
 {
     private static readonly TableSort BestScore = new() { Key = "score", Descending = true };
 
     private static readonly IReadOnlyList<Column<InboxCandidateRow>> Columns =
     [
-        new("title", "Title", ColumnKind.Text, row => row.Title),
-        new("year", "Year", ColumnKind.Number, row => Raw.Number(row.Year)),
-        new("provider", "Provider", ColumnKind.Text, row => row.Provider),
-        new("external_id", "Provider id", ColumnKind.Text, row => row.ExternalId),
-        new("score", "Match", ColumnKind.Number, row => Raw.Number(row.Score)),
+        new("title", "common.title", ColumnKind.Text, row => row.Title),
+        new("year", "common.year", ColumnKind.Number, row => Raw.Number(row.Year)),
+        new("provider", "dashboard.inbox.provider", ColumnKind.Text, row => row.Provider),
+        new("external_id", "dashboard.inbox.provider_id", ColumnKind.Text, row => row.ExternalId),
+        new("score", "common.match", ColumnKind.Number, row => Raw.Number(row.Score)),
     ];
 
     [Slot]

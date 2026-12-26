@@ -89,7 +89,7 @@ public sealed class DashboardIntakeDataTests
         DashboardSlotReads
             .Strings(form)
             .Should()
-            .Contain("Webhook token")
+            .Contain("dashboard.intake.webhook_token")
             .And.Contain("/pages/dashboard/intake/token");
     }
 

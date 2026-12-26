@@ -18,6 +18,7 @@ using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Pages.Texts;
 using NoMercy.Problems;
 using NoMercy.Rune;
 
@@ -26,7 +27,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>What one user may do: a row per switch, and per library. Only a caller who manages permissions reads it.</summary>
 [Authorize(Policy = MediaPermissionKeys.UsersPermissions)]
 [Tags("Dashboard Users")]
-[Page("pages/dashboard/users/{userId}", Title = "User permissions")]
+[Page("pages/dashboard/users/{userId}", Title = "dashboard.users.permissions")]
 public class UserPermissionsPageController(AdminDetailQueries queries, IUserWrites writes)
     : ActionTablePage<PermissionRow, UserPermissionsPageController>
 {
@@ -42,11 +43,11 @@ public class UserPermissionsPageController(AdminDetailQueries queries, IUserWrit
 
     protected override IReadOnlyList<RowAction<PermissionRow>> Actions =>
         [
-            Switch(Enable, "Allow", on: true),
-            Switch(Disable, "Revoke", on: false),
+            Switch(Enable, "dashboard.users.allow", on: true),
+            Switch(Disable, "common.revoke", on: false),
         ];
 
-    private RowAction<PermissionRow> Switch(string key, string label, bool on) =>
+    private RowAction<PermissionRow> Switch(string key, Text label, bool on) =>
         new(
             key,
             label,
@@ -61,31 +62,54 @@ public class UserPermissionsPageController(AdminDetailQueries queries, IUserWrit
 
         return writes.SetPermission(
             RowKeys.GuidOf(parts[0]),
-            new(ClientInfo.Account.UserId(), ClientInfo.Account.Can(MediaPermissionKeys.UsersManage)),
-            parts switch { [_, string name] => name, _ => throw RowKeys.NoValue() },
+            new(
+                ClientInfo.Account.UserId(),
+                ClientInfo.Account.Can(MediaPermissionKeys.UsersManage)
+            ),
+            parts switch
+            {
+                [_, string name] => name,
+                _ => throw RowKeys.NoValue(),
+            },
             on,
             ct
         );
     }
 
-    private static readonly IReadOnlyList<Column<PermissionRow>> Columns =
-    [
-        new("permission", "Permission", ColumnKind.Text, row => row.Label),
-        new("allowed", "Allowed", ColumnKind.State, row => Raw.Flag(row.On)),
-    ];
+    private static IReadOnlyList<Column<PermissionRow>> Columns(ViewerTexts texts) =>
+        [
+            new("permission", "dashboard.users.permission", ColumnKind.Text, row =>
+                Word(row, texts)
+            ),
+            new("allowed", "dashboard.users.allowed", ColumnKind.State, row => Raw.Flag(row.On)),
+        ];
+
+    // A switch carries its fixed name, a library row the library's own name.
+    private static string Word(PermissionRow row, ViewerTexts texts) =>
+        row.Permission switch
+        {
+            "allowed" => texts.Of("dashboard.users.allowed"),
+            "optical_access" => texts.Of("dashboard.users.optical_access"),
+            "audio_transcoding" => texts.Of("dashboard.users.audio_transcoding"),
+            "video_transcoding" => texts.Of("dashboard.users.video_transcoding"),
+            "no_transcoding" => texts.Of("dashboard.users.no_transcoding"),
+            "manage" => texts.Of("dashboard.users.manager"),
+            _ => row.Label,
+        };
 
     [Slot]
     [UpdateOn(When.PageLoad), UpdateOn<User>]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public Task<NMDataTable?> Permissions(Guid userId, [FromBody] TableSort? sort) =>
-        OnRoute(userId).ActionTableOf(
-            MediaPermissionKeys.UsersPermissions,
-            async () => await queries.UserPermissions(userId, Aborted) ?? [],
-            Columns,
-            row => row.UserId + Divider.ToString() + row.Permission,
-            sort,
-            InOrder,
-            Enable,
-            Disable
-        );
+        OnRoute(userId)
+            .ActionTableOf(
+                MediaPermissionKeys.UsersPermissions,
+                async () => await queries.UserPermissions(userId, Aborted) ?? [],
+                Columns(Texts),
+                row => row.UserId + Divider.ToString() + row.Permission,
+                sort,
+                InOrder,
+                Enable,
+                Disable
+            );
 }

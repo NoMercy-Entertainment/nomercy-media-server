@@ -82,7 +82,7 @@ public sealed record EncoderProfileEditForm
 /// <summary>One encoding profile as a form. Only a caller who manages the encoder reads or saves it.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Encoder Profile Edit")]
-[Page("pages/dashboard/encoderprofiles/{id}", Title = "Edit encoder profile")]
+[Page("pages/dashboard/encoderprofiles/{id}", Title = "dashboard.encoder.edit_profile")]
 public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderProfileForms forms)
     : DashboardPage
 {
@@ -106,7 +106,10 @@ public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderPr
         return FormFields.Form(
             Words.Verbatim(profile.Name),
             UiActions.Request<EncoderProfileEditPageController>(SaveId, nameof(Save), null, id),
-            [.. PlainFields(profile), .. SectionFieldsOf(sections)]
+            [
+                .. PlainFields(profile),
+                .. SectionFieldsOf(sections),
+            ]
         );
     }
 
@@ -122,11 +125,15 @@ public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderPr
 
     private static IEnumerable<IComponent> PlainFields(EncoderProfileDetail profile) =>
         [
-            FormFields.Text("id", "Id", profile.Id.ToString()),
-            FormFields.Text("name", "Name", profile.Name),
-            FormFields.Text("description", "Description", profile.Description ?? string.Empty),
-            FormFields.Text("author", "Author", profile.Author ?? string.Empty),
-            FormFields.Text("tags", "Tags", profile.Tags ?? string.Empty),
+            FormFields.Text("id", "common.id", profile.Id.ToString()),
+            FormFields.Text("name", "common.name", profile.Name),
+            FormFields.Text(
+                "description",
+                "common.description",
+                profile.Description ?? string.Empty
+            ),
+            FormFields.Text("author", "common.author", profile.Author ?? string.Empty),
+            FormFields.Text("tags", "common.tags", profile.Tags ?? string.Empty),
         ];
 
     // One JSON text per section, in the order the old screen lists its fieldsets.
@@ -134,18 +141,28 @@ public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderPr
         IReadOnlyDictionary<string, string> sections
     ) =>
         [
-            SectionField("Video", "video", sections),
-            SectionField("Audio", "audio", sections),
-            SectionField("Subtitles", "subtitles", sections),
-            SectionField("Ladder", "ladder", sections),
-            SectionField("HlsDerivatives", "hls_derivatives", sections),
-            SectionField("SubtitleAcquisition", "subtitle_acquisition", sections),
+            SectionField("Video", "common.video", "video", sections),
+            SectionField("Audio", "common.audio", "audio", sections),
+            SectionField("Subtitles", "common.subtitles", "subtitles", sections),
+            SectionField("Ladder", "dashboard.encoder.ladder", "ladder", sections),
+            SectionField(
+                "HlsDerivatives",
+                "dashboard.encoder.hls_derivatives",
+                "hls_derivatives",
+                sections
+            ),
+            SectionField(
+                "SubtitleAcquisition",
+                "dashboard.encoder.subtitle_acquisition",
+                "subtitle_acquisition",
+                sections
+            ),
         ];
 
-    // The section names are fixed words of the app: they stay translation keys.
     private static NMTextField SectionField(
-        [ConstantExpected] string name,
+        string name,
+        [ConstantExpected] string label,
         string action,
         IReadOnlyDictionary<string, string> sections
-    ) => FormFields.Text(action, name, sections[name]);
+    ) => FormFields.Text(action, label, sections[name]);
 }

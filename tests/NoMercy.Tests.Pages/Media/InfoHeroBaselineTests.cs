@@ -463,9 +463,11 @@ public class InfoHeroBaselineTests
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
 
-        Assert.Equal("genre", TagList(hero, "Genres").Kind);
-        Assert.Equal("keyword", TagList(hero, "Keywords").Kind);
-        Assert.Null(TagLists(hero).Single(tags => tags.Header!.Key == "External links").Kind);
+        Assert.Equal("genre", TagList(hero, "info.genres").Kind);
+        Assert.Equal("keyword", TagList(hero, "info.keywords").Kind);
+        Assert.Null(
+            TagLists(hero).Single(tags => tags.Header!.Key == "library.base.external_links").Kind
+        );
     }
 
     [Fact]
@@ -475,11 +477,11 @@ public class InfoHeroBaselineTests
 
         Assert.Equal(
             [("Wes Writer", "/person/7602")],
-            TagList(hero, "Writer").Items!.Select(tag => (tag.Name, tag.Link))
+            TagList(hero, "info.writer").Items!.Select(tag => (tag.Name, tag.Link))
         );
         Assert.Equal(
             [("Dana Director", "/person/7601")],
-            TagList(hero, "Director").Items!.Select(tag => (tag.Name, tag.Link))
+            TagList(hero, "info.director").Items!.Select(tag => (tag.Name, tag.Link))
         );
     }
 
@@ -503,7 +505,14 @@ public class InfoHeroBaselineTests
             hero.Info.Select(item => item.Component)
         );
         Assert.Equal(
-            ["Genres", "Writer", "Director", "Keywords", "Companies", "External links"],
+            [
+                "info.genres",
+                "info.writer",
+                "info.director",
+                "info.keywords",
+                "info.companies",
+                "library.base.external_links",
+            ],
             TagLists(hero).Select(tags => tags.Header!.Key)
         );
     }
@@ -515,14 +524,14 @@ public class InfoHeroBaselineTests
 
         Assert.Equal(
             [
-                "Genres",
-                "Writers",
-                "Creators",
-                "Directors",
-                "Keywords",
-                "Networks",
-                "Companies",
-                "External links",
+                "info.genres",
+                "info.writers",
+                "info.creators",
+                "info.directors",
+                "info.keywords",
+                "info.networks",
+                "info.companies",
+                "library.base.external_links",
             ],
             TagLists(hero).Select(tags => tags.Header!.Key)
         );
@@ -533,7 +542,7 @@ public class InfoHeroBaselineTests
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
 
-        Assert.All(TagList(hero, "Director").Items!, tag => Assert.Null(tag.Image));
+        Assert.All(TagList(hero, "info.director").Items!, tag => Assert.Null(tag.Image));
     }
 
     [Fact]
@@ -585,7 +594,7 @@ public class InfoHeroBaselineTests
                 ("TheMovieDb", "https://themoviedb.org/movie/601"),
                 ("IMDb", "https://imdb.com/title/tt0000601"),
             ],
-            TagList(hero, "External links").Items!.Select(tag => (tag.Name, tag.Link))
+            TagList(hero, "library.base.external_links").Items!.Select(tag => (tag.Name, tag.Link))
         );
     }
 
@@ -596,7 +605,7 @@ public class InfoHeroBaselineTests
 
         Assert.Equal(
             [("TheMovieDb", "https://themoviedb.org/movie/602")],
-            TagList(hero, "External links").Items!.Select(tag => (tag.Name, tag.Link))
+            TagList(hero, "library.base.external_links").Items!.Select(tag => (tag.Name, tag.Link))
         );
     }
 
@@ -611,7 +620,7 @@ public class InfoHeroBaselineTests
                 ("IMDb", "https://imdb.com/title/tt0002001"),
                 ("TheTvDb", "https://thetvdb.com/?tab=series&id=2001001&lid=eng"),
             ],
-            TagList(hero, "External links").Items!.Select(tag => (tag.Name, tag.Link))
+            TagList(hero, "library.base.external_links").Items!.Select(tag => (tag.Name, tag.Link))
         );
     }
 
@@ -620,10 +629,7 @@ public class InfoHeroBaselineTests
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
 
-        Assert.Equal(
-            "Data provided by The Movie Database (TMDB).",
-            Assert.IsType<NMCredit>(hero.Info[^1].Props).Line!.Key
-        );
+        Assert.Equal("info.tmdb_credit", Assert.IsType<NMCredit>(hero.Info[^1].Props).Line!.Key);
     }
 
     [Fact]
@@ -654,7 +660,7 @@ public class InfoHeroBaselineTests
                 "library.base.refresh_metadata",
                 "common.delete",
                 "library.base.edit_on_tmdb",
-                "External links",
+                "library.base.external_links",
             }
         );
         Assert.DoesNotContain(words, word => word.Contains("min left"));
@@ -669,7 +675,7 @@ public class InfoHeroBaselineTests
             ["/poster-en.jpg", "/x-601.jpg"],
             Pictures(row).Select(picture => picture.Poster)
         );
-        Assert.Equal("Posters", row!.Title!.Key);
+        Assert.Equal("info.posters", row!.Title!.Key);
     }
 
     [Fact]
@@ -708,7 +714,7 @@ public class InfoHeroBaselineTests
             ["/backdrop-en.jpg", "/backdrop-none.jpg"],
             Pictures(row).Select(picture => picture.Backdrop)
         );
-        Assert.Equal("Backdrops", row!.Title!.Key);
+        Assert.Equal("info.backdrops", row!.Title!.Key);
     }
 
     [Fact]

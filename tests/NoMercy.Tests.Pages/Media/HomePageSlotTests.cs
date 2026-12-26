@@ -63,8 +63,8 @@ public class HomePageSlotTests
         NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries)
             .NothingToShow();
 
-        Assert.Equal("No libraries yet", state?.Title?.Key);
-        Assert.Equal("Ask the server owner to add a library.", state?.Message?.Key);
+        Assert.Equal("home.empty.no_libraries", state?.Title?.Key);
+        Assert.Equal("home.empty.ask_owner", state?.Message?.Key);
         Assert.Equal("library", state?.Icon);
         Assert.Null(state?.Actions);
     }
@@ -75,9 +75,9 @@ public class HomePageSlotTests
         NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries, manager: true)
             .NothingToShow();
 
-        Assert.Equal("Create your first library to get started.", state?.Message?.Key);
+        Assert.Equal("home.empty.create_first_library", state?.Message?.Key);
         Assert.Equal("library", state?.Icon);
-        Assert.Equal(("Add library", "/dashboard/libraries"), OnlyButton(state));
+        Assert.Equal(("home.empty.add_library", "/dashboard/libraries"), OnlyButton(state));
     }
 
     [Fact]
@@ -85,9 +85,9 @@ public class HomePageSlotTests
     {
         NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.MusicOnly).NothingToShow();
 
-        Assert.Equal("Your music is in Music", state?.Title?.Key);
+        Assert.Equal("home.empty.music_only", state?.Title?.Key);
         Assert.Equal("library", state?.Icon);
-        Assert.Equal(("Open Music", "/music/start"), OnlyButton(state));
+        Assert.Equal(("home.empty.open_music", "/music/start"), OnlyButton(state));
     }
 
     // The one main button of an empty home, and the page it opens.
@@ -106,7 +106,7 @@ public class HomePageSlotTests
     {
         NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.Scanning).NothingToShow();
 
-        Assert.Equal("Scanning your libraries", state?.Title?.Key);
+        Assert.Equal("library.scanning.title", state?.Title?.Key);
         Assert.Equal("scanning", state?.Icon);
         Assert.Null(state?.Actions);
     }
@@ -135,7 +135,7 @@ public class HomePageSlotTests
 
         UiAction seen = card!.Actions![0];
         Assert.Equal(
-            ("check", "Toggle seen", false, null),
+            ("check", "home.toggle_seen", false, null),
             (seen.Icon, seen.Title?.Key, seen.IsOn, seen.IsDisabled)
         );
         Assert.Equal(("POST", "/userData/seen"), (seen.Action.Method, seen.Action.Target));
@@ -234,7 +234,7 @@ public class HomePageSlotTests
     {
         NMCarousel row = await PageFor(Screen.Phone).ContinueWatching();
 
-        Assert.Equal("Continue watching", row.Title?.Key);
+        Assert.Equal("home.continue_watching", row.Title?.Key);
         Assert.True(row.Title?.Translate);
         Assert.Empty(row.Items);
     }
@@ -369,7 +369,7 @@ public class HomePageSlotTests
             Screen.Desktop
         );
 
-        Assert.Equal("See all", row?.MoreLinkText?.Key);
+        Assert.Equal("components.carousel.see_all", row?.MoreLinkText?.Key);
         Assert.True(row?.MoreLinkText?.Translate);
     }
 
@@ -384,7 +384,7 @@ public class HomePageSlotTests
             screen
         );
 
-        Assert.Equal("Show All", row?.MoreLinkText?.Key);
+        Assert.Equal("components.carousel.show_all", row?.MoreLinkText?.Key);
     }
 
     [Fact]

@@ -5,7 +5,7 @@
     "storage"
   ],
   "title": {
-    "key": "Storage"
+    "key": "nav.storage"
   },
   "slots": [
     {
@@ -32,37 +32,37 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "config",
-                "label": "Settings",
+                "label": "dashboard.storage.settings",
                 "kind": "text"
               },
               {
                 "key": "credentials",
-                "label": "Credentials set",
+                "label": "dashboard.storage.credentials_set",
                 "kind": "state"
               },
               {
                 "key": "system",
-                "label": "Built in",
+                "label": "common.built_in",
                 "kind": "state"
               },
               {
                 "key": "folders",
-                "label": "Folders",
+                "label": "common.folders",
                 "kind": "number"
               },
               {
                 "key": "created_at",
-                "label": "Added",
+                "label": "common.added",
                 "kind": "time"
               }
             ],
@@ -70,7 +70,7 @@
             "rowActions": [
               {
                 "key": "delete",
-                "label": "Delete driver"
+                "label": "dashboard.storage.delete_driver"
               }
             ],
             "sortBy": "name",
@@ -109,7 +109,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "Add or edit a driver"
+              "key": "dashboard.storage.edit_driver"
             },
             "items": [
               {
@@ -117,13 +117,15 @@
                 "props": {
                   "action": "id",
                   "label": {
-                    "key": "Driver",
+                    "key": "dashboard.storage.driver",
                     "values": {}
                   },
                   "options": [
                     {
                       "value": "",
-                      "label": "New driver"
+                      "label": {
+                        "key": "dashboard.storage.new_driver"
+                      }
                     }
                   ],
                   "value": "",
@@ -135,7 +137,7 @@
                 "props": {
                   "action": "name",
                   "label": {
-                    "key": "Name",
+                    "key": "common.name",
                     "values": {}
                   },
                   "value": "",
@@ -147,7 +149,7 @@
                 "props": {
                   "action": "type",
                   "label": {
-                    "key": "Type",
+                    "key": "common.type",
                     "values": {}
                   },
                   "options": [],
@@ -160,7 +162,7 @@
                 "props": {
                   "action": "config",
                   "label": {
-                    "key": "Settings (JSON)",
+                    "key": "dashboard.storage.settings_json",
                     "values": {}
                   },
                   "value": "",
@@ -172,7 +174,7 @@
                 "props": {
                   "action": "access_key",
                   "label": {
-                    "key": "Access key",
+                    "key": "dashboard.storage.access_key",
                     "values": {}
                   },
                   "value": "",
@@ -184,7 +186,7 @@
                 "props": {
                   "action": "secret_key",
                   "label": {
-                    "key": "Secret key",
+                    "key": "dashboard.storage.secret_key",
                     "values": {}
                   },
                   "value": "",
@@ -195,7 +197,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "Add or edit a driver"
+                    "key": "dashboard.storage.edit_driver"
                   },
                   "id": "/pages/dashboard/storage/Editor#NMContainer/NMButton",
                   "on": {

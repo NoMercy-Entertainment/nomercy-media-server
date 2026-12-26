@@ -70,7 +70,7 @@ public sealed class AdminLibraryFoldersWritesDataTests
             context.FolderLibrary.Add(link);
             await context.SaveChangesAsync(ct);
 
-            return WriteResult<FolderLibrary>.Done(link, "Folder added");
+            return WriteResult<FolderLibrary>.Done(link, "dashboard.libraries.folder_added");
         }
 
         public async Task<WriteResult<string>> RemoveFolder(

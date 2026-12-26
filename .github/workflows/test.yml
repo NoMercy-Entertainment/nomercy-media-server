@@ -106,8 +106,10 @@ jobs:
       # below, so a slow TMDB day never holds a release hostage.
       # 30m: on a busy disk a test that only reads the sources took 7 minutes, and 10m
       # killed two groups that were still reading and writing (#669).
+      # 600 s to connect: with 27 test hosts at once one missed the default 90 (run 51976623061).
       - name: Run all tests
         env:
+          VSTEST_CONNECTION_TIMEOUT: '600'
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
           FILTER: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.event_name == 'release' || github.event_name == 'workflow_dispatch') && 'Category!=Performance&FullyQualifiedName!~NoMercy.Tests.Providers.TMDB' || 'Category!=Performance&Category!=Integration' }}
         run: >

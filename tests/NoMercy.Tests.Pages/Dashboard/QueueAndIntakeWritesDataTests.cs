@@ -92,7 +92,10 @@ public sealed class QueueAndIntakeWritesDataTests
 
         await page.PauseEncoder();
 
-        Json(page.Encoder()).Should().Contain("Resume encoding").And.NotContain("Pause encoding");
+        Json(page.Encoder())
+            .Should()
+            .Contain("dashboard.jobs.resume_encoding")
+            .And.NotContain("dashboard.jobs.pause_encoding");
         publisher.Sent<QueueJob>().Should().BeTrue();
     }
 
@@ -107,7 +110,10 @@ public sealed class QueueAndIntakeWritesDataTests
 
         await page.ResumeEncoder();
 
-        Json(page.Encoder()).Should().Contain("Pause encoding").And.NotContain("Resume encoding");
+        Json(page.Encoder())
+            .Should()
+            .Contain("dashboard.jobs.pause_encoding")
+            .And.NotContain("dashboard.jobs.resume_encoding");
         resumed.Sent<QueueJob>().Should().BeTrue();
     }
 

@@ -9,18 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using I18N.DotNet;
-using NoMercy.NmSystem.Extensions;
 using NoMercy.Rune;
 
-namespace NoMercy.Api.Components;
+namespace NoMercy.Pages.Texts;
 
-/// <summary>
-/// The texts of the server for the Rune pages. The engine finds the keys of a page and asks here;
-/// the localizer of the request already holds the language the client asked for.
-/// </summary>
-public sealed class ServerTexts : IPageTexts
+/// <summary>The words in the language of one viewer, for a place of a component that takes data and no key.</summary>
+public sealed class ViewerTexts(IPageTexts texts, string language)
 {
-    public string? TextOf(string key, string language) =>
-        LocalizationHelper.CurrentLocalizer.Localize(key);
+    /// <summary>The text of this key; a key without a text shows as itself.</summary>
+    public string Of(string key) => texts.TextOf(key, language) ?? key;
 }

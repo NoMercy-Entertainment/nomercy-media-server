@@ -5,7 +5,7 @@
     "start"
   ],
   "title": {
-    "key": "Music"
+    "key": "nav.music"
   },
   "slots": [
     {
@@ -98,10 +98,10 @@
           "props": {
             "moreLink": "/music/playlists",
             "moreLinkText": {
-              "key": "See all"
+              "key": "components.carousel.see_all"
             },
             "title": {
-              "key": "Playlists"
+              "key": "music.playlists"
             },
             "items": [
               {
@@ -180,10 +180,10 @@
           "props": {
             "moreLink": "/music/albums/letter/_",
             "moreLinkText": {
-              "key": "See all"
+              "key": "components.carousel.see_all"
             },
             "title": {
-              "key": "Albums"
+              "key": "nav.albums"
             },
             "items": [
               {

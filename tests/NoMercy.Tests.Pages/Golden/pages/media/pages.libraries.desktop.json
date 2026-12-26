@@ -4,7 +4,7 @@
     "libraries"
   ],
   "title": {
-    "key": "Libraries"
+    "key": "nav.libraries"
   },
   "slots": [
     {
@@ -61,7 +61,7 @@
           "props": {
             "moreLink": "/libraries/<id-1>",
             "moreLinkText": {
-              "key": "See all"
+              "key": "components.carousel.see_all"
             },
             "title": "Films",
             "items": [
@@ -127,10 +127,10 @@
           "props": {
             "moreLink": "/lists",
             "moreLinkText": {
-              "key": "See all"
+              "key": "components.carousel.see_all"
             },
             "title": {
-              "key": "My Lists"
+              "key": "library.base.my_lists"
             },
             "items": [
               {
@@ -140,7 +140,7 @@
                   "link": "/lists/<id-2>",
                   "poster": "/weekend.jpg",
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 4
                     }

@@ -39,36 +39,40 @@ public class SearchPageController(TitleSearchQueries search, MusicSearchQueries 
     [Slot]
     [UpdateOn<Library>]
     [Words(
-        "Artists",
+        "nav.artists",
         MusicStartPageController.ArtistTracks,
         MusicStartPageController.ArtistTracksOne
     )]
     public async Task<NMCarousel?> Artists(string id) =>
         MusicSearchCards.Row(
             "search-artists",
-            "Artists",
+            "nav.artists",
             await music.Artists(ClientInfo.Account.UserId(), id, Aborted),
             MusicStartPageController.Card
         );
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Albums", MusicStartPageController.AlbumTracks, MusicStartPageController.AlbumTracksOne)]
+    [Words(
+        "nav.albums",
+        MusicStartPageController.AlbumTracks,
+        MusicStartPageController.AlbumTracksOne
+    )]
     public async Task<NMCarousel?> Albums(string id) =>
         MusicSearchCards.Row(
             "search-albums",
-            "Albums",
+            "nav.albums",
             await music.Albums(ClientInfo.Account.UserId(), id, Aborted),
             MusicStartPageController.Card
         );
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Tracks")]
+    [Words("music.tracks")]
     public async Task<NMCarousel?> Tracks(string id) =>
         MusicSearchCards.Row(
             "search-tracks",
-            "Tracks",
+            "music.tracks",
             await music.Tracks(ClientInfo.Account.UserId(), id, Aborted),
             MusicSearchCards.Track
         );

@@ -26,12 +26,12 @@ public static class EmptyHome
         {
             HomeContent.NoLibraries => NoLibraries(canManageLibraries),
             HomeContent.Scanning => new NMEmptyState()
-                .WithTitle("Scanning your libraries")
-                .WithMessage("Content will appear as it's found. This usually takes a few minutes.")
+                .WithTitle("library.scanning.title")
+                .WithMessage("library.scanning.message")
                 .WithIcon(ScanningIcon),
             HomeContent.MusicOnly => new NMEmptyState()
-                .WithTitle("Your music is in Music")
-                .WithMessage("This server has music libraries only. Open Music to start listening.")
+                .WithTitle("home.empty.music_only")
+                .WithMessage("home.empty.music_only_message")
                 .WithIcon(LibraryIcon)
                 .WithActions(OpenMusic()),
             _ => null,
@@ -39,26 +39,26 @@ public static class EmptyHome
 
     private static NMEmptyState NoLibraries(bool canManageLibraries)
     {
-        NMEmptyState state = new NMEmptyState().WithTitle("No libraries yet").WithIcon(LibraryIcon);
+        NMEmptyState state = new NMEmptyState()
+            .WithTitle("home.empty.no_libraries")
+            .WithIcon(LibraryIcon);
 
         return canManageLibraries switch
         {
-            true => state
-                .WithMessage("Create your first library to get started.")
-                .WithActions(AddLibrary()),
-            false => state.WithMessage("Ask the server owner to add a library."),
+            true => state.WithMessage("home.empty.create_first_library").WithActions(AddLibrary()),
+            false => state.WithMessage("home.empty.ask_owner"),
         };
     }
 
     private static UiAction AddLibrary() =>
         UiActions
             .Navigate("add_library", new Uri("/dashboard/libraries", UriKind.Relative))
-            .WithTitle("Add library")
+            .WithTitle("home.empty.add_library")
             .Primary();
 
     private static UiAction OpenMusic() =>
         UiActions
             .Navigate("open_music", new Uri("/music/start", UriKind.Relative))
-            .WithTitle("Open Music")
+            .WithTitle("home.empty.open_music")
             .Primary();
 }

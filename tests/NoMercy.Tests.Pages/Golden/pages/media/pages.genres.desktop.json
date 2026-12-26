@@ -50,7 +50,7 @@
                   "link": "/genres/28",
                   "numberOfItems": 2,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 2
                     }
@@ -70,7 +70,7 @@
                   "link": "/genres/12",
                   "numberOfItems": 2,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 2
                     }

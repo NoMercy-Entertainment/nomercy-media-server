@@ -13,7 +13,7 @@ using NoMercy.Database;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
-using NoMercy.NmSystem.Extensions;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 using KitColorPalette = NoMercy.Kit.ColorPalette;
 
@@ -22,8 +22,9 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>The seasons of a show in one picker: each season is a row of its episodes.</summary>
 public static class SeasonPicker
 {
-    public const string NextTitle = "Next";
-    public const string AnnouncedTitle = "To be announced";
+    public const string NextTitle = "common.next";
+    public const string AnnouncedTitle = "info.to_be_announced";
+    public const string UnnamedTitle = "info.unnamed_season";
 
     private const int FirstSeason = 1;
 
@@ -32,9 +33,11 @@ public static class SeasonPicker
         ShowSeasons show,
         Screen screen,
         int rolloverPercent,
-        DateTime now
+        DateTime now,
+        ViewerTexts texts
     )
     {
+        string announced = texts.Of(AnnouncedTitle);
         bool listsAll = screen != Screen.Tv || !show.IsHeld;
         ILookup<int, EpisodeRow> episodes = show
             .Episodes.Where(episode => episode.Available || listsAll)
@@ -56,6 +59,7 @@ public static class SeasonPicker
                             season,
                             episodes[season.SeasonNumber]
                                 .Select(episode => Card(episode, show.NextUp, rolloverPercent))
+                                .DefaultIfEmpty(Announced(season, announced))
                         )
                     )
                 ),
@@ -98,16 +102,19 @@ public static class SeasonPicker
     private static NMCarousel Row(SeasonRow season, IEnumerable<NMEpisodeCard> episodes) =>
         new NMCarousel()
             .WithId($"season-{season.SeasonNumber}")
-            .WithTitle(Words.Verbatim($"{season.SeasonNumber} - {NameOf(season)}"))
-            .WithItems(episodes.DefaultIfEmpty(Announced(season)));
+            .WithTitle(TitleOf(season))
+            .WithItems(episodes);
 
-    private static string NameOf(SeasonRow season) =>
-        season.Title ?? $"Season {season.SeasonNumber}";
+    private static Text TitleOf(SeasonRow season) =>
+        season.Title switch
+        {
+            null => new Text(UnnamedTitle, new { number = season.SeasonNumber }),
+            { } name => Words.Verbatim($"{season.SeasonNumber} - {name}"),
+        };
 
-    // A card's name is data, so the server translates this one itself.
-    private static NMEpisodeCard Announced(SeasonRow season) =>
+    private static NMEpisodeCard Announced(SeasonRow season, string name) =>
         EpisodeCards.WithPicture(
-            new NMEpisodeCard().WithName(AnnouncedTitle.Localize()).WithUnavailable(),
+            new NMEpisodeCard().WithName(name).WithUnavailable(),
             season.Backdrop,
             BackdropColors(season.ColorPalette),
             season.AirDate

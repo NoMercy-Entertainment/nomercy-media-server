@@ -5,7 +5,7 @@
     "jobs"
   ],
   "title": {
-    "key": "Jobs"
+    "key": "dashboard.jobs.title"
   },
   "slots": [
     {
@@ -30,7 +30,7 @@
           "component": "NMButton",
           "props": {
             "default": {
-              "key": "Pause encoding"
+              "key": "dashboard.jobs.pause_encoding"
             },
             "id": "/pages/dashboard/jobs/Encoder#NMButton",
             "on": {

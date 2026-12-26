@@ -31,7 +31,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The users of this server and what each may do. Only a caller who manages users reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.UsersManage)]
 [Tags("Dashboard Users")]
-[Page("pages/dashboard/users", Title = "Users")]
+[Page("pages/dashboard/users", Title = "nav.users")]
 public class UsersPageController(AdminQueries queries, IUserWrites writes)
     : ActionTablePage<UserRow, UsersPageController>
 {
@@ -67,13 +67,15 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
 
     private static readonly IReadOnlyList<Column<UserRow>> Columns =
     [
-        new("name", "Name", ColumnKind.Text, row => row.Name),
-        new("email", "Email", ColumnKind.Text, row => row.Email),
-        new("owner", "Owner", ColumnKind.State, row => Raw.Flag(row.Owner)),
-        new("manage", "Manager", ColumnKind.State, row => Raw.Flag(row.Manage)),
-        new("allowed", "Allowed", ColumnKind.State, row => Raw.Flag(row.Allowed)),
-        new("all_libraries", "All libraries", ColumnKind.State, row => Raw.Flag(row.AllLibraries)),
-        new("libraries", "Libraries", ColumnKind.Number, row => Raw.Number(row.LibraryCount)),
+        new("name", "common.name", ColumnKind.Text, row => row.Name),
+        new("email", "common.email", ColumnKind.Text, row => row.Email),
+        new("owner", "dashboard.users.owner", ColumnKind.State, row => Raw.Flag(row.Owner)),
+        new("manage", "dashboard.users.manager", ColumnKind.State, row => Raw.Flag(row.Manage)),
+        new("allowed", "dashboard.users.allowed", ColumnKind.State, row => Raw.Flag(row.Allowed)),
+        new("all_libraries", "dashboard.users.all_libraries", ColumnKind.State, row =>
+            Raw.Flag(row.AllLibraries)
+        ),
+        new("libraries", "nav.libraries", ColumnKind.Number, row => Raw.Number(row.LibraryCount)),
     ];
 
     [Slot]
@@ -128,7 +130,7 @@ public sealed record InboxRequest : TableSort
 /// <summary>The files the inbox found and has not placed yet. Only a caller who manages libraries reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Inbox")]
-[Page("pages/dashboard/inbox", Title = "Inbox")]
+[Page("pages/dashboard/inbox", Title = "nav.inbox")]
 public class InboxPageController(
     AdminQueries queries,
     DashboardTableSettings settings,
@@ -146,12 +148,19 @@ public class InboxPageController(
 
     protected override IReadOnlyList<RowAction<InboxRow>> Actions =>
         [
-            new(Dismiss, "Dismiss", MediaPermissionKeys.LibraryManage, async (key, ct) =>
-                RowKeys.Found(await writes.Dismiss(RowKeys.UlidOf(key), ct), "Inbox item not found")
+            new(
+                Dismiss,
+                "dashboard.inbox.dismiss",
+                MediaPermissionKeys.LibraryManage,
+                async (key, ct) =>
+                    RowKeys.Found(
+                        await writes.Dismiss(RowKeys.UlidOf(key), ct),
+                        "Inbox item not found"
+                    )
             ),
             RowAction<InboxRow>.WithValue(
                 Assign,
-                "Assign to library",
+                "dashboard.inbox.assign_to_library",
                 MediaPermissionKeys.LibraryManage,
                 async (key, value, ct) =>
                     (
@@ -172,20 +181,20 @@ public class InboxPageController(
         List<LibraryRow> libraries = await queries.Libraries(ClientInfo.Account.UserId(), Aborted);
         return FormFields.Choice(
             Assign,
-            "Assign to library",
+            "dashboard.inbox.assign_to_library",
             libraries.Select(library => (library.Id.ToString()!, library.Title))
         );
     }
 
     internal static readonly IReadOnlyList<Column<InboxRow>> Columns =
     [
-        new("source", "Source", ColumnKind.Text, row => row.SourcePath),
-        new("type", "Type", ColumnKind.Text, row => row.DetectedType),
-        new("confidence", "Confidence", ColumnKind.Text, row => row.Confidence),
-        new("status", "Status", ColumnKind.State, row => row.Status),
-        new("error", "Error", ColumnKind.Text, row => row.Error ?? string.Empty),
-        new("created_at", "Found", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
-        new("updated_at", "Updated", ColumnKind.Time, row => Raw.Time(row.UpdatedAt)),
+        new("source", "dashboard.inbox.source", ColumnKind.Text, row => row.SourcePath),
+        new("type", "common.type", ColumnKind.Text, row => row.DetectedType),
+        new("confidence", "common.confidence", ColumnKind.Text, row => row.Confidence),
+        new("status", "common.status", ColumnKind.State, row => row.Status),
+        new("error", "common.error", ColumnKind.Text, row => row.Error ?? string.Empty),
+        new("created_at", "dashboard.inbox.found", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
+        new("updated_at", "common.updated", ColumnKind.Time, row => Raw.Time(row.UpdatedAt)),
     ];
 
     [Slot]
@@ -207,7 +216,7 @@ public class InboxPageController(
 /// <summary>The libraries of the caller, as the old libraries page listed them. Only a caller who manages libraries reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Libraries")]
-[Page("pages/dashboard/libraries", Title = "Libraries")]
+[Page("pages/dashboard/libraries", Title = "nav.libraries")]
 public class LibrariesPageController(
     AdminQueries queries,
     ILibraryWrites writes,
@@ -221,12 +230,12 @@ public class LibrariesPageController(
     public const string RemoveFolderId = "remove-folder";
     public const string MoveId = "move-item";
 
-    private static readonly (string Value, string Label)[] Types =
+    private static readonly (string Value, Text Label)[] Types =
     [
-        ("movie", "Movies"),
-        ("tv", "TV shows"),
-        ("anime", "Anime"),
-        ("music", "Music"),
+        ("movie", "dashboard.libraries.movies"),
+        ("tv", "dashboard.libraries.tv_shows"),
+        ("anime", "dashboard.libraries.anime"),
+        ("music", "nav.music"),
     ];
 
     public const string Rescan = "rescan";
@@ -257,8 +266,12 @@ public class LibrariesPageController(
                 async (key, ct) =>
                     RowKeys.Found(await writes.Refresh(RowKeys.UlidOf(key), ct), Missing)
             ),
-            new(ScanNew, "Scan for new items", MediaPermissionKeys.LibraryManage, async (key, ct) =>
-                RowKeys.Found(await writes.ScanNew(RowKeys.UlidOf(key), ct), Missing)
+            new(
+                ScanNew,
+                "dashboard.libraries.scan_for_new",
+                MediaPermissionKeys.LibraryManage,
+                async (key, ct) =>
+                    RowKeys.Found(await writes.ScanNew(RowKeys.UlidOf(key), ct), Missing)
             ),
             RowAction<LibraryRow>.Position(
                 Sort,
@@ -270,18 +283,20 @@ public class LibrariesPageController(
 
     private static readonly IReadOnlyList<Column<LibraryRow>> Columns =
     [
-        new("title", "Title", ColumnKind.Text, row => row.Title),
-        new("type", "Type", ColumnKind.Text, row => row.Type),
-        new("folders", "Folders", ColumnKind.Number, row => Raw.Number(row.FolderCount)),
-        new("refresh", "Refresh interval", ColumnKind.Number, row =>
+        new("title", "common.title", ColumnKind.Text, row => row.Title),
+        new("type", "common.type", ColumnKind.Text, row => row.Type),
+        new("folders", "common.folders", ColumnKind.Number, row => Raw.Number(row.FolderCount)),
+        new("refresh", "dashboard.libraries.refresh_interval", ColumnKind.Number, row =>
             Raw.Number(row.AutoRefreshInterval)
         ),
-        new("realtime", "Realtime", ColumnKind.State, row => Raw.Flag(row.Realtime)),
-        new("auto_encode", "Encode on scan", ColumnKind.State, row =>
+        new("realtime", "dashboard.libraries.realtime", ColumnKind.State, row =>
+            Raw.Flag(row.Realtime)
+        ),
+        new("auto_encode", "dashboard.libraries.encode_on_scan", ColumnKind.State, row =>
             Raw.Flag(row.AutoEncodeOnScan)
         ),
-        new("created_at", "Created", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
-        new("order", "Order", ColumnKind.Number, row => Raw.Number(row.Order ?? 0)),
+        new("created_at", "common.created", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
+        new("order", "common.order", ColumnKind.Number, row => Raw.Number(row.Order ?? 0)),
     ];
 
     [Slot]
@@ -396,7 +411,7 @@ public class LibrariesPageController(
 /// <summary>The specials in the order the owner set. Only a caller who manages specials reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
 [Tags("Dashboard Specials")]
-[Page("pages/dashboard/specials", Title = "Specials")]
+[Page("pages/dashboard/specials", Title = "library.base.specials")]
 public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
     : ActionTablePage<SpecialRow, SpecialsPageController>
 {
@@ -414,8 +429,12 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
 
     protected override IReadOnlyList<RowAction<SpecialRow>> Actions =>
         [
-            new(Delete, "Delete special", MediaPermissionKeys.SpecialsManage, async (key, ct) =>
-                RowKeys.Found(await writes.Delete(RowKeys.UlidOf(key), ct), Missing)
+            new(
+                Delete,
+                "dashboard.specials.delete_special",
+                MediaPermissionKeys.SpecialsManage,
+                async (key, ct) =>
+                    RowKeys.Found(await writes.Delete(RowKeys.UlidOf(key), ct), Missing)
             ),
             new(
                 Rescan,
@@ -434,10 +453,12 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
 
     private static readonly IReadOnlyList<Column<SpecialRow>> Columns =
     [
-        new("title", "Title", ColumnKind.Text, row => row.Title),
-        new("creator", "Creator", ColumnKind.Text, row => row.Creator ?? string.Empty),
-        new("created_at", "Created", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
-        new("order", "Order", ColumnKind.Number, row => Raw.Number(row.Order)),
+        new("title", "common.title", ColumnKind.Text, row => row.Title),
+        new("creator", "dashboard.specials.creator", ColumnKind.Text, row =>
+            row.Creator ?? string.Empty
+        ),
+        new("created_at", "common.created", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
+        new("order", "common.order", ColumnKind.Number, row => Raw.Number(row.Order)),
     ];
 
     [Slot]

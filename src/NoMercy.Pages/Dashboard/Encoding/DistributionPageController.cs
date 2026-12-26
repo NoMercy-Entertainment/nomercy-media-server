@@ -48,7 +48,7 @@ public sealed record DispatchForm
 /// <summary>Remote encoding workers and the tasks they run, beside GET distribution/workers. Only an encoder admin sees them.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
 [Tags("Dashboard Distribution")]
-[Page("pages/dashboard/distribution", Title = "Distribution")]
+[Page("pages/dashboard/distribution", Title = "dashboard.distribution.distribution")]
 public class DistributionPageController(
     InMemoryRemoteWorkerRegistry registry,
     ITaskProgressStore progress,
@@ -64,27 +64,40 @@ public class DistributionPageController(
     protected override Change ActionChange => Change.Of<WorkerRow>();
 
     protected override IReadOnlyList<RowAction<WorkerRow>> Actions =>
-        [new(Unregister, "Unregister", MediaPermissionKeys.EncoderAdmin, (key, _) =>
-            {
-                writes.Unregister(key).OrThrow();
-                return Task.CompletedTask;
-            })];
+        [
+            new(
+                Unregister,
+                "dashboard.distribution.unregister",
+                MediaPermissionKeys.EncoderAdmin,
+                (key, _) =>
+                {
+                    writes.Unregister(key).OrThrow();
+                    return Task.CompletedTask;
+                }
+            ),
+        ];
 
     private static readonly TableView<WorkerRow> Workers = new(
         MediaPermissionKeys.EncoderAdmin,
         [
-            new("worker_id", "Worker", ColumnKind.Text, row => row.WorkerId),
-            new("status", "Status", ColumnKind.Text, row => row.Status),
-            new("gpu_slots", "Free GPU slots", ColumnKind.Number, row => Raw.Number(row.GpuSlots)),
-            new("cpu_threads", "Free CPU threads", ColumnKind.Number, row =>
+            new("worker_id", "dashboard.distribution.worker", ColumnKind.Text, row => row.WorkerId),
+            new("status", "common.status", ColumnKind.Text, row => row.Status),
+            new("gpu_slots", "dashboard.distribution.free_gpu_slots", ColumnKind.Number, row =>
+                Raw.Number(row.GpuSlots)
+            ),
+            new("cpu_threads", "dashboard.distribution.free_cpu_threads", ColumnKind.Number, row =>
                 Raw.Number(row.CpuThreads)
             ),
-            new("cpu_cores", "CPU cores", ColumnKind.Number, row => Raw.Number(row.CpuCores)),
-            new("gpu_count", "GPUs", ColumnKind.Number, row => Raw.Number(row.GpuCount)),
-            new("failures", "Failures in a row", ColumnKind.Number, row =>
+            new("cpu_cores", "dashboard.distribution.cpu_cores", ColumnKind.Number, row =>
+                Raw.Number(row.CpuCores)
+            ),
+            new("gpu_count", "dashboard.distribution.gpus", ColumnKind.Number, row =>
+                Raw.Number(row.GpuCount)
+            ),
+            new("failures", "dashboard.distribution.failures_in_a_row", ColumnKind.Number, row =>
                 Raw.Number(row.Failures)
             ),
-            new("last_seen", "Last seen", ColumnKind.Time, row => Raw.Time(row.LastSeenUtc)),
+            new("last_seen", "common.last_seen", ColumnKind.Time, row => Raw.Time(row.LastSeenUtc)),
         ],
         row => row.WorkerId,
         new() { Key = "worker_id" },
@@ -94,13 +107,19 @@ public class DistributionPageController(
     private static readonly TableView<TaskProgressSnapshot> Tasks = new(
         MediaPermissionKeys.EncoderAdmin,
         [
-            new("task_id", "Task", ColumnKind.Text, row => row.TaskId),
-            new("worker_id", "Worker", ColumnKind.Text, row => row.WorkerId),
-            new("stage", "Stage", ColumnKind.Text, row => row.CurrentStage),
-            new("percent", "Percent", ColumnKind.Number, row => Raw.Number(row.PercentComplete)),
-            new("fps", "Frames per second", ColumnKind.Number, row => Optional(row.CurrentFps)),
-            new("speed", "Speed", ColumnKind.Number, row => Optional(row.CurrentSpeed)),
-            new("received_at", "Updated", ColumnKind.Time, row => Raw.Time(row.ReceivedAtUtc)),
+            new("task_id", "dashboard.distribution.task", ColumnKind.Text, row => row.TaskId),
+            new("worker_id", "dashboard.distribution.worker", ColumnKind.Text, row => row.WorkerId),
+            new("stage", "dashboard.jobs.stage", ColumnKind.Text, row => row.CurrentStage),
+            new("percent", "dashboard.distribution.percent", ColumnKind.Number, row =>
+                Raw.Number(row.PercentComplete)
+            ),
+            new("fps", "dashboard.jobs.fps", ColumnKind.Number, row => Optional(row.CurrentFps)),
+            new("speed", "dashboard.jobs.speed", ColumnKind.Number, row =>
+                Optional(row.CurrentSpeed)
+            ),
+            new("received_at", "common.updated", ColumnKind.Time, row =>
+                Raw.Time(row.ReceivedAtUtc)
+            ),
         ],
         row => row.TaskId,
         new() { Key = "percent", Descending = true }
@@ -120,12 +139,12 @@ public class DistributionPageController(
         {
             true => FormFields.Group(
                 FormFields.Form(
-                    "Dispatch encode tasks",
+                    "dashboard.distribution.dispatch_tasks",
                     UiActions.Request<DistributionPageController>(
                         DispatchId,
                         nameof(DispatchTasks)
                     ),
-                    FormFields.Text("tasks", "One task per line: task_id|output_path")
+                    FormFields.Text("tasks", "dashboard.distribution.tasks_format")
                 )
             ),
             false => null,
@@ -139,7 +158,7 @@ public class DistributionPageController(
         DispatchSummary summary = result.OrThrow();
         return await Changed(
             new Text(
-                "Dispatched {tasks} tasks to {workers} workers",
+                "dashboard.distribution.dispatched",
                 new { tasks = summary.Tasks.Count, workers = summary.AvailableWorkers }
             )
         );

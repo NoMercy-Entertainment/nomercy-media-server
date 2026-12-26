@@ -6,7 +6,7 @@
     "<id-1>"
   ],
   "title": {
-    "key": "Library folders"
+    "key": "dashboard.libraries.folders"
   },
   "slots": [
     {
@@ -34,12 +34,12 @@
             "columns": [
               {
                 "key": "path",
-                "label": "Path",
+                "label": "dashboard.libraries.path",
                 "kind": "text"
               },
               {
                 "key": "driver",
-                "label": "Driver",
+                "label": "dashboard.storage.driver",
                 "kind": "text"
               }
             ],
@@ -47,7 +47,7 @@
             "rowActions": [
               {
                 "key": "remove-folder",
-                "label": "Remove folder"
+                "label": "dashboard.libraries.remove_folder"
               }
             ],
             "sortBy": "path",
@@ -83,7 +83,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "Add a folder"
+              "key": "dashboard.libraries.add_folder"
             },
             "items": [
               {
@@ -91,7 +91,7 @@
                 "props": {
                   "action": "folder_path",
                   "label": {
-                    "key": "Folder path",
+                    "key": "dashboard.libraries.folder_path",
                     "values": {}
                   },
                   "value": "",
@@ -103,7 +103,7 @@
                 "props": {
                   "action": "folder_driver_id",
                   "label": {
-                    "key": "Folder driver",
+                    "key": "dashboard.libraries.folder_driver",
                     "values": {}
                   },
                   "options": [],
@@ -115,7 +115,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "Add a folder"
+                    "key": "dashboard.libraries.add_folder"
                   },
                   "id": "/pages/dashboard/libraries/<id-1>/AddContent#NMContainer/NMButton",
                   "on": {
@@ -163,7 +163,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "Add content"
+              "key": "dashboard.libraries.add_content"
             },
             "items": [
               {
@@ -171,7 +171,7 @@
                 "props": {
                   "action": "content_folder_id",
                   "label": {
-                    "key": "Folder",
+                    "key": "common.folder",
                     "values": {}
                   },
                   "options": [],
@@ -184,7 +184,7 @@
                 "props": {
                   "action": "content_path",
                   "label": {
-                    "key": "File or album path",
+                    "key": "dashboard.libraries.content_path",
                     "values": {}
                   },
                   "value": "",
@@ -196,7 +196,7 @@
                 "props": {
                   "action": "content_match",
                   "label": {
-                    "key": "TMDB id (0 matches by file name)",
+                    "key": "dashboard.libraries.tmdb_id_or_match",
                     "values": {}
                   },
                   "value": 0,
@@ -207,7 +207,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "Add content"
+                    "key": "dashboard.libraries.add_content"
                   },
                   "id": "/pages/dashboard/libraries/<id-1>/AddFiles#NMContainer/NMButton",
                   "on": {

@@ -5,7 +5,7 @@
     "libraries"
   ],
   "title": {
-    "key": "Libraries"
+    "key": "nav.libraries"
   },
   "slots": [
     {
@@ -32,42 +32,42 @@
             "columns": [
               {
                 "key": "title",
-                "label": "Title",
+                "label": "common.title",
                 "kind": "text"
               },
               {
                 "key": "type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "folders",
-                "label": "Folders",
+                "label": "common.folders",
                 "kind": "number"
               },
               {
                 "key": "refresh",
-                "label": "Refresh interval",
+                "label": "dashboard.libraries.refresh_interval",
                 "kind": "number"
               },
               {
                 "key": "realtime",
-                "label": "Realtime",
+                "label": "dashboard.libraries.realtime",
                 "kind": "state"
               },
               {
                 "key": "auto_encode",
-                "label": "Encode on scan",
+                "label": "dashboard.libraries.encode_on_scan",
                 "kind": "state"
               },
               {
                 "key": "created_at",
-                "label": "Created",
+                "label": "common.created",
                 "kind": "time"
               },
               {
                 "key": "order",
-                "label": "Order",
+                "label": "common.order",
                 "kind": "number"
               }
             ],
@@ -122,11 +122,11 @@
               },
               {
                 "key": "scan-new",
-                "label": "Scan for new items"
+                "label": "dashboard.libraries.scan_for_new"
               },
               {
                 "key": "sort",
-                "label": "Set position"
+                "label": "common.set_position"
               }
             ],
             "sortBy": "order",
@@ -165,7 +165,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "New library"
+                    "key": "dashboard.libraries.new_library"
                   },
                   "items": [
                     {
@@ -173,7 +173,7 @@
                       "props": {
                         "action": "title",
                         "label": {
-                          "key": "Title",
+                          "key": "common.title",
                           "values": {}
                         },
                         "value": "",
@@ -185,25 +185,33 @@
                       "props": {
                         "action": "type",
                         "label": {
-                          "key": "Type",
+                          "key": "common.type",
                           "values": {}
                         },
                         "options": [
                           {
                             "value": "movie",
-                            "label": "Movies"
+                            "label": {
+                              "key": "dashboard.libraries.movies"
+                            }
                           },
                           {
                             "value": "tv",
-                            "label": "TV shows"
+                            "label": {
+                              "key": "dashboard.libraries.tv_shows"
+                            }
                           },
                           {
                             "value": "anime",
-                            "label": "Anime"
+                            "label": {
+                              "key": "dashboard.libraries.anime"
+                            }
                           },
                           {
                             "value": "music",
-                            "label": "Music"
+                            "label": {
+                              "key": "nav.music"
+                            }
                           }
                         ],
                         "value": "",
@@ -215,7 +223,7 @@
                       "props": {
                         "action": "path",
                         "label": {
-                          "key": "Folder path",
+                          "key": "dashboard.libraries.folder_path",
                           "values": {}
                         },
                         "value": "",
@@ -227,7 +235,7 @@
                       "props": {
                         "action": "driver_id",
                         "label": {
-                          "key": "Folder driver",
+                          "key": "dashboard.libraries.folder_driver",
                           "values": {}
                         },
                         "options": [],
@@ -239,7 +247,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "New library"
+                          "key": "dashboard.libraries.new_library"
                         },
                         "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer/NMButton",
                         "on": {
@@ -266,7 +274,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Add a folder"
+                    "key": "dashboard.libraries.add_folder"
                   },
                   "items": [
                     {
@@ -274,7 +282,7 @@
                       "props": {
                         "action": "library_id",
                         "label": {
-                          "key": "Library",
+                          "key": "common.library",
                           "values": {}
                         },
                         "options": [
@@ -296,7 +304,7 @@
                       "props": {
                         "action": "folder_path",
                         "label": {
-                          "key": "Folder path",
+                          "key": "dashboard.libraries.folder_path",
                           "values": {}
                         },
                         "value": "",
@@ -308,7 +316,7 @@
                       "props": {
                         "action": "folder_driver_id",
                         "label": {
-                          "key": "Folder driver",
+                          "key": "dashboard.libraries.folder_driver",
                           "values": {}
                         },
                         "options": [],
@@ -320,7 +328,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Add a folder"
+                          "key": "dashboard.libraries.add_folder"
                         },
                         "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~2/NMButton",
                         "on": {
@@ -347,7 +355,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Remove a folder"
+                    "key": "dashboard.libraries.remove_folder"
                   },
                   "items": [
                     {
@@ -355,7 +363,7 @@
                       "props": {
                         "action": "remove_library_id",
                         "label": {
-                          "key": "Library",
+                          "key": "common.library",
                           "values": {}
                         },
                         "options": [
@@ -377,7 +385,7 @@
                       "props": {
                         "action": "remove_folder_id",
                         "label": {
-                          "key": "Folder",
+                          "key": "common.folder",
                           "values": {}
                         },
                         "options": [],
@@ -389,7 +397,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Remove a folder"
+                          "key": "dashboard.libraries.remove_folder"
                         },
                         "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~3/NMButton",
                         "on": {
@@ -416,7 +424,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Move an item"
+                    "key": "dashboard.libraries.move_item"
                   },
                   "items": [
                     {
@@ -424,7 +432,7 @@
                       "props": {
                         "action": "item_id",
                         "label": {
-                          "key": "Item id",
+                          "key": "dashboard.libraries.item_id",
                           "values": {}
                         },
                         "value": 0,
@@ -436,7 +444,7 @@
                       "props": {
                         "action": "move_folder_id",
                         "label": {
-                          "key": "Target folder",
+                          "key": "dashboard.libraries.target_folder",
                           "values": {}
                         },
                         "options": [],
@@ -448,7 +456,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Move an item"
+                          "key": "dashboard.libraries.move_item"
                         },
                         "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~4/NMButton",
                         "on": {

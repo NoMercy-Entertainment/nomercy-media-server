@@ -30194,6 +30194,9 @@
           "version": {
             "type": "string",
             "nullable": true
+          },
+          "words": {
+            "$ref": "#/components/schemas/Translations"
           }
         },
         "additionalProperties": false
@@ -31343,6 +31346,9 @@
               "$ref": "#/components/schemas/PageSlot"
             },
             "nullable": true
+          },
+          "words": {
+            "$ref": "#/components/schemas/Translations"
           }
         },
         "additionalProperties": false
@@ -33671,6 +33677,9 @@
           },
           "change": {
             "$ref": "#/components/schemas/Change"
+          },
+          "words": {
+            "$ref": "#/components/schemas/Translations"
           }
         },
         "additionalProperties": false

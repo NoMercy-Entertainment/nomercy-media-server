@@ -5,7 +5,7 @@
     "incomplete-encodes"
   ],
   "title": {
-    "key": "Incomplete encodes"
+    "key": "nav.incomplete_encodes"
   },
   "slots": [
     {
@@ -32,32 +32,32 @@
             "columns": [
               {
                 "key": "title",
-                "label": "Title",
+                "label": "common.title",
                 "kind": "text"
               },
               {
                 "key": "media_id",
-                "label": "Media",
+                "label": "dashboard.encoder.media",
                 "kind": "number"
               },
               {
                 "key": "missing",
-                "label": "Missing renditions",
+                "label": "dashboard.encoder.missing_renditions",
                 "kind": "text"
               },
               {
                 "key": "attempts",
-                "label": "Attempts",
+                "label": "common.attempts",
                 "kind": "number"
               },
               {
                 "key": "last_error",
-                "label": "Last error",
+                "label": "dashboard.encoder.last_error",
                 "kind": "text"
               },
               {
                 "key": "last_seen_at",
-                "label": "Last seen",
+                "label": "common.last_seen",
                 "kind": "time"
               }
             ],
@@ -65,11 +65,11 @@
             "rowActions": [
               {
                 "key": "delete",
-                "label": "Remove record"
+                "label": "dashboard.encoder.remove_record"
               },
               {
                 "key": "retry",
-                "label": "Retry encode"
+                "label": "dashboard.encoder.retry_encode"
               }
             ],
             "sortBy": "last_seen_at",

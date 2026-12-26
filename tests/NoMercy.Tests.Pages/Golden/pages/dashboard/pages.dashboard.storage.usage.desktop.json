@@ -6,7 +6,7 @@
     "usage"
   ],
   "title": {
-    "key": "Storage usage"
+    "key": "dashboard.storage_usage.title"
   },
   "slots": [
     {
@@ -34,22 +34,22 @@
             "columns": [
               {
                 "key": "id",
-                "label": "Part",
+                "label": "dashboard.storage_usage.part",
                 "kind": "text"
               },
               {
                 "key": "group",
-                "label": "Group",
+                "label": "dashboard.storage_usage.group",
                 "kind": "text"
               },
               {
                 "key": "bytes",
-                "label": "Size",
+                "label": "common.size",
                 "kind": "size"
               },
               {
                 "key": "reclaimable",
-                "label": "Can be freed",
+                "label": "dashboard.storage_usage.can_be_freed",
                 "kind": "size"
               }
             ],
@@ -86,12 +86,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "size"
               }
             ],
@@ -122,7 +122,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "Clean up now"
+              "key": "dashboard.storage_usage.clean_up_now"
             },
             "items": [
               {
@@ -130,7 +130,7 @@
                 "props": {
                   "action": "include_hand_made_copies",
                   "label": {
-                    "key": "Include copies made by hand",
+                    "key": "dashboard.storage_usage.include_manual_copies",
                     "values": {}
                   },
                   "value": false,
@@ -141,7 +141,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "Clean up now"
+                    "key": "dashboard.storage_usage.clean_up_now"
                   },
                   "id": "/pages/dashboard/storage/usage/CleanupAction#NMContainer/NMButton",
                   "on": {
@@ -189,7 +189,7 @@
           "component": "NMContainer",
           "props": {
             "title": {
-              "key": "Nightly maintenance"
+              "key": "dashboard.storage_usage.nightly_maintenance"
             },
             "items": [
               {
@@ -197,7 +197,7 @@
                 "props": {
                   "action": "database_hour",
                   "label": {
-                    "key": "Database maintenance hour",
+                    "key": "dashboard.storage_usage.database_maintenance_hour",
                     "values": {}
                   },
                   "value": 0,
@@ -209,7 +209,7 @@
                 "props": {
                   "action": "failed_job_retention_days",
                   "label": {
-                    "key": "Keep failed jobs (days)",
+                    "key": "dashboard.storage_usage.failed_job_days",
                     "values": {}
                   },
                   "value": 0,
@@ -221,7 +221,7 @@
                 "props": {
                   "action": "backup_retain_count",
                   "label": {
-                    "key": "Backups to keep",
+                    "key": "dashboard.storage_usage.backups_to_keep",
                     "values": {}
                   },
                   "value": 0,
@@ -233,7 +233,7 @@
                 "props": {
                   "action": "image_cache_max_megabytes",
                   "label": {
-                    "key": "Image cache limit (MB)",
+                    "key": "dashboard.storage_usage.image_cache_limit",
                     "values": {}
                   },
                   "value": 0,
@@ -245,7 +245,7 @@
                 "props": {
                   "action": "image_cache_orphan_grace_days",
                   "label": {
-                    "key": "Orphaned image grace (days)",
+                    "key": "dashboard.storage_usage.orphaned_image_days",
                     "values": {}
                   },
                   "value": 0,
@@ -257,7 +257,7 @@
                 "props": {
                   "action": "image_cache_hour",
                   "label": {
-                    "key": "Image cache hour",
+                    "key": "dashboard.storage_usage.image_cache_hour",
                     "values": {}
                   },
                   "value": 0,
@@ -269,7 +269,7 @@
                 "props": {
                   "action": "backup_prune_hand_made_copies",
                   "label": {
-                    "key": "Prune copies made by hand",
+                    "key": "dashboard.storage_usage.prune_manual_copies",
                     "values": {}
                   },
                   "value": false,
@@ -280,7 +280,7 @@
                 "component": "NMButton",
                 "props": {
                   "default": {
-                    "key": "Nightly maintenance"
+                    "key": "dashboard.storage_usage.nightly_maintenance"
                   },
                   "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMButton",
                   "on": {

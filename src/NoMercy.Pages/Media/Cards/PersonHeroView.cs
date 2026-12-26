@@ -13,6 +13,7 @@ using System.Globalization;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Queries.People;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
@@ -20,7 +21,8 @@ namespace NoMercy.Pages.Media.Cards;
 public static class PersonHeroView
 {
     public const string KnownForTitle = "person.known_for";
-    public const string CreditsTitle = "person.credits";
+    public const string CreditsTitle = "person.known_credits";
+    public const string BiographyTitle = "library.base.biography";
     public const string GenderTitle = "person.gender";
     public const string BirthdayTitle = "person.birthday";
     public const string PlaceOfBirthTitle = "person.place_of_birth";
@@ -45,7 +47,20 @@ public static class PersonHeroView
         );
     }
 
-    public static NMInfoHero ToInfoHero(this PersonTitles titles)
+    // A desktop names the biography; on a phone and a tablet the text stands alone, as in today's app.
+    [Words(BiographyTitle)]
+    private static NMOverview BiographyOf(PersonFacts facts, Screen screen)
+    {
+        NMOverview biography = NMOverview.From(facts.Biography);
+
+        return screen switch
+        {
+            Screen.Desktop => biography.WithTitle(BiographyTitle),
+            _ => biography,
+        };
+    }
+
+    public static NMInfoHero ToInfoHero(this PersonTitles titles, Screen screen, ViewerTexts texts)
     {
         PersonFacts facts = titles.Person.Facts;
         PageCard card = PageCard.From(facts);
@@ -61,8 +76,8 @@ public static class PersonHeroView
                 TitleActions.More(TitleActions.Edit(PersonLinks.EditPage(facts.Id))),
             ])
             .WithInfo([
-                DetailsOf(titles.Person),
-                NMOverview.From(facts.Biography),
+                DetailsOf(titles.Person, texts),
+                BiographyOf(facts, screen),
             ])
             .WithExtra(new NMContainer().WithLayout(ContainerLayout.Column).WithItems(Work(titles)))
             .WithShows(card.Shows);
@@ -128,11 +143,11 @@ public static class PersonHeroView
             );
 
     [Words(KnownForTitle, CreditsTitle, GenderTitle, BirthdayTitle, PlaceOfBirthTitle)]
-    private static NMDetails DetailsOf(PersonRecord person) =>
+    private static NMDetails DetailsOf(PersonRecord person, ViewerTexts texts) =>
         new NMDetails().WithItems([
             new("known-for", KnownForTitle, person.Facts.KnownForDepartment),
             new("credits", CreditsTitle, $"{person.Credits.Count}"),
-            new("gender", GenderTitle, GenderOf(person.Gender)),
+            new("gender", GenderTitle, GenderOf(person.Gender, texts)),
             new(
                 "birthday",
                 BirthdayTitle,
@@ -143,12 +158,12 @@ public static class PersonHeroView
             new("place-of-birth", PlaceOfBirthTitle, person.Facts.PlaceOfBirth),
         ]);
 
-    private static string? GenderOf(TmdbGender gender) =>
+    private static string? GenderOf(TmdbGender gender, ViewerTexts texts) =>
         gender switch
         {
-            TmdbGender.Female => "Female",
-            TmdbGender.Male => "Male",
-            TmdbGender.NonBinary => "Non-binary",
+            TmdbGender.Female => texts.Of("person.female"),
+            TmdbGender.Male => texts.Of("person.male"),
+            TmdbGender.NonBinary => texts.Of("person.non_binary"),
             _ => null,
         };
 }

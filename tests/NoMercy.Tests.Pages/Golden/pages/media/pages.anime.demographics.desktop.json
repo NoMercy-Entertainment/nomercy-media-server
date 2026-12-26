@@ -36,7 +36,7 @@
                   "link": "/anime/demographics/2",
                   "numberOfItems": 1,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 1
                     }
@@ -66,7 +66,7 @@
                   "link": "/anime/demographics/1",
                   "numberOfItems": 1,
                   "subtitle": {
-                    "key": "{count} items",
+                    "key": "library.base.item_count",
                     "values": {
                       "count": 1
                     }

@@ -29,7 +29,7 @@ public sealed record UserDataBody(string? PluginId, string? UserId);
 /// </summary>
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugins")]
-[Page("pages/dashboard/plugins/user-data", Title = "Plugin data about me")]
+[Page("pages/dashboard/plugins/user-data", Title = "dashboard.plugins.data_about_me")]
 public class PluginUserDataPageController(IPluginManager plugins, IPluginUserDataWrites userData)
     : MediaPage
 {
@@ -42,8 +42,10 @@ public class PluginUserDataPageController(IPluginManager plugins, IPluginUserDat
         PluginForms.Form(
             DeleteId,
             "/pages/dashboard/plugins/user-data/delete",
-            PluginForms.PluginChoice(plugins.GetInstalledPlugins().Select(plugin => (plugin.Id, plugin.Name))),
-            PluginForms.TextField("userId", "Account (empty is your own)", false)
+            PluginForms.PluginChoice(
+                plugins.GetInstalledPlugins().Select(plugin => (plugin.Id, plugin.Name))
+            ),
+            PluginForms.TextField("userId", "dashboard.plugins.account_or_own", false)
         );
 
     [HttpPost("delete")]
@@ -57,6 +59,6 @@ public class PluginUserDataPageController(IPluginManager plugins, IPluginUserDat
         Guid account = RowKeys.GuidOf(key);
         userData.Delete(User, PluginForms.PluginOf(body.PluginId), account).Ensure();
 
-        return Done("Everything this plugin held about that account is gone");
+        return Done("dashboard.plugins.account_data_deleted");
     }
 }

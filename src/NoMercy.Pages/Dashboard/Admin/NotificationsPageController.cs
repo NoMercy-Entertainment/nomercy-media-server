@@ -66,18 +66,18 @@ public sealed record NotificationForm
 /// <summary>The notice form of the server: one message to every user, or to one. Only a caller who may send notices reads it.</summary>
 [Authorize(Policy = MediaPermissionKeys.NotificationsSend)]
 [Tags("Dashboard Notifications")]
-[Page("pages/dashboard/notifications", Title = "Notifications")]
+[Page("pages/dashboard/notifications", Title = "nav.notifications")]
 public class NotificationsPageController(AdminQueries queries, INotificationWrites writes)
     : MediaPage
 {
     public const string SendId = "send-notification";
 
-    private static readonly (string Value, string Label)[] Types =
+    private static readonly (string Value, Text Label)[] Types =
     [
-        ("info", "Info"),
-        ("warning", "Warning"),
-        ("success", "Success"),
-        ("error", "Error"),
+        ("info", "dashboard.notifications.type_info"),
+        ("warning", "dashboard.notifications.type_warning"),
+        ("success", "dashboard.notifications.type_success"),
+        ("error", "common.error"),
     ];
 
     [Slot]
@@ -85,24 +85,26 @@ public class NotificationsPageController(AdminQueries queries, INotificationWrit
     [UpdateOn(When.PageLoad)]
     public async Task<NMContainer?> Compose() =>
         FormFields.Form(
-            "Send a notification",
+            "dashboard.notifications.send",
             UiActions.Request<NotificationsPageController>(SendId, nameof(Send)),
             FormFields.Choice(
                 "user_id",
-                "Send to",
+                "dashboard.notifications.send_to",
                 [
-                    (NotificationForm.Everyone, "Everyone"),
+                    (NotificationForm.Everyone, "dashboard.notifications.everyone"),
                     .. await Recipients(),
                 ]
             ),
-            FormFields.Text("title", "Title"),
-            FormFields.Text("body", "Message"),
-            FormFields.Choice("type", "Type", Types, Types[0].Value),
-            FormFields.Text("route", "Open in the app (optional)")
+            FormFields.Text("title", "common.title"),
+            FormFields.Text("body", "common.message"),
+            FormFields.Choice("type", "common.type", Types, Types[0].Value),
+            FormFields.Text("route", "dashboard.notifications.open_in_app")
         );
 
-    private async Task<IEnumerable<(string Value, string Label)>> Recipients() =>
-        (await queries.Users(Aborted)).Select(user => (user.Id.ToString(), user.Name));
+    private async Task<IEnumerable<(string Value, Text Label)>> Recipients() =>
+        (await queries.Users(Aborted)).Select(user =>
+            (user.Id.ToString(), Words.Verbatim(user.Name))
+        );
 
     [HttpPost("send")]
     public async Task<WriteAnswer> Send([FromBody] NotificationForm form)

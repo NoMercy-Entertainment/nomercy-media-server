@@ -12,7 +12,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using NoMercy.Api.Components;
 using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
@@ -20,6 +19,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Playlists;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 
@@ -187,7 +187,7 @@ internal static class PageDatabases
         ServiceCollection services = new();
         services.AddSingleton(client);
         services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
-        services.AddSingleton<IPageTexts, ServerTexts>();
+        services.AddSingleton<IPageTexts, PageTexts>();
 
         return new()
         {

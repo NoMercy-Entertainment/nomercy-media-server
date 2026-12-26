@@ -169,6 +169,6 @@ public sealed class SpecialsDataTests
         DashboardSlotReads
             .Strings(form)
             .Should()
-            .Contain(["New special", "/pages/dashboard/specials/create"]);
+            .Contain(["dashboard.specials.new_special", "/pages/dashboard/specials/create"]);
     }
 }

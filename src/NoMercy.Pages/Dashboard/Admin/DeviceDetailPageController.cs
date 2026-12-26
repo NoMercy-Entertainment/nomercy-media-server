@@ -26,7 +26,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>One device of this server and what it did. Only a caller who manages devices reads it.</summary>
 [Authorize(Policy = MediaPermissionKeys.DevicesManage)]
 [Tags("Dashboard Devices")]
-[Page("pages/dashboard/devices/{deviceId}", Title = "Device")]
+[Page("pages/dashboard/devices/{deviceId}", Title = "dashboard.system_info.device")]
 public class DeviceDetailPageController(
     AdminDetailQueries queries,
     ActivityFeedReader feed,

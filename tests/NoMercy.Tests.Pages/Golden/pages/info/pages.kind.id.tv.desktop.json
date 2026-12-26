@@ -89,7 +89,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Genres"
+                    "key": "info.genres"
                   },
                   "kind": "genre",
                   "items": [],
@@ -100,7 +100,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Writers"
+                    "key": "info.writers"
                   },
                   "kind": "writer",
                   "items": [],
@@ -111,7 +111,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Creators"
+                    "key": "info.creators"
                   },
                   "kind": "creator",
                   "items": [],
@@ -122,7 +122,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Directors"
+                    "key": "info.directors"
                   },
                   "kind": "director",
                   "items": [],
@@ -133,7 +133,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Keywords"
+                    "key": "info.keywords"
                   },
                   "kind": "keyword",
                   "items": [],
@@ -144,7 +144,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Networks"
+                    "key": "info.networks"
                   },
                   "kind": "network",
                   "items": [],
@@ -155,7 +155,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "Companies"
+                    "key": "info.companies"
                   },
                   "kind": "company",
                   "items": [],
@@ -166,7 +166,7 @@
                 "component": "NMTags",
                 "props": {
                   "header": {
-                    "key": "External links"
+                    "key": "library.base.external_links"
                   },
                   "items": [
                     {
@@ -192,7 +192,7 @@
                 "component": "NMCredit",
                 "props": {
                   "line": {
-                    "key": "Data provided by The Movie Database (TMDB)."
+                    "key": "info.tmdb_credit"
                   },
                   "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMCredit"
                 }
@@ -512,7 +512,7 @@
           "component": "NMCarousel",
           "props": {
             "title": {
-              "key": "Backdrops"
+              "key": "info.backdrops"
             },
             "items": [
               {

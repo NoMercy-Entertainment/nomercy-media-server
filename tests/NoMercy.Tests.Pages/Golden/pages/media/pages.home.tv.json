@@ -4,7 +4,7 @@
     "home"
   ],
   "title": {
-    "key": "Home"
+    "key": "nav.home"
   },
   "slots": [
     {
@@ -88,7 +88,7 @@
           "props": {
             "moreLink": "/genres/28",
             "moreLinkText": {
-              "key": "Show All"
+              "key": "components.carousel.show_all"
             },
             "title": "Action",
             "items": [

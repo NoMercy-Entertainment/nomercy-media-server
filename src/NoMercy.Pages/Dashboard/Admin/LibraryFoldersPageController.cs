@@ -26,7 +26,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The folders one library reads, each with the driver that holds it. Only a caller who manages libraries reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Libraries")]
-[Page("pages/dashboard/libraries/{libraryId}", Title = "Library folders")]
+[Page("pages/dashboard/libraries/{libraryId}", Title = "dashboard.libraries.folders")]
 public class LibraryFoldersPageController(
     AdminDetailQueries queries,
     ILibraryFormWrites writes,
@@ -43,8 +43,8 @@ public class LibraryFoldersPageController(
 
     private static readonly IReadOnlyList<Column<LibraryFolderRow>> Columns =
     [
-        new("path", "Path", ColumnKind.Text, row => row.Path),
-        new("driver", "Driver", ColumnKind.Text, row => row.Driver),
+        new("path", "dashboard.libraries.path", ColumnKind.Text, row => row.Path),
+        new("driver", "dashboard.storage.driver", ColumnKind.Text, row => row.Driver),
     ];
 
     protected override string RowPrefix => "folder_";
@@ -52,17 +52,24 @@ public class LibraryFoldersPageController(
     protected override Change ActionChange { get; } = Change.Of<Library>();
 
     protected override IReadOnlyList<RowAction<LibraryFolderRow>> Actions =>
-        [new(RemoveFolder, "Remove folder", MediaPermissionKeys.LibraryManage, async (key, ct) =>
-            {
-                string[] parts = key.Split(Divider, 2);
-                (
-                    await writes.RemoveFolder(
-                        RowKeys.UlidOf(parts[0]),
-                        RowKeys.UlidOf(parts[^1]),
-                        ct
-                    )
-                ).OrThrow();
-            })];
+        [
+            new(
+                RemoveFolder,
+                "dashboard.libraries.remove_folder",
+                MediaPermissionKeys.LibraryManage,
+                async (key, ct) =>
+                {
+                    string[] parts = key.Split(Divider, 2);
+                    (
+                        await writes.RemoveFolder(
+                            RowKeys.UlidOf(parts[0]),
+                            RowKeys.UlidOf(parts[^1]),
+                            ct
+                        )
+                    ).OrThrow();
+                }
+            ),
+        ];
 
     [Slot]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
@@ -84,17 +91,17 @@ public class LibraryFoldersPageController(
     [UpdateOn(When.PageLoad)]
     public async Task<NMContainer?> AddContent(Ulid libraryId) =>
         FormFields.Form(
-            "Add a folder",
+            "dashboard.libraries.add_folder",
             UiActions.Request<LibraryFoldersPageController>(
                 AddFolderId,
                 nameof(AddFolder),
                 null,
                 libraryId
             ),
-            FormFields.Text("folder_path", "Folder path"),
+            FormFields.Text("folder_path", "dashboard.libraries.folder_path"),
             FormFields.Choice(
                 "folder_driver_id",
-                "Folder driver",
+                "dashboard.libraries.folder_driver",
                 ManageForms.DriverOptions(await drivers.List(Aborted))
             )
         );
@@ -111,7 +118,7 @@ public class LibraryFoldersPageController(
         List<LibraryFolderRow> folders = await queries.LibraryFolders(libraryId, Aborted);
 
         return FormFields.Form(
-            "Add content",
+            "dashboard.libraries.add_content",
             UiActions.Request<LibraryFoldersPageController>(
                 AddContentId,
                 nameof(AddContentFile),
@@ -120,11 +127,11 @@ public class LibraryFoldersPageController(
             ),
             FormFields.Choice(
                 "content_folder_id",
-                "Folder",
+                "common.folder",
                 folders.Select(folder => (folder.Id.ToString(), $"{folder.Path} ({folder.Driver})"))
             ),
-            FormFields.Text("content_path", "File or album path"),
-            FormFields.Number("content_match", "TMDB id (0 matches by file name)")
+            FormFields.Text("content_path", "dashboard.libraries.content_path"),
+            FormFields.Number("content_match", "dashboard.libraries.tmdb_id_or_match")
         );
     }
 
@@ -132,13 +139,13 @@ public class LibraryFoldersPageController(
     public async Task<WriteAnswer> AddContentFile(Ulid libraryId, [FromBody] ContentForm form)
     {
         (await content.Add(form.ToNewContent(libraryId), Aborted)).OrThrow();
-        return await Changed("Content added");
+        return await Changed("dashboard.libraries.content_added");
     }
 
     [HttpPost("folders")]
     public async Task<WriteAnswer> AddFolder(Ulid libraryId, [FromBody] FolderForm form)
     {
         (await writes.AddFolder(libraryId, form.ToNewFolder(), Aborted)).OrThrow();
-        return await Changed("Folder added");
+        return await Changed("dashboard.libraries.folder_added");
     }
 }

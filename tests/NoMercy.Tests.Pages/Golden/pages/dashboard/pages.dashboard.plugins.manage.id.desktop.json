@@ -7,7 +7,7 @@
     "<id-1>"
   ],
   "title": {
-    "key": "Plugin"
+    "key": "common.plugin"
   },
   "slots": [
     {
@@ -36,12 +36,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Setting",
+                "label": "common.setting",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "text"
               }
             ],
@@ -161,7 +161,7 @@
             "columns": [
               {
                 "key": "version",
-                "label": "Version",
+                "label": "common.version",
                 "kind": "text"
               }
             ],
@@ -199,22 +199,22 @@
             "columns": [
               {
                 "key": "kind",
-                "label": "Kind",
+                "label": "common.kind",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "text"
               },
               {
                 "key": "reason",
-                "label": "Reason",
+                "label": "common.reason",
                 "kind": "text"
               },
               {
                 "key": "state",
-                "label": "State",
+                "label": "common.state",
                 "kind": "text"
               }
             ],
@@ -222,15 +222,15 @@
             "rowActions": [
               {
                 "key": "revoke",
-                "label": "Revoke"
+                "label": "common.revoke"
               },
               {
                 "key": "allow",
-                "label": "Grant"
+                "label": "dashboard.plugins.grant"
               },
               {
                 "key": "deny",
-                "label": "Deny"
+                "label": "dashboard.plugins.deny"
               }
             ],
             "sortBy": "kind",
@@ -273,17 +273,17 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Screen",
+                "label": "dashboard.plugins.screen",
                 "kind": "text"
               },
               {
                 "key": "section",
-                "label": "Section",
+                "label": "dashboard.plugins.section",
                 "kind": "text"
               },
               {
                 "key": "link",
-                "label": "Link",
+                "label": "dashboard.plugins.link",
                 "kind": "text"
               }
             ],
@@ -319,7 +319,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Enable"
+                    "key": "common.enable"
                   },
                   "items": [
                     {
@@ -327,7 +327,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Plugin id",
+                          "key": "dashboard.plugins.plugin_id",
                           "values": {}
                         },
                         "value": "<id-1>",
@@ -338,7 +338,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Enable"
+                          "key": "common.enable"
                         },
                         "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer/NMButton",
                         "on": {
@@ -365,7 +365,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Disable"
+                    "key": "common.disable"
                   },
                   "items": [
                     {
@@ -373,7 +373,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Plugin id",
+                          "key": "dashboard.plugins.plugin_id",
                           "values": {}
                         },
                         "value": "<id-1>",
@@ -384,7 +384,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Disable"
+                          "key": "common.disable"
                         },
                         "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~2/NMButton",
                         "on": {
@@ -411,7 +411,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Restart"
+                    "key": "common.restart"
                   },
                   "items": [
                     {
@@ -419,7 +419,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Plugin id",
+                          "key": "dashboard.plugins.plugin_id",
                           "values": {}
                         },
                         "value": "<id-1>",
@@ -430,7 +430,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Restart"
+                          "key": "common.restart"
                         },
                         "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~3/NMButton",
                         "on": {
@@ -457,7 +457,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Approve"
+                    "key": "dashboard.plugins.approve"
                   },
                   "items": [
                     {
@@ -465,7 +465,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Plugin id",
+                          "key": "dashboard.plugins.plugin_id",
                           "values": {}
                         },
                         "value": "<id-1>",
@@ -476,7 +476,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Approve"
+                          "key": "dashboard.plugins.approve"
                         },
                         "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~4/NMButton",
                         "on": {
@@ -503,7 +503,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Consent to what it asks"
+                    "key": "dashboard.plugins.give_consent"
                   },
                   "items": [
                     {
@@ -511,7 +511,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Plugin id",
+                          "key": "dashboard.plugins.plugin_id",
                           "values": {}
                         },
                         "value": "<id-1>",
@@ -522,7 +522,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Consent to what it asks"
+                          "key": "dashboard.plugins.give_consent"
                         },
                         "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~5/NMButton",
                         "on": {
@@ -549,7 +549,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Withdraw consent"
+                    "key": "dashboard.plugins.withdraw_consent"
                   },
                   "items": [
                     {
@@ -557,7 +557,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Plugin id",
+                          "key": "dashboard.plugins.plugin_id",
                           "values": {}
                         },
                         "value": "<id-1>",
@@ -568,7 +568,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Withdraw consent"
+                          "key": "dashboard.plugins.withdraw_consent"
                         },
                         "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~6/NMButton",
                         "on": {
@@ -595,7 +595,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Update"
+                    "key": "common.update"
                   },
                   "items": [
                     {
@@ -603,7 +603,7 @@
                       "props": {
                         "action": "id",
                         "label": {
-                          "key": "Plugin id",
+                          "key": "dashboard.plugins.plugin_id",
                           "values": {}
                         },
                         "value": "<id-1>",
@@ -615,7 +615,7 @@
                       "props": {
                         "action": "version",
                         "label": {
-                          "key": "Version, empty for the newest",
+                          "key": "dashboard.plugins.version_or_newest",
                           "values": {}
                         },
                         "value": "",
@@ -626,7 +626,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Update"
+                          "key": "common.update"
                         },
                         "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~7/NMButton",
                         "on": {

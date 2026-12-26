@@ -27,17 +27,17 @@ namespace NoMercy.Pages.Dashboard.Logs;
 /// The level and type filters are slots of the same page.</summary>
 [Authorize(Policy = MediaPermissionKeys.LogsRead)]
 [Tags("Dashboard Logs")]
-[Page("pages/dashboard/logs", Title = "Logs")]
+[Page("pages/dashboard/logs", Title = "nav.logs")]
 public class LogsPageController(ILogSource source, DashboardTableSettings settings) : MediaPage
 {
     private static readonly TableSort Newest = new() { Key = "time", Descending = true };
 
     private static readonly IReadOnlyList<Column<(int Index, LogEntry Entry)>> Columns =
     [
-        new("time", "Time", ColumnKind.Time, line => Raw.Time(line.Entry.Time)),
-        new("level", "Level", ColumnKind.State, line => line.Entry.Level),
-        new("type", "Type", ColumnKind.Text, line => line.Entry.Type),
-        new("message", "Message", ColumnKind.Text, line => line.Entry.Message),
+        new("time", "dashboard.logs.time", ColumnKind.Time, line => Raw.Time(line.Entry.Time)),
+        new("level", "dashboard.logs.level",ColumnKind.State, line => line.Entry.Level),
+        new("type", "common.type", ColumnKind.Text, line => line.Entry.Type),
+        new("message", "common.message",ColumnKind.Text, line => line.Entry.Message),
     ];
 
     [Slot]

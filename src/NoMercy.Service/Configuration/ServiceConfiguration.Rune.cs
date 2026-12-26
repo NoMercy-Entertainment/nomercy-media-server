@@ -12,7 +12,6 @@
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Hubs;
 using NoMercy.Api.WebSockets;
@@ -22,6 +21,7 @@ using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
+using NoMercy.Pages.Texts;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Capabilities;
 using NoMercy.PluginSdk.Hub;
@@ -49,8 +49,12 @@ public static partial class ServiceConfiguration
     // Rune pages (the home page) beside the existing endpoints; their filters touch only Rune answers.
     private static void ConfigureRune(IMvcBuilder mvc)
     {
-        // A slot address is the engine's own; Swagger lists the page, not its slots.
-        mvc.AddRune(options => options.DescribeSlots = false);
+        mvc.AddRune(options =>
+        {
+            // A slot address is the engine's own; Swagger lists the page, not its slots.
+            options.DescribeSlots = false;
+            options.Words = AppWords.Everywhere;
+        });
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
         mvc.Services.AddPages();
         ConfigurePageSources(mvc.Services);
@@ -64,7 +68,6 @@ public static partial class ServiceConfiguration
         );
         mvc.Services.AddScoped<IFrameFacts, ServerFrameFacts>();
         ConfigureRuneChanges(mvc.Services);
-        mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
         ConfigureRealtimeParts(mvc.Services);
     }
 

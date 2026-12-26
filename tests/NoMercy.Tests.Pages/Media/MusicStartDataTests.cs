@@ -13,13 +13,13 @@ using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using NoMercy.Api.Components;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media;
 using NoMercy.Pages.Media.Music;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -198,10 +198,11 @@ public class MusicStartDataTests
 
     private static MusicStartPageController Page(
         BudgetDatabase database,
-        HashSet<string>? abilities = null
+        HashSet<string>? abilities = null,
+        string language = "en"
     )
     {
-        ClientInfo client = PageDatabases.Client(Screen.Desktop);
+        ClientInfo client = PageDatabases.Client(Screen.Desktop, language);
         ClientInfo shown = new(
             client.Account,
             new(Screen.Desktop, Input.Pointer, abilities ?? []),
@@ -211,7 +212,7 @@ public class MusicStartDataTests
         ServiceCollection services = new();
         services.AddSingleton(shown);
         services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(shown));
-        services.AddSingleton<IPageTexts, ServerTexts>();
+        services.AddSingleton<IPageTexts, PageTexts>();
 
         return new(new MusicQueries(database))
         {
@@ -316,9 +317,7 @@ public class MusicStartDataTests
     [Fact]
     public async Task Translations_InDutch_HoldTheFavoriteTitlesAndTheTrackCountLines()
     {
-        PageWordsTests.Speak("nl");
-
-        Translations answer = await Page(Database).Translations();
+        Translations answer = await Page(Database, language: "nl").Translations();
 
         Assert.Equal("Favoriete Artiesten", answer.Texts["music.favorite_artists"]);
         Assert.Equal("Favoriete Albums", answer.Texts["music.favorite_albums"]);

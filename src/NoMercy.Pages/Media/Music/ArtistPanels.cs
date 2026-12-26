@@ -19,11 +19,11 @@ namespace NoMercy.Pages.Media.Music;
 /// <summary>The tabs under the banner of an artist on a desktop: each has the cover beside its own content.</summary>
 public static class ArtistPanels
 {
-    public const string HomeTitle = "Home";
-    public const string AlbumsTitle = "Albums";
-    public const string FeaturedTitle = "Featured";
-    public const string PlaylistsTitle = "Playlists";
-    public const string AboutTitle = "About";
+    public const string HomeTitle = "nav.home";
+    public const string AlbumsTitle = "nav.albums";
+    public const string FeaturedTitle = "music.featured";
+    public const string PlaylistsTitle = "music.playlists";
+    public const string AboutTitle = "music.about";
     public const string MostPlayedTitle = "music.your_most_played";
     public const string AllSongsTitle = "music.all_songs";
     public const string GuestsTitle = "music.featured_artists";

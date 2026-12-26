@@ -24,7 +24,8 @@ public sealed record FrameAnswer(
     IReadOnlyList<string> Routes,
     IReadOnlyList<string> Components,
     IReadOnlyList<string> UpdateOn,
-    string Version
+    string Version,
+    Translations? Words = null
 );
 
 /// <summary>One part of the frame, in its order. A title of null draws no heading.</summary>

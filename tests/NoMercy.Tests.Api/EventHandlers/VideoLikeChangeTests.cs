@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using Moq;
-using NoMercy.Api.Components;
 using NoMercy.Api.EventHandlers;
 using NoMercy.Events;
 using NoMercy.Events.Media;

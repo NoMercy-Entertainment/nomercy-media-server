@@ -27,7 +27,7 @@
           "props": {
             "layout": "banner",
             "kind": {
-              "key": "Artist"
+              "key": "common.artist"
             },
             "title": "Aria North",
             "cover": "/images/music/aria-wide.jpg",
@@ -138,7 +138,7 @@
                     "spacing": 32
                   },
                   "title": {
-                    "key": "Home"
+                    "key": "nav.home"
                   },
                   "items": [
                     {
@@ -356,7 +356,7 @@
                                       {
                                         "id": "album",
                                         "title": {
-                                          "key": "Go to album"
+                                          "key": "components.context_menu.go_to_album"
                                         },
                                         "icon": "disk",
                                         "action": {
@@ -519,7 +519,7 @@
                                       {
                                         "id": "album",
                                         "title": {
-                                          "key": "Go to album"
+                                          "key": "components.context_menu.go_to_album"
                                         },
                                         "icon": "disk",
                                         "action": {
@@ -663,7 +663,7 @@
                                       {
                                         "id": "album",
                                         "title": {
-                                          "key": "Go to album"
+                                          "key": "components.context_menu.go_to_album"
                                         },
                                         "icon": "disk",
                                         "action": {
@@ -807,7 +807,7 @@
                                       {
                                         "id": "album",
                                         "title": {
-                                          "key": "Go to album"
+                                          "key": "components.context_menu.go_to_album"
                                         },
                                         "icon": "disk",
                                         "action": {
@@ -951,7 +951,7 @@
                                       {
                                         "id": "album",
                                         "title": {
-                                          "key": "Go to album"
+                                          "key": "components.context_menu.go_to_album"
                                         },
                                         "icon": "disk",
                                         "action": {
@@ -995,7 +995,7 @@
                     "spacing": 32
                   },
                   "title": {
-                    "key": "Albums"
+                    "key": "nav.albums"
                   },
                   "items": [
                     {
@@ -1143,7 +1143,7 @@
                     "spacing": 32
                   },
                   "title": {
-                    "key": "Featured"
+                    "key": "music.featured"
                   },
                   "items": [
                     {
@@ -1273,7 +1273,7 @@
                     "spacing": 32
                   },
                   "title": {
-                    "key": "Playlists"
+                    "key": "music.playlists"
                   },
                   "items": [
                     {
@@ -1403,7 +1403,7 @@
                     "spacing": 32
                   },
                   "title": {
-                    "key": "About"
+                    "key": "music.about"
                   },
                   "items": [
                     {

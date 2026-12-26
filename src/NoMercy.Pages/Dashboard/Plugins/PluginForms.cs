@@ -47,7 +47,7 @@ public static class PluginForms
 
     public static NMChoiceField PluginChoice(IEnumerable<(Ulid Id, string Name)> plugins) =>
         new NMChoiceField()
-            .WithLabel(FormFields.Label("Plugin"))
+            .WithLabel(FormFields.Label("common.plugin"))
             .WithOptions(
                 FormFields.Options(plugins.Select(plugin => (plugin.Id.ToString(), plugin.Name)))
             )

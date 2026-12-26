@@ -11,8 +11,10 @@
 
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Authorization;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media;
@@ -32,6 +34,10 @@ public abstract class MediaPage : PageController
     /// <summary>The random order this request asks for.</summary>
     protected RowOrder RowOrder =>
         new(ClientInfo.Account.UserId(), Request.Headers[RowOrder.Header]);
+
+    /// <summary>The words in the language of this viewer.</summary>
+    protected ViewerTexts Texts =>
+        new(HttpContext.RequestServices.GetRequiredService<IPageTexts>(), ClientInfo.Language);
 
     /// <summary>The title line of a page.</summary>
     protected static NMPageTitle TitleOf(Text words) => new NMPageTitle().WithTitle(words);

@@ -22,23 +22,27 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The backup sets of this server, beside GET /dashboard/backups. Only the owner reads them; the page loads once.</summary>
 [Authorize(Policy = MediaPermissionKeys.BackupsManage)]
 [Tags("Dashboard Backups")]
-[Page("pages/dashboard/backups", Title = "Backups")]
+[Page("pages/dashboard/backups", Title = "dashboard.backups.title")]
 public class BackupsPageController(IBackupSource backups, DashboardTableSettings settings)
     : DashboardPage
 {
-    public const string PendingRestoreLabel = "Restore waiting since";
-    public const string LastRestoreLabel = "Last restore";
+    public const string PendingRestoreLabel = "dashboard.backups.restore_waiting_since";
+    public const string LastRestoreLabel = "dashboard.backups.last_restore";
 
     private static readonly TableSort Newest = new() { Key = "created_at", Descending = true };
 
     private static readonly IReadOnlyList<Column<BackupRow>> Columns =
     [
-        new("created_at", "Made", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
-        new("reason", "Reason", ColumnKind.Text, row => row.Reason),
-        new("server_version", "Version", ColumnKind.Text, row => row.ServerVersion),
-        new("size", "Size", ColumnKind.Size, row => Raw.Number(row.SizeBytes)),
-        new("databases", "Databases", ColumnKind.Number, row => Raw.Number(row.DatabaseCount)),
-        new("config_files", "Settings files", ColumnKind.Number, row =>
+        new("created_at", "dashboard.backups.made", ColumnKind.Time, row =>
+            Raw.Time(row.CreatedAt)
+        ),
+        new("reason", "common.reason", ColumnKind.Text, row => row.Reason),
+        new("server_version", "common.version", ColumnKind.Text, row => row.ServerVersion),
+        new("size", "common.size", ColumnKind.Size, row => Raw.Number(row.SizeBytes)),
+        new("databases", "dashboard.backups.databases", ColumnKind.Number, row =>
+            Raw.Number(row.DatabaseCount)
+        ),
+        new("config_files", "dashboard.backups.settings_files", ColumnKind.Number, row =>
             Raw.Number(row.ConfigFileCount)
         ),
     ];

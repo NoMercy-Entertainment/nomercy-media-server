@@ -5,7 +5,7 @@
     "activity"
   ],
   "title": {
-    "key": "Activity"
+    "key": "nav.activity"
   },
   "slots": [
     {
@@ -22,7 +22,7 @@
           "props": {
             "variant": "secondary",
             "default": {
-              "key": "About this list"
+              "key": "dashboard.activity.about"
             },
             "id": "/pages/dashboard/activity/AboutButton#NMButton",
             "on": {
@@ -71,7 +71,7 @@
                   "options": [
                     {
                       "value": "true",
-                      "label": "Problems only"
+                      "label": "dashboard.activity.problems_only"
                     }
                   ],
                   "id": "/pages/dashboard/activity/Filters#filters/problems"
@@ -106,8 +106,8 @@
           "props": {
             "layout": "cards",
             "properties": {
-              "horizontalPadding": 0,
-              "verticalPadding": 0,
+              "horizontalPadding": 16,
+              "verticalPadding": 16,
               "spacing": 16
             },
             "items": [
@@ -217,12 +217,12 @@
           "component": "NMDrawer",
           "props": {
             "bodyText": {
-              "key": "You see the activity of every user and device on this server."
+              "key": "dashboard.activity.sees_everyone"
             },
             "position": "right",
             "size": "sm",
             "title": {
-              "key": "About this list"
+              "key": "dashboard.activity.about"
             },
             "id": "/pages/dashboard/activity/About#about"
           }

@@ -83,8 +83,8 @@ public class ArtistPanelsTests
 
         main.Select(panel => panel.Title?.Key)
             .Should()
-            .Equal("Home", "Albums", "Featured", "Playlists", "About");
-        other.Select(panel => panel.Title?.Key).Should().NotContain("Playlists");
+            .Equal("nav.home", "nav.albums", "music.featured", "music.playlists", "music.about");
+        other.Select(panel => panel.Title?.Key).Should().NotContain("music.playlists");
     }
 
     [Fact]

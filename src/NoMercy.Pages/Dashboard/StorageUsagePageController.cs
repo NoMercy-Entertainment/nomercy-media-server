@@ -32,7 +32,7 @@ public sealed record CleanupForm
 /// <summary>What the server's data uses on disk, a clean-up and the settings of the nightly maintenance. Only a caller who manages storage reaches it.</summary>
 [Authorize(Policy = MediaPermissionKeys.StorageManage)]
 [Tags("Dashboard Storage Usage")]
-[Page("pages/dashboard/storage/usage", Title = "Storage usage")]
+[Page("pages/dashboard/storage/usage", Title = "dashboard.storage_usage.title")]
 public class StorageUsagePageController(IStorageUsage usage) : StatusPage
 {
     public const string CleanupId = "cleanup";
@@ -42,10 +42,10 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
 
     private static readonly IReadOnlyList<Column<UsagePart>> Columns =
     [
-        new("id", "Part", ColumnKind.Text, row => row.Id),
-        new("group", "Group", ColumnKind.Text, row => row.Group),
-        new("bytes", "Size", ColumnKind.Size, row => Raw.Number(row.Bytes)),
-        new("reclaimable", "Can be freed", ColumnKind.Size, row =>
+        new("id", "dashboard.storage_usage.part", ColumnKind.Text, row => row.Id),
+        new("group", "dashboard.storage_usage.group", ColumnKind.Text, row => row.Group),
+        new("bytes", "common.size", ColumnKind.Size, row => Raw.Number(row.Bytes)),
+        new("reclaimable", "dashboard.storage_usage.can_be_freed", ColumnKind.Size, row =>
             Raw.Number(row.ReclaimableBytes)
         ),
     ];
@@ -74,7 +74,10 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
         return Facts(MediaPermissionKeys.StorageManage, ColumnKind.Size, () =>
             report.FreeDiskBytes switch
             {
-                { } free => [new("free", "Free disk space", Raw.Number(free))],
+                { } free =>
+                [
+                    new("free", "dashboard.storage_usage.free_disk_space", Raw.Number(free)),
+                ],
                 null => [],
             }
         );
@@ -85,9 +88,12 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
     [UpdateOn(When.PageLoad)]
     public NMContainer CleanupAction() =>
         FormFields.Form(
-            "Clean up now",
+            "dashboard.storage_usage.clean_up_now",
             UiActions.Request<StorageUsagePageController>(CleanupId, nameof(Cleanup)),
-            FormFields.Toggle("include_hand_made_copies", "Include copies made by hand")
+            FormFields.Toggle(
+                "include_hand_made_copies",
+                "dashboard.storage_usage.include_manual_copies"
+            )
         );
 
     [Slot]
@@ -98,40 +104,64 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
         StorageSettingsPatch now = usage.Settings();
 
         return FormFields.Form(
-            "Nightly maintenance",
+            "dashboard.storage_usage.nightly_maintenance",
             UiActions.Request<StorageUsagePageController>(SaveId, nameof(Save)),
-            FormFields.Number("database_hour", "Database maintenance hour", now.DatabaseHour ?? 0),
+            [
+                .. RetentionFields(now),
+                .. ImageCacheFields(now),
+            ]
+        );
+    }
+
+    private static IComponent[] RetentionFields(StorageSettingsPatch now) =>
+        [
+            FormFields.Number(
+                "database_hour",
+                "dashboard.storage_usage.database_maintenance_hour",
+                now.DatabaseHour ?? 0
+            ),
             FormFields.Number(
                 "failed_job_retention_days",
-                "Keep failed jobs (days)",
+                "dashboard.storage_usage.failed_job_days",
                 now.FailedJobRetentionDays ?? 0
             ),
-            FormFields.Number("backup_retain_count", "Backups to keep", now.BackupRetainCount ?? 0),
+            FormFields.Number(
+                "backup_retain_count",
+                "dashboard.storage_usage.backups_to_keep",
+                now.BackupRetainCount ?? 0
+            ),
+        ];
+
+    private static IComponent[] ImageCacheFields(StorageSettingsPatch now) =>
+        [
             FormFields.Number(
                 "image_cache_max_megabytes",
-                "Image cache limit (MB)",
+                "dashboard.storage_usage.image_cache_limit",
                 now.ImageCacheMaxMegabytes ?? 0
             ),
             FormFields.Number(
                 "image_cache_orphan_grace_days",
-                "Orphaned image grace (days)",
+                "dashboard.storage_usage.orphaned_image_days",
                 now.ImageCacheOrphanGraceDays ?? 0
             ),
-            FormFields.Number("image_cache_hour", "Image cache hour", now.ImageCacheHour ?? 0),
+            FormFields.Number(
+                "image_cache_hour",
+                "dashboard.storage_usage.image_cache_hour",
+                now.ImageCacheHour ?? 0
+            ),
             FormFields.Toggle(
                 "backup_prune_hand_made_copies",
-                "Prune copies made by hand",
+                "dashboard.storage_usage.prune_manual_copies",
                 now.BackupPruneHandMadeCopies ?? false
-            )
-        );
-    }
+            ),
+        ];
 
     [HttpPost("cleanup")]
     public async Task<WriteAnswer> Cleanup([FromBody] CleanupForm form)
     {
         WriteResult<long> result = await usage.Cleanup(form.IncludeHandMadeCopies, Aborted);
         result.OrThrow();
-        return await Tell(Change.Of<UsageReport>(), "Cleanup done");
+        return await Tell(Change.Of<UsageReport>(), "dashboard.storage_usage.cleanup_done");
     }
 
     [HttpPost("save")]
@@ -139,6 +169,6 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
     {
         WriteResult<bool> result = await usage.Save(ClientInfo.Account.UserId(), settings, Aborted);
         result.OrThrow();
-        return await Tell(Change.Of<UsageReport>(), "Settings saved");
+        return await Tell(Change.Of<UsageReport>(), "dashboard.storage_usage.settings_saved");
     }
 }

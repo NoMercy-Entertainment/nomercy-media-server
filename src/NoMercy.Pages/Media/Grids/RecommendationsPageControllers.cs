@@ -54,7 +54,7 @@ public class RecommendedMoviesPageController(
 {
     protected override string Kind => MediaTypes.MovieMediaType;
     protected override string GridId => "recommendations-movies";
-    protected override Text GridTitle => "Recommended Movies";
+    protected override Text GridTitle => "library.recommended.movies";
 }
 
 /// <summary>The recommended shows as a Rune page, beside today's GET /dashboard/recommendations/tv.</summary>
@@ -67,7 +67,7 @@ public class RecommendedTvPageController(
 {
     protected override string Kind => MediaTypes.TvMediaType;
     protected override string GridId => "recommendations-tv";
-    protected override Text GridTitle => "Recommended TV Shows";
+    protected override Text GridTitle => "library.recommended.tv_shows";
 }
 
 /// <summary>The recommended anime as a Rune page, beside today's GET /dashboard/recommendations/anime.</summary>
@@ -80,5 +80,5 @@ public class RecommendedAnimePageController(
 {
     protected override string Kind => MediaTypes.AnimeMediaType;
     protected override string GridId => "recommendations-anime";
-    protected override Text GridTitle => "Recommended Anime";
+    protected override Text GridTitle => "library.recommended.anime";
 }

@@ -32,14 +32,15 @@ public sealed record DropFolderForm
 /// <summary>Intake settings beside GET /dashboard/intake: the drop folder, the token state and the webhook address.</summary>
 [Authorize(Policy = MediaPermissionKeys.IntakeManage)]
 [Tags("Dashboard Intake")]
-[Page("pages/dashboard/intake", Title = "Intake")]
+[Page("pages/dashboard/intake", Title = "nav.intake")]
 public class IntakePageController(IIntakeWrites intake) : DashboardPage
 {
     public const string WebhookPath = "api/v1/intake/webhook";
     public const string WebhookHeader = "X-Intake-Token";
     public const string FolderId = "drop-folder";
     public const string RotateId = "rotate-token";
-    public const string TokenIssued = "New token: {token}";
+    public const string TokenIssued = "dashboard.intake.new_token";
+    private const string DropFolderLabel = "dashboard.intake.drop_folder";
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -61,9 +62,9 @@ public class IntakePageController(IIntakeWrites intake) : DashboardPage
 
         IntakeState state = await intake.State(Aborted);
         return FormFields.Form(
-            "Drop folder",
+            DropFolderLabel,
             UiActions.Request<IntakePageController>(FolderId, nameof(SetDropFolder)),
-            FormFields.Text("path", "Drop folder", state.DropFolder ?? string.Empty)
+            FormFields.Text("path", DropFolderLabel, state.DropFolder ?? string.Empty)
         );
     }
 
@@ -74,7 +75,7 @@ public class IntakePageController(IIntakeWrites intake) : DashboardPage
         ClientInfo.Account.Can(MediaPermissionKeys.IntakeManage) switch
         {
             true => FormFields.Form(
-                "Webhook token",
+                "dashboard.intake.webhook_token",
                 UiActions.Request<IntakePageController>(RotateId, nameof(RotateToken))
             ),
             false => null,
@@ -97,9 +98,9 @@ public class IntakePageController(IIntakeWrites intake) : DashboardPage
 
     private static IEnumerable<FactRow> Facts(IntakeState state) =>
         [
-            new("drop_folder", "Drop folder", state.DropFolder ?? string.Empty),
-            new("has_token", "Webhook token issued", Raw.Flag(state.HasToken)),
-            new("webhook_path", "Webhook path", WebhookPath),
-            new("webhook_header", "Webhook header", WebhookHeader),
+            new("drop_folder", DropFolderLabel, state.DropFolder ?? string.Empty),
+            new("has_token", "dashboard.intake.webhook_token_issued", Raw.Flag(state.HasToken)),
+            new("webhook_path", "dashboard.intake.webhook_path", WebhookPath),
+            new("webhook_header", "dashboard.intake.webhook_header", WebhookHeader),
         ];
 }

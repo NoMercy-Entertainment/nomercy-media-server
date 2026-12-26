@@ -53,7 +53,7 @@
                   "target": "/playlists/<id-1>",
                   "method": "DELETE",
                   "confirm": {
-                    "key": "Delete this list? Its titles stay in your library."
+                    "key": "library.base.delete_list_confirm"
                   }
                 },
                 "key": "delete"

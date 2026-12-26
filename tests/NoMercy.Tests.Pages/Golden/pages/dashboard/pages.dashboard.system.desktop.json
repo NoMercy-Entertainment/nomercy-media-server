@@ -5,7 +5,7 @@
     "system"
   ],
   "title": {
-    "key": "System"
+    "key": "nav.system"
   },
   "slots": [
     {
@@ -28,12 +28,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "text"
               }
             ],
@@ -108,12 +108,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "time"
               }
             ],
@@ -157,12 +157,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "state"
               }
             ],
@@ -216,12 +216,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "number"
               }
             ],
@@ -282,17 +282,17 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Disk",
+                "label": "dashboard.system_info.disk",
                 "kind": "text"
               },
               {
                 "key": "total",
-                "label": "Total",
+                "label": "dashboard.system_info.total",
                 "kind": "number"
               },
               {
                 "key": "available",
-                "label": "Available",
+                "label": "common.available",
                 "kind": "number"
               }
             ],
@@ -324,12 +324,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "number"
               }
             ],
@@ -380,37 +380,37 @@
             "columns": [
               {
                 "key": "codec",
-                "label": "Codec",
+                "label": "common.codec",
                 "kind": "text"
               },
               {
                 "key": "encoder",
-                "label": "Encoder",
+                "label": "common.encoder",
                 "kind": "text"
               },
               {
                 "key": "width",
-                "label": "Width",
+                "label": "common.width",
                 "kind": "number"
               },
               {
                 "key": "device",
-                "label": "Device",
+                "label": "dashboard.system_info.device",
                 "kind": "text"
               },
               {
                 "key": "fps",
-                "label": "Frames per second",
+                "label": "dashboard.jobs.fps",
                 "kind": "number"
               },
               {
                 "key": "speed",
-                "label": "Speed multiplier",
+                "label": "dashboard.system_info.speed_multiplier",
                 "kind": "number"
               },
               {
                 "key": "measured_at",
-                "label": "Measured",
+                "label": "common.measured",
                 "kind": "time"
               }
             ],
@@ -440,7 +440,7 @@
           "component": "NMButton",
           "props": {
             "default": {
-              "key": "Run the hardware benchmark"
+              "key": "dashboard.hardware.run_benchmark"
             },
             "id": "/pages/dashboard/system/BenchmarkRun#NMButton",
             "on": {

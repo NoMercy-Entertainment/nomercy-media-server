@@ -359,7 +359,7 @@ public sealed class DashboardMediaDataPagesTests
 
         WriteAnswer answer = await page.ProbeTitle(new() { DrivePath = DrivePath, Title = "2" });
 
-        answer.Message!.Key.Should().Contain("{audio} audio").And.Contain("{chapters} chapters");
+        answer.Message!.Key.Should().Be("dashboard.ripper.title_facts");
         JsonConvert
             .SerializeObject(answer.Message.Values)
             .Should()

@@ -199,7 +199,7 @@ public sealed class DashboardStorageDataTests
         DashboardSlotReads
             .Strings(form)
             .Should()
-            .Contain("New driver")
+            .Contain("dashboard.storage.new_driver")
             .And.Contain("Nas share")
             .And.Contain(UserDriver.ToString())
             .And.Contain("smb");

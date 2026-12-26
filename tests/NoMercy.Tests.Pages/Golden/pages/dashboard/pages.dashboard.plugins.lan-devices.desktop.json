@@ -6,7 +6,7 @@
     "lan-devices"
   ],
   "title": {
-    "key": "Plugin devices"
+    "key": "dashboard.plugins.devices"
   },
   "slots": [
     {
@@ -34,22 +34,22 @@
             "columns": [
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "plugin",
-                "label": "Plugin",
+                "label": "common.plugin",
                 "kind": "text"
               },
               {
                 "key": "created",
-                "label": "Added",
+                "label": "common.added",
                 "kind": "time"
               },
               {
                 "key": "revoked",
-                "label": "Revoked",
+                "label": "dashboard.plugins.revoked",
                 "kind": "state"
               }
             ],
@@ -57,7 +57,7 @@
             "rowActions": [
               {
                 "key": "revoke",
-                "label": "Revoke device"
+                "label": "dashboard.plugins.revoke_device"
               }
             ],
             "sortBy": "name",
@@ -92,7 +92,7 @@
                 "component": "NMChoiceField",
                 "props": {
                   "label": {
-                    "key": "Plugin",
+                    "key": "common.plugin",
                     "values": {}
                   },
                   "options": [],
@@ -107,7 +107,7 @@
                 "component": "NMTextField",
                 "props": {
                   "label": {
-                    "key": "Device name",
+                    "key": "dashboard.plugins.device_name",
                     "values": {}
                   },
                   "id": "/pages/dashboard/plugins/lan-devices/NewDevice#NMContainer/NMTextField",

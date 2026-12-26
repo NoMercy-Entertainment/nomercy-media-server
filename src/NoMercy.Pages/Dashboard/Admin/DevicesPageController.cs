@@ -32,7 +32,7 @@ public interface IDeviceOnline
 /// <summary>The devices of this server and the ones the "remove offline" action would remove. Only a caller who manages devices reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.DevicesManage)]
 [Tags("Dashboard Devices")]
-[Page("pages/dashboard/devices", Title = "Devices")]
+[Page("pages/dashboard/devices", Title = "nav.devices")]
 public class DevicesPageController(AdminQueries queries, IDeviceOnline online, IDeviceWrites writes)
     : ActionTablePage<DeviceRow, DevicesPageController>
 {
@@ -51,12 +51,15 @@ public class DevicesPageController(AdminQueries queries, IDeviceOnline online, I
             DeviceTable.RemoveOne(RemoveOne, writes),
             new(
                 RemoveOffline,
-                "Remove all offline devices",
+                "dashboard.devices.remove_all_offline",
                 MediaPermissionKeys.DevicesManage,
                 (_, ct) => writes.RemoveOffline(ct)
             ),
-            new(ClearLogs, "Clear activity logs", MediaPermissionKeys.DevicesManage, (_, ct) =>
-                writes.ClearLogs(ct)
+            new(
+                ClearLogs,
+                "dashboard.devices.clear_activity_logs",
+                MediaPermissionKeys.DevicesManage,
+                (_, ct) => writes.ClearLogs(ct)
             ),
         ];
 

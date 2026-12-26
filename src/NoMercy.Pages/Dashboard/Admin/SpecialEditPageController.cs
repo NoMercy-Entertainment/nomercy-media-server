@@ -75,7 +75,7 @@ public sealed record SpecialItemJson
 /// <summary>One special: its fields and its playlist, beside the old PATCH specials routes. Only a caller who manages specials sees or changes them.</summary>
 [Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
 [Tags("Dashboard Special Edit")]
-[Page("pages/dashboard/specials/{id}", Title = "Edit special")]
+[Page("pages/dashboard/specials/{id}", Title = "dashboard.specials.edit")]
 public class SpecialEditPageController(
     SpecialQueries queries,
     ISpecialWrites specials,
@@ -88,12 +88,12 @@ public class SpecialEditPageController(
     private static readonly TableView<SpecialItemRow> View = new(
         MediaPermissionKeys.SpecialsManage,
         [
-            new("order", "Order", ColumnKind.Number, row => Raw.Number(row.Order)),
-            new("media_type", "Type", ColumnKind.Text, row => row.MediaType),
-            new("title", "Title", ColumnKind.Text, row => row.Title),
-            new("show_title", "Show", ColumnKind.Text, row => row.ShowTitle),
-            new("year", "Year", ColumnKind.Number, row => Raw.Number(row.Year)),
-            new("available", "Available", ColumnKind.State, row => Raw.Flag(row.Available)),
+            new("order", "common.order", ColumnKind.Number, row => Raw.Number(row.Order)),
+            new("media_type", "common.type", ColumnKind.Text, row => row.MediaType),
+            new("title", "common.title", ColumnKind.Text, row => row.Title),
+            new("show_title", "dashboard.specials.show", ColumnKind.Text, row => row.ShowTitle),
+            new("year", "common.year", ColumnKind.Number, row => Raw.Number(row.Year)),
+            new("available", "common.available", ColumnKind.State, row => Raw.Flag(row.Available)),
         ],
         row => $"{row.MediaType}_{row.MediaId}",
         new() { Key = "order" }
@@ -115,12 +115,12 @@ public class SpecialEditPageController(
             _ => FormFields.Form(
                 Words.Verbatim(special.Title ?? string.Empty),
                 UiActions.Request<SpecialEditPageController>(SaveId, nameof(Save), null, id),
-                FormFields.Text("id", "Id", special.Id.ToString()),
-                FormFields.Text("title", "Title", special.Title ?? string.Empty),
-                FormFields.Text("overview", "Overview", special.Overview ?? string.Empty),
-                FormFields.Text("poster", "Poster", special.Poster ?? string.Empty),
-                FormFields.Text("backdrop", "Backdrop", special.Backdrop ?? string.Empty),
-                FormFields.Text("logo", "Logo", special.Logo ?? string.Empty)
+                FormFields.Text("id", "common.id", special.Id.ToString()),
+                FormFields.Text("title", "common.title", special.Title ?? string.Empty),
+                FormFields.Text("overview", "common.overview", special.Overview ?? string.Empty),
+                FormFields.Text("poster", "common.poster", special.Poster ?? string.Empty),
+                FormFields.Text("backdrop", "common.backdrop", special.Backdrop ?? string.Empty),
+                FormFields.Text("logo", "common.logo", special.Logo ?? string.Empty)
             ),
         };
     }
@@ -153,10 +153,14 @@ public class SpecialEditPageController(
         IReadOnlyList<SpecialItemRow> rows = await queries.Items(RowKeys.UlidOf(id), Aborted);
 
         return FormFields.Form(
-            "Playlist",
+            "common.playlist",
             UiActions.Request<SpecialEditPageController>(ItemsId, nameof(SaveItems), null, id),
-            FormFields.Text("id", "Id", id),
-            FormFields.Text("items", "Titles", JsonConvert.SerializeObject(rows.Select(JsonOf)))
+            FormFields.Text("id", "common.id", id),
+            FormFields.Text(
+                "items",
+                "dashboard.specials.titles",
+                JsonConvert.SerializeObject(rows.Select(JsonOf))
+            )
         );
     }
 
@@ -180,7 +184,7 @@ public class SpecialEditPageController(
 
         return await specials.Delete(id, Aborted) switch
         {
-            true => await Tell(Change.Of<Special>(), "Special deleted"),
+            true => await Tell(Change.Of<Special>(), "dashboard.specials.deleted"),
             false => throw new ServerError(ProblemCatalogue.Content.NotFound, "Special not found"),
         };
     }

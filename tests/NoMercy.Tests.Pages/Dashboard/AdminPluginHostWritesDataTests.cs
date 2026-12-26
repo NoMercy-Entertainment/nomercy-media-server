@@ -46,7 +46,7 @@ public sealed class AdminPluginHostWritesDataTests
         public Task<PluginWrite> Add(string? name, string? url, CancellationToken ct)
         {
             Held.Add(new() { Name = name!, Url = url! });
-            return Task.FromResult(PluginWrite.Done("Repository added"));
+            return Task.FromResult(PluginWrite.Done("dashboard.plugins.repository_added"));
         }
 
         public Task<PluginWrite> Remove(string name, CancellationToken ct)

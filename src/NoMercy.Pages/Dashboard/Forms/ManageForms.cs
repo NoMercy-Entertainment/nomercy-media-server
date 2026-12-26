@@ -188,18 +188,18 @@ public static class ManageForms
         IEnumerable<(string Value, string Label)> libraries
     ) =>
         FormFields.Form(
-            "New user",
+            "dashboard.users.new_user",
             submit,
             [
-                FormFields.Text("id", "User id"),
-                FormFields.Text("email", "Email"),
-                FormFields.Text("name", "Name"),
-                FormFields.Toggle("allowed", "Allowed"),
-                FormFields.Toggle("audio_transcoding", "Audio transcoding"),
-                FormFields.Toggle("video_transcoding", "Video transcoding"),
-                FormFields.Toggle("no_transcoding", "No transcoding"),
-                FormFields.Toggle("manage", "Manager"),
-                FormFields.Toggle("owner", "Owner"),
+                FormFields.Text("id", "dashboard.users.user_id"),
+                FormFields.Text("email", "common.email"),
+                FormFields.Text("name", "common.name"),
+                FormFields.Toggle("allowed", "dashboard.users.allowed"),
+                FormFields.Toggle("audio_transcoding", "dashboard.users.audio_transcoding"),
+                FormFields.Toggle("video_transcoding", "dashboard.users.video_transcoding"),
+                FormFields.Toggle("no_transcoding", "dashboard.users.no_transcoding"),
+                FormFields.Toggle("manage", "dashboard.users.manager"),
+                FormFields.Toggle("owner", "dashboard.users.owner"),
                 .. libraries.Select(library =>
                     new NMToggleField()
                         .WithLabel(Words.Verbatim(library.Label))
@@ -211,16 +211,16 @@ public static class ManageForms
 
     public static NMContainer NewLibrary(
         UiAction submit,
-        IEnumerable<(string Value, string Label)> types,
+        IEnumerable<(string Value, Text Label)> types,
         IEnumerable<(string Value, string Label)> drivers
     ) =>
         FormFields.Form(
-            "New library",
+            "dashboard.libraries.new_library",
             submit,
-            FormFields.Text("title", "Title"),
-            FormFields.Choice("type", "Type", types),
-            FormFields.Text("path", "Folder path"),
-            FormFields.Choice("driver_id", "Folder driver", drivers)
+            FormFields.Text("title", "common.title"),
+            FormFields.Choice("type", "common.type", types),
+            FormFields.Text("path", "dashboard.libraries.folder_path"),
+            FormFields.Choice("driver_id", "dashboard.libraries.folder_driver", drivers)
         );
 
     public static NMContainer AddFolder(
@@ -229,11 +229,11 @@ public static class ManageForms
         IEnumerable<(string Value, string Label)> drivers
     ) =>
         FormFields.Form(
-            "Add a folder",
+            "dashboard.libraries.add_folder",
             submit,
-            FormFields.Choice("library_id", "Library", libraries),
-            FormFields.Text("folder_path", "Folder path"),
-            FormFields.Choice("folder_driver_id", "Folder driver", drivers)
+            FormFields.Choice("library_id", "common.library", libraries),
+            FormFields.Text("folder_path", "dashboard.libraries.folder_path"),
+            FormFields.Choice("folder_driver_id", "dashboard.libraries.folder_driver", drivers)
         );
 
     public static NMContainer RemoveFolder(
@@ -242,10 +242,10 @@ public static class ManageForms
         IEnumerable<(string Value, string Label)> folders
     ) =>
         FormFields.Form(
-            "Remove a folder",
+            "dashboard.libraries.remove_folder",
             submit,
-            FormFields.Choice("remove_library_id", "Library", libraries),
-            FormFields.Choice("remove_folder_id", "Folder", folders)
+            FormFields.Choice("remove_library_id", "common.library", libraries),
+            FormFields.Choice("remove_folder_id", "common.folder", folders)
         );
 
     public static NMContainer MoveItem(
@@ -253,10 +253,10 @@ public static class ManageForms
         IEnumerable<(string Value, string Label)> folders
     ) =>
         FormFields.Form(
-            "Move an item",
+            "dashboard.libraries.move_item",
             submit,
-            FormFields.Number("item_id", "Item id"),
-            FormFields.Choice("move_folder_id", "Target folder", folders)
+            FormFields.Number("item_id", "dashboard.libraries.item_id"),
+            FormFields.Choice("move_folder_id", "dashboard.libraries.target_folder", folders)
         );
 
     /// <summary>The option list of a folder choice: the path, then the library that reads it.</summary>
@@ -269,5 +269,6 @@ public static class ManageForms
         IEnumerable<DriverView> drivers
     ) => drivers.Select(driver => (driver.Id.ToString(), driver.Name));
 
-    public static NMContainer NewSpecial(UiAction submit) => FormFields.Form("New special", submit);
+    public static NMContainer NewSpecial(UiAction submit) =>
+        FormFields.Form("dashboard.specials.new_special", submit);
 }

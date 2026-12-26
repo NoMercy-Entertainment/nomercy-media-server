@@ -138,7 +138,7 @@ public class LibrariesPageSlotTests
         );
         Assert.Equal("Films", items[1].Label.Key);
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}", tabs.Active);
-        Assert.Equal("Libraries", tabs.AriaLabel?.Key);
+        Assert.Equal("nav.libraries", tabs.AriaLabel?.Key);
     }
 
     // Each pill carries the icon the frame's menu shows for the same entry.
@@ -229,7 +229,7 @@ public class LibrariesPageSlotTests
         Assert.Equal("Films", row.Title?.Key);
         Assert.False(row.Title?.Translate);
         Assert.Equal($"/libraries/{Films}", row.MoreLink);
-        Assert.Equal("See all", row.MoreLinkText?.Key);
+        Assert.Equal("components.carousel.see_all", row.MoreLinkText?.Key);
         Assert.True(row.MoreLinkText?.Translate);
         Assert.Equal(
             ["Film 0001", "Show 0001"],
@@ -259,7 +259,7 @@ public class LibrariesPageSlotTests
 
         Assert.Equal(["Films", "Songs"], rows.Select(row => row.Title?.Key));
         Assert.Equal($"/libraries/{Films}", films.MoreLink);
-        Assert.Equal("Show All", films.MoreLinkText?.Key);
+        Assert.Equal("components.carousel.show_all", films.MoreLinkText?.Key);
     }
 
     [Fact]
@@ -268,7 +268,12 @@ public class LibrariesPageSlotTests
         List<NMCarousel> rows = [.. await Overview(Screen.Phone).Sections()];
 
         Assert.Equal(
-            ["Favorites", "My Lists", "Collections", "Specials"],
+            [
+                "library.base.favorites",
+                "library.base.my_lists",
+                "library.base.collections",
+                "library.base.specials",
+            ],
             rows.Select(row => row.Title?.Key)
         );
         Assert.All(rows, row => Assert.True(row.Title?.Translate));
@@ -285,7 +290,7 @@ public class LibrariesPageSlotTests
     {
         NMCarousel row = Assert.Single(Sent(await Overview(Screen.Tv).Sections(), Screen.Tv));
 
-        Assert.Equal("My Lists", row.Title?.Key);
+        Assert.Equal("library.base.my_lists", row.Title?.Key);
     }
 
     [Fact]
@@ -373,11 +378,8 @@ public class LibrariesPageSlotTests
         NMEmptyState? state = await OneLibrary(Screen.Phone, empty: true)
             .NothingToShow(LibrariesGoldenTests.FilmsId);
 
-        Assert.Equal("This library is empty", state?.Title?.Key);
-        Assert.Equal(
-            "Add media to the library folders and it will appear here.",
-            state?.Message?.Key
-        );
+        Assert.Equal("library.empty.title", state?.Title?.Key);
+        Assert.Equal("library.empty.message", state?.Message?.Key);
         Assert.Equal("library", state?.Icon);
     }
 

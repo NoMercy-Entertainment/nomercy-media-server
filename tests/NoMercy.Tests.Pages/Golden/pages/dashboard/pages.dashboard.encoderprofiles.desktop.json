@@ -5,7 +5,7 @@
     "encoderprofiles"
   ],
   "title": {
-    "key": "Encoder profiles"
+    "key": "nav.encoder_profiles"
   },
   "slots": [
     {
@@ -30,7 +30,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Create a profile"
+                    "key": "dashboard.encoder.create_profile"
                   },
                   "items": [
                     {
@@ -38,7 +38,7 @@
                       "props": {
                         "action": "profile_json",
                         "label": {
-                          "key": "Profile JSON",
+                          "key": "dashboard.encoder.profile_json",
                           "values": {}
                         },
                         "value": "",
@@ -50,7 +50,7 @@
                       "props": {
                         "action": "name",
                         "label": {
-                          "key": "Name",
+                          "key": "common.name",
                           "values": {}
                         },
                         "value": "",
@@ -62,7 +62,7 @@
                       "props": {
                         "action": "description",
                         "label": {
-                          "key": "Description",
+                          "key": "common.description",
                           "values": {}
                         },
                         "value": "",
@@ -74,7 +74,7 @@
                       "props": {
                         "action": "author",
                         "label": {
-                          "key": "Author",
+                          "key": "common.author",
                           "values": {}
                         },
                         "value": "",
@@ -86,7 +86,7 @@
                       "props": {
                         "action": "tags",
                         "label": {
-                          "key": "Tags",
+                          "key": "common.tags",
                           "values": {}
                         },
                         "value": "",
@@ -98,7 +98,7 @@
                       "props": {
                         "action": "parent_id",
                         "label": {
-                          "key": "Parent profile id",
+                          "key": "dashboard.encoder.parent_profile_id",
                           "values": {}
                         },
                         "value": "",
@@ -109,7 +109,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Create a profile"
+                          "key": "dashboard.encoder.create_profile"
                         },
                         "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer/NMButton",
                         "on": {
@@ -136,7 +136,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Import a profile"
+                    "key": "dashboard.encoder.import_profile"
                   },
                   "items": [
                     {
@@ -144,7 +144,7 @@
                       "props": {
                         "action": "profile_json",
                         "label": {
-                          "key": "Profile JSON",
+                          "key": "dashboard.encoder.profile_json",
                           "values": {}
                         },
                         "value": "",
@@ -156,7 +156,7 @@
                       "props": {
                         "action": "url",
                         "label": {
-                          "key": "Or an address to load it from",
+                          "key": "dashboard.encoder.profile_address",
                           "values": {}
                         },
                         "value": "",
@@ -168,7 +168,7 @@
                       "props": {
                         "action": "trust_unsigned",
                         "label": {
-                          "key": "Accept an unsigned profile",
+                          "key": "dashboard.encoder.accept_unsigned",
                           "values": {}
                         },
                         "value": false,
@@ -179,7 +179,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Import a profile"
+                          "key": "dashboard.encoder.import_profile"
                         },
                         "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~2/NMButton",
                         "on": {
@@ -206,7 +206,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Check a profile"
+                    "key": "dashboard.encoder.check_profile"
                   },
                   "items": [
                     {
@@ -214,7 +214,7 @@
                       "props": {
                         "action": "profile_json",
                         "label": {
-                          "key": "Profile JSON",
+                          "key": "dashboard.encoder.profile_json",
                           "values": {}
                         },
                         "value": "",
@@ -225,7 +225,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Check a profile"
+                          "key": "dashboard.encoder.check_profile"
                         },
                         "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~3/NMButton",
                         "on": {
@@ -278,37 +278,37 @@
             "columns": [
               {
                 "key": "export",
-                "label": "Export",
+                "label": "dashboard.encoder.export",
                 "kind": "text"
               },
               {
                 "key": "name",
-                "label": "Name",
+                "label": "common.name",
                 "kind": "text"
               },
               {
                 "key": "built_in",
-                "label": "Built in",
+                "label": "common.built_in",
                 "kind": "state"
               },
               {
                 "key": "updated_at",
-                "label": "Updated",
+                "label": "common.updated",
                 "kind": "time"
               },
               {
                 "key": "description",
-                "label": "Description",
+                "label": "common.description",
                 "kind": "text"
               },
               {
                 "key": "author",
-                "label": "Author",
+                "label": "common.author",
                 "kind": "text"
               },
               {
                 "key": "tags",
-                "label": "Tags",
+                "label": "common.tags",
                 "kind": "text"
               }
             ],
@@ -316,11 +316,11 @@
             "rowActions": [
               {
                 "key": "delete",
-                "label": "Delete"
+                "label": "common.delete"
               },
               {
                 "key": "clone",
-                "label": "Clone"
+                "label": "dashboard.encoder.clone"
               }
             ],
             "sortBy": "name",

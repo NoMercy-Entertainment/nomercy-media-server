@@ -5,7 +5,7 @@
     "security"
   ],
   "title": {
-    "key": "Security"
+    "key": "dashboard.security.title"
   },
   "slots": [
     {
@@ -32,32 +32,32 @@
             "columns": [
               {
                 "key": "address",
-                "label": "Address",
+                "label": "common.address",
                 "kind": "text"
               },
               {
                 "key": "reason",
-                "label": "Reason",
+                "label": "common.reason",
                 "kind": "text"
               },
               {
                 "key": "offence_count",
-                "label": "Offences",
+                "label": "dashboard.security.offences",
                 "kind": "number"
               },
               {
                 "key": "manual",
-                "label": "Manual",
+                "label": "dashboard.security.manual",
                 "kind": "state"
               },
               {
                 "key": "banned_at",
-                "label": "Banned",
+                "label": "dashboard.security.banned",
                 "kind": "time"
               },
               {
                 "key": "expires_at",
-                "label": "Expires",
+                "label": "dashboard.security.expires",
                 "kind": "time"
               }
             ],
@@ -65,7 +65,7 @@
             "rowActions": [
               {
                 "key": "unban",
-                "label": "Lift ban"
+                "label": "dashboard.security.lift_ban"
               }
             ],
             "sortBy": "banned_at",
@@ -106,12 +106,12 @@
             "columns": [
               {
                 "key": "label",
-                "label": "Setting",
+                "label": "common.setting",
                 "kind": "text"
               },
               {
                 "key": "value",
-                "label": "Value",
+                "label": "common.value",
                 "kind": "text"
               }
             ],
@@ -192,7 +192,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Ban an address"
+                    "key": "dashboard.security.ban_address"
                   },
                   "items": [
                     {
@@ -200,7 +200,7 @@
                       "props": {
                         "action": "address",
                         "label": {
-                          "key": "Address",
+                          "key": "common.address",
                           "values": {}
                         },
                         "value": "",
@@ -212,7 +212,7 @@
                       "props": {
                         "action": "minutes",
                         "label": {
-                          "key": "Minutes",
+                          "key": "dashboard.security.minutes",
                           "values": {}
                         },
                         "value": 60,
@@ -224,7 +224,7 @@
                       "props": {
                         "action": "reason",
                         "label": {
-                          "key": "Reason",
+                          "key": "common.reason",
                           "values": {}
                         },
                         "value": "",
@@ -235,7 +235,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Ban an address"
+                          "key": "dashboard.security.ban_address"
                         },
                         "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer/NMButton",
                         "on": {
@@ -262,7 +262,7 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Thresholds"
+                    "key": "dashboard.security.thresholds"
                   },
                   "items": [
                     {
@@ -270,7 +270,7 @@
                       "props": {
                         "action": "enabled",
                         "label": {
-                          "key": "Abuse guard on",
+                          "key": "dashboard.security.guard_enabled",
                           "values": {}
                         },
                         "value": false,
@@ -282,7 +282,7 @@
                       "props": {
                         "action": "max_score",
                         "label": {
-                          "key": "Offence threshold",
+                          "key": "dashboard.security.offence_threshold",
                           "values": {}
                         },
                         "value": 0,
@@ -294,7 +294,7 @@
                       "props": {
                         "action": "window_minutes",
                         "label": {
-                          "key": "Window minutes",
+                          "key": "dashboard.security.window_minutes",
                           "values": {}
                         },
                         "value": 0,
@@ -306,7 +306,7 @@
                       "props": {
                         "action": "ban_minutes",
                         "label": {
-                          "key": "Ban minutes",
+                          "key": "dashboard.security.ban_minutes",
                           "values": {}
                         },
                         "value": 0,
@@ -318,7 +318,7 @@
                       "props": {
                         "action": "max_ban_minutes",
                         "label": {
-                          "key": "Longest ban minutes",
+                          "key": "dashboard.security.longest_ban_minutes",
                           "values": {}
                         },
                         "value": 0,
@@ -330,7 +330,7 @@
                       "props": {
                         "action": "allowlist",
                         "label": {
-                          "key": "Allowlist",
+                          "key": "dashboard.security.allowlist",
                           "values": {}
                         },
                         "value": "",
@@ -341,7 +341,7 @@
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Thresholds"
+                          "key": "dashboard.security.thresholds"
                         },
                         "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMButton",
                         "on": {
@@ -368,14 +368,14 @@
                 "component": "NMContainer",
                 "props": {
                   "title": {
-                    "key": "Blocklist feed address"
+                    "key": "dashboard.security.blocklist_address"
                   },
                   "items": [
                     {
                       "component": "NMButton",
                       "props": {
                         "default": {
-                          "key": "Blocklist feed address"
+                          "key": "dashboard.security.blocklist_address"
                         },
                         "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~3/NMButton",
                         "on": {

@@ -98,9 +98,9 @@ public class RecommendationsPageTests
     }
 
     [Theory]
-    [InlineData(MediaTypes.MovieMediaType, "Recommended Movies")]
-    [InlineData(MediaTypes.TvMediaType, "Recommended TV Shows")]
-    [InlineData(MediaTypes.AnimeMediaType, "Recommended Anime")]
+    [InlineData(MediaTypes.MovieMediaType, "library.recommended.movies")]
+    [InlineData(MediaTypes.TvMediaType, "library.recommended.tv_shows")]
+    [InlineData(MediaTypes.AnimeMediaType, "library.recommended.anime")]
     public async Task Grid_HoldsTheCardsOfTodaysEndpointInItsOrder(string kind, string title)
     {
         List<RecommendationDto> today = Seeded(kind);

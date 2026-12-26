@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 using NoMercyQueue.Core.Interfaces;
 
@@ -33,6 +34,7 @@ internal static class DashboardPages
     private static ControllerContext As(Guid user, IChangePublisher? publisher, string[] rights)
     {
         ServiceCollection services = new();
+        services.AddSingleton<IPageTexts, PageTexts>();
 
         if (publisher is not null)
             services.AddSingleton(publisher);

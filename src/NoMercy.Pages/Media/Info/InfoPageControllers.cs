@@ -36,7 +36,7 @@ public class InfoPageController(
     TimeProvider time
 ) : MediaPage
 {
-    public const string WriterAndDirectorTitle = "Writer & Director";
+    public const string WriterAndDirectorTitle = "info.writer_and_director";
 
     private Task<InfoHeroRow?>? _hero;
 
@@ -94,7 +94,8 @@ public class InfoPageController(
             show,
             screen,
             resumeSettings.RolloverPercent,
-            time.GetUtcNow().UtcDateTime
+            time.GetUtcNow().UtcDateTime,
+            Texts
         );
     }
 

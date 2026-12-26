@@ -6,7 +6,7 @@
     "<id-1>"
   ],
   "title": {
-    "key": "Inbox item"
+    "key": "dashboard.inbox.item"
   },
   "slots": [
     {
@@ -34,37 +34,37 @@
             "columns": [
               {
                 "key": "source",
-                "label": "Source",
+                "label": "dashboard.inbox.source",
                 "kind": "text"
               },
               {
                 "key": "type",
-                "label": "Type",
+                "label": "common.type",
                 "kind": "text"
               },
               {
                 "key": "confidence",
-                "label": "Confidence",
+                "label": "common.confidence",
                 "kind": "text"
               },
               {
                 "key": "status",
-                "label": "Status",
+                "label": "common.status",
                 "kind": "state"
               },
               {
                 "key": "error",
-                "label": "Error",
+                "label": "common.error",
                 "kind": "text"
               },
               {
                 "key": "created_at",
-                "label": "Found",
+                "label": "dashboard.inbox.found",
                 "kind": "time"
               },
               {
                 "key": "updated_at",
-                "label": "Updated",
+                "label": "common.updated",
                 "kind": "time"
               }
             ],
@@ -101,27 +101,27 @@
             "columns": [
               {
                 "key": "title",
-                "label": "Title",
+                "label": "common.title",
                 "kind": "text"
               },
               {
                 "key": "year",
-                "label": "Year",
+                "label": "common.year",
                 "kind": "number"
               },
               {
                 "key": "provider",
-                "label": "Provider",
+                "label": "dashboard.inbox.provider",
                 "kind": "text"
               },
               {
                 "key": "external_id",
-                "label": "Provider id",
+                "label": "dashboard.inbox.provider_id",
                 "kind": "text"
               },
               {
                 "key": "score",
-                "label": "Match",
+                "label": "common.match",
                 "kind": "number"
               }
             ],

@@ -34,7 +34,7 @@ namespace NoMercy.Pages.Media.Home;
 /// A client that sends the Rune-Device header asks this one.
 /// </summary>
 [Tags("Media")]
-[Page("pages/home", Title = "Home")]
+[Page("pages/home", Title = "nav.home")]
 public class HomePageController(
     LibraryQueries queries,
     GenreQueries genres,
@@ -43,7 +43,7 @@ public class HomePageController(
 ) : MediaPage
 {
     // Today's words of the button on the home card; the title page has its own.
-    private const string SeenTitle = "Toggle seen";
+    private const string SeenTitle = "home.toggle_seen";
 
     private Task<HomeLoad>? _load;
 
@@ -54,15 +54,15 @@ public class HomePageController(
     [Slot]
     [UpdateOn<Library>]
     [Words(
-        "No libraries yet",
-        "Create your first library to get started.",
-        "Ask the server owner to add a library.",
-        "Scanning your libraries",
-        "Content will appear as it's found. This usually takes a few minutes.",
-        "Your music is in Music",
-        "This server has music libraries only. Open Music to start listening.",
-        "Add library",
-        "Open Music"
+        "home.empty.no_libraries",
+        "home.empty.create_first_library",
+        "home.empty.ask_owner",
+        "library.scanning.title",
+        "library.scanning.message",
+        "home.empty.music_only",
+        "home.empty.music_only_message",
+        "home.empty.add_library",
+        "home.empty.open_music"
     )]
     public async Task<NMEmptyState?> NothingToShow() =>
         EmptyHome.For(
@@ -127,14 +127,14 @@ public class HomePageController(
     // A TV leaves the row out while it is empty; its title must be in the words all the same.
     [Slot("continue")]
     [Words(
-        "Continue watching",
+        "home.continue_watching",
         TitleActions.RemoveContinueTitle,
         TitleActions.RemoveContinueConfirm
     )]
     [UpdateOn(When.PageLoad), UpdateOn<UserData>]
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
-            .WithTitle("Continue watching")
+            .WithTitle("home.continue_watching")
             .WithItems(
                 (await Load()).ContinueWatching.Select(card =>
                     KitCards
