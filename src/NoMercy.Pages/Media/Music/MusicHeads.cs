@@ -42,7 +42,7 @@ public static class MusicHeads
 
         if (KitPalette.OfStored(row.ColorPalette) is { } palette)
             head = head.WithColorPalette(palette);
-        if (row.Year is { } year)
+        if ((row.Year ?? YearOfFirst(lines)) is { } year)
             head = head.WithYear(year);
         if (row.Artists.Count > 0)
             head = head.WithArtists([.. row.Artists.Select(ArtistOf)]);
@@ -78,6 +78,9 @@ public static class MusicHeads
             .WithTrackCount(lines.Count)
             .WithDuration(lines.Sum(line => line.Seconds ?? 0))
             .WithLink(list.Link.OriginalString);
+
+    private static int? YearOfFirst(IReadOnlyList<MusicTrackLine> lines) =>
+        lines.FirstOrDefault()?.Released?.Year;
 
     private static MusicHeadArtist ArtistOf(MusicRef artist) =>
         new(

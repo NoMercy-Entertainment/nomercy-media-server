@@ -124,6 +124,28 @@ public class MusicHeadTests
     }
 
     [Theory]
+    [InlineData(null, 2003)]
+    [InlineData(1999, 1999)]
+    public void Head_WithoutAYearOfItsOwn_TakesTheYearOfItsFirstTrack(int? own, int shown)
+    {
+        MusicTrackLine line = new(Guid.NewGuid(), "Song", 1, 1, "00:03:00", null, false, [], null)
+        {
+            Released = new DateTime(2003, 3, 24, 0, 0, 0, DateTimeKind.Utc),
+        };
+
+        NMMusicHead head = MusicHeads.Of(
+            Row(palette: null) with
+            {
+                Year = own,
+            },
+            MusicTrackList.Artist(Guid.Empty),
+            [line]
+        );
+
+        Assert.Equal(shown, head.Year);
+    }
+
+    [Theory]
     [InlineData(typeof(AlbumPageController))]
     [InlineData(typeof(PlaylistPageController))]
     [InlineData(typeof(GenrePageController))]
