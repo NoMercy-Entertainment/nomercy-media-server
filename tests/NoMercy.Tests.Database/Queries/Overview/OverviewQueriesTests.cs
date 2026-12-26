@@ -196,7 +196,11 @@ public sealed class OverviewQueriesTests : IDisposable
     [Fact]
     public async Task RandomTitles_ForTheCaller_IsOneVisibleMovieAndOneVisibleShowInOneQuery()
     {
-        List<TitleCardRow> rows = await _queries.RandomTitles("en", CancellationToken.None);
+        List<TitleCardRow> rows = await _queries.RandomTitles(
+            "en",
+            pick: null,
+            CancellationToken.None
+        );
 
         rows.Select(row => row.Kind)
             .Should()
@@ -227,8 +231,19 @@ public sealed class OverviewQueriesTests : IDisposable
         }
     }
 
-    private async Task<List<int>> RandomTitleIds() =>
-        [.. (await _queries.RandomTitles("en", CancellationToken.None)).Select(row => row.Id)];
+    [Fact]
+    public async Task RandomTitles_WithTheSamePick_AreTheSameTitles()
+    {
+        for (int pick = 1; pick <= 8; pick++)
+            (await RandomTitleIds(pick)).Should().Equal(await RandomTitleIds(pick));
+    }
+
+    private async Task<List<int>> RandomTitleIds(int? pick = null) =>
+        [
+            .. (await _queries.RandomTitles("en", pick, CancellationToken.None)).Select(row =>
+                row.Id
+            ),
+        ];
 
     [Fact]
     public async Task RandomTitles_ForAUserWithNoLibrary_IsEmpty()
@@ -237,7 +252,7 @@ public sealed class OverviewQueriesTests : IDisposable
 
         List<TitleCardRow> rows = await new OverviewQueries(
             _database.Viewing(outsider)
-        ).RandomTitles("en", CancellationToken.None);
+        ).RandomTitles("en", pick: null, CancellationToken.None);
 
         rows.Should().BeEmpty();
     }

@@ -71,7 +71,7 @@ public class HomePageController(
         );
 
     // The home card of a phone, a tablet and a desktop.
-    // Every load picks another title, so a like or a watched mark must not reload it.
+    // Another row order picks another title, so a like or a watched mark must not reload it.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
@@ -202,10 +202,11 @@ public class HomePageController(
         ];
         List<HomeRow> genreRows = await GenreRows(language);
 
-        PageCard? first = genreRows
+        IEnumerable<PageCard> titled = genreRows
             .SelectMany(row => row.Items)
-            .Where(card => !string.IsNullOrWhiteSpace(card.Title))
-            .Randomize()
+            .Where(card => !string.IsNullOrWhiteSpace(card.Title));
+        PageCard? first = RowOrder
+            .Sort("home_card", titled, card => $"{card.Kind}/{card.Id}")
             .FirstOrDefault();
 
         if (first is null)
@@ -255,9 +256,10 @@ public class HomePageController(
             .ToDictionary(
                 genre => genre.Key,
                 genre =>
-                    genre
-                        .MoviesThenShowsById()
-                        .Randomize()
+                    RowOrder
+                        .Sort($"genre_{genre.Key}", genre.MoviesThenShowsById(), title =>
+                            $"{title.Kind}/{title.TitleId}"
+                        )
                         .Take(UiLimits.MaximumCardsInCarousel)
                         .ToList()
             );

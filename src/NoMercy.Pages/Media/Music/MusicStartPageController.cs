@@ -22,6 +22,7 @@ using NoMercy.NmSystem.Testing;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
+using KitColorPalette = NoMercy.Kit.ColorPalette;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using Playlist = NoMercy.Database.Models.Music.Playlist;
 
@@ -142,14 +143,15 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             Aborted
         );
         NMCarousel row = new NMCarousel()
-            .WithId("genres")
+            .WithId(GenresRow)
             .WithTitle(new Text(GenresTitle))
             .WithMoreLink("/music/genres/letter/_")
-            .WithItems(Shuffled(genres).Select(GenreCard));
+            .WithItems(InOrder(GenresRow, genres).Select(GenreCard));
 
         return row;
     }
 
+    private const string GenresRow = "genres";
     private const string GenresTitle = "library.base.genres";
     private const string RecentlyPlayedTitle = "music.recently_played";
     private const string FavoriteArtistsTitle = "music.favorite_artists";
@@ -171,7 +173,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             false => MusicImages + cover,
         };
 
-    // The rows keep their order; the cards of a row come in a new order per load, as on today's route.
+    // Without a named order a row shuffles per load, as on today's route.
     // With the test seed the order is the same each time, and the same as the old route's.
     internal static MusicCardRow[] Shuffled(IEnumerable<MusicCardRow> cards)
     {
@@ -181,12 +183,19 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         return shuffled;
     }
 
+    private IEnumerable<MusicCardRow> InOrder(string row, List<MusicCardRow> cards) =>
+        RowOrder.IsHeld switch
+        {
+            true => RowOrder.Sort(row, cards, card => card.Id),
+            false => Shuffled(cards),
+        };
+
     private NMCarousel Row(string id, Text title, string? moreLink, List<MusicCardRow> cards)
     {
         NMCarousel row = new NMCarousel()
             .WithId(id)
             .WithTitle(title)
-            .WithItems(Shuffled(cards).Select(Card));
+            .WithItems(InOrder(id, cards).Select(Card));
 
         if (moreLink is not null)
             row = row.WithMoreLink(moreLink);
@@ -195,13 +204,11 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     }
 
     // A top item is the wide home card: the large line says what it is, the name sits under it.
-    private static NMMusicHomeCard? Top(MusicCardRow? row, string id, Text label)
+    internal static NMMusicHomeCard? Top(MusicCardRow? row, string id, Text label)
     {
         if (row is null)
             return null;
 
-        string? cover = Served(row.Cover);
-        string? color = ColorOf(row);
         NMMusicHomeCard card = new NMMusicHomeCard()
             .WithId(id)
             .WithShows(ShownBy(row))
@@ -209,17 +216,25 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
             .WithLabel(label)
             .WithLink(row.Link);
-        card = cover switch
-        {
-            null => card,
-            _ => card.WithCover(cover),
-        };
+        Dress(row, card.WithCover, card.WithColor, card.WithColorPalette);
 
-        return color switch
-        {
-            null => card,
-            _ => card.WithColor(color),
-        };
+        return card;
+    }
+
+    // The two card types share no base with these setters, and a setter changes the card itself.
+    private static void Dress<TCard>(
+        MusicCardRow row,
+        Func<string, TCard> setCover,
+        Func<string, TCard> setColor,
+        Func<KitColorPalette, TCard> setPalette
+    )
+    {
+        if (Served(row.Cover) is { } cover)
+            setCover(cover);
+        if (ColorOf(row) is { } color)
+            setColor(color);
+        if (KitPalette.OfStored(row.ColorPalette) is { } palette)
+            setPalette(palette);
     }
 
     private static string KindOf(MusicCardRow row) => row.Kind.ToString().ToLowerInvariant();
@@ -268,11 +283,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
             .WithSubtitle(TracksLine(row))
             .WithLink(row.Link);
-
-        if (Served(row.Cover) is { } cover)
-            card = card.WithCover(cover);
-        if (ColorOf(row) is { } color)
-            card = card.WithColor(color);
+        Dress(row, card.WithCover, card.WithColor, card.WithColorPalette);
 
         return card;
     }

@@ -100,6 +100,30 @@ public class MusicStartPageTests
         Assert.Null(MusicStartPageController.Card(row).Cover);
     }
 
+    [Fact]
+    public void ACard_CarriesTheColorsOfItsCover()
+    {
+        MusicCardRow row = new(
+            MusicKind.Album,
+            "made-up-id",
+            "Made-up",
+            "/made-up.jpg",
+            """{"cover":{"primary":"rgb(1, 2, 3)"}}""",
+            null,
+            3
+        );
+
+        Assert.Equal(
+            "rgb(1, 2, 3)",
+            MusicStartPageController.Card(row).ColorPalette?.Cover?.Primary
+        );
+        Assert.Equal(
+            "rgb(1, 2, 3)",
+            MusicStartPageController.Top(row, "top", "Made-up")?.ColorPalette?.Cover?.Primary
+        );
+        Assert.Null(MusicStartPageController.Card(row with { ColorPalette = null }).ColorPalette);
+    }
+
     private static MusicCardRow[] Row(int count) =>
         [
             .. Enumerable

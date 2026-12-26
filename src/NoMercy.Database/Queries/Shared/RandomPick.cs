@@ -16,8 +16,8 @@ using NoMercy.NmSystem.Testing;
 namespace NoMercy.Database.Queries.Shared;
 
 /// <summary>
-/// The order of a random pick. On a normal server it is SQL random(). With the test seed it is a value
-/// made from the seed and the row's id, so two queries that scan other rows still pick the same row.
+/// The order of a random pick: SQL random(). With a pick or the test seed it is a value made from that
+/// number and the row's id, so two queries that scan other rows still pick the same row.
 /// </summary>
 public static class RandomPick
 {
@@ -26,9 +26,10 @@ public static class RandomPick
 
     public static IOrderedQueryable<T> InPickOrder<T>(
         this IQueryable<T> rows,
-        Expression<Func<T, int>> id
+        Expression<Func<T, int>> id,
+        int? pick = null
     ) =>
-        RandomSeed.Value switch
+        (RandomSeed.Value ?? pick) switch
         {
             null => rows.OrderBy(_ => EF.Functions.Random()),
             { } seed => rows.OrderBy(Mixed(id, seed)).ThenBy(id),

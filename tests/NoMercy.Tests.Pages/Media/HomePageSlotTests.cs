@@ -310,6 +310,7 @@ public class HomePageSlotTests
 
             List<TitleCardRow> picks = await new OverviewQueries(database.Viewing()).RandomTitles(
                 "en",
+                pick: null,
                 CancellationToken.None
             );
 

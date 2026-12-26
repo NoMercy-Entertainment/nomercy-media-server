@@ -9,11 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Rune;
+using KitColorPalette = NoMercy.Kit.ColorPalette;
 
 namespace NoMercy.Pages.Media.Cards;
 
@@ -97,14 +99,27 @@ public static class SeasonPicker
         new NMCarousel()
             .WithId($"season-{season.SeasonNumber}")
             .WithTitle(Words.Verbatim($"{season.SeasonNumber} - {NameOf(season)}"))
-            .WithItems(episodes.DefaultIfEmpty(Announced()));
+            .WithItems(episodes.DefaultIfEmpty(Announced(season)));
 
     private static string NameOf(SeasonRow season) =>
         season.Title ?? $"Season {season.SeasonNumber}";
 
     // A card's name is data, so the server translates this one itself.
-    private static NMEpisodeCard Announced() =>
-        new NMEpisodeCard().WithName(AnnouncedTitle.Localize()).WithUnavailable();
+    private static NMEpisodeCard Announced(SeasonRow season) =>
+        EpisodeCards.WithPicture(
+            new NMEpisodeCard().WithName(AnnouncedTitle.Localize()).WithUnavailable(),
+            season.Backdrop,
+            BackdropColors(season.ColorPalette),
+            season.AirDate
+        );
+
+    // The backdrop is drawn as the still of the card, so its colors go in that place too.
+    private static KitColorPalette? BackdropColors(string? stored) =>
+        ColorPalette.FromJsonOrNull(stored)?.Backdrop switch
+        {
+            { } backdrop => new() { Still = KitPalette.Of(backdrop) },
+            null => null,
+        };
 
     private static NMEpisodeCard Card(
         EpisodeRow episode,

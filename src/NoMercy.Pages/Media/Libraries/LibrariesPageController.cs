@@ -58,9 +58,11 @@ public class LibrariesPageController(
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHomeCard?> HomeCard()
     {
-        TitleCardRow? pick = (await HomeCardTitles())
-            .Where(row => !string.IsNullOrWhiteSpace(row.Title))
-            .Randomize()
+        IEnumerable<TitleCardRow> titled = (await HomeCardTitles()).Where(row =>
+            !string.IsNullOrWhiteSpace(row.Title)
+        );
+        TitleCardRow? pick = RowOrder
+            .Sort("libraries_card", titled, row => $"{row.Kind}/{row.Id}")
             .FirstOrDefault();
 
         return pick switch
@@ -74,7 +76,7 @@ public class LibrariesPageController(
     private Task<List<TitleCardRow>> HomeCardTitles() =>
         AskedThing switch
         {
-            null => overview.RandomTitles(ClientInfo.Language, Aborted),
+            null => overview.RandomTitles(ClientInfo.Language, RowOrder.Seed, Aborted),
             { } asked => genres.Cards(
                 Shown.NumbersOf(asked, MediaTypes.MovieMediaType),
                 Shown.NumbersOf(asked, MediaTypes.TvMediaType),

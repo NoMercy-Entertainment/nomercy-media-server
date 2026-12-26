@@ -13,8 +13,6 @@ using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
-using KitColorPalette = NoMercy.Kit.ColorPalette;
-using StoredColorPalette = NoMercy.Database.ColorPalette;
 
 namespace NoMercy.Pages.Media.Music;
 
@@ -42,7 +40,7 @@ public static class MusicHeads
             own.WithCover(cover)
         );
 
-        if (PaletteOf(row) is { } palette)
+        if (KitPalette.OfStored(row.ColorPalette) is { } palette)
             head = head.WithColorPalette(palette);
         if (row.Year is { } year)
             head = head.WithYear(year);
@@ -73,13 +71,6 @@ public static class MusicHeads
     /// <summary>The head of the tracks the user likes: it has no cover, so the kit draws a heart.</summary>
     public static NMMusicHead Liked(MusicTrackList list, IReadOnlyList<MusicTrackLine> lines) =>
         Counted(list, lines).WithKind(TrackKind).WithTitle(LikedTitle);
-
-    public static KitColorPalette? PaletteOf(MusicHeadRow? row) =>
-        StoredColorPalette.FromJsonOrNull(row?.ColorPalette) switch
-        {
-            null => null,
-            { } palette => KitPalette.Of(palette),
-        };
 
     private static NMMusicHead Counted(MusicTrackList list, IReadOnlyList<MusicTrackLine> lines) =>
         new NMMusicHead()

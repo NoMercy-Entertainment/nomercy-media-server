@@ -81,8 +81,8 @@
     <PackageVersion Include="System.Formats.Asn1" Version="10.0.9" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.7" />
     <!-- Server-driven UI -->
-    <PackageVersion Include="NoMercy.Rune" Version="0.1.1-sdui.27" />
-    <PackageVersion Include="NoMercy.Kit" Version="0.1.1-sdui.27" />
+    <PackageVersion Include="NoMercy.Rune" Version="0.1.1-sdui.28" />
+    <PackageVersion Include="NoMercy.Kit" Version="0.1.1-sdui.28" />
     <PackageVersion Include="NoMercy.Strict" Version="0.1.1" />
     <!-- Serialization -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />

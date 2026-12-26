@@ -70,15 +70,27 @@ public static class TitleSetView
         [
             NMFacts.From(HeroFactsOf(card, facts)),
             NMOverview.From(card.Overview),
-            NMTags.From(
-                new TagList(TagKind.Genre, [.. facts.Genres.Select(genre => genre.ToTag())])
-            ),
+            GenresOf(facts, screen),
             screen switch
             {
                 Screen.Desktop => NMCredit.From(InfoHeroView.CreditLine),
                 _ => null,
             },
         ];
+
+    // Today's desktop page of a set shows its genres as chips; the other screens as a titled row.
+    private static NMTags? GenresOf(TitleSetFacts facts, Screen screen)
+    {
+        NMTags? genres = NMTags.From(
+            new TagList(TagKind.Genre, [.. facts.Genres.Select(genre => genre.ToTag())])
+        );
+
+        return screen switch
+        {
+            Screen.Desktop => genres?.WithLayout(TagsLayout.Chips),
+            _ => genres,
+        };
+    }
 
     // Today's pages show no vote of a set; 0 is "no vote" and draws nothing.
     private static HeroFacts HeroFactsOf(PageCard card, TitleSetFacts facts) =>

@@ -29,6 +29,10 @@ public abstract class MediaPage : PageController
     /// <summary>The order of a slot that stands above the others, also those of a base class.</summary>
     protected const int AbovePageSlots = -1;
 
+    /// <summary>The random order this request asks for.</summary>
+    protected RowOrder RowOrder =>
+        new(ClientInfo.Account.UserId(), Request.Headers[RowOrder.Header]);
+
     /// <summary>The title line of a page.</summary>
     protected static NMPageTitle TitleOf(Text words) => new NMPageTitle().WithTitle(words);
 }

@@ -29,17 +29,17 @@ public class CollectionHeadPageTests
 
     private static readonly BudgetDatabase Database = GridPageCatalog.Catalog;
 
-    private static CollectionPageController Page(Guid? user = null, params string[] rights) =>
+    private static CollectionPageController Page(
+        Guid? user = null,
+        Screen screen = Screen.Desktop,
+        params string[] rights
+    ) =>
         new(
             new TitleListQueries(Database.Viewing(user)),
             new CollectionInfoQueries(Database.Viewing(user))
         )
         {
-            ControllerContext = PageDatabases.ContextFor(
-                Screen.Desktop,
-                user: user,
-                rights: rights
-            ),
+            ControllerContext = PageDatabases.ContextFor(screen, user: user, rights: rights),
         };
 
     private static List<string> Ids(NMCarousel? row) =>
@@ -81,6 +81,18 @@ public class CollectionHeadPageTests
         NMFacts facts = Assert.Single(hero!.Info.Select(item => item.Props).OfType<NMFacts>());
         Assert.Equal((2019, 2020, 2), (facts.Year, facts.LastYear, facts.Total));
         Assert.Null(await Page().InfoHero("999"));
+    }
+
+    // Today's desktop page draws the genres as chips across the page; the phone keeps its own row.
+    [Theory]
+    [InlineData(Screen.Desktop, "chips")]
+    [InlineData(Screen.Phone, null)]
+    public async Task InfoHero_LaysTheGenresOutPerScreen(Screen screen, string? layout)
+    {
+        NMInfoHero? hero = await Page(screen: screen).InfoHero(CollectionId.ToString());
+
+        NMTags genres = Assert.Single(hero!.Info.Select(item => item.Props).OfType<NMTags>());
+        Assert.Equal(layout, genres.Layout);
     }
 
     [Fact]

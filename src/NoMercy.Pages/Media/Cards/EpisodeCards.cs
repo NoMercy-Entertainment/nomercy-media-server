@@ -13,6 +13,7 @@ using System.Globalization;
 using NoMercy.Database;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
+using KitColorPalette = NoMercy.Kit.ColorPalette;
 
 namespace NoMercy.Pages.Media.Cards;
 
@@ -43,7 +44,34 @@ public static class EpisodeCards
             .WithProgress(row.Progress)
             .WithWatched(row.Progress * Percent > rolloverPercent);
 
-        return WithOptional(WithPlay(card, row), row);
+        return WithPicture(
+            WithPlay(card, row),
+            row.Still,
+            ColorPalette.FromJsonOrNull(row.ColorPalette) switch
+            {
+                { } palette => KitPalette.Of(palette),
+                null => null,
+            },
+            row.AirDate
+        );
+    }
+
+    /// <summary>The picture, its colors and the air date, each only when there is one.</summary>
+    internal static NMEpisodeCard WithPicture(
+        NMEpisodeCard card,
+        string? still,
+        KitColorPalette? palette,
+        DateTime? airDate
+    )
+    {
+        if (still is not null)
+            card = card.WithStill(still);
+        if (palette is not null)
+            card = card.WithColorPalette(palette);
+        if (airDate is { } day)
+            card = card.WithAirDate(day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        return card;
     }
 
     // An episode without a file opens nothing.
@@ -55,16 +83,4 @@ public static class EpisodeCards
             ),
             false => card.WithUnavailable(),
         };
-
-    private static NMEpisodeCard WithOptional(NMEpisodeCard card, EpisodeRow row)
-    {
-        if (row.Still is not null)
-            card = card.WithStill(row.Still);
-        if (ColorPalette.FromJsonOrNull(row.ColorPalette) is { } palette)
-            card = card.WithColorPalette(KitPalette.Of(palette));
-        if (row.AirDate is { } airDate)
-            card = card.WithAirDate(airDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-        return card;
-    }
 }

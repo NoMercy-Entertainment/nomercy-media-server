@@ -57,7 +57,7 @@ public static class MusicTrackRows
         if (lines is [{ } first, ..])
             list = list.WithActions(MusicListActions.Of(source, first.Id, head?.Favorite == true));
 
-        return MusicHeads.PaletteOf(head) switch
+        return KitPalette.OfStored(head?.ColorPalette) switch
         {
             null => list,
             { } palette => list.WithColorPalette(palette),

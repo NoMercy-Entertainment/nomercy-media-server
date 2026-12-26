@@ -13,6 +13,7 @@ using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Grids;
+using NoMercy.Pages.Media.Music;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -77,6 +78,22 @@ public class MusicSearchPageTests
         NMCarousel? row = await Page().Tracks(Query);
 
         Assert.Equal(["Playable"], row?.Items.Select(item => Cards(item).Title?.Key));
+    }
+
+    [Fact]
+    public void ATrack_CarriesTheColorsOfItsCover()
+    {
+        MusicTrackRow row = new(
+            Guid.Empty,
+            "Made-up",
+            "/made-up.jpg",
+            """{"cover":{"primary":"rgb(1, 2, 3)"}}""",
+            null,
+            null
+        );
+
+        Assert.Equal("rgb(1, 2, 3)", MusicSearchCards.Track(row).ColorPalette?.Cover?.Primary);
+        Assert.Null(MusicSearchCards.Track(row with { ColorPalette = null }).ColorPalette);
     }
 
     [Fact]

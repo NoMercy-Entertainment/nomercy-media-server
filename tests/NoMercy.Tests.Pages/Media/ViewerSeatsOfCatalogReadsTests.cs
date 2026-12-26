@@ -198,7 +198,7 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     {
         OverviewQueries queries = new(Outsider);
 
-        (await queries.RandomTitles("en", default)).Should().BeEmpty();
+        (await queries.RandomTitles("en", pick: null, default)).Should().BeEmpty();
         (await queries.Collections("en", 10, default)).Should().BeEmpty();
         (await queries.Favorites(Caller, "en", default)).Should().BeEmpty();
     }
@@ -208,7 +208,10 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     {
         OverviewQueries queries = new(Member);
 
-        (await queries.RandomTitles("en", default)).Select(card => card.Id).Should().Equal(FilmId);
+        (await queries.RandomTitles("en", pick: null, default))
+            .Select(card => card.Id)
+            .Should()
+            .Equal(FilmId);
         (await queries.Collections("en", 10, default))
             .Select(card => card.Id)
             .Should()

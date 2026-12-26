@@ -170,6 +170,26 @@ public sealed class SeasonPickerTests
         Assert.Null(card.Link);
     }
 
+    // Without a picture and a color of the show it was an empty dark box.
+    [Fact]
+    public void SeasonWithoutEpisodes_ShowsTheBackdropOfTheShowAndItsAirDate()
+    {
+        SeasonRow announced = new(4, "Season 4")
+        {
+            AirDate = new(2027, 4, 1, 0, 0, 0, DateTimeKind.Utc),
+            Backdrop = "/show.jpg",
+            ColorPalette = """{"backdrop":{"dominant":"rgb(10,20,30)"}}""",
+        };
+
+        NMEpisodeCard card = Assert.Single(
+            Rows(Picker(new([announced], [], null))).SelectMany(Cards)
+        );
+
+        Assert.Equal("/show.jpg", card.Still);
+        Assert.Equal("2027-04-01", card.AirDate);
+        Assert.Equal("rgb(10,20,30)", card.ColorPalette?.Still?.Dominant);
+    }
+
     [Fact]
     public void Tv_ListsOnlyWhatPlays()
     {

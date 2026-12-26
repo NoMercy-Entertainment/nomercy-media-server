@@ -19,6 +19,14 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>The stored colors of a title's pictures, in the kit's palette types.</summary>
 public static class KitPalette
 {
+    /// <summary>The palette of a row as the store keeps it, a JSON text; null when it has none.</summary>
+    public static KitColorPalette? OfStored(string? palette) =>
+        StoredColorPalette.FromJsonOrNull(palette) switch
+        {
+            null => null,
+            { } stored => Of(stored),
+        };
+
     public static KitColorPalette Of(StoredColorPalette palette) =>
         new()
         {

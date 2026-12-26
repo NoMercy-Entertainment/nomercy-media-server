@@ -29,7 +29,16 @@ public enum RelatedKind
 }
 
 /// <summary>One season of a show, as the season picker names it.</summary>
-public sealed record SeasonRow(int SeasonNumber, string? Title);
+public sealed record SeasonRow(int SeasonNumber, string? Title)
+{
+    public DateTime? AirDate { get; init; }
+
+    /// <summary>The backdrop of the show, which stands in for the picture of an episode that is not there yet.</summary>
+    public string? Backdrop { get; init; }
+
+    /// <summary>The stored colors of the show's pictures.</summary>
+    public string? ColorPalette { get; init; }
+}
 
 /// <summary>The blocks of one movie or show page. The viewer's context holds only the titles the viewer can see.</summary>
 public sealed class TitleInfoQueries(ViewerContexts contexts)
@@ -272,7 +281,12 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             context
                 .Seasons.Where(season => kind == MediaTypes.TvMediaType && season.TvId == id)
                 .OrderBy(season => season.SeasonNumber)
-                .Select(season => new SeasonRow(season.SeasonNumber, season.Title))
+                .Select(season => new SeasonRow(season.SeasonNumber, season.Title)
+                {
+                    AirDate = season.AirDate,
+                    Backdrop = season.Tv.Backdrop,
+                    ColorPalette = season.Tv._colorPalette,
+                })
                 .AsNoTracking()
                 .ToListAsync(ct)
         );

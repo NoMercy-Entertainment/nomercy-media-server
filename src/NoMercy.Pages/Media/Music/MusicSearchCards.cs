@@ -49,6 +49,8 @@ public static class MusicSearchCards
             card = card.WithLink($"/music/albums/{album}");
         if (MusicStartPageController.Served(row.Cover) is { } cover)
             card = card.WithCover(cover);
+        if (KitPalette.OfStored(row.ColorPalette) is { } palette)
+            card = card.WithColorPalette(palette);
 
         return card;
     }

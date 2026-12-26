@@ -38,23 +38,29 @@ public sealed record OverviewCardRow : CardFace
 /// <summary>The library overview reads beside the library rows, each one composed query of scalar rows.</summary>
 public sealed class OverviewQueries(ViewerContexts contexts)
 {
-    /// <summary>One random playable movie and one random playable show the viewer may see (the viewer context filters).</summary>
-    public async Task<List<TitleCardRow>> RandomTitles(string? language, CancellationToken ct)
+    /// <summary>One random playable movie and show the viewer may see; the same pick gives the same two.</summary>
+    public async Task<List<TitleCardRow>> RandomTitles(
+        string? language,
+        int? pick,
+        CancellationToken ct
+    )
     {
         await using MediaContext context = await contexts.Open(ct);
 
         List<TitleCardRow> picks = await context
             .Movies.Playable()
-            .InPickOrder(movie => movie.Id)
+            .InPickOrder(movie => movie.Id, pick)
             .Take(1)
             .AsCardRow(language)
-            .Concat(context.Tvs.Playable().InPickOrder(tv => tv.Id).Take(1).AsCardRow(language))
+            .Concat(
+                context.Tvs.Playable().InPickOrder(tv => tv.Id, pick).Take(1).AsCardRow(language)
+            )
             .AsNoTracking()
             .AsSingleQuery()
             .ToListAsync(ct);
 
         // The show first, as today's libraries route lists them: one test seed then picks the same card.
-        return [.. picks.OrderBy(pick => pick.Kind == MediaTypes.MovieMediaType)];
+        return [.. picks.OrderBy(title => title.Kind == MediaTypes.MovieMediaType)];
     }
 
     /// <summary>The liked movies, shows, collections and specials that can play, in no order.</summary>
