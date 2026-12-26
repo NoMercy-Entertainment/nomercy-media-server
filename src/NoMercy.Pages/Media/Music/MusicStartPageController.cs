@@ -65,15 +65,14 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             ]);
     }
 
-    // The albums the user played last. A play moves them, so the row reads fresh on each page load.
+    // The albums the user played last, never shuffled. A play moves them, so the row reads fresh on each page load.
     [Slot]
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
     [Words(RecentlyPlayedTitle)]
     public async Task<NMCarousel> RecentlyPlayed() =>
-        Row(
+        Listed(
             "recently-played",
             RecentlyPlayedTitle,
-            null,
             await queries.RecentlyPlayedAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
         );
 
@@ -192,16 +191,17 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     private NMCarousel Row(string id, Text title, string? moreLink, List<MusicCardRow> cards)
     {
-        NMCarousel row = new NMCarousel()
-            .WithId(id)
-            .WithTitle(title)
-            .WithItems(InOrder(id, cards).Select(Card));
+        NMCarousel row = Listed(id, title, InOrder(id, cards));
 
         if (moreLink is not null)
             row = row.WithMoreLink(moreLink);
 
         return row;
     }
+
+    /// <summary>A row in the order the cards come in.</summary>
+    private static NMCarousel Listed(string id, Text title, IEnumerable<MusicCardRow> cards) =>
+        new NMCarousel().WithId(id).WithTitle(title).WithItems(cards.Select(Card));
 
     // A top item is the wide home card: the large line says what it is, the name sits under it.
     internal static NMMusicHomeCard? Top(MusicCardRow? row, string id, Text label)

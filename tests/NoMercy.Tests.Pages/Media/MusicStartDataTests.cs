@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Media;
 using NoMercy.Pages.Media.Music;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
@@ -271,6 +273,26 @@ public class MusicStartDataTests
         NMCarousel row = await Page(Database).RecentlyPlayed();
 
         Assert.Equal(["Moonlight", "Sunrise"], Sorted(Titles(row)));
+    }
+
+    // The other rows are shuffled by the name of the load; this one says when, so its order is its meaning.
+    [Fact]
+    public async Task RecentlyPlayed_KeepsTheLatestPlayFirst_WhateverTheNameOfTheLoad()
+    {
+        List<MusicCardRow> played = await new MusicQueries(Database).RecentlyPlayedAlbums(
+            BudgetDatabase.Caller,
+            rowSize: 10,
+            CancellationToken.None
+        );
+        string[] latestFirst = [.. played.Select(album => album.Name)];
+
+        foreach (int name in Enumerable.Range(1, 12))
+        {
+            MusicStartPageController page = Page(Database);
+            page.Request.Headers[RowOrder.Header] = name.ToString(CultureInfo.InvariantCulture);
+
+            Assert.Equal(latestFirst, Titles(await page.RecentlyPlayed()));
+        }
     }
 
     [Fact]
