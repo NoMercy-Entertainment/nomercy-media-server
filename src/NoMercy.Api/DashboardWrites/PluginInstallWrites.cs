@@ -94,17 +94,8 @@ public class PluginInstallWrites(
         bool fromOfficialMarketplace = origin.IsFromOfficialMarketplace(entry);
         PluginRepositoryInfo? listedBy = origin.ListedBy(entry);
 
-        if (origin.RefuseOfficialIdFromOtherRepository(entry) is { } shadowed)
-            return Refused(RefusedWith(shadowed));
-
-        // AUD-1046: the name becomes the staged file and the installed plugin
-        // name. Refused, never cleaned: a cleaned name is a different plugin.
-        if (!IsPlainFileName(entry.Name))
-            return Refused(
-                PluginWrite.Invalid(
-                    "The catalog entry name is not a plain file name, so this plugin cannot be installed."
-                )
-            );
+        if (WhyRefused(entry) is { } refused)
+            return Refused(refused);
 
         (PluginVersionEntry? target, PluginWrite? refusal) = FindTarget(entry, version);
         if (target is null)
@@ -119,6 +110,22 @@ public class PluginInstallWrites(
             return Refused(PluginWrite.Invalid(NotAZip));
 
         return Planned(new(entry, target, fromOfficialMarketplace, listedBy, viaDownloadRoute));
+    }
+
+    private PluginWrite? WhyRefused(PluginRepositoryEntry entry)
+    {
+        if (origin.RefuseOfficialIdFromOtherRepository(entry) is { } shadowed)
+            return RefusedWith(shadowed);
+
+        // AUD-1046: the name becomes the staged file and the installed plugin
+        // name. Refused, never cleaned: a cleaned name is a different plugin.
+        return IsPlainFileName(entry.Name) switch
+        {
+            true => null,
+            false => PluginWrite.Invalid(
+                "The catalog entry name is not a plain file name, so this plugin cannot be installed."
+            ),
+        };
     }
 
     private static PluginWrite<InstallPlan> Planned(InstallPlan plan) =>
@@ -224,17 +231,18 @@ public class PluginInstallWrites(
 
             return PluginWrite.Conflict(ex.Message);
         }
-        catch (Exception ex)
-            when (ex
-                    is PluginVerificationException
-                        or HttpRequestException
-                        or IOException
-                        or InvalidOperationException
-            )
+        catch (Exception ex) when (IsRefusal(ex))
         {
             return Refuse(ex, plan);
         }
     }
+
+    private static bool IsRefusal(Exception ex) =>
+        ex
+            is PluginVerificationException
+                or HttpRequestException
+                or IOException
+                or InvalidOperationException;
 
     // The checksum the catalogue published is enforced before anything reaches the plugins folder.
     private Task InstallStagedAsync(InstallPlan plan, string stagedPath, CancellationToken ct) =>
@@ -323,16 +331,26 @@ public class PluginInstallWrites(
         if (!IsPluginPackage(requested, response, header.AsSpan(0, read)))
             return PluginWrite.Invalid(NotAPluginFile);
 
+        await WriteStagedAsync(header, source, stagedPath, ct);
+
+        return null;
+    }
+
+    private async Task WriteStagedAsync(
+        byte[] header,
+        Stream rest,
+        string stagedPath,
+        CancellationToken ct
+    )
+    {
         await using Stream destination = storageDriver.OpenWrite(stagedPath, overwrite: true);
         await destination.WriteAsync(header, ct);
         await PluginDownload.CopyWithinAsync(
-            source: source,
+            source: rest,
             destination: destination,
-            maximumBytes: _maximumPackageBytes - read,
+            maximumBytes: _maximumPackageBytes - header.Length,
             ct: ct
         );
-
-        return null;
     }
 
     // An empty message would leave the response ending in nothing.
