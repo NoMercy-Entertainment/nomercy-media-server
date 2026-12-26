@@ -61,4 +61,7 @@ These appear in source as a link, a namespace or a sample, never as a request:
 `abc123.nomercy.app`, `media.example.com`, `nextcloud.example.com`.
 
 The info page links each title to `themoviedb.org`, `imdb.com` and
-`thetvdb.com`. The client opens them; the server never requests them.
+`thetvdb.com`. The person page links to `www.themoviedb.org`,
+`www.facebook.com`, `twitter.com`, `instagram.com`, `youtube.com`,
+`tiktok.com`, `www.imdb.com` and `www.wikidata.org`. The client opens them;
+the server never requests them.
