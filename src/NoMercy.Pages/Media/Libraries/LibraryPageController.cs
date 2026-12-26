@@ -21,6 +21,7 @@ using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Frame;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Grids;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -73,29 +74,8 @@ public class LibraryPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
-    public async Task<NMLetterIndex> Index(Ulid libraryId)
-    {
-        List<string> held = await libraries.Letters(libraryId, Aborted);
-
-        return new NMLetterIndex().WithLetters(
-            AlphaBucket
-                .Buckets.Select(letter => new LetterEntry
-                {
-                    Letter = letter,
-                    Link = $"/libraries/{libraryId}/letter/{LetterRoute(letter)}",
-                    Enabled = held.Contains(letter),
-                })
-                .ToList()
-        );
-    }
-
-    // Today's routes name the "#" letter "_": a "#" cannot be part of a path.
-    private static string LetterRoute(string letter) =>
-        letter switch
-        {
-            "#" => "_",
-            _ => letter,
-        };
+    public async Task<NMLetterIndex> Index(Ulid libraryId) =>
+        LetterIndexes.Of($"/libraries/{libraryId}", await libraries.Letters(libraryId, Aborted));
 
     private Task<List<TitleCardRow>>? _firstPart;
 

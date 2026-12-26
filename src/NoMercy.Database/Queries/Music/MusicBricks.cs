@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Music;
+using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.Music;
 
@@ -101,6 +103,16 @@ public static class MusicBricks
 
         return rows.Where(Expression.Lambda<Func<T, bool>>(test, key.Parameters));
     }
+
+    /// <summary>The letters of the index ("#", "A" to "Z") that a sort key of the rows starts with, in index order.</summary>
+    public static async Task<List<string>> LettersAsync<T>(
+        this IQueryable<T> rows,
+        Expression<Func<T, string>> key,
+        CancellationToken ct
+    ) =>
+        AlphaBucket.Holding(
+            await rows.Select(key).Select(name => name.Substring(0, 1)).Distinct().ToListAsync(ct)
+        );
 
     private static MethodCallExpression Compare(Expression text, string bound) =>
         Expression.Call(

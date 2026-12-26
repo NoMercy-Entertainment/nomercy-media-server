@@ -14,6 +14,169 @@
         "artists",
         "letter",
         "A",
+        "Index"
+      ],
+      "link": "/pages/music/artists/letter/A/Index",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMLetterIndex",
+          "props": {
+            "active": "A",
+            "letters": [
+              {
+                "letter": "#",
+                "link": "/music/artists/letter/_",
+                "enabled": false
+              },
+              {
+                "letter": "A",
+                "link": "/music/artists/letter/A",
+                "enabled": true
+              },
+              {
+                "letter": "B",
+                "link": "/music/artists/letter/B",
+                "enabled": true
+              },
+              {
+                "letter": "C",
+                "link": "/music/artists/letter/C",
+                "enabled": false
+              },
+              {
+                "letter": "D",
+                "link": "/music/artists/letter/D",
+                "enabled": false
+              },
+              {
+                "letter": "E",
+                "link": "/music/artists/letter/E",
+                "enabled": false
+              },
+              {
+                "letter": "F",
+                "link": "/music/artists/letter/F",
+                "enabled": false
+              },
+              {
+                "letter": "G",
+                "link": "/music/artists/letter/G",
+                "enabled": false
+              },
+              {
+                "letter": "H",
+                "link": "/music/artists/letter/H",
+                "enabled": false
+              },
+              {
+                "letter": "I",
+                "link": "/music/artists/letter/I",
+                "enabled": false
+              },
+              {
+                "letter": "J",
+                "link": "/music/artists/letter/J",
+                "enabled": false
+              },
+              {
+                "letter": "K",
+                "link": "/music/artists/letter/K",
+                "enabled": false
+              },
+              {
+                "letter": "L",
+                "link": "/music/artists/letter/L",
+                "enabled": false
+              },
+              {
+                "letter": "M",
+                "link": "/music/artists/letter/M",
+                "enabled": false
+              },
+              {
+                "letter": "N",
+                "link": "/music/artists/letter/N",
+                "enabled": false
+              },
+              {
+                "letter": "O",
+                "link": "/music/artists/letter/O",
+                "enabled": false
+              },
+              {
+                "letter": "P",
+                "link": "/music/artists/letter/P",
+                "enabled": false
+              },
+              {
+                "letter": "Q",
+                "link": "/music/artists/letter/Q",
+                "enabled": false
+              },
+              {
+                "letter": "R",
+                "link": "/music/artists/letter/R",
+                "enabled": false
+              },
+              {
+                "letter": "S",
+                "link": "/music/artists/letter/S",
+                "enabled": false
+              },
+              {
+                "letter": "T",
+                "link": "/music/artists/letter/T",
+                "enabled": false
+              },
+              {
+                "letter": "U",
+                "link": "/music/artists/letter/U",
+                "enabled": false
+              },
+              {
+                "letter": "V",
+                "link": "/music/artists/letter/V",
+                "enabled": false
+              },
+              {
+                "letter": "W",
+                "link": "/music/artists/letter/W",
+                "enabled": false
+              },
+              {
+                "letter": "X",
+                "link": "/music/artists/letter/X",
+                "enabled": false
+              },
+              {
+                "letter": "Y",
+                "link": "/music/artists/letter/Y",
+                "enabled": false
+              },
+              {
+                "letter": "Z",
+                "link": "/music/artists/letter/Z",
+                "enabled": false
+              }
+            ],
+            "id": "/pages/music/artists/letter/A/Index#NMLetterIndex"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "letter",
+        "A",
         "Grid"
       ],
       "link": "/pages/music/artists/letter/A/Grid",

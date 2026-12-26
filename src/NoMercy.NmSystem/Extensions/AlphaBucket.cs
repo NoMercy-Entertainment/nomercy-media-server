@@ -78,4 +78,12 @@ public static class AlphaBucket
             _ => "#",
         };
     }
+
+    /// <summary>The buckets that hold one of <paramref name="names"/>, in index order.</summary>
+    public static List<string> Holding(IEnumerable<string> names)
+    {
+        HashSet<string> held = [.. names.Select(LetterFor)];
+
+        return [.. Buckets.Where(held.Contains)];
+    }
 }

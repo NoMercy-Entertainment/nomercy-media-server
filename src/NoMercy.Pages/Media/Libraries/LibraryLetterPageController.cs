@@ -18,6 +18,7 @@ using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Grids;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -31,6 +32,16 @@ namespace NoMercy.Pages.Media.Libraries;
 [Page("pages/libraries/{libraryId}/letter/{letter}")]
 public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
 {
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [UpdateOn<Library>]
+    public async Task<NMLetterIndex> Index(Ulid libraryId, string letter) =>
+        LetterIndexes.Of(
+            $"/libraries/{libraryId}",
+            await libraries.Letters(libraryId, Aborted),
+            letter
+        );
+
     // The grid of today's letter route. The letter is its title: data, so it is not translated.
     [Slot]
     [UpdateOn<Library>]

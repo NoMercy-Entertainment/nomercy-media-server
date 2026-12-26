@@ -31,6 +31,14 @@ public abstract class MusicLetterPage : OffsetGridPage
 
     protected abstract Task<List<MusicCardRow>> OfLetter(Guid userId, string letter);
 
+    protected abstract Task<List<string>> Letters(Guid userId);
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [UpdateOn<Library>]
+    public async Task<NMLetterIndex> Index(string letter) =>
+        LetterIndexes.Of($"/music/{Kind}", await Letters(ClientInfo.Account.UserId()), letter);
+
     [Slot]
     [UpdateOn<Library>]
     public Task<NMGrid?> Grid(string letter, string? after = null) =>
@@ -54,6 +62,9 @@ public class ArtistsLetterPageController(MusicLetterQueries queries) : MusicLett
 
     protected override Task<List<MusicCardRow>> OfLetter(Guid userId, string letter) =>
         queries.Artists(userId, letter, Aborted);
+
+    protected override Task<List<string>> Letters(Guid userId) =>
+        queries.ArtistLetters(userId, Aborted);
 }
 
 /// <summary>The albums under one letter as a Rune page, beside today's GET /music/albums/letter/{letter}.</summary>
@@ -65,6 +76,9 @@ public class AlbumsLetterPageController(MusicLetterQueries queries) : MusicLette
 
     protected override Task<List<MusicCardRow>> OfLetter(Guid userId, string letter) =>
         queries.Albums(userId, letter, Aborted);
+
+    protected override Task<List<string>> Letters(Guid userId) =>
+        queries.AlbumLetters(userId, Aborted);
 }
 
 /// <summary>The playlists of the user as a Rune page, beside today's GET /music/playlists.</summary>

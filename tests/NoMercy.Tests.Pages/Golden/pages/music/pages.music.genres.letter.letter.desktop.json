@@ -14,6 +14,169 @@
         "genres",
         "letter",
         "R",
+        "Index"
+      ],
+      "link": "/pages/music/genres/letter/R/Index",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMLetterIndex",
+          "props": {
+            "active": "R",
+            "letters": [
+              {
+                "letter": "#",
+                "link": "/music/genres/letter/_",
+                "enabled": false
+              },
+              {
+                "letter": "A",
+                "link": "/music/genres/letter/A",
+                "enabled": false
+              },
+              {
+                "letter": "B",
+                "link": "/music/genres/letter/B",
+                "enabled": true
+              },
+              {
+                "letter": "C",
+                "link": "/music/genres/letter/C",
+                "enabled": false
+              },
+              {
+                "letter": "D",
+                "link": "/music/genres/letter/D",
+                "enabled": false
+              },
+              {
+                "letter": "E",
+                "link": "/music/genres/letter/E",
+                "enabled": false
+              },
+              {
+                "letter": "F",
+                "link": "/music/genres/letter/F",
+                "enabled": false
+              },
+              {
+                "letter": "G",
+                "link": "/music/genres/letter/G",
+                "enabled": false
+              },
+              {
+                "letter": "H",
+                "link": "/music/genres/letter/H",
+                "enabled": false
+              },
+              {
+                "letter": "I",
+                "link": "/music/genres/letter/I",
+                "enabled": false
+              },
+              {
+                "letter": "J",
+                "link": "/music/genres/letter/J",
+                "enabled": false
+              },
+              {
+                "letter": "K",
+                "link": "/music/genres/letter/K",
+                "enabled": false
+              },
+              {
+                "letter": "L",
+                "link": "/music/genres/letter/L",
+                "enabled": false
+              },
+              {
+                "letter": "M",
+                "link": "/music/genres/letter/M",
+                "enabled": false
+              },
+              {
+                "letter": "N",
+                "link": "/music/genres/letter/N",
+                "enabled": false
+              },
+              {
+                "letter": "O",
+                "link": "/music/genres/letter/O",
+                "enabled": false
+              },
+              {
+                "letter": "P",
+                "link": "/music/genres/letter/P",
+                "enabled": false
+              },
+              {
+                "letter": "Q",
+                "link": "/music/genres/letter/Q",
+                "enabled": false
+              },
+              {
+                "letter": "R",
+                "link": "/music/genres/letter/R",
+                "enabled": true
+              },
+              {
+                "letter": "S",
+                "link": "/music/genres/letter/S",
+                "enabled": false
+              },
+              {
+                "letter": "T",
+                "link": "/music/genres/letter/T",
+                "enabled": false
+              },
+              {
+                "letter": "U",
+                "link": "/music/genres/letter/U",
+                "enabled": false
+              },
+              {
+                "letter": "V",
+                "link": "/music/genres/letter/V",
+                "enabled": false
+              },
+              {
+                "letter": "W",
+                "link": "/music/genres/letter/W",
+                "enabled": false
+              },
+              {
+                "letter": "X",
+                "link": "/music/genres/letter/X",
+                "enabled": false
+              },
+              {
+                "letter": "Y",
+                "link": "/music/genres/letter/Y",
+                "enabled": false
+              },
+              {
+                "letter": "Z",
+                "link": "/music/genres/letter/Z",
+                "enabled": false
+              }
+            ],
+            "id": "/pages/music/genres/letter/R/Index#NMLetterIndex"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "genres",
+        "letter",
+        "R",
         "Grid"
       ],
       "link": "/pages/music/genres/letter/R/Grid",

@@ -64,9 +64,7 @@ public sealed class LibraryQueries(ViewerContexts contexts)
             .Distinct()
             .ToListAsync(ct);
 
-        HashSet<string> held = [.. firsts.Select(AlphaBucket.LetterFor)];
-
-        return [.. AlphaBucket.Buckets.Where(held.Contains)];
+        return AlphaBucket.Holding(firsts);
     }
 
     /// <summary>The viewer's media libraries in the owner's order, each with its title count.</summary>

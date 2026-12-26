@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Queries.Music;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Music;
 using NoMercy.Rune;
@@ -100,6 +101,34 @@ public class MusicGridPageTests
         Assert.Null(await ArtistsPage().Grid("Q"));
         Assert.NotNull(await ArtistsPage().NothingToShow("Q"));
         Assert.Null(await ArtistsPage().NothingToShow("A"));
+    }
+
+    // A letter is lit when, and only when, its page has a card.
+    [Fact]
+    public async Task ArtistsIndex_LightsTheLettersWhosePageHasACard()
+    {
+        NMLetterIndex index = await ArtistsPage().Index("_");
+
+        List<LetterEntry> letters = Assert.IsType<List<LetterEntry>>(index.Letters);
+        Assert.Equal(("#", 27), (index.Active, letters.Count));
+        Assert.Equal("/music/artists/letter/_", letters[0].Link);
+        foreach (LetterEntry entry in letters)
+            Assert.Equal(await ArtistsPage().Grid(entry.Letter!) is not null, entry.Enabled);
+    }
+
+    [Fact]
+    public async Task AlbumsIndex_LightsTheLettersWhosePageHasACard()
+    {
+        AlbumsLetterPageController Page() =>
+            new(Queries) { ControllerContext = PageDatabases.ContextFor(Screen.Phone) };
+
+        NMLetterIndex index = await Page().Index("a");
+
+        List<LetterEntry> letters = Assert.IsType<List<LetterEntry>>(index.Letters);
+        Assert.Equal(("A", 27), (index.Active, letters.Count));
+        Assert.Equal("/music/albums/letter/B", letters[2].Link);
+        foreach (LetterEntry entry in letters)
+            Assert.Equal(await Page().Grid(entry.Letter!) is not null, entry.Enabled);
     }
 
     private static ArtistsLetterPageController ArtistsPage() =>

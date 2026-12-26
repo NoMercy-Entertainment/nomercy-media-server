@@ -14,6 +14,169 @@
         "albums",
         "letter",
         "S",
+        "Index"
+      ],
+      "link": "/pages/music/albums/letter/S/Index",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMLetterIndex",
+          "props": {
+            "active": "S",
+            "letters": [
+              {
+                "letter": "#",
+                "link": "/music/albums/letter/_",
+                "enabled": false
+              },
+              {
+                "letter": "A",
+                "link": "/music/albums/letter/A",
+                "enabled": false
+              },
+              {
+                "letter": "B",
+                "link": "/music/albums/letter/B",
+                "enabled": false
+              },
+              {
+                "letter": "C",
+                "link": "/music/albums/letter/C",
+                "enabled": true
+              },
+              {
+                "letter": "D",
+                "link": "/music/albums/letter/D",
+                "enabled": false
+              },
+              {
+                "letter": "E",
+                "link": "/music/albums/letter/E",
+                "enabled": false
+              },
+              {
+                "letter": "F",
+                "link": "/music/albums/letter/F",
+                "enabled": false
+              },
+              {
+                "letter": "G",
+                "link": "/music/albums/letter/G",
+                "enabled": false
+              },
+              {
+                "letter": "H",
+                "link": "/music/albums/letter/H",
+                "enabled": false
+              },
+              {
+                "letter": "I",
+                "link": "/music/albums/letter/I",
+                "enabled": false
+              },
+              {
+                "letter": "J",
+                "link": "/music/albums/letter/J",
+                "enabled": false
+              },
+              {
+                "letter": "K",
+                "link": "/music/albums/letter/K",
+                "enabled": false
+              },
+              {
+                "letter": "L",
+                "link": "/music/albums/letter/L",
+                "enabled": false
+              },
+              {
+                "letter": "M",
+                "link": "/music/albums/letter/M",
+                "enabled": true
+              },
+              {
+                "letter": "N",
+                "link": "/music/albums/letter/N",
+                "enabled": false
+              },
+              {
+                "letter": "O",
+                "link": "/music/albums/letter/O",
+                "enabled": false
+              },
+              {
+                "letter": "P",
+                "link": "/music/albums/letter/P",
+                "enabled": false
+              },
+              {
+                "letter": "Q",
+                "link": "/music/albums/letter/Q",
+                "enabled": false
+              },
+              {
+                "letter": "R",
+                "link": "/music/albums/letter/R",
+                "enabled": false
+              },
+              {
+                "letter": "S",
+                "link": "/music/albums/letter/S",
+                "enabled": true
+              },
+              {
+                "letter": "T",
+                "link": "/music/albums/letter/T",
+                "enabled": false
+              },
+              {
+                "letter": "U",
+                "link": "/music/albums/letter/U",
+                "enabled": false
+              },
+              {
+                "letter": "V",
+                "link": "/music/albums/letter/V",
+                "enabled": false
+              },
+              {
+                "letter": "W",
+                "link": "/music/albums/letter/W",
+                "enabled": false
+              },
+              {
+                "letter": "X",
+                "link": "/music/albums/letter/X",
+                "enabled": false
+              },
+              {
+                "letter": "Y",
+                "link": "/music/albums/letter/Y",
+                "enabled": false
+              },
+              {
+                "letter": "Z",
+                "link": "/music/albums/letter/Z",
+                "enabled": false
+              }
+            ],
+            "id": "/pages/music/albums/letter/S/Index#NMLetterIndex"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "letter",
+        "S",
         "Grid"
       ],
       "link": "/pages/music/albums/letter/S/Grid",

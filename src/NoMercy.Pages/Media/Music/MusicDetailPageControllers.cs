@@ -219,12 +219,24 @@ public class GenresPageController(MusicDetailQueries queries) : MusicGenresPage(
 /// <summary>The genres under one letter, beside today's GET /music/genres/letter/{letter}.</summary>
 [Tags("Music")]
 [Page("pages/music/genres/letter/{letter}")]
-public class GenresLetterPageController(MusicDetailQueries queries) : MusicGenresPage(queries);
+public class GenresLetterPageController(MusicDetailQueries queries) : MusicGenresPage(queries)
+{
+    [Slot(Order = AbovePageSlots), UpdateOn<Library>]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    public async Task<NMLetterIndex> Index(string letter)
+    {
+        List<string> held = await Queries.GenreLetters(ClientInfo.Account.UserId(), Aborted);
+
+        return LetterIndexes.Of("/music/genres", held, letter);
+    }
+}
 
 /// <summary>The genre cards as one grid; a letter narrows it, and a genre name shows once.</summary>
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPage
 {
+    protected MusicDetailQueries Queries { get; } = queries;
+
     [Slot]
     [UpdateOn<Library>]
     public Task<NMGrid?> Grid(string? letter = null, string? after = null) =>
@@ -247,7 +259,7 @@ public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPa
 
     private RowPart<MusicCardRow> Rows(string? letter) =>
         InMemory(async () =>
-            Distinct(await queries.Genres(ClientInfo.Account.UserId(), letter, Aborted))
+            Distinct(await Queries.Genres(ClientInfo.Account.UserId(), letter, Aborted))
         );
 
     // Two genres whose names differ only in case are one genre to the user.

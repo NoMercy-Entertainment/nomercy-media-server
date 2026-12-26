@@ -32,10 +32,8 @@ public sealed class MusicLetterQueries(IDbContextFactory<MediaContext> contextFa
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        List<MusicCardRow> rows = await context
-            .Artists.Where(artist => artist.Library.LibraryUsers.Any(link => link.UserId == userId))
+        List<MusicCardRow> rows = await ListedArtists(context, userId)
             .InLetter(ArtistKey, letter)
-            .Playable()
             .OrderBy(ArtistKey)
             .ThenBy(artist => artist.Id)
             .AsCards()
@@ -58,15 +56,8 @@ public sealed class MusicLetterQueries(IDbContextFactory<MediaContext> contextFa
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
-            .Albums.Where(album => album.Library.LibraryUsers.Any(link => link.UserId == userId))
+        return await ListedAlbums(context, userId)
             .InLetter(AlbumKey, letter)
-            .Where(album =>
-                album
-                    .AlbumTrack.AsQueryable()
-                    .Where(TrackAvailability.AlbumTrackIsPlayable)
-                    .Any(link => link.Track.Duration != null)
-            )
             .OrderBy(AlbumKey)
             .ThenBy(album => album.Id)
             .AsCards()
@@ -74,6 +65,37 @@ public sealed class MusicLetterQueries(IDbContextFactory<MediaContext> contextFa
             .AsSingleQuery()
             .ToListAsync(ct);
     }
+
+    /// <summary>The letters that <see cref="Artists"/> has a card for.</summary>
+    public async Task<List<string>> ArtistLetters(Guid userId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await ListedArtists(context, userId).LettersAsync(ArtistKey, ct);
+    }
+
+    /// <summary>The letters that <see cref="Albums"/> has a card for.</summary>
+    public async Task<List<string>> AlbumLetters(Guid userId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await ListedAlbums(context, userId).LettersAsync(AlbumKey, ct);
+    }
+
+    private static IQueryable<Artist> ListedArtists(MediaContext context, Guid userId) =>
+        context
+            .Artists.Where(artist => artist.Library.LibraryUsers.Any(link => link.UserId == userId))
+            .Playable();
+
+    private static IQueryable<Album> ListedAlbums(MediaContext context, Guid userId) =>
+        context
+            .Albums.Where(album => album.Library.LibraryUsers.Any(link => link.UserId == userId))
+            .Where(album =>
+                album
+                    .AlbumTrack.AsQueryable()
+                    .Where(TrackAvailability.AlbumTrackIsPlayable)
+                    .Any(link => link.Track.Duration != null)
+            );
 
     /// <summary>Every playlist of the user, by name.</summary>
     public async Task<List<MusicCardRow>> Playlists(Guid userId, CancellationToken ct)

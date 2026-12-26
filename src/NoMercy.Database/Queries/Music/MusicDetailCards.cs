@@ -199,12 +199,7 @@ public sealed partial class MusicDetailQueries
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        IQueryable<MusicGenre> genres = context
-            .MusicGenres.Where(VisibleGenre(userId))
-            .Where(genre =>
-                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
-            );
-
+        IQueryable<MusicGenre> genres = ListedGenres(context, userId);
         IQueryable<MusicGenre> inLetter = letter switch
         {
             null => genres,
@@ -227,6 +222,21 @@ public sealed partial class MusicDetailQueries
             .AsSingleQuery()
             .ToListAsync(ct);
     }
+
+    /// <summary>The letters that <see cref="Genres"/> has a card for.</summary>
+    public async Task<List<string>> GenreLetters(Guid userId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await ListedGenres(context, userId).LettersAsync(genre => genre.Name, ct);
+    }
+
+    private static IQueryable<MusicGenre> ListedGenres(MediaContext context, Guid userId) =>
+        context
+            .MusicGenres.Where(VisibleGenre(userId))
+            .Where(genre =>
+                genre.MusicGenreTracks.AsQueryable().Any(TrackAvailability.GenreTrackIsPlayable)
+            );
 
     private static Expression<Func<MusicGenre, bool>> VisibleGenre(Guid userId) =>
         genre =>
