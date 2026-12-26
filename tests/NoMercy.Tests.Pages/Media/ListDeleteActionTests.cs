@@ -76,6 +76,7 @@ public class ListDeleteActionTests
             ("request", "DELETE", $"/playlists/{MediaPageCatalog.ListId}"),
             (delete.Action.Kind, delete.Action.Method, delete.Action.Target)
         );
+        Assert.Equal("/lists", delete.Action.ThenOpen);
         Assert.True(delete.IsDestructive);
         Assert.NotNull(delete.Action.Confirm);
     }

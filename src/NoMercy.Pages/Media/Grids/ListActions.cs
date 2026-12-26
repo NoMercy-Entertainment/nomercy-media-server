@@ -31,6 +31,9 @@ public static class ListActions
     private const string NameField = "name";
     private const string DescriptionField = "description";
 
+    /// <summary>A deleted list has no page of its own any more: the viewer goes back to all lists.</summary>
+    private static readonly Uri Lists = new("/lists", UriKind.Relative);
+
     public static UiAction Create() =>
         Form(CreateId, target: string.Empty, body: null)
             .WithTitle(CreateTitle)
@@ -59,7 +62,8 @@ public static class ListActions
             .WithIcon("trash")
             .WithKey("delete")
             .Destructive()
-            .WithConfirm(DeleteConfirm);
+            .WithConfirm(DeleteConfirm)
+            .ThenOpen(Lists);
 
     private static UiAction Form(string id, string target, Dictionary<string, string>? body) =>
         new()

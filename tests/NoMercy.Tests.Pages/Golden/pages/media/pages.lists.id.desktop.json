@@ -54,7 +54,8 @@
                   "method": "DELETE",
                   "confirm": {
                     "key": "library.base.delete_list_confirm"
-                  }
+                  },
+                  "thenOpen": "/lists"
                 },
                 "key": "delete"
               }
