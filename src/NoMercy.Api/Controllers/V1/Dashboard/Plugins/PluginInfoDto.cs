@@ -105,6 +105,10 @@ public record PluginInfoDto
     [JsonProperty("source")]
     public PluginInstallSourceDto Source { get; init; } = new();
 
+    /// <summary>The release channel the owner follows for this plugin; <c>stable</c> until they choose.</summary>
+    [JsonProperty("channel")]
+    public string Channel { get; init; } = PluginChannels.Default;
+
     /// <summary>
     /// The runtime grants the owner gave this plugin, such as
     /// <c>network.host = *</c>. Each one is taken back with
@@ -126,9 +130,11 @@ public record PluginInfoDto
         PluginCapabilities? consentedCapabilities = null,
         PluginRefusal? refusal = null,
         PluginProvenance? provenance = null,
-        IReadOnlyList<PluginGrantEntry>? grants = null
+        IReadOnlyList<PluginGrantEntry>? grants = null,
+        string channel = PluginChannels.Default
     )
     {
+        Channel = channel;
         Refusal = refusal switch
         {
             null => null,
@@ -157,7 +163,7 @@ public record PluginInfoDto
         Id = info.Id;
         Name = info.Name;
         Description = info.Description;
-        Version = info.Version.ToString();
+        Version = info.VersionLabel;
         Status = info.Status.ToString().ToLowerInvariant();
         Malfunction = info.Malfunction;
         Author = info.Author;

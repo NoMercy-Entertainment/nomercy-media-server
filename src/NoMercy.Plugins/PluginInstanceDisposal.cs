@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
+using NoMercy.PluginSdk.OutOfProcess;
 
 namespace NoMercy.PluginSdk;
 
@@ -24,22 +25,32 @@ namespace NoMercy.PluginSdk;
 /// </summary>
 internal static class PluginInstanceDisposal
 {
-    /// <returns>False when the plugin's Dispose threw; true otherwise.</returns>
-    public static bool TryDispose(IDisposable? instance, Ulid pluginId, ILogger logger)
+    /// <returns>False when the plugin's Dispose threw or did not finish; true otherwise.</returns>
+    public static bool TryDispose(
+        IDisposable? instance,
+        Ulid pluginId,
+        ILogger logger,
+        TimeSpan timeout
+    )
     {
         if (instance is null)
             return true;
 
         try
         {
-            instance.Dispose();
+            // A plugin in its own process has this deadline there already.
+            if (instance is RemotePlugin)
+                instance.Dispose();
+            else
+                PluginDeadline.Run(instance.Dispose, timeout, "shutdown");
+
             return true;
         }
         catch (Exception exception)
         {
             logger.LogWarning(
                 exception,
-                "plugin {PluginId}: Dispose threw; the unload carries on without it.",
+                "plugin {PluginId}: Dispose threw or did not finish; the unload carries on without it.",
                 pluginId
             );
             return false;

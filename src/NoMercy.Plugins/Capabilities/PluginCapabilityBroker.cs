@@ -29,7 +29,7 @@ public sealed class PluginCapabilityBroker(
         string who = info switch
         {
             null => pluginId.ToString(),
-            _ => $"{info.Name} {info.Version}",
+            _ => $"{info.Name} {info.VersionLabel}",
         };
 
         // A name outside the vocabulary is a bug in the host, not in the

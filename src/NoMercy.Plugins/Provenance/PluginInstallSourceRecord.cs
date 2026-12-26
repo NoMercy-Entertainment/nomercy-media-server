@@ -24,6 +24,9 @@ public class PluginInstallSourceRecord
     /// </summary>
     public Dictionary<string, PluginInstallSource> InstallSources { get; init; } = [];
 
+    /// <summary>The release channel the owner chose per plugin, keyed like <see cref="InstallSources"/>.</summary>
+    public Dictionary<string, string> Channels { get; init; } = [];
+
     /// <summary>
     /// Updates waiting for the next start, keyed by plugin folder name as the
     /// staged copies themselves are. Compared without case, like the folder.

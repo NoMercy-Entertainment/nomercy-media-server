@@ -7,6 +7,7 @@ using NoMercy.Events.Media;
 using NoMercy.NmSystem.Status;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.Service.Workers;
 
 namespace NoMercy.Tests.Service.Workers;
@@ -74,6 +75,8 @@ public sealed class UpdateAnnouncerTests
             );
         }
 
+        public string OfferedChannel { get; init; } = PluginChannels.Stable;
+
         public void WithOwner() => Users.Add(new() { Id = OwnerId, Owner = true });
 
         public void AddPlugin(string installed, params string[] offered)
@@ -99,6 +102,7 @@ public sealed class UpdateAnnouncerTests
                         .Select(v => new PluginVersionEntry
                         {
                             Version = v,
+                            Channel = OfferedChannel,
                             DownloadUrl = "https://example.invalid/a.zip",
                         })
                         .ToList(),
@@ -114,8 +118,33 @@ public sealed class UpdateAnnouncerTests
             manager.Setup(m => m.GetInstalledPlugins()).Returns(Installed);
             Mock<IPluginRepository> repository = new();
             repository.Setup(r => r.GetAvailablePlugins()).Returns(Catalog);
-            return new(Bus, cache.Object, manager.Object, repository.Object, Config, Status);
+            Mock<IPluginInstallSourceStore> sources = new();
+            sources
+                .Setup(store => store.ChannelOf(It.IsAny<Ulid>()))
+                .Returns(PluginChannels.Stable);
+            return new(
+                Bus,
+                cache.Object,
+                manager.Object,
+                repository.Object,
+                Config,
+                Status,
+                sources.Object
+            );
         }
+    }
+
+    [Fact]
+    public async Task AnnounceAsync_AListingWithOnlyBetas_AnnouncesItsNewestBeta()
+    {
+        Rig rig = new() { OfferedChannel = PluginChannels.Beta };
+        rig.WithOwner();
+        rig.AddPlugin("1.0.0", "1.1.0-beta.1");
+
+        await rig.Build().AnnounceAsync(CancellationToken.None);
+
+        UserNotifiedEvent notice = Assert.Single(rig.Notices);
+        Assert.Equal(new object[] { "Example plugin", "1.1.0-beta.1" }, notice.Args);
     }
 
     [Fact]

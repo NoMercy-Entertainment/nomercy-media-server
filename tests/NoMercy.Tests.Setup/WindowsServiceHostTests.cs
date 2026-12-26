@@ -105,6 +105,25 @@ public class WindowsServiceHostTests
     }
 
     [Fact]
+    public void InstallerReadsTheDesktopUser_ThroughAFolderThatUserMayWrite()
+    {
+        // An elevated setup gives the desktop user read access only on {tmp}.
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        string function = iss[
+            iss.IndexOf("function OriginalUserSid", StringComparison.Ordinal)..iss.IndexOf(
+                "function WebView2Version",
+                StringComparison.Ordinal
+            )
+        ];
+
+        Assert.DoesNotContain(@"{tmp}\nomercy-user-sid.txt", function, StringComparison.Ordinal);
+        Assert.Contains("/grant *S-1-5-4:(OI)(CI)M", function, StringComparison.Ordinal);
+        Assert.Contains(@"{sys}\whoami.exe", function, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void InstallerSkipsTheWebView2Setup_OnlyWhenTheRuntimeFileIsReallyThere()
     {
         // A registry version alone once said "installed" while WebView2 could not start (b023383f0),

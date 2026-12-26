@@ -31,6 +31,29 @@ public class PluginCatalogueEntryDto
     [JsonProperty("project_url")]
     public string? ProjectUrl { get; init; }
 
+    /// <summary>The repository that lists this entry, by the name the owner gave it.</summary>
+    [JsonProperty("repository_name")]
+    public string? RepositoryName { get; init; }
+
+    /// <summary>Whether the official NoMercy marketplace lists this entry.</summary>
+    [JsonProperty("official_marketplace")]
+    public bool OfficialMarketplace { get; init; }
+
+    /// <summary>The publisher the index names; proven only by a version whose signature is verified.</summary>
+    [JsonProperty("publisher_id")]
+    public string? PublisherId { get; init; }
+
+    [JsonProperty("category")]
+    public string? Category { get; init; }
+
+    /// <summary>An https address, or null when the index names none that a client may load.</summary>
+    [JsonProperty("icon_url")]
+    public string? IconUrl { get; init; }
+
+    /// <summary>The plugin's page in the store, https only like the icon.</summary>
+    [JsonProperty("store_url")]
+    public string? StoreUrl { get; init; }
+
     [JsonProperty("versions")]
     public IReadOnlyList<PluginVersionDto> Versions { get; init; } = [];
 
@@ -41,6 +64,10 @@ public class PluginCatalogueEntryDto
     /// <summary>False for a listing the index carries without a released version.</summary>
     [JsonProperty("has_release")]
     public bool HasRelease { get; init; }
+
+    /// <summary>The release channel the owner follows for this plugin; <c>stable</c> until they choose.</summary>
+    [JsonProperty("channel")]
+    public string Channel { get; init; } = null!;
 
     /// <summary>What is on this server right now, or null when nothing is.</summary>
     [JsonProperty("installed_version")]

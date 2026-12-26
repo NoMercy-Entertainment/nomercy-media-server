@@ -1180,6 +1180,7 @@ public class PluginLifecycleManagerTests : IDisposable
 
         public Task<IPlugin?> LoadAsync(
             PluginDescription description,
+            Func<Task> onGaveUp,
             CancellationToken ct = default
         )
         {

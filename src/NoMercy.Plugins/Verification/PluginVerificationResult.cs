@@ -16,4 +16,8 @@ public class PluginVerificationResult
     public required bool Verified { get; init; }
     public required bool Trusted { get; init; }
     public List<string> Failures { get; init; } = [];
+
+    /// <summary>What each stage decided, by its name.</summary>
+    public IReadOnlyDictionary<string, PluginStageOutcome> Outcomes { get; init; } =
+        new Dictionary<string, PluginStageOutcome>();
 }

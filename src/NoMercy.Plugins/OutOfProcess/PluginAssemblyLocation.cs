@@ -30,12 +30,17 @@ internal sealed class PluginAssemblyLocation(
 {
     public PluginFileLocation For(Ulid pluginId)
     {
-        string dataFolder = Path.Combine(pluginsPath, "data", pluginId.ToString());
+        // Absolute, because the other process has a working directory of its own.
+        string root = Path.GetFullPath(pluginsPath);
+        string dataFolder = Path.Combine(root, "data", pluginId.ToString());
 
         string assembly = registry.TryGetValue(pluginId, out LoadedPlugin? loaded) switch
         {
-            true => loaded.Info.AssemblyPath ?? string.Empty,
-            false => string.Empty,
+            true when loaded.Info.AssemblyPath is { Length: > 0 } installed => Path.GetFullPath(
+                installed,
+                root
+            ),
+            _ => string.Empty,
         };
 
         // Whether it may start anything, asked of the grant rather than the

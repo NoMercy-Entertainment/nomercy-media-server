@@ -82,6 +82,8 @@ public class PluginAbiTests
     [InlineData("12.15")]
     [InlineData("13.0")]
     [InlineData("13.1")]
+    [InlineData("13.2")]
+    [InlineData("13.3")]
     [InlineData("14.0")]
     public void APluginBuiltAgainstTwelveStillLoadsOnFourteen(string targetAbi)
     {
@@ -108,8 +110,24 @@ public class PluginAbiTests
     /// only word anywhere was a MissingMethodException in the server log.
     /// </summary>
     [Theory]
-    [InlineData(typeof(PluginScheduledJob), new[] { typeof(string), typeof(string), typeof(bool) })]
-    [InlineData(typeof(PluginLibrary), new[] { typeof(string), typeof(string), typeof(string) })]
+    [InlineData(
+        typeof(PluginScheduledJob),
+        new[]
+        {
+            typeof(string),
+            typeof(string),
+            typeof(bool),
+        }
+    )]
+    [InlineData(
+        typeof(PluginLibrary),
+        new[]
+        {
+            typeof(string),
+            typeof(string),
+            typeof(string),
+        }
+    )]
     [InlineData(
         typeof(PluginLibraryShow),
         new[]
@@ -329,7 +347,13 @@ public class PluginAbiTests
         PluginActionType.All.Should().HaveCount(10);
 
         typeof(PluginViews)
-            .GetMethod(nameof(PluginViews.Grid), [typeof(string), typeof(PluginComponent[])])
+            .GetMethod(
+                nameof(PluginViews.Grid),
+                [
+                    typeof(string),
+                    typeof(PluginComponent[]),
+                ]
+            )
             .Should()
             .NotBeNull("PluginViews.Grid keeps its 12.0 shape; the app grid is PluginShelves.Grid");
     }

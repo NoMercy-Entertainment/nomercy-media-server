@@ -37,4 +37,7 @@ public sealed record PluginProxyLink
     /// can hold a provider password without a viewer ever seeing one.
     /// </summary>
     public Func<CancellationToken, Task<Uri>>? ResolveAsync { get; init; }
+
+    /// <summary>Told how each fetch of this link and of its playlist's children ended (ABI 13.2).</summary>
+    public Func<PluginFetchReport, Task>? ReportAsync { get; init; }
 }

@@ -22,6 +22,10 @@ public class PluginFormField
     [JsonPropertyName("label")]
     public required string Label { get; init; }
 
+    /// <summary>A line under the field that says what belongs in it.</summary>
+    [JsonPropertyName("helperText")]
+    public string? HelperText { get; init; }
+
     [JsonPropertyName("type")]
     public string Type { get; init; } = PluginFormFieldType.Text;
 

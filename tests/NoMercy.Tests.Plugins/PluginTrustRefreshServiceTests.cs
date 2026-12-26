@@ -69,7 +69,10 @@ public class PluginTrustRefreshServiceTests
 
         PluginMarketplaceKeyClient keys = new(
             timingOutHttp,
-            new PluginMarketplaceKeys(new Dictionary<string, string>()),
+            new PluginMarketplaceKeys(
+                new Dictionary<string, string>(),
+                NullLogger<PluginMarketplaceKeys>.Instance
+            ),
             NullLogger<PluginMarketplaceKeyClient>.Instance
         );
 

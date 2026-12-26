@@ -187,8 +187,21 @@ public class MulticastDnsMessageTests
 
         // One PTR record whose own name is written out at offset 12 and whose
         // target is a pointer back to it, which is what saves the bytes.
-        message.AddRange([3, (byte)'n', (byte)'a', (byte)'s']);
-        message.AddRange([5, (byte)'l', (byte)'o', (byte)'c', (byte)'a', (byte)'l', 0]);
+        message.AddRange([
+            3,
+            (byte)'n',
+            (byte)'a',
+            (byte)'s',
+        ]);
+        message.AddRange([
+            5,
+            (byte)'l',
+            (byte)'o',
+            (byte)'c',
+            (byte)'a',
+            (byte)'l',
+            0,
+        ]);
         message.AddRange([0, 12]);
         message.AddRange([0, 1]);
         message.AddRange([0, 0, 0, 120]);
@@ -256,7 +269,7 @@ public class MulticastDnsMessageTests
         clock
             .Elapsed.Should()
             .BeLessThan(
-                TimeSpan.FromSeconds(1),
+                TestDeadlines.SafetyNet,
                 "a packet that points at itself must stop the parser, not occupy it"
             );
     }

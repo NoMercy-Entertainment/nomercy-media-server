@@ -48,6 +48,17 @@ public static class AppDataRoot
             || File.Exists(Path.Combine(root, "data", "app.db"));
     }
 
+    /// <summary>True when a server once ran in this user's own name and left its databases.</summary>
+    public static bool UserHasOwnData()
+    {
+        return HasData(
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "NoMercy"
+            )
+        );
+    }
+
     /// <summary>
     /// A normal user process (the launcher, the CLI) follows a service install: when the
     /// service root has data and the user's own root has none, use the service root.

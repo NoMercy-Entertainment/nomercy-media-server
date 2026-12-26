@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -161,7 +161,12 @@ public class PluginRepositoryTests : IDisposable
         Func<Task> act = () => repository.RemoveRepositoryAsync("NoMercy Marketplace");
 
         await act.Should().ThrowAsync<OfficialRepositoryProtectedException>();
-        repository.GetRepositories().Should().ContainSingle().Which.Url.Should().Be(MarketplaceIndex);
+        repository
+            .GetRepositories()
+            .Should()
+            .ContainSingle()
+            .Which.Url.Should()
+            .Be(MarketplaceIndex);
     }
 
     [Fact]
@@ -283,11 +288,39 @@ public class PluginRepositoryTests : IDisposable
         return new(handler);
     }
 
-    private PluginRepository MakeRepo(HttpClient? client = null)
+    private PluginRepository MakeRepo(HttpClient? client = null, PluginHostOptions? options = null)
     {
         IStorageDriver driver = TestStorageHelper.CreateBackend();
         IStorage storage = new LocalStorage(driver, new([_tempDir], driver));
-        return new(client ?? new HttpClient(), NullLogger.Instance, _tempDir, storage);
+
+        return new(
+            httpClient: client ?? new HttpClient(),
+            logger: NullLogger.Instance,
+            pluginsPath: _tempDir,
+            storage: storage,
+            options: options
+        );
+    }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(-1, 0)]
+    public async Task An_index_is_read_up_to_the_size_the_server_allows(
+        int allowedBeyondIndex,
+        int listed
+    )
+    {
+        PluginRepositoryManifest manifest = CreateTestManifest();
+        int indexBytes = JsonSerializer.SerializeToUtf8Bytes(manifest).Length;
+        PluginRepository repository = MakeRepo(
+            CreateMockHttpClient(manifest),
+            new PluginHostOptions { MaximumIndexBytes = indexBytes + allowedBeyondIndex }
+        );
+        await repository.AddRepositoryAsync("test", "https://example.com/repo.json");
+
+        await repository.RefreshAsync();
+
+        repository.GetAvailablePlugins().Should().HaveCount(listed);
     }
 
     [Fact]
@@ -752,7 +785,10 @@ public class PluginRepositoryTests : IDisposable
         repo.GetAvailablePlugins()
             .Select(plugin => plugin.Id)
             .Should()
-            .BeEquivalentTo([failedManifest.Plugins[0].Id, replacementManifest.Plugins[0].Id]);
+            .BeEquivalentTo([
+                failedManifest.Plugins[0].Id,
+                replacementManifest.Plugins[0].Id,
+            ]);
         repo.IsFromTrustedRepository(failedManifest.Plugins[0].Id).Should().BeTrue();
         repo.IsFromTrustedRepository(replacementManifest.Plugins[0].Id).Should().BeTrue();
         repo.IsFromTrustedRepository(originalManifest.Plugins[0].Id).Should().BeFalse();

@@ -64,7 +64,7 @@ public class PluginHostBootTests
     public async Task HostService_WithTheWrongToken_RefusesAndNeverTouchesThePlugin()
     {
         FakeHostedPlugin plugin = new();
-        PluginHostService service = new(plugin, "right-token");
+        PluginHostService service = Service(plugin);
 
         PluginCallResponse response = await service.InvokeAsync(
             new(Ulid.NewUlid().ToString(), "plugin", "GetViewAsync", "{}", null),
@@ -80,7 +80,7 @@ public class PluginHostBootTests
     public async Task HostService_WithNoTokenAtAll_RefusesTheSameWay()
     {
         FakeHostedPlugin plugin = new();
-        PluginHostService service = new(plugin, "right-token");
+        PluginHostService service = Service(plugin);
 
         PluginCallResponse response = await service.InvokeAsync(
             new(Ulid.NewUlid().ToString(), "plugin", "GetViewAsync", "{}", null)
@@ -94,7 +94,7 @@ public class PluginHostBootTests
     public async Task HostService_WithTheLaunchToken_ReachesThePlugin()
     {
         FakeHostedPlugin plugin = new();
-        PluginHostService service = new(plugin, "right-token");
+        PluginHostService service = Service(plugin);
 
         PluginCallResponse response = await service.InvokeAsync(
             new(Ulid.NewUlid().ToString(), "plugin", "GetViewAsync", "{}", null),
@@ -108,7 +108,7 @@ public class PluginHostBootTests
     [Fact]
     public async Task Health_WithoutTheLaunchToken_IsRefused()
     {
-        PluginHostService service = new(new FakeHostedPlugin(), "right-token");
+        PluginHostService service = Service(new FakeHostedPlugin());
 
         RpcException refusal = await Assert.ThrowsAsync<RpcException>(() =>
             service.HealthAsync(new(Ulid.NewUlid().ToString(), "plugin", "Health", "{}", null))
@@ -120,7 +120,7 @@ public class PluginHostBootTests
     [Fact]
     public async Task Health_WithTheWrongLaunchToken_IsRefused()
     {
-        PluginHostService service = new(new FakeHostedPlugin(), "right-token");
+        PluginHostService service = Service(new FakeHostedPlugin());
 
         RpcException refusal = await Assert.ThrowsAsync<RpcException>(() =>
             service.HealthAsync(
@@ -135,7 +135,7 @@ public class PluginHostBootTests
     [Fact]
     public async Task Health_WithTheLaunchToken_ReturnsTheSnapshot()
     {
-        PluginHostService service = new(new FakeHostedPlugin(), "right-token");
+        PluginHostService service = Service(new FakeHostedPlugin());
 
         PluginHealthSnapshot snapshot = await service.HealthAsync(
             new(Ulid.NewUlid().ToString(), "plugin", "Health", "{}", null),
@@ -144,6 +144,67 @@ public class PluginHostBootTests
 
         snapshot.Pid.Should().BeGreaterThan(0);
     }
+
+    [Fact]
+    public async Task Initialize_StartsThePluginOnce()
+    {
+        int built = 0;
+        PluginHostService service = Service(() =>
+        {
+            built++;
+            return new FakeHostedPlugin();
+        });
+
+        PluginCallResponse first = await InitializeAsync(service, "right-token");
+        PluginCallResponse second = await InitializeAsync(service, "right-token");
+
+        first.Ok.Should().BeTrue();
+        second.Ok.Should().BeTrue();
+        built.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenThePluginFails_AnswersWithTheReason()
+    {
+        PluginHostService service = Service(() =>
+            throw new InvalidOperationException("no database")
+        );
+
+        PluginCallResponse response = await InitializeAsync(service, "right-token");
+
+        response.Ok.Should().BeFalse();
+        response.Refusal!.Why.Should().Contain("InvalidOperationException: no database");
+    }
+
+    [Fact]
+    public async Task Initialize_WithTheWrongToken_NeverStartsThePlugin()
+    {
+        int built = 0;
+        PluginHostService service = Service(() =>
+        {
+            built++;
+            return new FakeHostedPlugin();
+        });
+
+        PluginCallResponse response = await InitializeAsync(service, "wrong-token");
+
+        response.Ok.Should().BeFalse();
+        built.Should().Be(0);
+    }
+
+    private static PluginHostService Service(IHostedPlugin plugin) => Service(() => plugin);
+
+    private static PluginHostService Service(Func<IHostedPlugin> build) =>
+        new(new Lazy<IHostedPlugin>(build), "right-token");
+
+    private static Task<PluginCallResponse> InitializeAsync(
+        PluginHostService service,
+        string token
+    ) =>
+        service.InitializeAsync(
+            new(Ulid.NewUlid().ToString(), "plugin", nameof(IPlugin.Initialize), "null", null),
+            PluginHostService.ContextWithToken(token)
+        );
 
     private static Dictionary<string, string?> Complete() =>
         new()

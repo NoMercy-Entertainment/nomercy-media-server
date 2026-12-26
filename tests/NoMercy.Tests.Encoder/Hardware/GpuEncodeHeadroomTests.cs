@@ -55,7 +55,7 @@ public class GpuEncodeHeadroomTests
 
         budget.TryAcquire(gpu, TimeSpan.Zero).Should().BeNull();
 
-        ResourceLease live = await budget.AcquireAsync(gpu).WaitAsync(TimeSpan.FromSeconds(3));
+        ResourceLease live = await budget.AcquireAsync(gpu).WaitAsync(TestDeadlines.SafetyNet);
         live.GpuSlots.Should().Be(1);
     }
 

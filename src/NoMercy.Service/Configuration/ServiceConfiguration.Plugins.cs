@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Api.Plugins;
+using NoMercy.PluginSdk;
 
 namespace NoMercy.Service.Configuration;
 
@@ -40,7 +41,12 @@ public static partial class ServiceConfiguration
         PluginApplicationPartRegistrar registrar = new(
             mvc.PartManager,
             changeProvider,
-            NullLogger<PluginApplicationPartRegistrar>.Instance
+            NullLogger<PluginApplicationPartRegistrar>.Instance,
+            services
+                .FirstOrDefault(descriptor =>
+                    descriptor.ServiceType == typeof(IPluginRestartAdvisor)
+                )
+                ?.ImplementationInstance as IPluginRestartAdvisor
         );
 
         services.AddSingleton(registrar);

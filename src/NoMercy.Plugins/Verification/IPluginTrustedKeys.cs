@@ -27,6 +27,9 @@ public interface IPluginTrustedKeys
 
     /// <summary>Whether this server trusts anybody at all.</summary>
     bool Any { get; }
+
+    /// <summary>Whether this key was withdrawn. False for a key this server never heard of.</summary>
+    bool IsRevoked(string keyId);
 }
 
 /// <summary>
@@ -50,4 +53,6 @@ public sealed class PluginTrustedKeys(IReadOnlyDictionary<string, string> keys) 
         };
 
     public bool Any => keys.Count > 0;
+
+    public bool IsRevoked(string keyId) => false;
 }

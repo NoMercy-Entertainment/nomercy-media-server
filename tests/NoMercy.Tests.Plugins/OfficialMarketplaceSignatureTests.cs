@@ -49,7 +49,8 @@ public class OfficialMarketplaceSignatureTests : IDisposable
           "version": "1.0.0",
           "targetAbi": "12.0",
           "author": "Made Up Studio",
-          "assembly": "Example.Plugin.Radio.dll"
+          "assembly": "Example.Plugin.Radio.dll",
+          "capabilities": { "network": { "hosts": ["radio.example.com"] } }
         }
         """;
 
@@ -145,6 +146,12 @@ public class OfficialMarketplaceSignatureTests : IDisposable
 
     /// <summary>A capability added after the marketplace signed the version.</summary>
     private string TamperedIndex() => SignedIndex("[\"network.fetch\",\"files.write\"]");
+
+    /// <summary>The same version, signed by a key that is not the one it names.</summary>
+    private string IndexSignedByAnotherKey() =>
+        Index(
+            $",\"signature\":\"{new TestSigningKey().Sign(PluginId)}\",\"kid\":\"{KeyId}\",\"capabilities\":[\"network.fetch\"]"
+        );
 
     private async Task<PluginRepository> CatalogAsync(params string[] repositoryUrls)
     {
@@ -275,27 +282,125 @@ public class OfficialMarketplaceSignatureTests : IDisposable
     }
 
     [Fact]
-    public async Task A_plugin_both_repositories_list_only_warns_when_the_other_entry_is_the_one_used()
+    public async Task FindPlugin_OtherRepositoryListedFirst_ReturnsTheOfficialEntry()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+
+        PluginRepositoryEntry entry = catalog.FindPlugin(Ulid.Parse(PluginId))!;
+
+        catalog.IsFromOfficialMarketplace(entry).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Install_OfficialEntryTamperedAndOtherRepositoryListedFirst_IsRefused()
     {
         _indexes.Bodies[OfficialIndex] = TamperedIndex();
         _indexes.Bodies[OtherIndex] = UnsignedIndex();
         PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
         using PluginManager manager = WarnOnlyManager();
 
-        await InstallAsync(catalog, manager);
+        Func<Task> install = () => InstallAsync(catalog, manager);
 
-        Installed.Should().BeTrue();
-        WarnedOnly.Should().BeTrue();
+        await install.Should().ThrowAsync<PluginVerificationException>();
+        Installed.Should().BeFalse();
     }
 
-    /// <summary>What the install wrote down, read from the platform store it shares with consent.</summary>
-    private PluginInstallSource? RecordedSource() =>
-        new ConfigPluginInstallSourceStore(
+    [Fact]
+    public async Task RefuseOfficialIdFromOtherRepository_OtherEntryOfAnOfficialId_IsRefused()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+        PluginRepositoryEntry other = catalog
+            .GetAvailablePlugins()
+            .Single(entry => !catalog.IsFromOfficialMarketplace(entry));
+
+        PluginRefusal? refusal = catalog.RefuseOfficialIdFromOtherRepository(other);
+
+        refusal!.Code.Should().Be(PluginRefusalCodes.OfficialIdFromOtherRepository);
+        refusal.Fix.Should().Contain(OtherIndex);
+    }
+
+    [Fact]
+    public async Task RefuseOfficialIdFromOtherRepository_TheOfficialEntry_IsNotRefused()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+        PluginRepositoryEntry official = catalog
+            .GetAvailablePlugins()
+            .Single(entry => catalog.IsFromOfficialMarketplace(entry));
+
+        catalog.RefuseOfficialIdFromOtherRepository(official).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RefuseOfficialIdFromOtherRepository_IdOnlyTheOtherRepositoryLists_IsNotRefused()
+    {
+        _indexes.Bodies[OfficialIndex] = NoPlugins;
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
+        PluginRepositoryEntry other = catalog.FindPlugin(Ulid.Parse(PluginId))!;
+
+        catalog.RefuseOfficialIdFromOtherRepository(other).Should().BeNull();
+    }
+
+    /// <summary>The platform store the install writes to, which it shares with consent.</summary>
+    private ConfigPluginInstallSourceStore SourceStore() =>
+        new(
             new PluginConfiguration(
                 Path.Combine(_pluginsDir, "data", "platform"),
                 TestStorageHelper.CreateStorage(_pluginsDir)
             )
-        ).Find(Ulid.Parse(PluginId));
+        );
+
+    private PluginInstallSource? RecordedSource() => SourceStore().Find(Ulid.Parse(PluginId));
+
+    [Fact]
+    public async Task Install_SignedEntry_TellsTheOwnerWhichKeyAndPublisherSignedIt()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        PluginRepository catalog = await CatalogAsync();
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        PluginProvenance provenance = new PluginProvenanceReader(SourceStore(), catalog).Read(
+            Ulid.Parse(PluginId)
+        );
+        provenance.Signature.Should().Be(PluginSignatureStatus.Verified);
+        provenance.KeyId.Should().Be(KeyId);
+        provenance.PublisherId.Should().Be(PublisherId);
+    }
+
+    [Fact]
+    public async Task Install_WrongSignatureAWarnOnlyServerAccepts_RecordsItAsFailedAndNamesNoPublisher()
+    {
+        _indexes.Bodies[OtherIndex] = IndexSignedByAnotherKey();
+        PluginRepository catalog = await CatalogAsync(OfficialIndex, OtherIndex);
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        PluginInstallSource source = RecordedSource()!;
+        source.Signature.Should().Be(PluginSignatureStatus.Failed);
+        source.KeyId.Should().BeNull();
+        source.PublisherId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Install_UnsignedEntryAWarnOnlyServerAccepts_RecordsItAsUnsigned()
+    {
+        _indexes.Bodies[OtherIndex] = UnsignedIndex();
+        PluginRepository catalog = await CatalogAsync(OfficialIndex, OtherIndex);
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        RecordedSource()!.Signature.Should().Be(PluginSignatureStatus.Unsigned);
+    }
 
     [Fact]
     public async Task An_official_marketplace_install_records_the_marketplace_as_its_source()
@@ -315,9 +420,21 @@ public class OfficialMarketplaceSignatureTests : IDisposable
     }
 
     [Fact]
-    public async Task A_plugin_both_repositories_list_records_the_index_whose_entry_was_used()
+    public async Task Install_SignedEntry_RecordsTheSignedTier()
     {
-        _indexes.Bodies[OfficialIndex] = TamperedIndex();
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
+        PluginRepository catalog = await CatalogAsync();
+        using PluginManager manager = WarnOnlyManager();
+
+        await InstallAsync(catalog, manager);
+
+        RecordedSource()!.SignedTier.Should().Be("free");
+    }
+
+    [Fact]
+    public async Task Install_PluginBothRepositoriesList_RecordsTheOfficialIndex()
+    {
+        _indexes.Bodies[OfficialIndex] = SignedIndex();
         _indexes.Bodies[OtherIndex] = UnsignedIndex();
         PluginRepository catalog = await CatalogAsync(OtherIndex, OfficialIndex);
         using PluginManager manager = WarnOnlyManager();
@@ -325,8 +442,8 @@ public class OfficialMarketplaceSignatureTests : IDisposable
         await InstallAsync(catalog, manager);
 
         PluginInstallSource source = RecordedSource()!;
-        source.RepositoryUrl.Should().Be(OtherIndex);
-        source.FromOfficialMarketplace.Should().BeFalse();
+        source.RepositoryUrl.Should().Be(OfficialIndex);
+        source.FromOfficialMarketplace.Should().BeTrue();
     }
 
     [Fact]

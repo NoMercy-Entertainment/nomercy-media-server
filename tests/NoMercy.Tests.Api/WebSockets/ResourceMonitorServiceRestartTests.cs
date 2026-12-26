@@ -81,7 +81,7 @@ public class ResourceMonitorServiceRestartTests
         CancellationTokenSource source = (CancellationTokenSource)sourceField.GetValue(service)!;
         Assert.Equal(1, service.ActiveSubscribers);
         Assert.False(source.IsCancellationRequested);
-        await updateAfterRestart.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        await updateAfterRestart.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         service.Stop();
     }

@@ -113,12 +113,12 @@ public class PluginControllerCapabilityFilter(
         PluginAccess granted = accessResolver.Resolve(pluginId, context.HttpContext.User.UserId());
 
         if (granted == PluginAccess.None)
-            return Refuse(context, pluginId);
+            return Refuse(context, PluginAccessRefusal.For(pluginId));
 
         PluginCaller caller = CallerFor(context.HttpContext, granted);
 
         if (requires is not null && !caller.Admits(requires.Access))
-            return Refuse(context, pluginId);
+            return Refuse(context, PluginAccessRefusal.OwnerOnly(pluginId));
 
         context.HttpContext.Items[PluginControllerBase.CallerItemKey] = caller;
 
@@ -145,7 +145,7 @@ public class PluginControllerCapabilityFilter(
     ) =>
         refuse switch
         {
-            true => Refuse(context, pluginId),
+            true => Refuse(context, PluginAccessRefusal.OwnerOnly(pluginId)),
             false => next(),
         };
 
@@ -156,11 +156,9 @@ public class PluginControllerCapabilityFilter(
         return Task.CompletedTask;
     }
 
-    private static Task Refuse(ActionExecutingContext context, Ulid pluginId)
+    private static Task Refuse(ActionExecutingContext context, PluginRefusal refusal)
     {
-        context.Result = new ObjectResult(
-            new DataResponseDto<PluginRefusal> { Data = PluginAccessRefusal.For(pluginId) }
-        )
+        context.Result = new ObjectResult(new DataResponseDto<PluginRefusal> { Data = refusal })
         {
             StatusCode = StatusCodes.Status403Forbidden,
         };

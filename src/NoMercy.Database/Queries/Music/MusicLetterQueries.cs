@@ -43,10 +43,14 @@ public sealed class MusicLetterQueries(IDbContextFactory<MediaContext> contextFa
             .AsSingleQuery()
             .ToListAsync(ct);
 
-        return
-        [
-            .. rows.DistinctBy(row => row.Id).DistinctBy(row => row.Name.Trim().ToLowerInvariant()),
-        ];
+        return await ArtistCardCovers.FillAsync(
+            context,
+            [
+                .. rows.DistinctBy(row => row.Id)
+                    .DistinctBy(row => row.Name.Trim().ToLowerInvariant()),
+            ],
+            ct
+        );
     }
 
     /// <summary>The albums of the letter with a playable track that has a length, by sort name.</summary>

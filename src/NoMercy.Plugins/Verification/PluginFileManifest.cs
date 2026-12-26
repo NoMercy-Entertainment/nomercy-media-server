@@ -60,14 +60,27 @@ internal static class PluginFileManifest
     public static async Task<string> DigestAsync(
         string pluginFolder,
         CancellationToken ct = default
+    ) => DigestOf(await LinesAsync(pluginFolder, ct));
+
+    /// <summary>
+    /// The same digest, read from the record in the folder without hashing a file. Null without a record.
+    /// </summary>
+    public static async Task<string?> RecordedDigestAsync(
+        string pluginFolder,
+        CancellationToken ct = default
     )
     {
-        string record = string.Join('\n', await LinesAsync(pluginFolder, ct));
+        string record = Path.Combine(pluginFolder, FileName);
 
-        return Convert
-            .ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(record)))
-            .ToLowerInvariant();
+        return File.Exists(record) switch
+        {
+            true => DigestOf(await File.ReadAllLinesAsync(record, ct)),
+            false => null,
+        };
     }
+
+    private static string DigestOf(IEnumerable<string> lines) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
 
     private static async Task<List<string>> LinesAsync(string pluginFolder, CancellationToken ct)
     {

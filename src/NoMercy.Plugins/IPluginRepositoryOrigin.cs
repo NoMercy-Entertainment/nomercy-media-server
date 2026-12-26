@@ -28,4 +28,7 @@ public interface IPluginRepositoryOrigin
     /// index it actually downloaded from, not the first one carrying the id.
     /// </summary>
     PluginRepositoryInfo? ListedBy(PluginRepositoryEntry entry);
+
+    /// <summary>Refuses another repository's entry for an id the official marketplace lists.</summary>
+    PluginRefusal? RefuseOfficialIdFromOtherRepository(PluginRepositoryEntry entry);
 }

@@ -33,6 +33,11 @@ public interface IPluginRemoteLoader
     /// Null when this install cannot do it. The loader then refuses the
     /// plugin; it never runs it in this process.
     /// </para>
+    /// <paramref name="onGaveUp"/> runs when a started plugin crashed too often.
     /// </summary>
-    Task<IPlugin?> LoadAsync(PluginDescription description, CancellationToken ct = default);
+    Task<IPlugin?> LoadAsync(
+        PluginDescription description,
+        Func<Task> onGaveUp,
+        CancellationToken ct = default
+    );
 }

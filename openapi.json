@@ -12050,6 +12050,52 @@
         }
       }
     },
+    "/api/v1/dashboard/plugins/{id}/channel": {
+      "put": {
+        "tags": [
+          "Dashboard Server Plugins"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginChannelRequestDto"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginChannelRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginChannelRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginChannelRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/dashboard/plugins/{id}/approve": {
       "post": {
         "tags": [
@@ -31441,6 +31487,16 @@
           },
           "approved": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PluginChannelRequestDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

@@ -17,7 +17,10 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Provenance;
+using NoMercy.PluginSdk.Verification;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 
@@ -41,7 +44,10 @@ public class PluginRepositoryController(
     IPluginRepository repository,
     IPluginManager pluginManager,
     IPluginRepositoryWrites repositoryWrites,
-    IPluginInstallWrites installWrites
+    IPluginInstallWrites installWrites,
+    IPluginRepositoryOrigin origin,
+    IPluginInstallSourceStore? installSources = null,
+    IPluginTrustedKeys? trustedKeys = null
 ) : PluginWriteController
 {
     [HttpGet]
@@ -120,15 +126,43 @@ public class PluginRepositoryController(
         CancellationToken ct
     ) => Answer(await installWrites.Install(pluginId, version, ct));
 
-    private static PluginCatalogueEntryDto Describe(
+    // Any repository can write an address here, and the owner's browser opens it.
+    private static string? HttpsOnly(string? address) =>
+        (
+            Uri.TryCreate(address, UriKind.Absolute, out Uri? parsed)
+            && parsed.Scheme == Uri.UriSchemeHttps
+        ) switch
+        {
+            true => address,
+            false => null,
+        };
+
+    private PluginSignatureFacts? SignatureOf(
+        PluginRepositoryEntry entry,
+        PluginVersionEntry version
+    ) =>
+        trustedKeys switch
+        {
+            null => null,
+            _ => PluginSignatureFacts.Listed(
+                PluginIndexSignature.From(entry, version),
+                trustedKeys
+            ),
+        };
+
+    private PluginCatalogueEntryDto Describe(
         PluginRepositoryEntry entry,
         IReadOnlyList<PluginInfo> installed
     )
     {
-        PluginVersionEntry? newest = PluginVersionRules.Newest(entry);
         string? installedVersion = installed
             .FirstOrDefault(plugin => plugin.Id == entry.Id)
-            ?.Version.ToString();
+            ?.VersionLabel;
+        PluginOffer offer = PluginOffer.Of(
+            entry,
+            installSources?.ChannelOf(entry.Id) ?? PluginChannels.Default,
+            installedVersion
+        );
 
         return new()
         {
@@ -137,11 +171,23 @@ public class PluginRepositoryController(
             Description = entry.Description,
             Author = entry.Author,
             ProjectUrl = entry.ProjectUrl,
-            Versions = entry.Versions.Select(version => new PluginVersionDto(version)).ToList(),
-            LatestVersion = newest?.Version,
-            HasRelease = newest is not null,
+            RepositoryName = origin.ListedBy(entry)?.Name,
+            OfficialMarketplace = origin.IsFromOfficialMarketplace(entry),
+            PublisherId = entry.PublisherId,
+            Category = entry.Category,
+            IconUrl = HttpsOnly(entry.Icon),
+            StoreUrl = HttpsOnly(entry.StoreUrl),
+            Versions = entry
+                .Versions.Select(version => new PluginVersionDto(
+                    version,
+                    SignatureOf(entry, version)
+                ))
+                .ToList(),
+            LatestVersion = offer.Newest?.Version,
+            HasRelease = offer.Newest is not null,
             InstalledVersion = installedVersion,
-            UpdateAvailable = PluginVersionRules.IsNewer(newest?.Version, installedVersion),
+            Channel = offer.Channel,
+            UpdateAvailable = offer.UpdateAvailable,
         };
     }
 }

@@ -338,6 +338,59 @@ public class PluginLoaderIsolationTests : IDisposable
         gate.LastRefusal(PluginId).Should().BeNull();
     }
 
+    [Fact]
+    public async Task TheLauncherFindsTheWholePathOfAPluginThatIsLoadedForTheFirstTime()
+    {
+        PluginAssemblyLocation location = new(_registry, new NoGrants(), _pluginsDir);
+        string assembly = string.Empty;
+        FakeRemoteLoader remote = new(PluginIsolation.OutOfProcess, answers: true)
+        {
+            WhileStarting = () => assembly = location.For(PluginId).AssemblyPath,
+        };
+
+        await Loader(remote).LoadPluginFromManifestAsync(StageEchoPlugin());
+
+        Path.IsPathFullyQualified(assembly).Should().BeTrue();
+        File.Exists(assembly).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task APluginThatKeepsCrashingIsShownAsMalfunctioned()
+    {
+        FakeRemoteLoader remote = new(PluginIsolation.OutOfProcess, answers: true);
+        List<string> errors = [];
+        _eventBus.Subscribe<PluginErrorOccurredEvent>(
+            (error, _) =>
+            {
+                errors.Add(error.ErrorMessage);
+                return Task.CompletedTask;
+            }
+        );
+        await Loader(remote).LoadPluginFromManifestAsync(StageEchoPlugin());
+
+        await remote.GiveUp();
+
+        Registered().Info.Status.Should().Be(PluginStatus.Malfunctioned);
+        Registered().Info.Malfunction.Should().Be(PluginLoader.KeptCrashing);
+        Registered().Instance.Should().BeNull();
+        errors.Should().Equal(PluginLoader.KeptCrashing);
+    }
+
+    [Fact]
+    public async Task AGiveUpFromBeforeAReloadLeavesTheNewPluginAlone()
+    {
+        FakeRemoteLoader remote = new(PluginIsolation.OutOfProcess, answers: true);
+        string manifest = StageEchoPlugin();
+        await Loader(remote).LoadPluginFromManifestAsync(manifest);
+        Func<Task> old = remote.GiveUp;
+        await Loader(remote).StartElsewhereAsync(Registered().Info, CancellationToken.None);
+
+        await old();
+
+        Registered().Info.Status.Should().Be(PluginStatus.Active);
+        Registered().Instance.Should().BeSameAs(remote.Handed);
+    }
+
     private sealed class MinimalServiceProvider(IPluginRunGate? gate) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
@@ -376,46 +429,33 @@ public class PluginLoaderIsolationTests : IDisposable
 
         public IPlugin? Handed { get; private set; }
 
+        public Func<Task> GiveUp { get; private set; } = () => Task.CompletedTask;
+
+        /// <summary>Runs while the plugin starts, as the launcher does.</summary>
+        public Action WhileStarting { get; init; } = () => { };
+
         public PluginIsolation IsolationFor(Ulid pluginId) => isolation;
 
         public Task<IPlugin?> LoadAsync(
             PluginDescription description,
+            Func<Task> onGaveUp,
             CancellationToken ct = default
         )
         {
             Asked++;
+            GiveUp = onGaveUp;
+            WhileStarting();
 
             if (!answers)
                 return Task.FromResult<IPlugin?>(null);
 
-            Handed = new RemotePlugin(description, new SilentHost());
+            Handed = new RemotePlugin(description, () => Task.CompletedTask);
             return Task.FromResult<IPlugin?>(Handed);
         }
     }
 
-    private sealed class SilentHost : NoMercy.PluginSdk.Ipc.IPluginHostService
+    private sealed class NoGrants : IPluginCapabilityGrants
     {
-        public Task<NoMercy.PluginSdk.Ipc.PluginCallResponse> InitializeAsync(
-            NoMercy.PluginSdk.Ipc.PluginCallRequest request,
-            ProtoBuf.Grpc.CallContext context = default
-        ) => Task.FromResult(NoMercy.PluginSdk.Ipc.PluginCallResponse.Value("{}"));
-
-        public Task<NoMercy.PluginSdk.Ipc.PluginCallResponse> InvokeAsync(
-            NoMercy.PluginSdk.Ipc.PluginCallRequest request,
-            ProtoBuf.Grpc.CallContext context = default
-        ) => Task.FromResult(NoMercy.PluginSdk.Ipc.PluginCallResponse.Value("{}"));
-
-        public Task<NoMercy.PluginSdk.Ipc.PluginHealthSnapshot> HealthAsync(
-            NoMercy.PluginSdk.Ipc.PluginCallRequest request,
-            ProtoBuf.Grpc.CallContext context = default
-        ) =>
-            Task.FromResult(
-                new NoMercy.PluginSdk.Ipc.PluginHealthSnapshot(0, TimeSpan.Zero, 0, 0, 0, 0, null)
-            );
-
-        public Task<NoMercy.PluginSdk.Ipc.PluginCallResponse> ShutdownAsync(
-            NoMercy.PluginSdk.Ipc.PluginCallRequest request,
-            ProtoBuf.Grpc.CallContext context = default
-        ) => Task.FromResult(NoMercy.PluginSdk.Ipc.PluginCallResponse.Value("{}"));
+        public bool Holds(Ulid pluginId, string capability) => false;
     }
 }

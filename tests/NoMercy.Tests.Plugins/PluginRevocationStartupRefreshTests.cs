@@ -150,7 +150,7 @@ public class PluginRevocationStartupRefreshTests : IDisposable
         return new(
             new(
                 http,
-                new(new Dictionary<string, string>()),
+                new(new Dictionary<string, string>(), NullLogger<PluginMarketplaceKeys>.Instance),
                 NullLogger<PluginMarketplaceKeyClient>.Instance
             ),
             new(http, _store, trusted, NullLogger<PluginRevocationClient>.Instance),

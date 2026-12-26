@@ -31,6 +31,18 @@ public class PluginHostLoadContextTests
         shared.Should().OnlyContain(name => !PluginHostLoadContext.IsServerAssembly(name));
     }
 
+    // ILogger and Ulid are in the plugin contract: a plugin's own copy of them
+    // is another type, and the plugin then implements nothing the host knows.
+    [Fact]
+    public void TheHostSharesEveryOtherAssemblyTheServerShares()
+    {
+        IEnumerable<string> shared = PluginHostOptions.DefaultSharedAssemblies.Where(name =>
+            !name.StartsWith("NoMercy.", StringComparison.Ordinal)
+        );
+
+        shared.Should().OnlyContain(name => PluginHostLoadContext.IsSharedByTheHost(name));
+    }
+
     [Theory]
     [InlineData("NoMercy.Api")]
     [InlineData("NoMercy.Database")]

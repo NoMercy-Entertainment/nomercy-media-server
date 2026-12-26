@@ -162,7 +162,7 @@ public sealed class FfmpegBinaryReadinessServiceTests : IDisposable
 
         await service.StopAsync(CancellationToken.None);
 
-        Task finished = await Task.WhenAny(service.PollTask, Task.Delay(2000));
+        Task finished = await Task.WhenAny(service.PollTask, Task.Delay(TestDeadlines.SafetyNet));
         finished.Should().BeSameAs(service.PollTask, "StopAsync must end the poll loop promptly");
     }
 }

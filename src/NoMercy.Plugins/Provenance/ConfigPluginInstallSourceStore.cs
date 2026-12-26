@@ -25,6 +25,11 @@ public class ConfigPluginInstallSourceStore(IPluginAtomicConfiguration configura
         return record?.InstallSources.GetValueOrDefault(Key(pluginId));
     }
 
+    public PluginInstallSource? FindFolder(string folder) =>
+        configuration
+            .GetConfiguration<PluginInstallSourceRecord>()
+            ?.InstallSources.Values.FirstOrDefault(source => IsIn(source, folder));
+
     public void Record(Ulid pluginId, PluginInstallSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -39,8 +44,23 @@ public class ConfigPluginInstallSourceStore(IPluginAtomicConfiguration configura
         });
     }
 
+    public string ChannelOf(Ulid pluginId) =>
+        configuration
+            .GetConfiguration<PluginInstallSourceRecord>()
+            ?.Channels.GetValueOrDefault(Key(pluginId))
+        ?? PluginChannels.Default;
+
+    public void SetChannel(Ulid pluginId, string channel) =>
+        Change(record =>
+        {
+            record.Channels[Key(pluginId)] = channel;
+            return true;
+        });
+
     public void Forget(Ulid pluginId) =>
-        Change(record => record.InstallSources.Remove(Key(pluginId)));
+        Change(record =>
+            record.Channels.Remove(Key(pluginId)) | record.InstallSources.Remove(Key(pluginId))
+        );
 
     public void ForgetFolder(string folder) => Change(record => RemoveFolder(record, folder));
 
@@ -95,9 +115,7 @@ public class ConfigPluginInstallSourceStore(IPluginAtomicConfiguration configura
         string[] stale =
         [
             .. record
-                .InstallSources.Where(entry =>
-                    string.Equals(entry.Value.Folder, folder, StringComparison.OrdinalIgnoreCase)
-                )
+                .InstallSources.Where(entry => IsIn(entry.Value, folder))
                 .Select(entry => entry.Key),
         ];
 
@@ -106,6 +124,9 @@ public class ConfigPluginInstallSourceStore(IPluginAtomicConfiguration configura
 
         return stale.Length > 0;
     }
+
+    private static bool IsIn(PluginInstallSource source, string folder) =>
+        string.Equals(source.Folder, folder, StringComparison.OrdinalIgnoreCase);
 
     private static string? StagedKey(PluginInstallSourceRecord record, string folder) =>
         record.StagedInstallSources.Keys.FirstOrDefault(key =>

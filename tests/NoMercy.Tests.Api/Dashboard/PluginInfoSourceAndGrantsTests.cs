@@ -25,6 +25,7 @@ using NoMercy.PluginSdk.Capabilities;
 using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Sideload;
 using NoMercy.PluginSdk.Storage;
+using NoMercy.PluginSdk.Verification;
 using NoMercy.Storage;
 using Xunit;
 
@@ -106,6 +107,9 @@ public class PluginInfoSourceAndGrantsTests
             RepositoryRemoved = false,
             FromOfficialMarketplace = false,
             ChecksumVerified = true,
+            Signature = PluginSignatureStatus.Verified,
+            KeyId = "mk_test",
+            PublisherId = "00000000-0000-4000-8000-0000000000aa",
             Version = "1.2.0",
             RecordedAt = new(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc),
         };
@@ -170,6 +174,9 @@ public class PluginInfoSourceAndGrantsTests
         source["repository"]!.Type.Should().Be(JTokenType.Null);
         source["official_marketplace"]!.Type.Should().Be(JTokenType.Null);
         source["checksum_verified"]!.Type.Should().Be(JTokenType.Null);
+        source["signature"]!.Type.Should().Be(JTokenType.Null);
+        source["key_id"]!.Type.Should().Be(JTokenType.Null);
+        source["publisher_id"]!.Type.Should().Be(JTokenType.Null);
         source["version"]!.Type.Should().Be(JTokenType.Null);
         source["recorded_at"]!.Type.Should().Be(JTokenType.Null);
     }
@@ -224,6 +231,9 @@ public class PluginInfoSourceAndGrantsTests
                       },
                       "official_marketplace": false,
                       "checksum_verified": true,
+                      "signature": "verified",
+                      "key_id": "mk_test",
+                      "publisher_id": "00000000-0000-4000-8000-0000000000aa",
                       "version": "1.2.0",
                       "recorded_at": "2026-11-01T12:00:00Z"
                     }

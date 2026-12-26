@@ -21,8 +21,9 @@ namespace NoMercy.Database.Queries.Music;
 /// </summary>
 public sealed class MusicSearchQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task<List<MusicCardRow>> Artists(Guid userId, string query, CancellationToken ct) =>
-        Found(
+    public async Task<List<MusicCardRow>> Artists(Guid userId, string query, CancellationToken ct)
+    {
+        List<MusicCardRow> artists = await Found(
             query,
             (context, needle) =>
                 context
@@ -36,6 +37,10 @@ public sealed class MusicSearchQueries(IDbContextFactory<MediaContext> contextFa
                     .AsCards(),
             ct
         );
+        await using MediaContext covers = await contextFactory.CreateDbContextAsync(ct);
+
+        return await ArtistCardCovers.FillAsync(covers, artists, ct);
+    }
 
     public Task<List<MusicCardRow>> Albums(Guid userId, string query, CancellationToken ct) =>
         Found(

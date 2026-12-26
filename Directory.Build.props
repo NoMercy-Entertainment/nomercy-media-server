@@ -28,7 +28,6 @@
       whichever one nobody is looking at.
     -->
     <PluginPackageVersion>14.0.0</PluginPackageVersion>
-
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>
   </PropertyGroup>

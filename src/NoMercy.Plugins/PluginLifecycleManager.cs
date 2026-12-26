@@ -39,9 +39,11 @@ internal sealed class PluginLifecycleManager(
     IPluginConsentService consentService,
     IPluginAssemblyTracker? assemblyTracker = null,
     Action<Ulid>? releaseScheduledWork = null,
-    Action<Ulid>? registerScheduledWork = null
+    Action<Ulid>? registerScheduledWork = null,
+    PluginHostOptions? hostOptions = null
 )
 {
+    private readonly PluginHostOptions _options = hostOptions ?? new PluginHostOptions();
     private readonly IEventBus _eventBus = eventBus;
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly ILogger _logger = logger;
@@ -182,7 +184,12 @@ internal sealed class PluginLifecycleManager(
                     loaded.Instance.Name,
                     loaded.Instance.Version
                 );
-                loaded.Instance.Initialize(context);
+                IPlugin instance = loaded.Instance;
+                PluginDeadline.Run(
+                    () => instance.Initialize(context),
+                    _options.InitializeTimeout,
+                    "start"
+                );
                 PluginLifecycle.Transition(loaded.Info, PluginStatus.Active);
 
                 await _eventBus.PublishAsync(
@@ -245,7 +252,12 @@ internal sealed class PluginLifecycleManager(
 
         await ReleaseHeldResourcesAsync(pluginId, ct);
 
-        PluginInstanceDisposal.TryDispose(loaded.Instance, pluginId, _logger);
+        PluginInstanceDisposal.TryDispose(
+            loaded.Instance,
+            pluginId,
+            _logger,
+            _options.ShutdownTimeout
+        );
 
         // Dropped, not kept: a disposed instance is dead by IDisposable's own
         // contract, and enabling again took the "Instance is not null" branch and
@@ -359,7 +371,12 @@ internal sealed class PluginLifecycleManager(
 
         await ReleaseHeldResourcesAsync(pluginId, ct);
 
-        PluginInstanceDisposal.TryDispose(loaded.Instance, pluginId, _logger);
+        PluginInstanceDisposal.TryDispose(
+            loaded.Instance,
+            pluginId,
+            _logger,
+            _options.ShutdownTimeout
+        );
 
         // Before the load context goes: a disposable the plugin registered is
         // a type whose assembly is about to be unloaded, and disposing it after
@@ -431,7 +448,12 @@ internal sealed class PluginLifecycleManager(
 
         await ReleaseHeldResourcesAsync(pluginId, ct);
 
-        PluginInstanceDisposal.TryDispose(loaded.Instance, pluginId, _logger);
+        PluginInstanceDisposal.TryDispose(
+            loaded.Instance,
+            pluginId,
+            _logger,
+            _options.ShutdownTimeout
+        );
 
         // Before the load context goes: a disposable the plugin registered is
         // a type whose assembly is about to be unloaded, and disposing it after

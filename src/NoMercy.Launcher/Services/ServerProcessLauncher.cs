@@ -11,6 +11,7 @@
 
 using System.Diagnostics;
 using System.Reflection;
+using NoMercy.Networking.Discovery;
 using NoMercy.NmSystem.FileSystem;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
@@ -28,6 +29,8 @@ public class ServerProcessLauncher
     internal TimeSpan ServerStopTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     internal TimeSpan ForceKillTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    internal IInstalledServerService InstalledService { get; init; } = new WindowsServerService();
 
     // Replaced by tests, to fail a swap after the backup is made.
     internal Action<string, string> MoveStagedBinary { get; init; } = File.Move;
@@ -69,12 +72,6 @@ public class ServerProcessLauncher
         if (await _serverAnswers())
             return false;
 
-        // Wipe stale log files so the new run's logs aren't buried under
-        // the previous execution's. Best-effort: any file held by another
-        // process (a stray Rider-launched server, the CLI's logs SSE
-        // stream) is skipped, the start still proceeds.
-        ClearLogsDirectory();
-
         // Prefer the binary next to the Launcher (installer deployment),
         // then fall back to the binaries path (standalone deployment)
         ProcessStartInfo? startInfo = CreateInstalledStartInfo()
@@ -84,6 +81,16 @@ public class ServerProcessLauncher
 
         if (startInfo is null)
             return false;
+
+        if (InstalledService.Owns(startInfo))
+        {
+            LauncherLog.Info("The server runs as a Windows service; starting the service");
+            return await InstalledService.StartAsync();
+        }
+
+        // Wipe stale log files so the new run's logs aren't buried under the previous
+        // execution's. A file held by another process is skipped; the start still proceeds.
+        ClearLogsDirectory();
 
         PrepareServerStartInfo(startInfo, extraArguments, GetInstallDirectory());
 

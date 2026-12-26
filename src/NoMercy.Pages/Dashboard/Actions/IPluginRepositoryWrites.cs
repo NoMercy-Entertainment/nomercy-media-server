@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.PluginSdk.Abstractions;
+
 namespace NoMercy.Pages.Dashboard.Actions;
 
 /// <summary>The repositories this server pulls plugins from. The old routes share these writes.</summary>
@@ -27,4 +29,7 @@ public interface IPluginRepositoryWrites
 public interface IPluginInstallWrites
 {
     Task<PluginWrite> Install(Ulid pluginId, string? version, CancellationToken ct);
+
+    /// <summary>The version an install without a version takes, on the release channel the owner chose.</summary>
+    PluginVersionEntry? Latest(PluginRepositoryEntry entry);
 }

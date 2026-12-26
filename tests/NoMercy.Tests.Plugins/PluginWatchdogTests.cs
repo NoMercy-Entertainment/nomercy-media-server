@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Telemetry;
 using NoMercy.PluginSdk.Watchdog;
 using Xunit;
 
@@ -74,6 +75,17 @@ public class PluginWatchdogTests
                 PluginWatchdogAction.None,
                 "an allowance is what a plugin may use, not what it may not reach"
             );
+    }
+
+    [Fact]
+    public void An_allowance_of_zero_is_no_ceiling()
+    {
+        (PluginWatchdog watchdog, _, _) = Build(cpu: 0, memoryMb: 0);
+
+        watchdog
+            .Observe(Plugin, Sample(cpu: 90, memoryMb: 900))
+            .Should()
+            .Be(PluginWatchdogAction.None, "the sandbox reads zero as no limit too");
     }
 
     [Fact]
@@ -203,6 +215,25 @@ public class PluginWatchdogTests
         watchdog.Observe(Other, tooBig).Should().Be(PluginWatchdogAction.Restart);
 
         lifecycle.Disabled.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Each_breach_is_counted_under_the_ceiling_it_passed()
+    {
+        PluginCrashCounter counter = new();
+        PluginWatchdog watchdog = new(
+            new StubCeilings(new(50, 512 * Megabyte)),
+            new RecordingLifecycle(),
+            new MovableClock(Noon),
+            counter
+        );
+
+        watchdog.Observe(Plugin, Sample(cpu: 90));
+        watchdog.Observe(Plugin, Sample(cpu: 90));
+        watchdog.Observe(Plugin, Sample(memoryMb: 900));
+
+        counter.CeilingHitsFor(Plugin, PluginCeiling.Cpu).Should().Be(2);
+        counter.CeilingHitsFor(Plugin, PluginCeiling.Memory).Should().Be(1);
     }
 
     [Fact]

@@ -66,6 +66,9 @@ public class PluginProvenanceReader(
             },
             FromOfficialMarketplace = source.FromOfficialMarketplace,
             ChecksumVerified = source.ChecksumVerified,
+            Signature = source.Signature,
+            KeyId = source.KeyId,
+            PublisherId = source.PublisherId,
             Version = source.Version,
             RecordedAt = source.RecordedAt,
         };

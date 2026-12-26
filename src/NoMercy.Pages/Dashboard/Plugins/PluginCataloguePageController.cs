@@ -9,13 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Rune;
-using NoMercy.PluginSdk.Abstractions;
-using NoMercy.Pages.Dashboard.Tables;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Kit.Own;
 using NoMercy.Authorization;
+using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.PluginSdk.Abstractions;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.PluginPages;
 
@@ -49,18 +49,18 @@ public class PluginCataloguePageController(
         (await installs.Install(RowKeys.UlidOf(key), version, ct)).Ensure();
 
     private IReadOnlyList<Column<PluginRepositoryEntry>> Columns =>
-    [
-        new("name", "Name", ColumnKind.Text, row => row.Name),
-        new("description", "Description", ColumnKind.Text, row => row.Description),
-        new("author", "Author", ColumnKind.Text, row => row.Author ?? string.Empty),
-        new("latest", "Latest version", ColumnKind.Text, row =>
-            PluginVersionRules.Newest(row)?.Version ?? string.Empty
-        ),
-        new("installed", "Installed version", ColumnKind.Text, row => InstalledVersion(row.Id)),
-    ];
+        [
+            new("name", "Name", ColumnKind.Text, row => row.Name),
+            new("description", "Description", ColumnKind.Text, row => row.Description),
+            new("author", "Author", ColumnKind.Text, row => row.Author ?? string.Empty),
+            new("latest", "Latest version", ColumnKind.Text, row =>
+                installs.Latest(row)?.Version ?? string.Empty
+            ),
+            new("installed", "Installed version", ColumnKind.Text, row => InstalledVersion(row.Id)),
+        ];
 
     private string InstalledVersion(Ulid id) =>
-        plugins.GetInstalledPlugins().FirstOrDefault(plugin => plugin.Id == id)?.Version.ToString()
+        plugins.GetInstalledPlugins().FirstOrDefault(plugin => plugin.Id == id)?.VersionLabel
         ?? string.Empty;
 
     [Slot]
@@ -69,7 +69,10 @@ public class PluginCataloguePageController(
     public Task<NMDataTable?> Catalogue([FromBody] TableSort? sort) =>
         ActionTableOf(
             MediaPermissionKeys.PluginsManage,
-            () => Task.FromResult<IEnumerable<PluginRepositoryEntry>>(repository.GetAvailablePlugins()),
+            () =>
+                Task.FromResult<IEnumerable<PluginRepositoryEntry>>(
+                    repository.GetAvailablePlugins()
+                ),
             Columns,
             row => row.Id,
             sort,

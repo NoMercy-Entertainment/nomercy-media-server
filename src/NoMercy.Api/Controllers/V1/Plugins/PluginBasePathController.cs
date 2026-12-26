@@ -22,6 +22,7 @@ using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Capabilities;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Quotas;
 using NoMercy.PluginSdk.Telemetry;
 using NoMercy.PluginSdk.Watchdog;
@@ -50,7 +51,9 @@ public class PluginBasePathController(
     IPluginCrashCounter crashes,
     PluginWatchdog watchdog,
     PluginQuotaStore quotas,
-    PluginQuotaMeter meter
+    PluginQuotaMeter meter,
+    IPluginRepository repository,
+    IPluginInstallSourceStore installSources
 ) : BaseController
 {
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/info")]
@@ -62,7 +65,7 @@ public class PluginBasePathController(
                 Id = plugin.Id.ToString(),
                 Name = plugin.Name,
                 Description = plugin.Description,
-                Version = plugin.Version.ToString(),
+                Version = plugin.VersionLabel,
                 Author = plugin.Author,
                 Status = plugin.Status.ToString().ToLowerInvariant(),
                 Sideloaded = plugin.Sideloaded,
@@ -114,7 +117,9 @@ public class PluginBasePathController(
             {
                 Status = plugin.Status.ToString().ToLowerInvariant(),
                 Crashes = crashes.CrashesFor(plugin.Id),
-                CeilingHits = crashes.CeilingHitsFor(plugin.Id),
+                CeilingHits =
+                    crashes.CeilingHitsFor(plugin.Id, PluginCeiling.Cpu)
+                    + crashes.CeilingHitsFor(plugin.Id, PluginCeiling.Memory),
                 Refusals = Counted(plugin.Id),
                 Quota = Allowance(plugin.Id),
                 LastRefusal = watchdog.LastRefusal(plugin.Id) switch
@@ -126,19 +131,34 @@ public class PluginBasePathController(
         });
 
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/update")]
-    public IActionResult Update(Ulid id) =>
-        Answer(id, ownerOnly: true, plugin => new DataResponseDto<PluginUpdatePageDto>
+    public IActionResult Update(Ulid id) => Answer(id, ownerOnly: true, UpdatePage);
+
+    private DataResponseDto<PluginUpdatePageDto> UpdatePage(PluginInfo plugin)
+    {
+        PluginOffer? offer = OfferFor(plugin);
+
+        return new()
         {
             Data = new()
             {
-                InstalledVersion = plugin.Version.ToString(),
-                // What the repository offers is Phase 3's answer. Said
-                // as "nothing newer" rather than guessed, because a
-                // made-up version is an owner clicking update on air.
-                AvailableVersion = null,
-                UpdateAvailable = false,
+                InstalledVersion = plugin.VersionLabel,
+                AvailableVersion = offer?.Newest?.Version,
+                UpdateAvailable = offer?.UpdateAvailable ?? false,
             },
-        });
+        };
+    }
+
+    /// <summary>Null when no repository lists the plugin, such as one installed from a file.</summary>
+    private PluginOffer? OfferFor(PluginInfo plugin) =>
+        repository.FindPlugin(plugin.Id) switch
+        {
+            { } entry => PluginOffer.Of(
+                entry,
+                installSources.ChannelOf(plugin.Id),
+                plugin.VersionLabel
+            ),
+            null => null,
+        };
 
     /// <summary>
     /// The owner sees every field. A member sees only the ones the plugin
@@ -212,10 +232,8 @@ public class PluginBasePathController(
     }
 
     /// <summary>
-    /// The three questions every page asks, in the order that answers with the
-    /// least. A member on an owner-only page is told the same thing as someone
-    /// the plugin is not shared with: a refusal that distinguished them would
-    /// say which plugins this server has.
+    /// The three questions every page asks. Access comes first, so only someone
+    /// who already has the plugin hears that a page is the owner's.
     /// </summary>
     private IActionResult Answer(Ulid id, bool ownerOnly, Func<PluginInfo, object> page)
     {
@@ -223,7 +241,7 @@ public class PluginBasePathController(
             return ForbiddenResponse(PluginAccessRefusal.For(id));
 
         if (ownerOnly && !policy.Holds(User, MediaPermissionKeys.PluginsManage))
-            return ForbiddenResponse(PluginAccessRefusal.For(id));
+            return ForbiddenResponse(PluginAccessRefusal.OwnerOnly(id));
 
         if (plugins.GetPluginInfo(id) is not { } plugin)
             return NotFoundResponse("Plugin not found");

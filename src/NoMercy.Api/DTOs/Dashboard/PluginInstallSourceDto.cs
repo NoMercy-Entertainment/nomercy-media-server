@@ -37,6 +37,18 @@ public class PluginInstallSourceDto
     [JsonProperty("checksum_verified")]
     public bool? ChecksumVerified { get; init; }
 
+    /// <summary><c>verified</c>, <c>failed</c> or <c>unsigned</c>. Null when unknown and for an upload.</summary>
+    [JsonProperty("signature")]
+    public string? Signature { get; init; }
+
+    /// <summary>The trusted key that signed the version. Null unless the signature is verified.</summary>
+    [JsonProperty("key_id")]
+    public string? KeyId { get; init; }
+
+    /// <summary>The publisher the signature names. Null unless the signature is verified.</summary>
+    [JsonProperty("publisher_id")]
+    public string? PublisherId { get; init; }
+
     /// <summary>The version that install put in place. Null when unknown.</summary>
     [JsonProperty("version")]
     public string? Version { get; init; }
@@ -62,6 +74,9 @@ public class PluginInstallSourceDto
             },
             OfficialMarketplace = provenance.FromOfficialMarketplace,
             ChecksumVerified = provenance.ChecksumVerified,
+            Signature = provenance.Signature,
+            KeyId = provenance.KeyId,
+            PublisherId = provenance.PublisherId,
             Version = provenance.Version,
             RecordedAt = provenance.RecordedAt,
         };

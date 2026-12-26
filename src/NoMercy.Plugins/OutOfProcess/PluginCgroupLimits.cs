@@ -29,6 +29,10 @@ public static class PluginCgroupLimits
     /// <summary>The kernel counts CPU in microseconds of one processor per period.</summary>
     public const long CpuPeriodMicroseconds = 100_000;
 
+    // Outside these two the kernel answers "invalid argument" and the plugin would be refused.
+    private const long SmallestCpuMicroseconds = 1_000;
+    private const long LargestCpuMicroseconds = 100_000_000_000;
+
     /// <summary>What the kernel is told to hold, file by file.</summary>
     public static IReadOnlyList<(string File, string Value)> For(PluginQuota quota) =>
         [
@@ -57,12 +61,14 @@ public static class PluginCgroupLimits
     /// </summary>
     private static string Cpu(PluginQuota quota)
     {
-        if (quota.CpuPercent <= 0)
+        double microseconds = Math.Round(quota.CpuPercent * CpuPeriodMicroseconds / 100);
+
+        if (quota.CpuPercent <= 0 || microseconds > LargestCpuMicroseconds)
             return "max";
 
-        long microseconds = (long)Math.Round(quota.CpuPercent * CpuPeriodMicroseconds / 100);
+        long accepted = Math.Max(SmallestCpuMicroseconds, (long)microseconds);
 
-        return $"{Text(Math.Max(1, microseconds))} {Text(CpuPeriodMicroseconds)}";
+        return $"{Text(accepted)} {Text(CpuPeriodMicroseconds)}";
     }
 
     private static string Text(long value) => value.ToString(CultureInfo.InvariantCulture);

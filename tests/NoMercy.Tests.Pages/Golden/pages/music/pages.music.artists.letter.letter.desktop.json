@@ -32,6 +32,7 @@
               {
                 "component": "NMMusicCard",
                 "props": {
+                  "cover": "/images/music/aria-wall.jpg",
                   "kind": "artist",
                   "link": "/music/artists/<MainArtist>",
                   "subtitle": {

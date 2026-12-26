@@ -12,6 +12,7 @@
 using System.CommandLine;
 using System.Net.Sockets;
 using NoMercy.Cli.Commands;
+using NoMercy.Networking.Discovery;
 
 namespace NoMercy.Cli;
 
@@ -29,7 +30,9 @@ internal static class Program
 
         ICliClientFactory clientFactory = new CliClientFactory();
 
-        rootCommand.Subcommands.Add(StartCommand.Create(pipeOption, clientFactory));
+        rootCommand.Subcommands.Add(
+            StartCommand.Create(pipeOption, clientFactory, new WindowsServerService())
+        );
         rootCommand.Subcommands.Add(StatusCommand.Create(pipeOption, clientFactory));
         rootCommand.Subcommands.Add(LogsCommand.Create(pipeOption, clientFactory));
         rootCommand.Subcommands.Add(StopCommand.Create(pipeOption, clientFactory));

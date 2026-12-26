@@ -954,7 +954,7 @@ public sealed class PluginBrokerService(
             )
         );
 
-    private static WireRefusal Wire(PluginRefusal refusal) =>
+    internal static WireRefusal Wire(PluginRefusal refusal) =>
         new(
             refusal.Code,
             refusal.Plugin,

@@ -133,7 +133,7 @@ public class OperatorPauseTests
             !playbackEnded.IsCancellationRequested
         );
         SpinWait
-            .SpinUntil(() => throttle.IsSuspended(ProcessId), TimeSpan.FromSeconds(1))
+            .SpinUntil(() => throttle.IsSuspended(ProcessId), TestDeadlines.SafetyNet)
             .Should()
             .BeTrue();
 

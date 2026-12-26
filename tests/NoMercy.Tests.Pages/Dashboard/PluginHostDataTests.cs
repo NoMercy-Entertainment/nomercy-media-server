@@ -80,6 +80,14 @@ public sealed class PluginHostDataTests
     [Fact]
     public async Task Catalogue_TwoPluginsOffered_ListsThemByNameWithNewestAndInstalledVersion()
     {
+        // The latest version is the one an install takes, so the page asks the installer.
+        Mock<IPluginInstallWrites> installs = new();
+        installs
+            .Setup(value => value.Latest(It.IsAny<PluginRepositoryEntry>()))
+            .Returns(
+                (PluginRepositoryEntry entry) =>
+                    PluginVersionRules.Newest(entry, PluginChannels.Default)
+            );
         Mock<IPluginRepository> repository = new();
         repository
             .Setup(value => value.GetAvailablePlugins())
@@ -90,7 +98,7 @@ public sealed class PluginHostDataTests
         PluginCataloguePageController page = new(
             repository.Object,
             Manager(Installed(Alpha, "Alpha", "1.2.0")),
-            Mock.Of<IPluginInstallWrites>()
+            installs.Object
         )
         {
             ControllerContext = ManagerContext(),

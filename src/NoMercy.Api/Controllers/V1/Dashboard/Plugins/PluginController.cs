@@ -52,7 +52,8 @@ public class PluginController(
     IPluginProvenanceReader? provenance = null,
     IPluginGrantedLocations? grantedLocations = null,
     IPluginGuestRevoker? guestRevoker = null,
-    IPluginHostSettings? hostSettingsSource = null
+    IPluginHostSettings? hostSettingsSource = null,
+    IPluginInstallSourceStore? installSources = null
 ) : BaseController
 {
     private readonly IPluginHostSettings hostSettings = hostSettingsSource
@@ -236,7 +237,30 @@ public class PluginController(
             runGate?.LastRefusal(plugin.Id),
             // A host that records no sources says unknown, never a guess.
             provenance?.Read(plugin.Id),
-            grantStore.HeldBy(plugin.Id)
+            grantStore.HeldBy(plugin.Id),
+            installSources?.ChannelOf(plugin.Id) ?? PluginChannels.Default
+        );
+    }
+
+    /// <summary>Chooses the release channel this server follows for one installed plugin.</summary>
+    [HttpPut("{id:ulid}/channel")]
+    public IActionResult SetChannel(Ulid id, [FromBody] PluginChannelRequestDto? request)
+    {
+        PluginInfo? plugin = pluginManager.GetInstalledPlugins().FirstOrDefault(p => p.Id == id);
+        if (plugin is null)
+            return NotFoundResponse("Plugin not found");
+
+        string channel = request?.Channel ?? string.Empty;
+        if (PluginChannels.RefuseUnknown(channel, plugin.Name) is { } unknown)
+            return UnprocessableEntityResponse($"{unknown.Code}: {unknown.Why} {unknown.Fix}");
+
+        installSources?.SetChannel(id, channel);
+
+        return Ok(
+            new DataResponseDto<PluginChannelDto>
+            {
+                Data = new() { Channel = installSources?.ChannelOf(id) ?? PluginChannels.Default },
+            }
         );
     }
 

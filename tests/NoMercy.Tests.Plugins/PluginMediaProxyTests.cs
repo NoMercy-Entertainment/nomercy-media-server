@@ -1014,19 +1014,4 @@ public class PluginMediaProxyTests
             return null;
         }
     }
-
-    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> answer)
-        : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken
-        )
-        {
-            HttpResponseMessage response = answer(request);
-            response.RequestMessage ??= request;
-
-            return Task.FromResult(response);
-        }
-    }
 }

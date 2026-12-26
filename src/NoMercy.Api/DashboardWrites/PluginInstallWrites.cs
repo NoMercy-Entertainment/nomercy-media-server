@@ -10,12 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Dependencies;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Verification;
 using NoMercy.Storage;
 
@@ -34,9 +36,15 @@ public class PluginInstallWrites(
     IPluginRepositoryOrigin origin,
     IPluginRepositoryInstaller installer,
     IAuthTokenStore? authTokenStore = null,
-    ILogger<PluginInstallWrites>? logger = null
+    ILogger<PluginInstallWrites>? logger = null,
+    IPluginInstallSourceStore? installSources = null,
+    IOptions<PluginHostOptions>? hostOptions = null
 ) : IPluginInstallWrites
 {
+    private readonly long _maximumPackageBytes = (
+        hostOptions?.Value ?? new PluginHostOptions()
+    ).MaximumPackageBytes;
+
     private const string NotAPluginFile = "The download was not a plugin file";
 
     private const string NotAZip =
@@ -73,6 +81,9 @@ public class PluginInstallWrites(
         return await FetchAndInstallAsync(plan, ct);
     }
 
+    public PluginVersionEntry? Latest(PluginRepositoryEntry entry) =>
+        PluginOffer.Of(entry, ChosenChannel(entry.Id), installedVersion: null).Newest;
+
     private PluginWrite<InstallPlan> Plan(Ulid pluginId, string? version)
     {
         PluginRepositoryEntry? entry = repository.FindPlugin(pluginId);
@@ -82,6 +93,9 @@ public class PluginInstallWrites(
         // Read with the entry: a refresh replaces the entries mid-install.
         bool fromOfficialMarketplace = origin.IsFromOfficialMarketplace(entry);
         PluginRepositoryInfo? listedBy = origin.ListedBy(entry);
+
+        if (origin.RefuseOfficialIdFromOtherRepository(entry) is { } shadowed)
+            return Refused(RefusedWith(shadowed));
 
         // AUD-1046: the name becomes the staged file and the installed plugin
         // name. Refused, never cleaned: a cleaned name is a different plugin.
@@ -113,6 +127,17 @@ public class PluginInstallWrites(
     private static PluginWrite<InstallPlan> Refused(PluginWrite refusal) =>
         new(refusal.Status, refusal.Message, null);
 
+    private PluginWrite RefusedWith(PluginRefusal refusal)
+    {
+        logger?.LogWarning(
+            "Plugin install refused with {Code}: {What}",
+            refusal.Code,
+            refusal.What
+        );
+
+        return PluginWrite.Invalid($"{refusal.Code}: {refusal.Why} {refusal.Fix}");
+    }
+
     private (PluginVersionEntry? Target, PluginWrite? Refusal) FindTarget(
         PluginRepositoryEntry entry,
         string? version
@@ -120,7 +145,7 @@ public class PluginInstallWrites(
     {
         PluginVersionEntry? target = string.IsNullOrWhiteSpace(version) switch
         {
-            true => PluginVersionRules.Newest(entry),
+            true => Latest(entry),
             false => repository.FindVersion(entry.Id, version),
         };
 
@@ -135,8 +160,22 @@ public class PluginInstallWrites(
         if (target is null)
             return (null, PluginWrite.NotFound("The catalogue does not carry that version"));
 
-        return (target, null);
+        return PluginChannels.RefuseUnknown(target.Channel, $"{entry.Name} {target.Version}") switch
+        {
+            { } unknown => (null, RefusedWith(unknown)),
+            null => (target, null),
+        };
     }
+
+    private string ChosenChannel(Ulid pluginId) =>
+        installSources?.ChannelOf(pluginId) ?? PluginChannels.Default;
+
+    // Installing a beta by hand is the owner choosing beta for this plugin.
+    private void RememberChannel(InstallPlan plan) =>
+        installSources?.SetChannel(
+            plan.Entry.Id,
+            PluginChannels.ChoiceAfterInstall(ChosenChannel(plan.Entry.Id), plan.Target.Channel)
+        );
 
     private async Task<PluginWrite> FetchAndInstallAsync(InstallPlan plan, CancellationToken ct)
     {
@@ -173,6 +212,7 @@ public class PluginInstallWrites(
                 return refusal;
 
             await InstallStagedAsync(plan, stagedPath, ct);
+            RememberChannel(plan);
 
             return PluginWrite.Done("Plugin installed successfully");
         }
@@ -180,6 +220,8 @@ public class PluginInstallWrites(
         // start applies it (the file is locked while the plugin runs on Windows).
         catch (PluginUpdatePendingRestartException ex)
         {
+            RememberChannel(plan);
+
             return PluginWrite.Conflict(ex.Message);
         }
         catch (Exception ex)
@@ -265,6 +307,7 @@ public class PluginInstallWrites(
             ct
         );
         response.EnsureSuccessStatusCode();
+        PluginDownload.ThrowWhenOver(response.Content.Headers.ContentLength, _maximumPackageBytes);
 
         await using Stream source = await response.Content.ReadAsStreamAsync(ct);
         byte[] header = new byte[ZipMagic.Length];
@@ -282,7 +325,12 @@ public class PluginInstallWrites(
 
         await using Stream destination = storageDriver.OpenWrite(stagedPath, overwrite: true);
         await destination.WriteAsync(header, ct);
-        await source.CopyToAsync(destination, ct);
+        await PluginDownload.CopyWithinAsync(
+            source: source,
+            destination: destination,
+            maximumBytes: _maximumPackageBytes - read,
+            ct: ct
+        );
 
         return null;
     }

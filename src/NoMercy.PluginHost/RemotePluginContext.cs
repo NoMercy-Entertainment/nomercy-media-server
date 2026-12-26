@@ -38,10 +38,11 @@ namespace NoMercy.PluginHost;
 /// carry a facade, or add one to the contract, and update that list with it.
 /// </para>
 /// </summary>
-public sealed class RemotePluginContext : IPluginContext
+public sealed class RemotePluginContext : IPluginContext, IDisposable
 {
     private readonly PluginHostLaunch _launch;
     private readonly RemoteEvents _events;
+    private readonly RemoteProcess _process;
 
     public RemotePluginContext(
         PluginHostLaunch launch,
@@ -59,7 +60,7 @@ public sealed class RemotePluginContext : IPluginContext
         Grants = new RemoteGrants(call);
         Hub = new RemoteHub(call);
         Configuration = new RemoteConfiguration(call);
-        Process = new RemoteProcess(launch.PluginId, call, launch, new LocalProcessStarter());
+        _process = new RemoteProcess(launch.PluginId, call, launch, new LocalProcessStarter());
         Server = new RemoteServerInfo(call);
         Storage = new RemoteStorage(launch.PluginId, call, new LocalStorageDriver().TryMarkSparse);
         Net = new RemoteNet(launch.PluginId, call);
@@ -75,6 +76,12 @@ public sealed class RemotePluginContext : IPluginContext
         Native = new RemoteNative(launch.PluginId, call, new SystemLocalNativeLoader());
         Media = new RemoteMedia(call);
         Call = call;
+    }
+
+    public void Dispose()
+    {
+        _process.Dispose();
+        HttpClient.Dispose();
     }
 
     internal RemoteCall Call { get; }
@@ -97,7 +104,7 @@ public sealed class RemotePluginContext : IPluginContext
 
     public IPluginHubContext Hub { get; }
 
-    public IPluginProcess Process { get; }
+    public IPluginProcess Process => _process;
 
     public IPluginServerInfo Server { get; }
 

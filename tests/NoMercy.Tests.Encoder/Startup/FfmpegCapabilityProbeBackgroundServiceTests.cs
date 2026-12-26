@@ -73,7 +73,7 @@ public class FfmpegCapabilityProbeBackgroundServiceTests
         // Wait deterministically on the probe-call TCS — BackgroundService's
         // StartAsync returns when ExecuteAsync yields (not when it completes),
         // so awaiting StartAsync's task races against the post-start probe.
-        await probeCalled.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await probeCalled.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         probe.Verify(p => p.ProbeAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -125,7 +125,7 @@ public class FfmpegCapabilityProbeBackgroundServiceTests
         await cts.CancelAsync();
         // ExecuteAsync should observe the cancellation and return without
         // running the probe — host is shutting down.
-        Func<Task> waitForExit = () => executeTask.WaitAsync(TimeSpan.FromSeconds(2));
+        Func<Task> waitForExit = () => executeTask.WaitAsync(TestDeadlines.SafetyNet);
         await waitForExit.Should().NotThrowAsync();
 
         probe.Verify(p => p.ProbeAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -153,7 +153,7 @@ public class FfmpegCapabilityProbeBackgroundServiceTests
         await Task.Delay(20);
         await cts.CancelAsync();
 
-        await executeTask.WaitAsync(TimeSpan.FromSeconds(2));
+        await executeTask.WaitAsync(TestDeadlines.SafetyNet);
 
         probe.Verify(p => p.ProbeAsync(It.IsAny<CancellationToken>()), Times.Never);
     }

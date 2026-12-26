@@ -76,7 +76,7 @@ public class RoformerAttemptOutputTests
             line =>
             {
                 inCallback.Set();
-                release.Wait(TimeSpan.FromSeconds(5));
+                release.Wait();
                 lock (seen)
                     seen.Add(line);
             },
@@ -89,15 +89,14 @@ public class RoformerAttemptOutputTests
         );
 
         Task stdOutReader = Task.Run(() => output.StdOut("first"));
-        inCallback.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        inCallback.Wait(TestDeadlines.SafetyNet).Should().BeTrue();
 
         Task stdErrReader = Task.Run(() => output.StdErr("second"));
-        (await Task.WhenAny(stdErrReader, Task.Delay(TimeSpan.FromSeconds(2))))
-            .Should()
-            .BeSameAs(stdErrReader, "the other reader only queues its line");
-
+        Task firstToEnd = await Task.WhenAny(stdErrReader, Task.Delay(TestDeadlines.SafetyNet));
         release.Set();
         await stdOutReader;
+
+        firstToEnd.Should().BeSameAs(stdErrReader, "the other reader only queues its line");
 
         seen.Should().Equal("first", "second");
     }

@@ -20,6 +20,7 @@ using NoMercy.Authorization;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Capabilities;
+using NoMercy.PluginSdk.Provenance;
 using NoMercy.PluginSdk.Quotas;
 using NoMercy.PluginSdk.Telemetry;
 using NoMercy.PluginSdk.Watchdog;
@@ -29,8 +30,8 @@ namespace NoMercy.Tests.Api.Plugins;
 
 /// <summary>
 /// The pages the server owns. A member is turned away from the pages that
-/// change the server, and told exactly what somebody without access is told:
-/// a refusal that distinguished them would list this server's plugins.
+/// change the server and told they are the owner's; somebody without access
+/// only hears that the plugin is not shared.
 /// </summary>
 public class PluginBasePathEndpointTests
 {
@@ -43,6 +44,7 @@ public class PluginBasePathEndpointTests
     private readonly Mock<IMediaAuthorizationPolicy> _policy = new();
     private readonly PluginRefusalCounter _refusals = new();
     private readonly PluginCrashCounter _crashes = new();
+    private readonly Mock<IPluginRepository> _repository = new();
 
     private PluginBasePathController Build(Guid asking, bool owner, PluginAccess granted)
     {
@@ -102,7 +104,11 @@ public class PluginBasePathEndpointTests
             _crashes,
             new(quotas, new StubLifecycle(), TimeProvider.System),
             quotas,
-            new(quotas, TimeProvider.System)
+            new(quotas, TimeProvider.System),
+            _repository.Object,
+            Mock.Of<IPluginInstallSourceStore>(store =>
+                store.ChannelOf(PluginId) == PluginChannels.Stable
+            )
         );
 
         controller.ControllerContext = new()
@@ -143,6 +149,58 @@ public class PluginBasePathEndpointTests
         ((ObjectResult)controller.Update(PluginId)).StatusCode.Should().Be(403);
     }
 
+    [Theory]
+    [InlineData("2.1.0", PluginChannels.Stable, true)]
+    [InlineData("2.0.0", PluginChannels.Stable, false)]
+    [InlineData("2.1.0-beta.1", PluginChannels.Beta, true)]
+    public void Update_names_the_version_a_repository_offers(
+        string offered,
+        string channel,
+        bool isUpdate
+    )
+    {
+        PluginVersionEntry version = new()
+        {
+            Version = offered,
+            Channel = channel,
+            DownloadUrl = "https://example.test/radio.zip",
+        };
+        _repository
+            .Setup(repository => repository.FindPlugin(PluginId))
+            .Returns(
+                new PluginRepositoryEntry
+                {
+                    Id = PluginId,
+                    Name = "Internet Radio",
+                    Description = "Stations",
+                    Versions = [version],
+                }
+            );
+        PluginBasePathController controller = Build(Owner, owner: true, PluginAccess.Owned);
+
+        PluginUpdatePageDto page = Page<PluginUpdatePageDto>(controller.Update(PluginId));
+
+        page.Should()
+            .Be(
+                new PluginUpdatePageDto
+                {
+                    InstalledVersion = "2.0.0",
+                    AvailableVersion = offered,
+                    UpdateAvailable = isUpdate,
+                }
+            );
+    }
+
+    [Fact]
+    public void Update_names_no_version_for_a_plugin_no_repository_lists()
+    {
+        PluginBasePathController controller = Build(Owner, owner: true, PluginAccess.Owned);
+
+        PluginUpdatePageDto page = Page<PluginUpdatePageDto>(controller.Update(PluginId));
+
+        page.Should().Be(new PluginUpdatePageDto { InstalledVersion = "2.0.0" });
+    }
+
     [Fact]
     public void Info_is_open_to_anyone_the_plugin_is_shared_with()
     {
@@ -157,6 +215,29 @@ public class PluginBasePathEndpointTests
         PluginBasePathController controller = Build(Member, owner: false, PluginAccess.None);
 
         ((ObjectResult)controller.Info(PluginId)).StatusCode.Should().Be(403);
+    }
+
+    [Theory]
+    [InlineData(PluginAccess.Shared)]
+    [InlineData(PluginAccess.None)]
+    public void An_owner_page_names_the_owner_only_to_someone_who_has_the_plugin(
+        PluginAccess granted
+    )
+    {
+        PluginBasePathController controller = Build(Member, owner: false, granted);
+        PluginRefusal expected = (granted == PluginAccess.None) switch
+        {
+            true => PluginAccessRefusal.For(PluginId),
+            false => PluginAccessRefusal.OwnerOnly(PluginId),
+        };
+
+        ObjectResult answer = (ObjectResult)controller.Permissions(PluginId);
+
+        answer
+            .Value.Should()
+            .BeOfType<DataResponseDto<PluginRefusal>>()
+            .Which.Data.Should()
+            .Be(expected);
     }
 
     [Fact]
@@ -204,14 +285,15 @@ public class PluginBasePathEndpointTests
     public void Health_reports_counts_and_what_the_plugin_is_allowed()
     {
         _crashes.RecordCrash(PluginId);
-        _crashes.RecordCeilingHit(PluginId);
+        _crashes.RecordCeilingHit(PluginId, PluginCeiling.Cpu);
+        _crashes.RecordCeilingHit(PluginId, PluginCeiling.Memory);
 
         PluginBasePathController controller = Build(Owner, owner: true, PluginAccess.Owned);
 
         PluginHealthPageDto page = Page<PluginHealthPageDto>(controller.Health(PluginId));
 
         page.Crashes.Should().Be(1);
-        page.CeilingHits.Should().Be(1);
+        page.CeilingHits.Should().Be(2);
         page.Quota.DiskBytes.Should().Be(5L * 1024 * 1024 * 1024);
     }
 

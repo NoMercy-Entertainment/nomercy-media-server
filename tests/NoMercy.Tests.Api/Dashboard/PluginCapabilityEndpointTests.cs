@@ -33,7 +33,10 @@ public class PluginCapabilityEndpointTests
     private readonly Mock<IPluginManager> _plugins = new();
     private readonly Mock<IPluginConsentService> _consent = new();
 
-    private PluginCapabilityController BuildController(params string[] declared)
+    private PluginCapabilityController BuildController(params string[] declared) =>
+        BuildController(new PluginCapabilities { Hooks = [.. declared] });
+
+    private PluginCapabilityController BuildController(PluginCapabilities capabilities)
     {
         _plugins
             .Setup(manager => manager.GetPluginInfo(PluginId))
@@ -45,7 +48,7 @@ public class PluginCapabilityEndpointTests
                     Description = "",
                     Version = new(2, 0, 0),
                     Status = PluginStatus.Active,
-                    Capabilities = new() { Hooks = [.. declared] },
+                    Capabilities = capabilities,
                 }
             );
 
@@ -116,6 +119,65 @@ public class PluginCapabilityEndpointTests
         state
             .ApprovedAtVersion.Should()
             .Be("1.0.0", "a client shows 'approved for 1.0.0, this is 2.0.0' from these two");
+    }
+
+    [Fact]
+    public void What_a_manifest_asks_outside_its_hooks_is_listed_with_its_values()
+    {
+        PluginCapabilityController controller = BuildController(
+            new PluginCapabilities
+            {
+                Hooks = ["scheduledTask"],
+                Rest = true,
+                Network = new() { Hosts = ["radio.example.test"], Ports = ["7000-7010"] },
+                Grants =
+                [
+                    new() { Kind = "network.host", Value = "*.example.test" },
+                    new() { Kind = "capability.media.proxy", Value = "*" },
+                ],
+            }
+        );
+
+        Body(controller.Index(PluginId))
+            .Select(state => $"{state.Name}: {string.Join(", ", state.Scopes)}")
+            .Should()
+            .BeEquivalentTo(
+                [
+                    "network.fetch: radio.example.test, *.example.test",
+                    "network.listen: 7000-7010",
+                    "media.proxy: *",
+                    "scheduler: ",
+                    "rest: ",
+                ],
+                "a list that leaves one out tells the owner the plugin asks for less"
+            );
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void An_answer_for_the_whole_plugin_counts_for_each_capability(
+        bool consentCovers,
+        bool needsNoConsent
+    )
+    {
+        PluginCapabilities capabilities = new() { Hooks = ["scheduledTask"] };
+        _consent
+            .Setup(service =>
+                service.ConsentCoversCapabilities(
+                    PluginId,
+                    capabilities,
+                    new System.Version(2, 0, 0)
+                )
+            )
+            .Returns(consentCovers);
+        _consent.Setup(service => service.IsBaseline(capabilities)).Returns(needsNoConsent);
+
+        PluginCapabilityStateDto state = Body(BuildController(capabilities).Index(PluginId))
+            .Single();
+
+        state.Approved.Should().BeTrue();
+        state.ApprovedAtVersion.Should().BeNull();
     }
 
     [Fact]

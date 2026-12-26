@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Diagnostics;
 using System.Reflection;
 using NoMercy.Database;
 using NoMercy.Database.Models.Queue;
@@ -306,13 +305,14 @@ public class BlockingPatternTests : IDisposable
 
     private static async Task AssertStartReturnsAtOnce(QueueWorker worker)
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(3));
-        Stopwatch clock = Stopwatch.StartNew();
+        // Only the limit can end a blocked call, so a slow machine never looks like a blocked one.
+        using CancellationTokenSource limit = new(TestDeadlines.SafetyNet);
+        await using CancellationTokenRegistration jobEnd = limit.Token.Register(SlowJob.Finish);
 
-        Task run = worker.StartAsync(cts.Token);
-        TimeSpan returnedAfter = clock.Elapsed;
+        Task run = worker.StartAsync(limit.Token);
+        bool returnedAtOnce = !limit.IsCancellationRequested;
 
-        await cts.CancelAsync();
+        await limit.CancelAsync();
         try
         {
             await run;
@@ -322,10 +322,7 @@ public class BlockingPatternTests : IDisposable
             // The loop ends on the canceled token.
         }
 
-        Assert.True(
-            returnedAfter < TimeSpan.FromSeconds(1),
-            $"StartAsync held the calling thread for {returnedAfter.TotalMilliseconds:F0} ms"
-        );
+        Assert.True(returnedAtOnce, "StartAsync held the calling thread until it was stopped");
     }
 
     private sealed class AlwaysDeferGate : IWorkerActivityGate
@@ -337,9 +334,16 @@ public class BlockingPatternTests : IDisposable
 
     public sealed class SlowJob : IShouldQueue
     {
+        // Static: the worker builds its own copy of the job from the stored payload.
+        private static readonly TaskCompletionSource Finished = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
         public string QueueName => "library";
         public int Priority => 5;
 
-        public Task Handle() => Task.Delay(TimeSpan.FromSeconds(2));
+        public Task Handle() => Finished.Task;
+
+        internal static void Finish() => Finished.TrySetResult();
     }
 }

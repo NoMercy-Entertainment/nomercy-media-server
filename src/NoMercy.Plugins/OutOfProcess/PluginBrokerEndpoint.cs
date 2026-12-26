@@ -9,12 +9,15 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.NmSystem.Information;
+using NoMercy.PluginSdk.Capabilities;
 using NoMercy.PluginSdk.Ipc;
 using ProtoBuf.Grpc.Server;
 
@@ -34,9 +37,16 @@ namespace NoMercy.PluginSdk.OutOfProcess;
 /// answer on, and this endpoint hands out the owner's library.
 /// </para>
 /// </summary>
-public sealed class PluginBrokerEndpoint(Ulid pluginId, string token, IPluginBrokerService broker)
-    : IAsyncDisposable
+public sealed class PluginBrokerEndpoint(
+    Ulid pluginId,
+    string token,
+    IPluginBrokerService broker,
+    PluginHostOptions? options = null,
+    IPluginRefusalCounter? refusals = null
+) : IAsyncDisposable
 {
+    private readonly byte[] _token = Encoding.UTF8.GetBytes(token);
+
     private WebApplication? _app;
 
     public string Endpoint { get; } = PluginChannelEndpoints.BrokerFor(pluginId);
@@ -47,19 +57,25 @@ public sealed class PluginBrokerEndpoint(Ulid pluginId, string token, IPluginBro
 
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
 
-        builder.WebHost.ConfigureKestrel(options =>
+        builder.WebHost.ConfigureKestrel(kestrel =>
         {
             if (Software.IsWindows)
             {
-                options.ListenNamedPipe(Endpoint, listen => listen.Protocols = HttpProtocols.Http2);
+                kestrel.ListenNamedPipe(Endpoint, listen => listen.Protocols = HttpProtocols.Http2);
                 return;
             }
 
-            options.ListenUnixSocket(Endpoint, listen => listen.Protocols = HttpProtocols.Http2);
+            kestrel.ListenUnixSocket(Endpoint, listen => listen.Protocols = HttpProtocols.Http2);
         });
 
         builder.Services.AddCodeFirstGrpc();
-        builder.Services.AddSingleton(broker);
+        // Built by the container, so stopping the endpoint disposes it.
+        builder.Services.AddSingleton<IPluginBrokerService>(_ => new PluginBrokerLimiter(
+            pluginId: pluginId,
+            broker: broker,
+            options: options ?? new PluginHostOptions(),
+            refusals: refusals
+        ));
 
         _app = builder.Build();
 
@@ -69,7 +85,7 @@ public sealed class PluginBrokerEndpoint(Ulid pluginId, string token, IPluginBro
         _app.Use(
             async (context, next) =>
             {
-                if (context.Request.Headers[PluginChannelEnvironment.TokenHeader] != token)
+                if (!HoldsToken(context.Request))
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     return;
@@ -93,5 +109,13 @@ public sealed class PluginBrokerEndpoint(Ulid pluginId, string token, IPluginBro
         }
 
         PluginLocalTransport.ClearStaleEndpoint(Endpoint);
+    }
+
+    /// <summary>Takes as long for a wrong token as for the right one, so timing tells nothing.</summary>
+    private bool HoldsToken(HttpRequest request)
+    {
+        string sent = request.Headers[PluginChannelEnvironment.TokenHeader].ToString();
+
+        return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sent), _token);
     }
 }

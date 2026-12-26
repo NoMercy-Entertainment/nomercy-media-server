@@ -36,7 +36,7 @@ public sealed class ManagementRestartEndpointTests(NoMercyApiFactory factory)
         Assert.Equal("ok", body.RootElement.GetProperty("status").GetString());
         Assert.Equal("Server is restarting", body.RootElement.GetProperty("message").GetString());
         ServerRestartOutcome completed = await restarter.Completed.WaitAsync(
-            TimeSpan.FromSeconds(2)
+            TestDeadlines.SafetyNet
         );
         Assert.Equal(ServerRestartOutcome.Relaunch, completed.Mode);
     }

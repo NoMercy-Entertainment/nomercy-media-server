@@ -42,6 +42,17 @@ public class PluginRepositoryEntry
     [JsonPropertyName("publisherId")]
     public string? PublisherId { get; init; }
 
+    [JsonPropertyName("category")]
+    public string? Category { get; init; }
+
+    /// <summary>The address of the plugin's icon, as the index names it.</summary>
+    [JsonPropertyName("icon")]
+    public string? Icon { get; init; }
+
+    /// <summary>The page where a person reads about the plugin and its publisher.</summary>
+    [JsonPropertyName("storeUrl")]
+    public string? StoreUrl { get; init; }
+
     [JsonPropertyName("versions")]
     public required List<PluginVersionEntry> Versions { get; init; }
 }
@@ -80,6 +91,10 @@ public class PluginVersionEntry
 
     [JsonPropertyName("kid")]
     public string? KeyId { get; init; }
+
+    /// <summary>The release channel. An index that names none lists a stable build.</summary>
+    [JsonPropertyName("channel")]
+    public string Channel { get; init; } = PluginChannels.Stable;
 
     /// <summary>What the marketplace signed off for this version, in its order.</summary>
     [JsonPropertyName("capabilities")]

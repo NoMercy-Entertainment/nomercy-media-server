@@ -9,6 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace NoMercy.PluginSdk.OutOfProcess;
 
 /// <summary>
@@ -26,17 +30,16 @@ public interface IPluginHostProcess
 
     bool IsRunning { get; }
 
-    /// <summary>
-    /// What this process was started with, so the server can call back into
-    /// it. Minted per start, so a channel built with a stale one is refused by
-    /// the plugin exactly as a stranger would be.
-    /// </summary>
-    string Token => string.Empty;
+    /// <summary>Completes when the process is gone, whatever ended it.</summary>
+    Task Exited { get; }
+
+    /// <summary>What it uses now, or null when the process is gone.</summary>
+    PluginProcessUsage? MeasureUsage();
 
     Task StopAsync(CancellationToken ct = default);
 }
 
-/// <summary>Starts one plugin process. Replaced by the sandboxed launcher.</summary>
+/// <summary>Starts one plugin process, and returns once the plugin in it runs.</summary>
 public interface IPluginProcessLauncher
 {
     Task<IPluginHostProcess> LaunchAsync(Ulid pluginId, CancellationToken ct = default);
@@ -68,131 +71,238 @@ public sealed record PluginProcessState(
 public sealed class PluginProcessSupervisor(
     IPluginProcessLauncher launcher,
     PluginRestartLedger? ledger = null,
-    TimeProvider? time = null
+    TimeProvider? time = null,
+    TimeSpan restartDelay = default,
+    ILogger? logger = null
 )
 {
     private readonly PluginRestartLedger _ledger = ledger ?? new PluginRestartLedger();
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private readonly Dictionary<Ulid, IPluginHostProcess> _running = new();
-    private readonly HashSet<Ulid> _gaveUp = [];
-    private readonly Lock _gate = new();
+    private readonly ILogger _logger = logger ?? NullLogger.Instance;
+    private readonly ConcurrentDictionary<Ulid, Slot> _slots = new();
 
-    public event Action<Ulid, PluginRestartCause>? Exited;
-
-    public async Task<bool> StartAsync(Ulid pluginId, CancellationToken ct = default)
+    /// <summary>Starts the plugin, in place of the process it may still have.</summary>
+    /// <param name="onGaveUp">Runs when a later crash is one too many.</param>
+    public async Task<bool> StartAsync(
+        Ulid pluginId,
+        Func<Task>? onGaveUp = null,
+        CancellationToken ct = default
+    )
     {
-        lock (_gate)
-        {
-            // An explicit start is the way back from a give-up. Somebody asked
-            // for this plugin, which is new information the ledger does not have.
-            _gaveUp.Remove(pluginId);
-            _ledger.Forget(pluginId);
-        }
+        Slot slot = SlotOf(pluginId);
 
-        return await LaunchAsync(pluginId, ct);
+        await slot.Life.CancelAsync();
+        await slot.Turn.WaitAsync(ct);
+
+        try
+        {
+            await ReleaseAsync(slot, ct);
+
+            // An explicit start is the way back from a give-up.
+            _ledger.Forget(pluginId);
+            slot.Life = new CancellationTokenSource();
+            slot.OnGaveUp = onGaveUp;
+
+            using CancellationTokenSource launch = CancellationTokenSource.CreateLinkedTokenSource(
+                slot.Life.Token,
+                ct
+            );
+            bool started = await LaunchAsync(pluginId, slot, launch.Token);
+            slot.GaveUp = !started;
+
+            return started;
+        }
+        finally
+        {
+            slot.Turn.Release();
+        }
     }
 
     public async Task StopAsync(Ulid pluginId, CancellationToken ct = default)
     {
-        IPluginHostProcess? process;
+        Slot slot = SlotOf(pluginId);
 
-        lock (_gate)
+        // Before the turn: a restart that is waiting or launching holds it.
+        await slot.Life.CancelAsync();
+        await slot.Turn.WaitAsync(ct);
+
+        try
         {
-            _running.Remove(pluginId, out process);
-            _gaveUp.Remove(pluginId);
+            await ReleaseAsync(slot, ct);
+            slot.GaveUp = false;
         }
-
-        if (process is not null)
-            await process.StopAsync(ct);
+        finally
+        {
+            slot.Turn.Release();
+        }
     }
 
     /// <summary>
     /// The process ended. Whether it comes back is the ledger's decision, and
     /// either way no other plugin is touched.
     /// </summary>
-    public async Task<bool> OnExitedAsync(
-        Ulid pluginId,
-        PluginRestartCause cause,
-        CancellationToken ct = default
-    )
+    public Task<bool> OnExitedAsync(Ulid pluginId, PluginRestartCause cause)
     {
-        lock (_gate)
-            _running.Remove(pluginId);
+        Slot slot = SlotOf(pluginId);
 
-        Exited?.Invoke(pluginId, cause);
-
-        if (!_ledger.ShouldRestart(pluginId, cause, _time.GetUtcNow()))
-        {
-            lock (_gate)
-                _gaveUp.Add(pluginId);
-
-            return false;
-        }
-
-        return await LaunchAsync(pluginId, ct);
-    }
-
-    /// <summary>
-    /// The launch token of the process running now, for the server's own
-    /// calls back into it.
-    /// <para>
-    /// Deliberately not on <see cref="PluginProcessState" />: that record is
-    /// what the health page renders, and a secret on it would be a secret on
-    /// a screen.
-    /// </para>
-    /// </summary>
-    internal string TokenFor(Ulid pluginId)
-    {
-        lock (_gate)
-            return _running.TryGetValue(pluginId, out IPluginHostProcess? process) switch
-            {
-                true => process.Token,
-                false => string.Empty,
-            };
+        return RecoverAsync(pluginId, slot, slot.Process, cause);
     }
 
     public PluginProcessState StateOf(Ulid pluginId)
     {
-        lock (_gate)
-            return new PluginProcessState(
-                pluginId,
-                _running.ContainsKey(pluginId),
-                _ledger.CrashesInWindow(pluginId, _time.GetUtcNow()),
-                _gaveUp.Contains(pluginId)
-            );
+        Slot slot = SlotOf(pluginId);
+
+        return new PluginProcessState(
+            pluginId,
+            slot.Process is not null,
+            _ledger.CrashesInWindow(pluginId, _time.GetUtcNow()),
+            slot.GaveUp
+        );
     }
 
-    public IReadOnlyCollection<Ulid> Running
-    {
-        get
+    /// <summary>The process this plugin runs in, or null when it has none.</summary>
+    public IPluginHostProcess? ProcessOf(Ulid pluginId) =>
+        _slots.TryGetValue(pluginId, out Slot? slot) switch
         {
-            lock (_gate)
-                return [.. _running.Keys];
-        }
+            true => slot.Process,
+            false => null,
+        };
+
+    public IReadOnlyCollection<Ulid> Running =>
+        [.. _slots.Where(entry => entry.Value.Process is not null).Select(entry => entry.Key)];
+
+    private Slot SlotOf(Ulid pluginId) => _slots.GetOrAdd(pluginId, _ => new Slot());
+
+    private static async Task ReleaseAsync(Slot slot, CancellationToken ct)
+    {
+        IPluginHostProcess? process = slot.Process;
+        slot.Process = null;
+
+        if (process is not null)
+            await process.StopAsync(ct);
     }
 
-    /// <summary>
-    /// A launch that throws is this plugin's failure and nobody else's, so the
-    /// exception is swallowed here rather than travelling up into whatever
-    /// loop is starting the other plugins.
-    /// </summary>
-    private async Task<bool> LaunchAsync(Ulid pluginId, CancellationToken ct)
+    /// <summary>A launch that throws is this plugin's failure, never that of the loop starting the others.</summary>
+    private async Task<bool> LaunchAsync(Ulid pluginId, Slot slot, CancellationToken ct)
     {
         try
         {
             IPluginHostProcess process = await launcher.LaunchAsync(pluginId, ct);
-
-            lock (_gate)
-                _running[pluginId] = process;
+            slot.Process = process;
+            _ = WatchAsync(pluginId, slot, process);
 
             return true;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            lock (_gate)
-                _gaveUp.Add(pluginId);
+            if (!ct.IsCancellationRequested)
+                _logger.LogError(
+                    exception,
+                    "Plugin {PluginId} did not start in its own process.",
+                    [pluginId]
+                );
 
             return false;
         }
+    }
+
+    private async Task WatchAsync(Ulid pluginId, Slot slot, IPluginHostProcess process)
+    {
+        try
+        {
+            await process.Exited;
+            await RecoverAsync(pluginId, slot, process, PluginRestartCause.Crashed);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Plugin {PluginId} could not be brought back after its process ended.",
+                [pluginId]
+            );
+        }
+    }
+
+    private async Task<bool> RecoverAsync(
+        Ulid pluginId,
+        Slot slot,
+        IPluginHostProcess? gone,
+        PluginRestartCause cause
+    )
+    {
+        CancellationToken life = slot.Life.Token;
+        bool running;
+
+        try
+        {
+            await slot.Turn.WaitAsync(life);
+
+            try
+            {
+                // Stopped, replaced or given up in the meantime: not a crash.
+                if (slot.GaveUp || slot.Process != gone)
+                    return slot.Process is not null;
+
+                await ReleaseAsync(slot, life);
+                running = await RelaunchAsync(pluginId, slot, cause, life);
+                slot.GaveUp = !running;
+            }
+            finally
+            {
+                slot.Turn.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+
+        // Outside the turn, so the callback may start or stop this plugin.
+        if (!running && slot.OnGaveUp is { } onGaveUp)
+            await onGaveUp();
+
+        return running;
+    }
+
+    private async Task<bool> RelaunchAsync(
+        Ulid pluginId,
+        Slot slot,
+        PluginRestartCause cause,
+        CancellationToken life
+    )
+    {
+        while (_ledger.ShouldRestart(pluginId, cause, _time.GetUtcNow()))
+        {
+            int crashes = _ledger.CrashesInWindow(pluginId, _time.GetUtcNow());
+
+            _logger.LogWarning(
+                "Plugin {PluginId}: its process ended ({Cause}, {Crashes} recent crashes). It is started again.",
+                [pluginId, cause, crashes]
+            );
+
+            await Task.Delay(restartDelay * crashes, _time, life);
+
+            if (await LaunchAsync(pluginId, slot, life))
+                return true;
+
+            life.ThrowIfCancellationRequested();
+            cause = PluginRestartCause.Crashed;
+        }
+
+        return false;
+    }
+
+    /// <summary>One plugin's place here. Whoever holds the turn may change it.</summary>
+    private sealed class Slot
+    {
+        public volatile IPluginHostProcess? Process;
+        public volatile bool GaveUp;
+
+        /// <summary>From one start to the next stop; its end calls off a restart.</summary>
+        public volatile CancellationTokenSource Life = new();
+
+        public SemaphoreSlim Turn { get; } = new(1, 1);
+
+        public Func<Task>? OnGaveUp { get; set; }
     }
 }

@@ -34,23 +34,28 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
         First(context => context.PlayedPlaylists(userId).MostPlayed(MusicKind.Playlist), ct);
 
     /// <summary>The artists the user liked, by name.</summary>
-    public Task<List<MusicCardRow>> FavoriteArtists(
+    public async Task<List<MusicCardRow>> FavoriteArtists(
         Guid userId,
         int rowSize,
         CancellationToken ct
-    ) =>
-        Row(
-            context =>
-                context
-                    .ArtistUser.Where(like => like.UserId == userId)
-                    .Select(like => like.Artist)
-                    .Playable()
-                    .OrderBy(artist => artist.Name)
-                    .ThenBy(artist => artist.Id)
-                    .Take(rowSize)
-                    .AsCards(),
-            ct
-        );
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        List<MusicCardRow> artists = await context
+            .ArtistUser.Where(like => like.UserId == userId)
+            .Select(like => like.Artist)
+            .Playable()
+            .OrderBy(artist => artist.Name)
+            .ThenBy(artist => artist.Id)
+            .Take(rowSize)
+            .AsCards()
+            .AsNoTracking()
+            .AsSingleQuery()
+            .ToListAsync(ct);
+
+        return await ArtistCardCovers.FillAsync(context, artists, ct);
+    }
 
     /// <summary>The albums the user liked, by name.</summary>
     public Task<List<MusicCardRow>> FavoriteAlbums(

@@ -45,7 +45,10 @@ internal sealed class PluginLoader(
 )
 {
     internal const string CannotRunElsewhere =
-        "Out-of-process was chosen for this plugin, but this install cannot run it there. The plugin was not loaded. Choose in-process, or install the plugin host.";
+        "Out-of-process was chosen for this plugin, but this install cannot run it there, or the plugin did not start. The plugin was not loaded. The server log has the reason. Choose in-process, or install the plugin host.";
+
+    internal const string KeptCrashing =
+        "The plugin's own process crashed too often, so it is no longer started again. The server log has the reason. Start the plugin again from its health page.";
 
     private readonly IEventBus _eventBus = eventBus;
     private readonly IServiceProvider _serviceProvider = serviceProvider;
@@ -61,20 +64,8 @@ internal sealed class PluginLoader(
     // plugin loads here exactly as it did before.
     private readonly IPluginRemoteLoader? _remote = remote;
 
-    // The configured shared-assembly set, or the built-in one. Passing it here
-    // is what makes PluginHostOptions.SharedAssemblies mean anything: the type
-    // existed and documented itself as bindable from configuration, and every
-    // load context was constructed without it, so the set was a hardcoded six
-    // entries and adding one needed a code change.
-    private readonly IReadOnlySet<string> _sharedAssemblies = (
-        hostOptions ?? new PluginHostOptions()
-    ).SharedAssemblies;
+    private readonly PluginHostOptions _options = hostOptions ?? new PluginHostOptions();
 
-    /// <summary>
-    /// The run gate's answer for a plugin that is not in the registry yet.
-    /// Null on a host that registered no gate, which is every host outside
-    /// the server itself.
-    /// </summary>
     /// <summary>
     /// Puts a plugin running elsewhere into the registry the rest of the
     /// server reads.
@@ -87,23 +78,40 @@ internal sealed class PluginLoader(
     /// </summary>
     internal async Task<bool> StartElsewhereAsync(PluginInfo info, CancellationToken ct)
     {
-        IPlugin? elsewhere = _remote switch
+        if (_remote is null)
         {
-            null => null,
-            _ => await _remote.LoadAsync(
-                new(info.Id, info.Name, info.Description, info.Version),
-                ct
-            ),
-        };
+            return false;
+        }
 
-        // False leaves the registry as it was: the caller says what a failure means.
-        if (elsewhere is null)
+        // In the registry first: the launcher reads the assembly path there.
+        _registry.TryGetValue(info.Id, out LoadedPlugin? previous);
+        LoadedPlugin entry = new(info, null, null);
+        _registry[info.Id] = entry;
+
+        try
+        {
+            entry.Instance = await _remote.LoadAsync(
+                new(info.Id, info.Name, info.Description, info.Version),
+                () => GivenUpAsync(entry),
+                ct
+            );
+        }
+        finally
+        {
+            // The registry is as it was: the caller says what a failure means.
+            if (entry.Instance is null)
+            {
+                Restore(info.Id, previous);
+            }
+        }
+
+        if (entry.Instance is null)
         {
             return false;
         }
 
         info.Status = PluginStatus.Active;
-        _registry[info.Id] = new LoadedPlugin(info, elsewhere, null);
+        info.Malfunction = null;
 
         await _eventBus.PublishAsync(
             new PluginLoadedEvent
@@ -116,6 +124,43 @@ internal sealed class PluginLoader(
         );
 
         return true;
+    }
+
+    private void Restore(Ulid pluginId, LoadedPlugin? previous)
+    {
+        if (previous is null)
+        {
+            _registry.TryRemove(pluginId, out _);
+        }
+        else
+        {
+            _registry[pluginId] = previous;
+        }
+    }
+
+    private async Task GivenUpAsync(LoadedPlugin entry)
+    {
+        // Loaded again or removed in the meantime: this answer is about nobody.
+        if (
+            !_registry.TryGetValue(entry.Info.Id, out LoadedPlugin? current)
+            || !ReferenceEquals(current, entry)
+        )
+        {
+            return;
+        }
+
+        entry.Instance = null;
+        entry.Info.Status = PluginStatus.Malfunctioned;
+        entry.Info.Malfunction = KeptCrashing;
+
+        await _eventBus.PublishAsync(
+            new PluginErrorOccurredEvent
+            {
+                PluginId = entry.Info.Id.ToString(),
+                PluginName = entry.Info.Name,
+                ErrorMessage = KeptCrashing,
+            }
+        );
     }
 
     internal bool RunsElsewhere(Ulid pluginId) =>
@@ -576,7 +621,7 @@ internal sealed class PluginLoader(
 
             PluginLoadContext loadContext = new(
                 loadPath,
-                _sharedAssemblies,
+                _options.SharedAssemblies,
                 allowedFiles: AllowedFiles(shadowDir)
             );
 
@@ -650,12 +695,21 @@ internal sealed class PluginLoader(
 
                         try
                         {
-                            instance.Initialize(context);
+                            PluginDeadline.Run(
+                                () => instance.Initialize(context),
+                                _options.InitializeTimeout,
+                                "start"
+                            );
                         }
                         catch (Exception ex)
                         {
                             initialStatus = PluginStatus.Malfunctioned;
-                            instance.Dispose();
+                            PluginInstanceDisposal.TryDispose(
+                                instance,
+                                manifest.Id.Value,
+                                _logger,
+                                _options.ShutdownTimeout
+                            );
 
                             PluginInfo errorInfo = PluginManifestParser.ToPluginInfo(
                                 manifest,
@@ -728,7 +782,12 @@ internal sealed class PluginLoader(
                     // failure path above already disposes its own instance).
                     if (storedInstance is null)
                     {
-                        instance.Dispose();
+                        PluginInstanceDisposal.TryDispose(
+                            instance,
+                            manifest.Id.Value,
+                            _logger,
+                            _options.ShutdownTimeout
+                        );
                     }
 
                     LoadedPlugin loaded = new(
@@ -923,7 +982,11 @@ internal sealed class PluginLoader(
                 throw new PluginVerificationException(refusal);
             }
 
-            loadContext = new(loadPath, _sharedAssemblies, allowedFiles: AllowedFiles(shadowDir));
+            loadContext = new(
+                loadPath,
+                _options.SharedAssemblies,
+                allowedFiles: AllowedFiles(shadowDir)
+            );
         }
         catch (Exception loadContextEx)
         {
@@ -1023,7 +1086,12 @@ internal sealed class PluginLoader(
                     // A reload does not start what a first load would hold (AUD-1016).
                     if (before is not null && !MayRestart(before))
                     {
-                        instance.Dispose();
+                        PluginInstanceDisposal.TryDispose(
+                            instance,
+                            before.Id,
+                            _logger,
+                            _options.ShutdownTimeout
+                        );
                         refusedTypes++;
 
                         if (known is null)
@@ -1044,7 +1112,11 @@ internal sealed class PluginLoader(
                         instance.Version
                     );
 
-                    instance.Initialize(context);
+                    PluginDeadline.Run(
+                        () => instance.Initialize(context),
+                        _options.InitializeTimeout,
+                        "start"
+                    );
 
                     PluginInfo info = new()
                     {
@@ -1105,21 +1177,12 @@ internal sealed class PluginLoader(
                         [identity.Name, assemblyPath, ex.Message]
                     );
 
-                    if (instance is not null)
-                    {
-                        try
-                        {
-                            instance.Dispose();
-                        }
-                        catch (Exception disposeEx)
-                        {
-                            _logger.LogWarning(
-                                disposeEx,
-                                "Plugin {PluginName} threw while being disposed after a load failure.",
-                                identity.Name
-                            );
-                        }
-                    }
+                    PluginInstanceDisposal.TryDispose(
+                        instance,
+                        identity.Id,
+                        _logger,
+                        _options.ShutdownTimeout
+                    );
 
                     PluginInfo info = new()
                     {
@@ -1299,7 +1362,10 @@ internal sealed class PluginLoader(
         foreach (PluginTranslationProblem problem in problems)
             _logger.LogWarning(
                 "Plugin manifest {ManifestPath} has a translation problem: {Problem}",
-                [manifestPath, problem.ToString()]
+                [
+                    manifestPath,
+                    problem.ToString(),
+                ]
             );
     }
 

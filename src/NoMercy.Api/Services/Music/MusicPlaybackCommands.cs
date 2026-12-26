@@ -417,35 +417,10 @@ public sealed partial class MusicPlaybackCommands
         {
             state.SkipTo(playlistIndex, item);
         }
-        else
+        else if (!state.GoBackTo(item))
         {
-            // Check if track is in backlog (going backwards)
-            int backlogIndex = state.Backlog.FindIndex(t => t.Id == item.Id);
-
-            if (backlogIndex != -1)
-            {
-                // Track is in backlog - going backwards
-                // Remove it from backlog
-                state.Backlog.RemoveAt(backlogIndex);
-
-                // Add current item to backlog
-                if (state.CurrentItem != null)
-                {
-                    state.Backlog.Add(state.CurrentItem);
-                }
-
-                // Set the selected track as current
-                state.CurrentItem = item;
-                state.SetPosition(0);
-                state.IgnoreCurrentTimeUntil = DateTime.UtcNow.AddSeconds(1);
-                state.PlayState = true;
-            }
-            else
-            {
-                // Track not found in current queue at all
-                _logger.LogInformation("Track {Id} not found in current queue", item.Id);
-                return;
-            }
+            _logger.LogInformation("Track {Id} not found in current queue", item.Id);
+            return;
         }
 
         UpdateActionsDisallows(state);

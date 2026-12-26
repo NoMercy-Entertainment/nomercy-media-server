@@ -9,24 +9,21 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 
 namespace NoMercy.PluginSdk.Verification;
 
 /// <summary>
-/// The NoMercy marketplace keys this server trusts.
-/// <para>
-/// Three layers, later ones winning: the public keys this build shipped with,
-/// the set nomercy.tv publishes at <c>/v1/marketplace/keys.json</c>, and the
-/// owner's own <c>Plugins:TrustedKeys</c>. The shipped keys mean a server
-/// with no network still checks signatures. A published key marked
-/// <c>"revoked": true</c> is dropped, shipped or not; a key the set simply
-/// omits is kept, because old keys stay published after a rotation and a
-/// missing one is more likely a short answer than a withdrawal.
-/// </para>
+/// Shipped keys, then new kids from <c>keys.json</c> that a trusted key endorsed,
+/// then the owner's <c>Plugins:TrustedKeys</c>. A held kid keeps its value; a revoked kid is dropped.
 /// </summary>
 public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
 {
+    /// <summary>The first line of what an endorsement signs; see <see cref="EndorsedContent"/>.</summary>
+    public const string EndorsementTag = "nomercy-marketplace-key-v1";
+
     /// <summary>Public halves as published on 2026-09-26. Public keys, not secrets.</summary>
     public static IReadOnlyDictionary<string, string> Shipped { get; } =
         new Dictionary<string, string>
@@ -37,14 +34,20 @@ public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
         };
 
     private readonly IReadOnlyDictionary<string, string> _configured;
-    private readonly Dictionary<string, string> _published = new();
+    private readonly ILogger<PluginMarketplaceKeys> _logger;
+    private readonly Dictionary<string, string> _accepted = new();
     private readonly HashSet<string> _revoked = [];
+    private readonly HashSet<string> _reported = [];
     private readonly Lock _gate = new();
     private IReadOnlyDictionary<string, string> _current;
 
-    public PluginMarketplaceKeys(IReadOnlyDictionary<string, string> configured)
+    public PluginMarketplaceKeys(
+        IReadOnlyDictionary<string, string> configured,
+        ILogger<PluginMarketplaceKeys> logger
+    )
     {
         _configured = configured;
+        _logger = logger;
         _current = Merge();
     }
 
@@ -57,13 +60,21 @@ public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
 
     public bool Any => _current.Count > 0;
 
-    /// <summary>
-    /// Takes a published key set. False, and nothing changed, when the body is
-    /// not one. Fields this server does not read are ignored.
-    /// </summary>
+    /// <summary>A key the owner configured stays theirs, whatever the network says about its id.</summary>
+    public bool IsRevoked(string keyId)
+    {
+        lock (_gate)
+            return _revoked.Contains(keyId) && !_configured.ContainsKey(keyId);
+    }
+
+    /// <summary>The UTF-8 text a trusted key signs to endorse a new kid, one field per line.</summary>
+    public static string EndorsedContent(string keyId, string publicKey) =>
+        $"{EndorsementTag}\n{keyId}\nEd25519\n{publicKey}";
+
+    /// <summary>Takes a published key set. False, and nothing changed, when the body is not one.</summary>
     public bool Apply(string body)
     {
-        Dictionary<string, string> published = new();
+        List<PublishedKey> published = [];
         HashSet<string> revoked = [];
 
         try
@@ -99,7 +110,9 @@ public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
                     key.TryGetProperty("public_key", out JsonElement publicKey)
                     && publicKey.GetString() is { Length: > 0 } value
                 )
-                    published[keyId] = value;
+                    published.Add(
+                        new(keyId, value, TextOf(key, "endorsed_by"), TextOf(key, "endorsement"))
+                    );
             }
         }
         catch (JsonException)
@@ -109,21 +122,80 @@ public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
 
         lock (_gate)
         {
-            foreach (KeyValuePair<string, string> key in published)
-                _published[key.Key] = key.Value;
-
             _revoked.UnionWith(revoked);
             _current = Merge();
+
+            foreach (PublishedKey key in published)
+                Take(key);
         }
 
         return true;
     }
 
+    /// <summary>The caller holds <see cref="_gate"/>.</summary>
+    private void Take(PublishedKey key)
+    {
+        if (
+            Shipped.TryGetValue(key.KeyId, out string? pinned)
+            || _accepted.TryGetValue(key.KeyId, out pinned)
+        )
+        {
+            if (pinned != key.PublicKey)
+                Refuse(key.KeyId, "it would replace the value this server already holds for it");
+
+            return;
+        }
+
+        if (_revoked.Contains(key.KeyId))
+            return;
+
+        if (!IsEndorsed(key))
+        {
+            Refuse(key.KeyId, "no key this server trusts endorsed it");
+            return;
+        }
+
+        _accepted[key.KeyId] = key.PublicKey;
+        _current = Merge();
+    }
+
+    private bool IsEndorsed(PublishedKey key) =>
+        key.EndorsedBy is { Length: > 0 } endorsedBy
+        && key.Endorsement is { Length: > 0 } endorsement
+        && _current.TryGetValue(endorsedBy, out string? endorser)
+        && PluginEd25519.Verify(
+            Encoding.UTF8.GetBytes(EndorsedContent(key.KeyId, key.PublicKey)),
+            endorsement,
+            endorser
+        );
+
+    private void Refuse(string keyId, string reason)
+    {
+        if (!_reported.Add(keyId))
+            return;
+
+        _logger.LogWarning(
+            "Plugin keys: the published key {KeyId} was ignored because {Reason}.",
+            keyId,
+            reason
+        );
+    }
+
+    private static string? TextOf(JsonElement key, string property) =>
+        (
+            key.TryGetProperty(property, out JsonElement value)
+            && value.ValueKind == JsonValueKind.String
+        ) switch
+        {
+            true => value.GetString(),
+            false => null,
+        };
+
     private Dictionary<string, string> Merge()
     {
         Dictionary<string, string> merged = new(Shipped);
 
-        foreach (KeyValuePair<string, string> key in _published)
+        foreach (KeyValuePair<string, string> key in _accepted)
             merged[key.Key] = key.Value;
 
         foreach (string keyId in _revoked)
@@ -136,4 +208,11 @@ public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
 
         return merged;
     }
+
+    private sealed record PublishedKey(
+        string KeyId,
+        string PublicKey,
+        string? EndorsedBy,
+        string? Endorsement
+    );
 }

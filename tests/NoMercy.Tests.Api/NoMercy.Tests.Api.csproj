@@ -43,6 +43,9 @@
     <ProjectReference Include="..\NoMercy.Tests.Database\NoMercy.Tests.Database.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\NoMercy.Tests.Plugins\TestSigningKey.cs" Link="Plugins\TestSigningKey.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="Nm\fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

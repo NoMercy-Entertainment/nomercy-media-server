@@ -1,12 +1,18 @@
 name: 'Windows Service Smoke Test'
 
-# Live proof for the installer's service task (#180). Not part of the release path:
-# it only runs by hand or on a smoke/** branch.
+# Live proof for the installer's service task (#180), on every change to the installer
+# and by hand before a stable. It does not hold back a nightly.
 on:
   workflow_dispatch:
   push:
     branches:
+      - dev
       - 'smoke/**'
+    paths:
+      - 'src/NoMercy.Service/NoMercyMediaServer.iss'
+      - '.github/actions/build-windows-installer/**'
+      - '.github/scripts/windows-service-smoke.ps1'
+      - '.github/workflows/windows-service-smoke.yml'
 
 permissions:
   contents: read
@@ -28,51 +34,62 @@ jobs:
           commit-sha: ${{ github.sha }}
           app-repo-token: ${{ secrets.PAT }}
 
-      - name: Install, check RUNNING, install again over it, check RUNNING
+      - name: Keep the installer for the update tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-installer
+          path: packages/windows/*-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Clean install, then update over it
         shell: pwsh
         run: |
           $setup = Get-ChildItem ./packages/windows -Filter '*-setup.exe' | Select-Object -First 1
-          if (-not $setup) { Write-Error 'installer not found'; exit 1 }
-          $installDir = Join-Path $env:ProgramFiles 'NoMercy MediaServer'
+          ./.github/scripts/windows-service-smoke.ps1 -Setup $setup.FullName
 
-          function Install-Server([string] $logName) {
-            $p = Start-Process -FilePath $setup.FullName -PassThru -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=installservice', "/LOG=$logName"
-            Write-Host "Installer exit code $($p.ExitCode)"
-            if ($p.ExitCode -ne 0) { Get-Content $logName -Tail 50; exit 1 }
-          }
+  previous_stables:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    outputs:
+      tags: ${{ steps.stables.outputs.tags }}
+    steps:
+      - name: Find the last three stables
+        id: stables
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tags=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 3 --json tagName --jq '[.[].tagName]')
+          echo "Updating from: $tags"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
-          function Wait-ServiceRunning([string] $label) {
-            $deadline = (Get-Date).AddSeconds(60)
-            do {
-              $out = sc.exe query NoMercyMediaServer | Out-String
-              if ($out -match 'RUNNING') { Write-Host "${label}: RUNNING"; Write-Host $out; return }
-              Start-Sleep -Seconds 2
-            } while ((Get-Date) -lt $deadline)
-            Write-Host "${label}: not RUNNING after 60 s"
-            Write-Host $out
-            sc.exe qc NoMercyMediaServer
-            Get-ChildItem $installDir -Recurse -Include '*.log' -ErrorAction SilentlyContinue |
-              Sort-Object LastWriteTime -Descending | Select-Object -First 1 |
-              ForEach-Object { Write-Host $_.FullName; Get-Content $_.FullName -Tail 50 }
-            exit 1
-          }
+  update_from_stable:
+    needs: [windows_service_smoke, previous_stables]
+    # A failed clean install must not hide what the updates do.
+    if: ${{ (success() || failure()) && needs.previous_stables.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.previous_stables.outputs.tags) }}
+    steps:
+      - uses: actions/checkout@v7
 
-          try {
-            Install-Server 'install-fresh.log'
-            Wait-ServiceRunning 'fresh install'
-            # Recreate an install made by the old installer: a bare binPath without --service.
-            sc.exe stop NoMercyMediaServer | Out-Null
-            Start-Sleep -Seconds 5
-            sc.exe config NoMercyMediaServer binPath= "`"$installDir\NoMercyMediaServer.exe`""
-            Install-Server 'install-upgrade.log'
-            Wait-ServiceRunning 'upgrade over an old install'
-            $qc = sc.exe qc NoMercyMediaServer | Out-String
-            if ($qc -notmatch '--service') { Write-Host $qc; Write-Error 'upgrade left the old binPath'; exit 1 }
-          } finally {
-            $unins = Get-ChildItem $installDir -Filter 'unins*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($unins) {
-              $u = Start-Process -FilePath $unins.FullName -PassThru -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
-              Write-Host "Uninstaller exit code $($u.ExitCode)"
-            }
-            sc.exe query NoMercyMediaServer
-          }
+      - uses: actions/download-artifact@v8
+        with:
+          name: smoke-installer
+          path: new
+
+      - name: Update from ${{ matrix.tag }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STABLE_TAG: ${{ matrix.tag }}
+        run: |
+          gh release download $env:STABLE_TAG --repo $env:GITHUB_REPOSITORY --pattern '*-windows-x64-setup.exe' --dir old
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $previous = Get-ChildItem old -Filter '*-setup.exe' | Select-Object -First 1
+          $setup = Get-ChildItem new -Filter '*-setup.exe' | Select-Object -First 1
+          ./.github/scripts/windows-service-smoke.ps1 -Setup $setup.FullName -PreviousSetup $previous.FullName

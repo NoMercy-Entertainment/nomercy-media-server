@@ -35,9 +35,15 @@ public class PluginProvenanceReaderTests
                 false => null,
             };
 
+        public PluginInstallSource? FindFolder(string folder) => null;
+
         public void Record(Ulid pluginId, PluginInstallSource recorded) { }
 
         public void Forget(Ulid pluginId) { }
+
+        public string ChannelOf(Ulid pluginId) => PluginChannels.Default;
+
+        public void SetChannel(Ulid pluginId, string channel) { }
 
         public void ForgetFolder(string folder) { }
 

@@ -124,9 +124,13 @@ begin
   Result := ExpandConstant('{param:UpdateCacheCleanup|0}') = '1';
 end;
 
+const
+  ServiceStopTimeout = 120000;
+
 var
   ServerWasRunning: Boolean;
   WasInstalledBefore: Boolean;
+  StoppedService: Boolean;
 
 function ServiceExists: Boolean;
 var
@@ -155,6 +159,69 @@ begin
   Result := True;
 end;
 
+// Condition is the WHERE part of a query on Win32_Process.
+function ProcessRunning(Condition: string): Boolean;
+var
+  Locator, Service, Found: Variant;
+begin
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE ' + Condition);
+    Result := Found.Count > 0;
+  except
+    Result := False;
+  end;
+end;
+
+// Windows runs services in session 0, so a server the user started is not counted.
+function ServiceProcessRunning: Boolean;
+begin
+  Result := ProcessRunning('Name = ''NoMercyMediaServer.exe'' AND SessionId = 0');
+end;
+
+// Runs before Windows checks for files in use. A server that is still starting stops late, and
+// its process holds files after the service reads "stopped", so this waits for the process.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode, Waited: Integer;
+begin
+  Result := '';
+  Waited := 0;
+  while ServiceProcessRunning and (Waited < ServiceStopTimeout) do
+  begin
+    if Exec(ExpandConstant('{sys}\sc.exe'), 'stop NoMercyMediaServer', '', SW_HIDE,
+            ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
+      StoppedService := True;
+    Sleep(1000);
+    Waited := Waited + 1000;
+  end;
+  Log(Format('Waited %d ms for the service process to end.', [Waited]));
+
+  if ServiceProcessRunning then
+  begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "IMAGENAME eq NoMercyMediaServer.exe" /FI "SESSION eq 0"',
+         '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Log(Format('The service process did not end by itself; taskkill returned %d.', [ResultCode]));
+  end;
+end;
+
+procedure RestartStoppedService;
+var
+  ResultCode: Integer;
+begin
+  if StoppedService then
+    Exec(ExpandConstant('{sys}\sc.exe'), 'start NoMercyMediaServer', '', SW_HIDE,
+         ewWaitUntilTerminated, ResultCode);
+  StoppedService := False;
+end;
+
+// A canceled or failed install brings the old server back.
+procedure DeinitializeSetup;
+begin
+  RestartStoppedService;
+end;
+
 function ShouldOfferStart: Boolean;
 begin
   Result := (ServerWasRunning or not WasInstalledBefore) and not LaunchAfterInstallParam;
@@ -179,14 +246,21 @@ end;
 // The SID of the user who ran the installer, read as that user (setup itself runs elevated).
 function OriginalUserSid: string;
 var
-  OutFile: string;
+  UserFolder, OutFile: string;
   Lines: TArrayOfString;
   ResultCode, Start: Integer;
 begin
   Result := '';
-  OutFile := ExpandConstant('{tmp}\nomercy-user-sid.txt');
-  if ExecAsOriginalUser(ExpandConstant('{cmd}'), '/C whoami /user /fo csv /nh > "' + OutFile + '"',
-                        '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+  // An elevated setup gives that user read access only on {tmp}, so one subfolder is
+  // opened to signed-in users (S-1-5-4). The server checks the value before it trusts it.
+  UserFolder := ExpandConstant('{tmp}\desktop-user');
+  OutFile := UserFolder + '\sid.txt';
+  if CreateDir(UserFolder)
+     and Exec(ExpandConstant('{sys}\icacls.exe'), '"' + UserFolder + '" /grant *S-1-5-4:(OI)(CI)M',
+              '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+     and ExecAsOriginalUser(ExpandConstant('{cmd}'),
+                            ExpandConstant('/D /C {sys}\whoami.exe /user /fo csv /nh > "') + OutFile + '"',
+                            '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
      and LoadStringsFromFile(OutFile, Lines) and (GetArrayLength(Lines) > 0) then
   begin
     // The line reads "DOMAIN\name","S-1-5-21-...".
@@ -223,17 +297,8 @@ end;
 
 // The bootstrapper exits when its install is done; until then the app must not open.
 function WebView2SetupRunning: Boolean;
-var
-  Locator, Service, Found: Variant;
 begin
-  try
-    Locator := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''MicrosoftEdgeWebview2Setup.exe''');
-    Result := Found.Count > 0;
-  except
-    Result := False;
-  end;
+  Result := ProcessRunning('Name = ''MicrosoftEdgeWebview2Setup.exe''');
 end;
 
 // Cancel during the WebView2 step: stop waiting and leave the runtime to finish by itself.
@@ -287,11 +352,15 @@ begin
   begin
     UserSid := OriginalUserSid;
     if UserSid <> '' then
-      RegWriteStringValue(HKLM64, 'SOFTWARE\NoMercy\MediaServer', 'ManagementUserSid', UserSid);
+      RegWriteStringValue(HKLM64, 'SOFTWARE\NoMercy\MediaServer', 'ManagementUserSid', UserSid)
+    else
+      Log('The desktop user could not be read; the Launcher asks for permission at its first start.');
   end;
 
   if CurStep = ssPostInstall then
   begin
+    RestartStoppedService;
+
     // Delete the installer from the update cache after a successful install.
     // Only triggered when the Launcher spawned us with /UpdateCacheCleanup=1.
     if UpdateCacheCleanupParam then

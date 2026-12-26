@@ -69,7 +69,10 @@ public static class PluginManifestParser
     {
         ArgumentNullException.ThrowIfNull(manifest);
 
-        Version version = Version.Parse(manifest.Version);
+        if (!PluginVersionRules.TryGetCore(manifest.Version, out Version? version))
+            throw new InvalidOperationException(
+                $"Plugin manifest 'version' is not a valid version string: '{manifest.Version}'."
+            );
 
         return new()
         {
@@ -77,6 +80,7 @@ public static class PluginManifestParser
             Name = manifest.Name,
             Description = manifest.Description,
             Version = version,
+            VersionLabel = manifest.Version,
             Status = status,
             Author = manifest.Author,
             ProjectUrl = manifest.ProjectUrl,
@@ -112,7 +116,7 @@ public static class PluginManifestParser
             throw new InvalidOperationException("Plugin manifest 'version' is required.");
         }
 
-        if (!Version.TryParse(manifest.Version, out _))
+        if (!PluginVersionRules.TryGetCore(manifest.Version, out _))
         {
             throw new InvalidOperationException(
                 $"Plugin manifest 'version' is not a valid version string: '{manifest.Version}'."

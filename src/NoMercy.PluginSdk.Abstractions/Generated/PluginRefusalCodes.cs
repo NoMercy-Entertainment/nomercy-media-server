@@ -83,6 +83,9 @@ public static class PluginRefusalCodes
     public const string QuotaUploadExceeded = "PLUGIN_QUOTA_UPLOAD_EXCEEDED";
     public const string OutOfProcessUnsupported = "PLUGIN_OUT_OF_PROCESS_UNSUPPORTED";
     public const string ViewComponentForbidden = "PLUGIN_VIEW_COMPONENT_FORBIDDEN";
+    public const string SignedSubjectMismatch = "PLUGIN_SIGNED_SUBJECT_MISMATCH";
+    public const string OfficialIdFromOtherRepository = "PLUGIN_OFFICIAL_ID_FROM_OTHER_REPOSITORY";
+    public const string ChannelUnknown = "PLUGIN_CHANNEL_UNKNOWN";
 
     public static IReadOnlyList<PluginRefusalDescriptor> All { get; } =
     [
@@ -487,6 +490,24 @@ public static class PluginRefusalCodes
             PluginRefusalSeverity.Blocked,
             null,
             "A plugin view names a component a plugin may never draw, so the server did not send it."
+        ),
+        new(
+            "PLUGIN_SIGNED_SUBJECT_MISMATCH",
+            PluginRefusalSeverity.Blocked,
+            null,
+            "The plugin.json inside the package names another id, version, tier or capability list than the repository signed."
+        ),
+        new(
+            "PLUGIN_OFFICIAL_ID_FROM_OTHER_REPOSITORY",
+            PluginRefusalSeverity.Blocked,
+            null,
+            "Another repository offered a plugin id that the official marketplace lists, so the server did not install it."
+        ),
+        new(
+            "PLUGIN_CHANNEL_UNKNOWN",
+            PluginRefusalSeverity.Blocked,
+            null,
+            "A version or a channel choice named a release channel other than stable or beta, so the server did not use it."
         ),
     ];
 

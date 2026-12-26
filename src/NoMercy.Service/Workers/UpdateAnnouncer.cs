@@ -17,6 +17,7 @@ using NoMercy.Events.Media;
 using NoMercy.NmSystem.Status;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Provenance;
 
 namespace NoMercy.Service.Workers;
 
@@ -35,7 +36,8 @@ public sealed class UpdateAnnouncer(
     IPluginManager pluginManager,
     IPluginRepository repository,
     IPluginPlatformConfiguration configuration,
-    IUpdateStatus updateStatus
+    IUpdateStatus updateStatus,
+    IPluginInstallSourceStore installSources
 ) : IUpdateAnnouncer
 {
     // The start refresh, the periodic check and a manual refresh can overlap.
@@ -68,8 +70,15 @@ public sealed class UpdateAnnouncer(
         foreach (PluginRepositoryEntry entry in repository.GetAvailablePlugins())
         {
             PluginInfo? plugin = installed.FirstOrDefault(p => p.Id == entry.Id);
-            string? newest = PluginVersionRules.Newest(entry)?.Version;
-            if (plugin is null || !PluginVersionRules.IsNewer(newest, plugin.Version.ToString()))
+            if (plugin is null)
+                continue;
+
+            PluginOffer offer = PluginOffer.Of(
+                entry,
+                installSources.ChannelOf(entry.Id),
+                plugin.VersionLabel
+            );
+            if (offer is not { UpdateAvailable: true, Newest.Version: { } newest })
                 continue;
 
             string key = entry.Id.ToString();
@@ -86,7 +95,7 @@ public sealed class UpdateAnnouncer(
                     Message = $"{plugin.Name} {newest} is available. Review it in the dashboard.",
                     TitleKey = "notifications.plugin_update.title",
                     MessageKey = "notifications.plugin_update.message",
-                    Args = [plugin.Name, newest!],
+                    Args = [plugin.Name, newest],
                     Type = "info",
                     UserId = owner.Id,
                     Route = "/dashboard/plugins",
@@ -96,10 +105,10 @@ public sealed class UpdateAnnouncer(
 
             configuration.Update<UpdateAnnouncementRecord>(r =>
             {
-                r.Plugins[key] = newest!;
+                r.Plugins[key] = newest;
                 return true;
             });
-            record.Plugins[key] = newest!;
+            record.Plugins[key] = newest;
         }
     }
 

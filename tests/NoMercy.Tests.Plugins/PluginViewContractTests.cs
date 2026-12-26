@@ -212,7 +212,12 @@ public class PluginViewContractTests
         PluginComponent table = PluginViews.Table(
             "downloads",
             [
-                new() { Key = "name", Label = "Name", Sortable = true },
+                new()
+                {
+                    Key = "name",
+                    Label = "Name",
+                    Sortable = true,
+                },
                 new() { Key = "state", Label = "State" },
             ],
             [],
@@ -238,7 +243,14 @@ public class PluginViewContractTests
     {
         PluginComponent table = PluginViews.Table(
             "downloads",
-            [new() { Key = "name", Label = "Name", Sortable = true }],
+            [
+                new()
+                {
+                    Key = "name",
+                    Label = "Name",
+                    Sortable = true,
+                },
+            ],
             [],
             searchable: true,
             paging: new PluginTablePaging
@@ -393,6 +405,24 @@ public class PluginViewContractTests
         // design-system component, because collecting is the whole of what it
         // does.
         form.Component.Should().NotBe("NMCard");
+    }
+
+    [Fact]
+    public void A_form_field_carries_its_help_text()
+    {
+        PluginComponent form = PluginViews.Form(
+            "source",
+            "Save",
+            PluginActionIntent.CallPlugin("save"),
+            new PluginFormField
+            {
+                Name = "playlist",
+                Label = "Channel list",
+                HelperText = "An M3U file.",
+            }
+        );
+
+        Serialize(form).Should().Contain("\"helperText\":\"An M3U file.\"");
     }
 
     [Fact]

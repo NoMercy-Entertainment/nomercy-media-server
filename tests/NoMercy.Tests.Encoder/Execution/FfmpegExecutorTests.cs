@@ -215,7 +215,10 @@ public class FfmpegExecutorTests
         activityMonitor.IsActive.Should().BeTrue();
 
         capacityReleased.Cancel();
-        SpinWait.SpinUntil(() => !throttle.IsSuspended(processId), 1000).Should().BeTrue();
+        SpinWait
+            .SpinUntil(() => !throttle.IsSuspended(processId), TestDeadlines.SafetyNet)
+            .Should()
+            .BeTrue();
         completion.SetResult(new ProcessResult(0, "", "", TimeSpan.FromSeconds(1)));
         (await encode).Success.Should().BeTrue();
         suspender.Verify(s => s.Suspend(processId), Times.Once);

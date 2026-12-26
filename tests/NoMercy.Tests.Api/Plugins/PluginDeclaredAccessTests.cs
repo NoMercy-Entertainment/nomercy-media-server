@@ -180,6 +180,19 @@ public class PluginDeclaredAccessTests
 
         reached.Should().BeFalse();
         context.Result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
+        Json(context.Result!).Should().Contain(PluginAccessRefusal.OwnerOnly(PluginId).Why);
+    }
+
+    [Fact]
+    public async Task Rest_someone_without_access_is_told_the_plugin_is_not_shared()
+    {
+        (ActionExecutingContext context, _) = await Rest(
+            new SharedController(),
+            nameof(SharedController.Wipe),
+            User(Guid.Parse("33333333-3333-4333-8333-333333333333"))
+        );
+
+        Json(context.Result!).Should().Contain(PluginAccessRefusal.For(PluginId).Why);
     }
 
     [Fact]
@@ -391,6 +404,7 @@ public class PluginDeclaredAccessTests
         };
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
+        Json(result).Should().Contain(PluginAccessRefusal.OwnerOnly(PluginId).Why);
         plugin.Verify(
             one => one.GetViewAsync(It.IsAny<PluginViewRequest>(), It.IsAny<CancellationToken>()),
             Times.Never
@@ -539,6 +553,7 @@ public class PluginDeclaredAccessTests
         IActionResult result = await Post(member, "callPlugin");
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
+        Json(result).Should().Contain(PluginAccessRefusal.OwnerOnly(PluginId).Why);
         plugin.Verify(
             one =>
                 one.GetViewAsync(

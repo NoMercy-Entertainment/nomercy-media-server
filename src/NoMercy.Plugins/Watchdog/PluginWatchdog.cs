@@ -34,20 +34,7 @@ public enum PluginWatchdogAction
 }
 
 /// <summary>
-/// Watches what a plugin uses and acts when it goes past what the owner
-/// allowed.
-/// <para>
-/// This stage restarts rather than caps, and says so. A plugin runs inside the
-/// server process, so there is no ceiling here that a plugin cannot walk
-/// through; what there is, is a server that notices and acts rather than one
-/// that slows to a stop while the owner wonders why.
-/// </para>
-/// <para>
-/// CPU is throttled and memory restarts, because they fail differently. A
-/// plugin burning CPU is still answering, so slowing it down keeps it working.
-/// A plugin holding memory is not going to give it back, and waiting for it to
-/// is waiting for the whole server to run out.
-/// </para>
+/// Slows a plugin that is over its CPU ceiling and restarts one over its memory ceiling.
 /// </summary>
 public class PluginWatchdog(
     IPluginResourceCeilingSource ceilings,
@@ -77,10 +64,11 @@ public class PluginWatchdog(
     {
         PluginResourceCeilings allowed = ceilings.For(pluginId);
 
-        if (sample.MemoryBytes > allowed.MemoryBytes)
+        // An allowance of zero is no ceiling, the same as in the sandbox.
+        if (allowed.MemoryBytes > 0 && sample.MemoryBytes > allowed.MemoryBytes)
             return OverMemory(pluginId, sample, allowed);
 
-        if (sample.CpuPercent > allowed.CpuPercent)
+        if (allowed.CpuPercent > 0 && sample.CpuPercent > allowed.CpuPercent)
         {
             Record(
                 pluginId,
@@ -91,6 +79,7 @@ public class PluginWatchdog(
                 PluginRefusalSeverity.Degraded
             );
 
+            counter?.RecordCeilingHit(pluginId, PluginCeiling.Cpu);
             lifecycle.Throttle(pluginId);
 
             return PluginWatchdogAction.ThrottleCpu;
@@ -140,6 +129,7 @@ public class PluginWatchdog(
             PluginRefusalSeverity.Degraded
         );
 
+        counter?.RecordCeilingHit(pluginId, PluginCeiling.Memory);
         lifecycle.Restart(pluginId);
 
         return PluginWatchdogAction.Restart;
@@ -152,13 +142,7 @@ public class PluginWatchdog(
         string why,
         string fix,
         PluginRefusalSeverity severity
-    )
-    {
-        _refusals[pluginId] = new(code, pluginId.ToString(), what, why, fix, severity);
-
-        if (code == PluginRefusalCodes.ResourceCeiling)
-            counter?.RecordCeilingHit(pluginId);
-    }
+    ) => _refusals[pluginId] = new(code, pluginId.ToString(), what, why, fix, severity);
 }
 
 /// <summary>Where the ceilings for one plugin come from.</summary>

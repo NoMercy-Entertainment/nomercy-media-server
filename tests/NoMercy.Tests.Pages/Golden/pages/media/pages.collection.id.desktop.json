@@ -83,6 +83,7 @@
               {
                 "component": "NMTags",
                 "props": {
+                  "layout": "chips",
                   "header": {
                     "key": "Genres"
                   },

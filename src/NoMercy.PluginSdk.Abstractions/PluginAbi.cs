@@ -98,6 +98,11 @@ public static class PluginAbi
     // Oldest stays 12.0: a plugin built against 12 that calls none of them keeps loading.
     // 13.1 added PluginCapabilities.Grants (PluginGrantDeclaration): what a manifest asks the
     // owner to grant in the one approval. Additive: an optional manifest field.
+    // 13.2 added PluginProxyLink.ReportAsync with PluginFetchReport and PluginFetchOutcome: how
+    // each fetch of a minted link ended; and PluginFormField.HelperText, the line under a field.
+    // Additive: two init-only properties and two new types.
+    // 13.3 added PluginClientFeatures.Video ("video", a new constant): the client
+    // opens a plugin's watch address in its own video player.
     // 14.0 removed NMCarouselProps, NMCarouselExtensions and NmComponents.Carousel; Nm.Carousel()
     // returns the own set's NmOwnCarouselProps, with Nm.Container(), HomeCard() and Hero() new.
     // PluginDesign gained Node(id, NmOwnProps[, action]) and ComponentOf(NmOwnProps). Oldest 12.0.

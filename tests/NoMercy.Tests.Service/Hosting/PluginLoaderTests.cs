@@ -49,7 +49,7 @@ public class PluginLoaderTests
         return new(
             new(
                 http,
-                new(new Dictionary<string, string>()),
+                new(new Dictionary<string, string>(), NullLogger<PluginMarketplaceKeys>.Instance),
                 NullLogger<PluginMarketplaceKeyClient>.Instance
             ),
             new(

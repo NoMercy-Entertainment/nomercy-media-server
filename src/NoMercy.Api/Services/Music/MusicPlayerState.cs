@@ -300,6 +300,29 @@ public class MusicPlayerState
         Backlog.AddRange(Playlist.Take(playlistIndex));
         Playlist.RemoveRange(0, playlistIndex + 1);
 
+        StartFromTheBeginning(track);
+    }
+
+    /// <summary>Back to a played track; what played since then is queued again. False when it never played.</summary>
+    public bool GoBackTo(PlaylistTrackDto track)
+    {
+        // The last one: the list starts with its first track in the backlog as well.
+        int backlogIndex = Backlog.FindLastIndex(played => played.Id == track.Id);
+        if (backlogIndex == -1)
+            return false;
+
+        if (CurrentItem != null)
+            Playlist.Insert(0, CurrentItem);
+
+        Playlist.InsertRange(0, Backlog.Skip(backlogIndex + 1));
+        Backlog.RemoveRange(backlogIndex, Backlog.Count - backlogIndex);
+
+        StartFromTheBeginning(track);
+        return true;
+    }
+
+    private void StartFromTheBeginning(PlaylistTrackDto track)
+    {
         CurrentItem = track;
         SetPosition(0);
         IgnoreCurrentTimeUntil = DateTime.UtcNow.AddSeconds(1);

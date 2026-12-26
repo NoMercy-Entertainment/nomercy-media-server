@@ -204,10 +204,11 @@ public partial class MusicRepository
             })
             .ToListAsync(ct);
 
-        return cards
+        List<ArtistCardDto> distinctCards = cards
             .DistinctBy(c => c.Id)
             .DistinctBy(c => c.Name.Trim().ToLowerInvariant())
             .ToList();
+        return await ArtistCardCovers.FillAsync(mediaContext, distinctCards, ct);
     }
 
     /// <summary>
@@ -249,10 +250,11 @@ public partial class MusicRepository
             })
             .ToListAsync(ct);
 
-        return cards
+        List<ArtistCardDto> distinctCards = cards
             .DistinctBy(c => c.Id)
             .DistinctBy(c => c.Name.Trim().ToLowerInvariant())
             .ToList();
+        return await ArtistCardCovers.FillAsync(mediaContext, distinctCards, ct);
     }
 
     public async Task<List<ArtistCardDto>> GetLatestArtistCardsAsync(
@@ -298,7 +300,7 @@ public partial class MusicRepository
     )
     {
         await using MediaContext mediaContext = await contextFactory.CreateDbContextAsync(ct);
-        return await mediaContext
+        List<ArtistCardDto> cards = await mediaContext
             .ArtistUser.AsNoTracking()
             .Where(artistUser => artistUser.UserId == userId)
             .Where(artistUser =>
@@ -328,6 +330,8 @@ public partial class MusicRepository
             })
             .Take(take)
             .ToListAsync(ct);
+
+        return await ArtistCardCovers.FillAsync(mediaContext, cards, ct);
     }
 
     public async Task<List<ArtistCardDto>> GetArtistCardsByIdsAsync(
@@ -337,7 +341,7 @@ public partial class MusicRepository
     )
     {
         await using MediaContext mediaContext = await contextFactory.CreateDbContextAsync(ct);
-        return await mediaContext
+        List<ArtistCardDto> cards = await mediaContext
             .Artists.AsNoTracking()
             .ForUser(userId)
             .Where(artist => artistIds.Contains(artist.Id))
@@ -363,6 +367,8 @@ public partial class MusicRepository
                     .FirstOrDefault(),
             })
             .ToListAsync(ct);
+
+        return await ArtistCardCovers.FillAsync(mediaContext, cards, ct);
     }
 
     #endregion

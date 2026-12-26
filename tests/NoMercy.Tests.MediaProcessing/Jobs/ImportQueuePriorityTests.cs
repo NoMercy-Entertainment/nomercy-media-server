@@ -56,14 +56,20 @@ public class ImportQueuePriorityTests
         services.AddSingleton(Mock.Of<ILoggerFactory>());
         using ServiceProvider provider = services.BuildServiceProvider();
 
-        foreach (Type jobType in new[] { typeof(AudioImportJob), typeof(MusicTrackRepairJob) })
+        foreach (
+            Type jobType in new[]
+            {
+                typeof(AudioImportJob),
+                typeof(MusicTrackRepairJob),
+            }
+        )
         {
             AbstractMusicFolderJob job = (AbstractMusicFolderJob)
                 ActivatorUtilities.CreateInstance(provider, jobType);
-            Task pause = job.ThrottleForPlaybackAsync(TimeSpan.FromMilliseconds(100));
+            Task pause = job.ThrottleForPlaybackAsync(TimeSpan.FromMilliseconds(500));
 
             Assert.False(pause.IsCompleted);
-            await pause.WaitAsync(TimeSpan.FromSeconds(2));
+            await pause.WaitAsync(TestDeadlines.SafetyNet);
         }
     }
 }

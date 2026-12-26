@@ -127,7 +127,7 @@ public sealed class ServerRegistrationHostSwapTests : IDisposable
         lifetime.StopApplication();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            init.WaitAsync(TimeSpan.FromSeconds(3))
+            init.WaitAsync(TestDeadlines.SafetyNet)
         );
     }
 

@@ -69,6 +69,8 @@ public class PluginManager
     // the next full server start.
     private readonly Action<Ulid>? _registerScheduledWork;
 
+    private readonly PluginHostOptions _options;
+
     internal PluginManager(
         IEventBus eventBus,
         IServiceProvider serviceProvider,
@@ -116,9 +118,10 @@ public class PluginManager
         _approvals = approvalStore ?? new ConfigPluginApprovalStore(PlatformConfiguration());
         _installSources = installSourceStore
             ?? new ConfigPluginInstallSourceStore(PlatformConfiguration());
-        _dropGate = new(_approvals);
+        _dropGate = new(_approvals, _installSources);
         _assemblyTracker = assemblyTracker;
         _registerScheduledWork = registerScheduledWork;
+        _options = hostOptions ?? new PluginHostOptions();
 
         // Built here only when DI did not supply one, which is the test and
         // direct-construction path. Its protector is ephemeral, so a secret
@@ -148,7 +151,7 @@ public class PluginManager
             _verifier,
             _consentService,
             factory,
-            hostOptions,
+            _options,
             // Null on a host that registered none, which is every host outside
             // the server itself, and then every plugin loads in this process
             // exactly as it always did.
@@ -173,7 +176,8 @@ public class PluginManager
             _consentService,
             assemblyTracker,
             releaseScheduledWork,
-            registerScheduledWork
+            registerScheduledWork,
+            _options
         );
         _accessChanged = _eventBus.Subscribe<PluginAccessChangedEvent>(
             (_, changed) => _lifecycle.StopRevokedAsync(changed)
@@ -548,6 +552,21 @@ public class PluginManager
             );
         }
 
+        if (
+            indexSignature is not null
+            && PluginSignedManifestCheck.Refuse(manifest.Manifest, indexSignature) is { } mismatch
+        )
+        {
+            _logger.LogWarning(
+                "Plugin install refused with {Code}: {What}",
+                mismatch.Code,
+                mismatch.What
+            );
+            throw new PluginVerificationException(
+                $"{mismatch.Code}: {mismatch.What} {mismatch.Why} {mismatch.Fix}"
+            );
+        }
+
         // A file the owner supplied. The tier is only knowable here, once the
         // manifest has been read out of the archive.
         if (!fromMarketplace && _sideloadPolicy?.Check(manifest.Manifest) is { } sideload)
@@ -558,16 +577,14 @@ public class PluginManager
         // Every check that can refuse the package itself has passed, so these
         // are the facts of this install. A published checksum that reaches
         // this line matched: it is enforced before the archive is opened.
-        PluginInstallSource source = new()
+        PluginSignatureFacts? signed = fromMarketplace switch
         {
-            Kind = KindOf(fromMarketplace, listedBy),
-            Folder = manifest.FolderName,
-            RepositoryName = listedBy?.Name,
-            RepositoryUrl = listedBy?.Url,
-            FromOfficialMarketplace = fromOfficialMarketplace,
-            ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
-            Version = manifest.Manifest.Version,
-            RecordedAt = DateTime.UtcNow,
+            true => PluginSignatureFacts.Installed(
+                signature,
+                manifest.Manifest.Signature,
+                indexSignature
+            ),
+            false => null,
         };
 
         string pluginDir = _storage.CombinePath(_pluginsPath, manifest.FolderName);
@@ -628,6 +645,23 @@ public class PluginManager
             // else can touch it; it travels with the folder through every path
             // that applies the staged copy, now or on the next start.
             await RecordFilesAsync(staging, ct);
+
+            PluginInstallSource source = new()
+            {
+                Kind = KindOf(fromMarketplace, listedBy),
+                Folder = manifest.FolderName,
+                RepositoryName = listedBy?.Name,
+                RepositoryUrl = listedBy?.Url,
+                FromOfficialMarketplace = fromOfficialMarketplace,
+                ChecksumVerified = !string.IsNullOrWhiteSpace(expectedChecksum),
+                Version = manifest.Manifest.Version,
+                SignedTier = indexSignature?.Tier,
+                Signature = signed?.Status,
+                KeyId = signed?.KeyId,
+                PublisherId = signed?.PublisherId,
+                FilesDigest = await PluginFileManifest.RecordedDigestAsync(staging, ct),
+                RecordedAt = DateTime.UtcNow,
+            };
 
             // How this arrived, written beside it and not taken from the
             // manifest. In the staged copy, so it lands with every way the
@@ -1901,7 +1935,12 @@ public class PluginManager
 
         foreach (LoadedPlugin loaded in _registry.Values)
         {
-            PluginInstanceDisposal.TryDispose(loaded.Instance, loaded.Info.Id, _logger);
+            PluginInstanceDisposal.TryDispose(
+                loaded.Instance,
+                loaded.Info.Id,
+                _logger,
+                _options.ShutdownTimeout
+            );
             loaded.LoadContext?.Unload();
         }
 

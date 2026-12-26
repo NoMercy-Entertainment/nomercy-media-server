@@ -409,13 +409,13 @@ public class PluginShowPageController(
             .GetAvailablePlugins()
             .Where(entry => entry.Id == plugin.Id)
             .SelectMany(entry => entry.Versions)
-            .Where(entry => PluginVersionRules.IsNewer(entry.Version, plugin.Version.ToString()));
+            .Where(entry => PluginVersionRules.IsNewer(entry.Version, plugin.VersionLabel));
 
     private static IEnumerable<FactRow> Facts(PluginInfo plugin) =>
         [
             new("name", "Name", plugin.Name),
             new("description", "Description", plugin.Description),
-            new("version", "Version", plugin.Version.ToString()),
+            new("version", "Version", plugin.VersionLabel),
             new("status", "Status", plugin.Status.ToString()),
             new("author", "Author", plugin.Author),
             new("license", "License", plugin.License),

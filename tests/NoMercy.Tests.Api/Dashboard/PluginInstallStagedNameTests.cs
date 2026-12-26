@@ -124,7 +124,9 @@ public class PluginInstallStagedNameTests
             HttpMessageHandler? download = null,
             PluginRepositoryInfo? listedBy = null,
             string? ownerToken = null,
-            ILogger<PluginInstallWrites>? logger = null
+            ILogger<PluginInstallWrites>? logger = null,
+            PluginRefusal? officialIdRefusal = null,
+            PluginHostOptions? limits = null
         )
         {
             Mock<IAuthTokenStore> tokens = new();
@@ -139,6 +141,11 @@ public class PluginInstallStagedNameTests
             origin
                 .Setup(source => source.ListedBy(It.IsAny<PluginRepositoryEntry>()))
                 .Returns(listedBy);
+            origin
+                .Setup(source =>
+                    source.RefuseOfficialIdFromOtherRepository(It.IsAny<PluginRepositoryEntry>())
+                )
+                .Returns(officialIdRefusal);
 
             Mock<IStorageDriver> storage = Storage;
             storage
@@ -167,7 +174,8 @@ public class PluginInstallStagedNameTests
                 origin.Object,
                 Installer.Object,
                 tokens.Object,
-                logger
+                logger,
+                limits: limits
             );
         }
     }
@@ -305,6 +313,76 @@ public class PluginInstallStagedNameTests
         problem.StatusCode.Should().Be(422);
         ((ProblemDetails)problem.Value!).Detail.Should().Contain(".zip");
         harness.Installer.Invocations.Should().BeEmpty();
+    }
+
+    /// <summary>Sends its body without saying how long it is, as a chunked answer does.</summary>
+    private sealed class UnannouncedDownload(byte[] body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            StreamContent content = new(new MemoryStream(body));
+            content.Headers.ContentType = new("application/zip");
+            content.Headers.ContentLength = null;
+
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = content,
+                    RequestMessage = request,
+                }
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_package_over_the_download_limit_is_refused_and_not_installed(
+        bool announcesItsLength
+    )
+    {
+        Harness harness = new(
+            "Example.Plugin",
+            download: announcesItsLength switch
+            {
+                true => new CannedDownload(ZipPackage),
+                false => new UnannouncedDownload(ZipPackage),
+            },
+            limits: new() { MaximumPackageBytes = ZipPackage.Length - 1 }
+        );
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        ObjectResult problem = result.Should().BeOfType<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(422);
+        ((ProblemDetails)problem.Value!).Detail.Should().Contain("larger than");
+        harness.Installer.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_package_of_exactly_the_download_limit_installs()
+    {
+        Harness harness = new(
+            "Example.Plugin",
+            download: new UnannouncedDownload(ZipPackage),
+            limits: new() { MaximumPackageBytes = ZipPackage.Length }
+        );
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<OkObjectResult>();
+        harness.Staged.Should().ContainSingle().Which.ToArray().Should().Equal(ZipPackage);
     }
 
     private const string MarketplaceRoute =
@@ -602,5 +680,33 @@ public class PluginInstallStagedNameTests
         harness.OpenedForWrite.Should().BeEmpty();
         harness.Installer.Invocations.Should().BeEmpty();
         harness.Manager.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Install_OtherRepositoryEntryOfAnOfficialId_IsRefusedBeforeTheDownload()
+    {
+        PluginRefusal refusal = new(
+            PluginRefusalCodes.OfficialIdFromOtherRepository,
+            "Example.Plugin",
+            "Not installed.",
+            "Shadowed.",
+            "Remove the other repository.",
+            PluginRefusalSeverity.Blocked
+        );
+        Harness harness = new("Example.Plugin", officialIdRefusal: refusal);
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        ObjectResult problem = result.Should().BeOfType<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(422);
+        ((ProblemDetails)problem.Value!)
+            .Detail.Should()
+            .Contain(PluginRefusalCodes.OfficialIdFromOtherRepository);
+        harness.OpenedForWrite.Should().BeEmpty();
+        harness.Installer.Invocations.Should().BeEmpty();
     }
 }

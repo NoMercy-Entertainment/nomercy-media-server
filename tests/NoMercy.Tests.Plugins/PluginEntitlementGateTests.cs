@@ -10,8 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Moq;
+using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Entitlements;
+using NoMercy.PluginSdk.Provenance;
 using Xunit;
 
 namespace NoMercy.Tests.Plugins;
@@ -188,6 +191,54 @@ public class PluginEntitlementGateTests
             .Check(Paid, PluginTier.Paid)
             .Should()
             .NotBeNull();
+    }
+
+    private static PluginEntitlementRunCheck RunCheck(
+        string? signedTier = null,
+        bool officiallyPaid = false
+    )
+    {
+        Mock<IPluginInstallSourceStore> sources = new();
+        sources
+            .Setup(store => store.Find(Paid))
+            .Returns(new PluginInstallSource { SignedTier = signedTier });
+
+        return new(Gate(Bundle(-1)), sources.Object, id => officiallyPaid && id == Paid);
+    }
+
+    private static PluginInfo FreeManifest() =>
+        new()
+        {
+            Id = Paid,
+            Name = "Radio",
+            Description = "d",
+            Version = new(1, 0, 0),
+            Status = PluginStatus.Active,
+            Tier = PluginTier.Free,
+        };
+
+    [Fact]
+    public void RunCheck_SignedTierPaidWithAFreeManifest_IsRefused()
+    {
+        RunCheck(signedTier: "paid")
+            .Check(FreeManifest())!
+            .Code.Should()
+            .Be(PluginRefusalCodes.EntitlementMissing);
+    }
+
+    [Fact]
+    public void RunCheck_OfficialCatalogSellsTheIdWithAFreeManifest_IsRefused()
+    {
+        RunCheck(officiallyPaid: true)
+            .Check(FreeManifest())!
+            .Code.Should()
+            .Be(PluginRefusalCodes.EntitlementMissing);
+    }
+
+    [Fact]
+    public void RunCheck_FreeWhereverItIsRead_Runs()
+    {
+        RunCheck(signedTier: "free").Check(FreeManifest()).Should().BeNull();
     }
 
     private sealed class StubEntitlementStore(PluginEntitlementBundle bundle)
