@@ -10,7 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Models.TvShows;
 
 namespace NoMercy.Database.Queries.Titles;
 
@@ -33,4 +36,53 @@ internal sealed class RatingRules(string country)
     public Expression<Func<Certification, string?>> Text { get; } =
         rating =>
             rating.Iso31661 == country || rating.Iso31661 == FallbackCountry ? rating.Rating : null;
+
+    /// <summary>The movie with its ratings of the country and the fallback country.</summary>
+    public IQueryable<Movie> Load(IQueryable<Movie> movies) =>
+        movies
+            .Include(movie =>
+                movie.CertificationMovies.Where(link =>
+                    link.Certification.Iso31661 == country
+                    || link.Certification.Iso31661 == FallbackCountry
+                )
+            )
+                .ThenInclude(link => link.Certification);
+
+    /// <summary><see cref="Load(IQueryable{Movie})"/> in stored id order, as collections and specials read them.</summary>
+    public IQueryable<Movie> LoadById(IQueryable<Movie> movies) =>
+        movies
+            .Include(movie =>
+                movie
+                    .CertificationMovies.Where(link =>
+                        link.Certification.Iso31661 == country
+                        || link.Certification.Iso31661 == FallbackCountry
+                    )
+                    .OrderBy(link => link.CertificationId)
+            )
+                .ThenInclude(link => link.Certification);
+
+    /// <summary>The episode with its show's ratings.</summary>
+    public IQueryable<Episode> Load(IQueryable<Episode> episodes) =>
+        episodes
+            .Include(episode => episode.Tv)
+                .ThenInclude(tv =>
+                    tv.CertificationTvs.Where(link =>
+                        link.Certification.Iso31661 == country
+                        || link.Certification.Iso31661 == FallbackCountry
+                    )
+                )
+                    .ThenInclude(link => link.Certification);
+
+    /// <summary><see cref="Load(IQueryable{Episode})"/> in stored id order.</summary>
+    public IQueryable<Episode> LoadById(IQueryable<Episode> episodes) =>
+        episodes
+            .Include(episode => episode.Tv)
+                .ThenInclude(tv =>
+                    tv.CertificationTvs.Where(link =>
+                            link.Certification.Iso31661 == country
+                            || link.Certification.Iso31661 == FallbackCountry
+                        )
+                        .OrderBy(link => link.CertificationId)
+                )
+                    .ThenInclude(link => link.Certification);
 }

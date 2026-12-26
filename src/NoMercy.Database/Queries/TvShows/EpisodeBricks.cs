@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
 
@@ -19,6 +20,9 @@ namespace NoMercy.Database.Queries.TvShows;
 internal static class EpisodeBricks
 {
     public static readonly Expression<Func<VideoFile, bool>> IsPlaced = file => file.Folder != null;
+
+    public static IQueryable<Episode> WithSeason(this IQueryable<Episode> episodes) =>
+        episodes.Include(episode => episode.Season);
 
     /// <summary>An episode counts when a file of its own, or a multi-episode file that spans it, can play.</summary>
     public static readonly Expression<Func<Episode, bool>> CanPlay = episode =>

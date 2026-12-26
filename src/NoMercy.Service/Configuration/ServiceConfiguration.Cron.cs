@@ -28,6 +28,7 @@ public static partial class ServiceConfiguration
         services.AddSingleton<ActivityLogSettings>();
         services.AddSingleton<JobsPageSettings>();
         services.AddSingleton<NoMercy.Pages.Media.Watch.WatchResumeSettings>();
+        services.AddSingleton<NoMercy.Api.Services.WatchItemsSettings>();
         services.AddCronJob<ActivityLogRetentionCronJob>("activity-log-retention");
         services.AddSingleton<MaintenanceGate>();
         services.AddScoped<IMaintenancePass<DatabaseMaintenanceResult>>(provider =>
