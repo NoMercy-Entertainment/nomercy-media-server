@@ -96,10 +96,13 @@ public class MusicGridPageTests
     }
 
     [Fact]
-    public async Task ALetterWithNoArtist_HasNoGridAndShowsTheEmptyState()
+    public async Task ALetterWithNoArtist_DrawsAnEmptyGridAndNoEmptyState()
     {
-        Assert.Null(await ArtistsPage().Grid("Q"));
-        Assert.NotNull(await ArtistsPage().NothingToShow("Q"));
+        NMGrid? grid = await ArtistsPage().Grid("Q");
+
+        Assert.NotNull(grid);
+        Assert.Empty(GridPageDatabases.Ids(grid));
+        Assert.Null(await ArtistsPage().NothingToShow("Q"));
         Assert.Null(await ArtistsPage().NothingToShow("A"));
     }
 
@@ -113,7 +116,10 @@ public class MusicGridPageTests
         Assert.Equal(("#", 27), (index.Active, letters.Count));
         Assert.Equal("/music/artists/letter/_", letters[0].Link);
         foreach (LetterEntry entry in letters)
-            Assert.Equal(await ArtistsPage().Grid(entry.Letter!) is not null, entry.Enabled);
+            Assert.Equal(
+                GridPageDatabases.Ids(await ArtistsPage().Grid(entry.Letter!)).Count > 0,
+                entry.Enabled
+            );
     }
 
     [Fact]
@@ -128,7 +134,10 @@ public class MusicGridPageTests
         Assert.Equal(("A", 27), (index.Active, letters.Count));
         Assert.Equal("/music/albums/letter/B", letters[2].Link);
         foreach (LetterEntry entry in letters)
-            Assert.Equal(await Page().Grid(entry.Letter!) is not null, entry.Enabled);
+            Assert.Equal(
+                GridPageDatabases.Ids(await Page().Grid(entry.Letter!)).Count > 0,
+                entry.Enabled
+            );
     }
 
     private static ArtistsLetterPageController ArtistsPage() =>

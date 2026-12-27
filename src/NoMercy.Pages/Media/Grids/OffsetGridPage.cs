@@ -60,7 +60,9 @@ public abstract class OffsetGridPage : MediaPage
         List<T> part = await Part(after, load);
         int offset = PageOffset.FromMark(after);
 
-        if (offset == 0 && part.Count == 0)
+        bool isEmpty = offset == 0 && part.Count == 0;
+
+        if (isEmpty && !IsBlankWhenEmpty)
             return null;
 
         NMGrid grid = new NMGrid()
@@ -70,15 +72,18 @@ public abstract class OffsetGridPage : MediaPage
 
         return title switch
         {
-            null => grid,
-            { } text => grid.WithTitle(text),
+            { } text when !isEmpty => grid.WithTitle(text),
+            _ => grid,
         };
     }
+
+    // An empty grid draws nothing, and it keeps a page with an id from reading as not found.
+    protected virtual bool IsBlankWhenEmpty => false;
 
     protected async Task<NMEmptyState?> NothingOf<T>(RowPart<T> load) =>
         (await Part(null, load)).Count switch
         {
-            0 => EmptyList(),
+            0 when !IsBlankWhenEmpty => EmptyList(),
             _ => null,
         };
 

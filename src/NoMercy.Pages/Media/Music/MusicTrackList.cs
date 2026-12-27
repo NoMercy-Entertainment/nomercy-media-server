@@ -18,6 +18,9 @@ public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
 {
     public const string AlbumColumn = "album";
     public const string ReleaseDateColumn = "releaseDate";
+
+    /// <summary>An empty column where the album would stand, as on today's album page.</summary>
+    public const string AlbumRoomColumn = "albumRoom";
     public const string ArtistsUnder = "artists";
     public const string AlbumsUnder = "albums";
 
@@ -39,7 +42,11 @@ public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
     public string Shows => Shown.As(Type, Id.ToString());
 
     public static MusicTrackList Album(Guid id) =>
-        new(AlbumType, id, AlbumPage($"{id}")) { Columns = [ReleaseDateColumn], IsRecord = true };
+        new(AlbumType, id, AlbumPage($"{id}"))
+        {
+            Columns = [AlbumRoomColumn, ReleaseDateColumn],
+            IsRecord = true,
+        };
 
     public static MusicTrackList Artist(Guid id) =>
         new(ArtistType, id, ArtistPage($"{id}")) { Under = AlbumsUnder, IsRecord = true };

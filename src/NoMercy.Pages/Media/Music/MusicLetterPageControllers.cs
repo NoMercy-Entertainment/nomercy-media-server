@@ -29,6 +29,9 @@ public abstract class MusicLetterPage : OffsetGridPage
 {
     protected abstract string Kind { get; }
 
+    // Today's letter pages of music show nothing while they hold nothing.
+    protected override bool IsBlankWhenEmpty => true;
+
     protected abstract Task<List<MusicCardRow>> OfLetter(Guid userId, string letter);
 
     protected abstract Task<List<string>> Letters(Guid userId);
@@ -87,6 +90,8 @@ public class AlbumsLetterPageController(MusicLetterQueries queries) : MusicLette
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPage
 {
+    protected override bool IsBlankWhenEmpty => true;
+
     [Slot]
     [UpdateOn<Playlist>]
     public Task<NMGrid?> Grid(string? after = null) =>
