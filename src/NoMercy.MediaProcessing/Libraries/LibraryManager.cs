@@ -465,12 +465,25 @@ public class LibraryManager(
         if (!newItemsOnly && rootFolders.Count > 0)
             scannedFolders.Add(folder);
 
-        List<MediaFolderExtend> newFolders =
-        [
-            .. rootFolders.Where(f =>
-                HoldsNewAlbum(f, depth, existingFolders, d => HoldsAudio(folderStorage.Driver, d))
-            ),
-        ];
+        // Each unknown album folder costs a listing; one after the other that is minutes on a NAS.
+        ConcurrentBag<MediaFolderExtend> newFolders = [];
+        await Parallel.ForEachAsync(
+            rootFolders,
+            SystemParallelism.Options,
+            async (rootFolder, ct) =>
+            {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
+                if (
+                    HoldsNewAlbum(
+                        rootFolder,
+                        depth,
+                        existingFolders,
+                        album => HoldsAudio(folderStorage.Driver, album)
+                    )
+                )
+                    newFolders.Add(rootFolder);
+            }
+        );
 
         IEventBus? bus =
             eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
