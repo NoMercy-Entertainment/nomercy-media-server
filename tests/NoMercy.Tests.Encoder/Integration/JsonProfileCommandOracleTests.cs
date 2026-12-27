@@ -1073,7 +1073,7 @@ public partial class JsonProfileCommandOracleTests : IAsyncLifetime
             OutputDirectory: outputDir,
             Profile: profile
         );
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(2));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
         IEncoder encoder = _serviceProvider.GetRequiredService<IEncoder>();
         return await encoder.EncodeAsync(request, progress: null, cts.Token);
     }

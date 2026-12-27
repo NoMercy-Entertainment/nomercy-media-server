@@ -150,7 +150,7 @@ public class InterruptedEncodeResumeTests : IAsyncLifetime
     public async Task InterruptedEncode_ResumedOnTheSameFolder_EqualsAnUninterruptedEncode()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(5));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         // Same leaf name: the master playlist is named after it.
         string uninterruptedDir = Path.Combine(_testDir, "uninterrupted", "bundle");
