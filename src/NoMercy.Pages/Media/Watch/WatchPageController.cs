@@ -58,21 +58,15 @@ public class WatchPageController(
             .WithSetup(DefaultPlayerSetups.Video().ToKit());
     }
 
-    // The named item, at its second when the user stopped in it; else where the user stopped.
+    // The named item where the user stopped in it; else the item the user carries on with.
     private async Task<ResumePoint?> Start(string type, string id, int? season, int? episode)
     {
-        ResumePoint? resume = await progress.ResumeOf(
-            viewer.UserId,
-            type,
-            id,
-            resumeSettings.RolloverPercent,
-            Aborted
-        );
-        int? named = await Named(type, id, season, episode);
-        if (named is null || resume?.ItemId == named)
-            return resume;
+        Guid user = viewer.UserId;
+        int rollover = resumeSettings.RolloverPercent;
+        if (await Named(type, id, season, episode) is { } named)
+            return await progress.StoppedIn(user, type, id, named, rollover, Aborted);
 
-        return new ResumePoint(named.Value, 0);
+        return await progress.ResumeOf(user, type, id, rollover, Aborted);
     }
 
     // Only an item the playlist can play is a start item.

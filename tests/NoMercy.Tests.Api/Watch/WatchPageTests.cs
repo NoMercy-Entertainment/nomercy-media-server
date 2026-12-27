@@ -210,36 +210,81 @@ public class WatchPageTests : IDisposable
         Assert.Contains(plain, plugin => plugin.Id == "segment-skip");
     }
 
+    private void SeasonWithTwoPlayableEpisodes()
+    {
+        using MediaContext context = _database.CreateDbContext();
+        context.Seasons.Add(
+            new()
+            {
+                Id = 21,
+                TvId = 2001,
+                SeasonNumber = 1,
+            }
+        );
+        foreach (Episode episode in context.Episodes.Where(one => one.TvId == 2001))
+            episode.SeasonId = 21;
+        context.VideoFiles.Add(
+            new()
+            {
+                Id = Ulid.NewUlid(),
+                EpisodeId = 20011,
+                Folder = "/s",
+                HostFolder = "/s",
+                Filename = "s-two.mkv",
+                Languages = "en",
+                Quality = "1080p",
+                Duration = "00:20:00",
+                Share = "s",
+            }
+        );
+        context.SaveChanges();
+    }
+
+    private void PlayedEpisode(int episodeId, int seconds, string playedAt)
+    {
+        using MediaContext context = _database.CreateDbContext();
+        context.UserData.Add(
+            new()
+            {
+                UserId = BudgetDatabase.Caller,
+                VideoFileId = context.VideoFiles.Single(file => file.EpisodeId == episodeId).Id,
+                Type = "tv",
+                Time = seconds,
+                LastPlayedDate = playedAt,
+            }
+        );
+        context.SaveChanges();
+    }
+
+    [Fact]
+    public async Task A_named_episode_starts_where_the_user_stopped_in_it_not_only_the_last_one_played()
+    {
+        SeasonWithTwoPlayableEpisodes();
+        PlayedEpisode(20010, seconds: 191, playedAt: "2026-12-08T10:00:00.0000000Z");
+        PlayedEpisode(20011, seconds: 336, playedAt: "2026-12-09T10:00:00.0000000Z");
+
+        NMPlayerHost named = (await Page().Player("tv", "2001", season: 1, episode: 1))!;
+
+        Assert.Equal(new PlayerItem("tv", "2001", "20010"), named.Item);
+        Assert.Equal(191, named.StartAtS);
+    }
+
+    [Fact]
+    public async Task A_named_episode_the_user_finished_starts_again()
+    {
+        SeasonWithTwoPlayableEpisodes();
+        PlayedEpisode(20011, seconds: 1190, playedAt: "2026-12-08T10:00:00.0000000Z");
+
+        NMPlayerHost named = (await Page().Player("tv", "2001", season: 1, episode: 2))!;
+
+        Assert.Equal(new PlayerItem("tv", "2001", "20011"), named.Item);
+        Assert.Equal(0, named.StartAtS);
+    }
+
     [Fact]
     public async Task A_named_season_and_episode_is_the_start_item()
     {
-        using (MediaContext context = _database.CreateDbContext())
-        {
-            context.Seasons.Add(
-                new()
-                {
-                    Id = 21,
-                    TvId = 2001,
-                    SeasonNumber = 1,
-                }
-            );
-            foreach (Episode episode in context.Episodes.Where(one => one.TvId == 2001))
-                episode.SeasonId = 21;
-            context.VideoFiles.Add(
-                new()
-                {
-                    Id = Ulid.NewUlid(),
-                    EpisodeId = 20011,
-                    Folder = "/s",
-                    HostFolder = "/s",
-                    Filename = "s-two.mkv",
-                    Languages = "en",
-                    Quality = "1080p",
-                    Share = "s",
-                }
-            );
-            context.SaveChanges();
-        }
+        SeasonWithTwoPlayableEpisodes();
 
         NMPlayerHost named = (await Page().Player("tv", "2001", season: 1, episode: 2))!;
         NMPlayerHost unknown = (await Page().Player("tv", "2001", season: 1, episode: 7))!;

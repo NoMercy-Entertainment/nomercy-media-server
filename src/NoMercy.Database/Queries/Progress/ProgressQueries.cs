@@ -39,7 +39,7 @@ public sealed class ProgressQueries(ViewerContexts contexts)
         int tvId,
         int rollover,
         CancellationToken ct
-    ) => Resume(context => context.ShowPlaylist(userId, tvId), rollover, ct);
+    ) => ResumeOf(userId, MediaTypes.TvMediaType, $"{tvId}", rollover, ct);
 
     /// <summary>Where the user carries on in a collection: its movies by release date.</summary>
     public Task<ResumePoint?> CollectionResume(
@@ -47,7 +47,7 @@ public sealed class ProgressQueries(ViewerContexts contexts)
         int collectionId,
         int rollover,
         CancellationToken ct
-    ) => Resume(context => context.CollectionPlaylist(userId, collectionId), rollover, ct);
+    ) => ResumeOf(userId, MediaTypes.CollectionMediaType, $"{collectionId}", rollover, ct);
 
     /// <summary>Where the user carries on in a special: its items in the special's own order.</summary>
     public Task<ResumePoint?> SpecialResume(
@@ -55,7 +55,7 @@ public sealed class ProgressQueries(ViewerContexts contexts)
         Ulid specialId,
         int rollover,
         CancellationToken ct
-    ) => Resume(context => context.SpecialPlaylist(userId, specialId), rollover, ct);
+    ) => ResumeOf(userId, MediaTypes.SpecialMediaType, $"{specialId}", rollover, ct);
 
     /// <summary>The resume item of a title with many items; null for a movie or an unknown one.</summary>
     public async Task<ResumePoint?> ResumeOf(
@@ -64,31 +64,48 @@ public sealed class ProgressQueries(ViewerContexts contexts)
         string id,
         int rollover,
         CancellationToken ct
-    )
-    {
-        switch (type)
-        {
-            case MediaTypes.TvMediaType when int.TryParse(id, out int tvId):
-                return await ShowResume(userId, tvId, rollover, ct);
-            case MediaTypes.CollectionMediaType when int.TryParse(id, out int collectionId):
-                return await CollectionResume(userId, collectionId, rollover, ct);
-            case MediaTypes.SpecialMediaType when Ulid.TryParse(id, out Ulid specialId):
-                return await SpecialResume(userId, specialId, rollover, ct);
-            default:
-                return null;
-        }
-    }
+    ) => ResumeRule.Pick(await Entries(userId, type, id, ct), rollover);
 
-    // Past the rollover percent of the item played last, the next item starts fresh.
-    private async Task<ResumePoint?> Resume(
-        Func<MediaContext, IQueryable<PlaylistFile>> playlist,
-        int rolloverPercent,
+    /// <summary>Where the user stopped in one item of such a title; null when the playlist lacks it.</summary>
+    public async Task<ResumePoint?> StoppedIn(
+        Guid userId,
+        string type,
+        string id,
+        int itemId,
+        int rollover,
+        CancellationToken ct
+    ) => ResumeRule.At(await Entries(userId, type, id, ct), itemId, rollover);
+
+    private async Task<List<PlaylistEntry>> Entries(
+        Guid userId,
+        string type,
+        string id,
         CancellationToken ct
     )
     {
         await using MediaContext context = await contexts.Open(ct);
-        List<PlaylistFile> files = await playlist(context).AsNoTracking().ToListAsync(ct);
+        if (PlaylistOf(context, userId, type, id) is not { } playlist)
+            return [];
 
-        return ResumeRule.Pick(Playlist.InOrder(files), rolloverPercent);
+        return Playlist.InOrder(await playlist.AsNoTracking().ToListAsync(ct));
     }
+
+    private static IQueryable<PlaylistFile>? PlaylistOf(
+        MediaContext context,
+        Guid userId,
+        string type,
+        string id
+    ) =>
+        type switch
+        {
+            MediaTypes.TvMediaType when int.TryParse(id, out int tvId) => context.ShowPlaylist(
+                userId,
+                tvId
+            ),
+            MediaTypes.CollectionMediaType when int.TryParse(id, out int collectionId) =>
+                context.CollectionPlaylist(userId, collectionId),
+            MediaTypes.SpecialMediaType when Ulid.TryParse(id, out Ulid specialId) =>
+                context.SpecialPlaylist(userId, specialId),
+            _ => null,
+        };
 }

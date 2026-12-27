@@ -75,8 +75,26 @@ public static class ResumeRule
             return new(items[next].ItemId, 0);
         }
 
-        return new(last.ItemId, Math.Max(last.Seconds ?? 0, 0));
+        return StoppedAt(last);
     }
+
+    /// <summary>One item, where the user stopped in it; past the rollover percent it starts again.</summary>
+    public static ResumePoint? At(
+        IReadOnlyList<PlaylistEntry> items,
+        int itemId,
+        int rolloverPercent
+    )
+    {
+        if (items.FirstOrDefault(item => item.ItemId == itemId) is not { } named)
+            return null;
+        if (WatchedPercent(named) > rolloverPercent)
+            return new(itemId, 0);
+
+        return StoppedAt(named);
+    }
+
+    private static ResumePoint StoppedAt(PlaylistEntry item) =>
+        new(item.ItemId, Math.Max(item.Seconds ?? 0, 0));
 
     // A date nobody can read sorts last, so it never beats a play with a known time.
     private static long PlayedTicks(string? playedAt)
