@@ -139,6 +139,8 @@ public class WatchItemsTests : IDisposable
                 HostFolder = "/l",
                 Filename = $"l-{id}.mkv",
                 Languages = "[\"eng\"]",
+                Subtitles =
+                    "[{\"language\":\"eng\",\"type\":\"full\",\"ext\":\"ass\"},{\"language\":\"eng\",\"type\":\"sign\",\"ext\":\"ass\"}]",
                 Quality = "1080p",
                 Share = "l",
             }
@@ -292,6 +294,18 @@ public class WatchItemsTests : IDisposable
         saga.Data.Select(item => item.Episode).Should().Equal(1, 2, 3);
         Ids(marathon).Should().Equal(1002, FirstEpisode, 1001);
         marathon.Data.Select(item => item.Episode).Should().Equal(0, 1, 2);
+    }
+
+    [Fact]
+    public async Task Items_OfAnEpisodeWithSubtitles_NameEachSubtitleFile()
+    {
+        WatchItemsResponseDto part = await Part("tv", "3000", start: FirstEpisode);
+
+        part.Data[0]
+            .Tracks.Where(track => track.Kind == "subtitles")
+            .Select(track => track.Label)
+            .Should()
+            .Equal("full", "sign");
     }
 
     [Fact]
