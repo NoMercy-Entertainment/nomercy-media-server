@@ -13,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
@@ -78,21 +79,111 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
         factory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new(_options));
-        Mock<JobDispatcher> dispatcher = new();
-
-        LibraryStartupScanService service = new(
-            new Mock<IHostApplicationLifetime>().Object,
+        List<LibraryScanJob> queued = await DispatchScansAsync(
             factory.Object,
-            dispatcher.Object,
-            NullLogger<LibraryStartupScanService>.Instance
+            new InMemoryConfigurationStore()
         );
 
-        await service.DispatchScansAsync(CancellationToken.None);
+        queued
+            .Select(job => job.LibraryId)
+            .Should()
+            .BeEquivalentTo([music.Id, movies.Id, tv.Id, anime.Id]);
+        // Nothing stored yet (first start after the update): one full scan.
+        queued.Should().OnlyContain(job => job.ChangedSince == null);
+    }
 
-        // A startup scan is a background scan: it runs, but is never announced to clients.
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(music.Id, false), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(movies.Id, false), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(tv.Id, false), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(anime.Id, false), Times.Once);
+    [Fact]
+    public async Task DispatchScansAsync_StoredWatchTime_AsksForChangesSinceThatTimeMinusTheMargin()
+    {
+        await using (MediaContext context = new(_options))
+        {
+            context.Libraries.Add(
+                new()
+                {
+                    Id = Ulid.NewUlid(),
+                    Title = "Movies",
+                    Type = MediaTypes.MovieMediaType,
+                }
+            );
+            await context.SaveChangesAsync();
+        }
+
+        Mock<IDbContextFactory<MediaContext>> factory = new();
+        factory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new(_options));
+        InMemoryConfigurationStore store = new();
+        store.SetValue(LibraryWatchTime.LastWatchedKey, "2030-01-01T12:00:00.0000000Z");
+
+        List<LibraryScanJob> queued = await DispatchScansAsync(factory.Object, store);
+
+        queued
+            .Should()
+            .ContainSingle()
+            .Which.ChangedSince.Should()
+            .Be(new DateTime(2030, 1, 1, 11, 50, 0, DateTimeKind.Utc));
+    }
+
+    [Theory]
+    [InlineData(null, "2030-03-01T08:00:00.0000000Z")]
+    [InlineData("2030-01-01T12:00:00.0000000Z", null)]
+    public async Task DispatchScansAsync_StoresTheFullScanTimeOnlyForAFullScan(
+        string? lastWatched,
+        string? expected
+    )
+    {
+        Library movies = new()
+        {
+            Id = Ulid.NewUlid(),
+            Title = "Movies",
+            Type = MediaTypes.MovieMediaType,
+        };
+        await using (MediaContext context = new(_options))
+        {
+            context.Libraries.Add(movies);
+            await context.SaveChangesAsync();
+        }
+
+        Mock<IDbContextFactory<MediaContext>> factory = new();
+        factory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new(_options));
+        InMemoryConfigurationStore store = new();
+        if (lastWatched is not null)
+            store.SetValue(LibraryWatchTime.LastWatchedKey, lastWatched);
+
+        await DispatchScansAsync(factory.Object, store);
+
+        store
+            .GetValue(LibraryAutoRefreshState.LastFullScanKeyPrefix + movies.Id)
+            .Should()
+            .Be(expected);
+    }
+
+    private static async Task<List<LibraryScanJob>> DispatchScansAsync(
+        IDbContextFactory<MediaContext> factory,
+        InMemoryConfigurationStore store
+    )
+    {
+        List<LibraryScanJob> queued = [];
+        // A startup scan is a background scan. Only the announce-free overload is set up,
+        // and a strict mock fails on the others.
+        Mock<JobDispatcher> dispatcher = new(MockBehavior.Strict);
+        dispatcher
+            .Setup(d => d.DispatchJob(It.IsAny<LibraryScanJob>()))
+            .Callback<LibraryScanJob>(queued.Add);
+
+        using LibraryStartupScanService service = new(
+            new Mock<IHostApplicationLifetime>().Object,
+            factory,
+            dispatcher.Object,
+            new LibraryWatchTime(store),
+            new LibraryWatchProgress(),
+            new LibraryAutoRefreshState(store),
+            new FakeTimeProvider(new DateTimeOffset(2030, 3, 1, 8, 0, 0, TimeSpan.Zero)),
+            NullLogger<LibraryStartupScanService>.Instance
+        );
+        await service.DispatchScansAsync(CancellationToken.None);
+        return queued;
     }
 }

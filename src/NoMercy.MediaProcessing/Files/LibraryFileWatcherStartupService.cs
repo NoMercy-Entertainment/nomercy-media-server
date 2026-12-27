@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NoMercy.MediaProcessing.Libraries;
 
 namespace NoMercy.MediaProcessing.Files;
 
@@ -21,6 +22,7 @@ namespace NoMercy.MediaProcessing.Files;
 public sealed class LibraryFileWatcherStartupService(
     IHostApplicationLifetime lifetime,
     ILibraryFileWatcherStarter starter,
+    LibraryWatchProgress progress,
     ILogger<LibraryFileWatcherStartupService> logger
 ) : BackgroundService
 {
@@ -31,6 +33,7 @@ public sealed class LibraryFileWatcherStartupService(
             await WaitForApplicationStartedAsync(stoppingToken);
             // The watcher reads the library folders and blocks while it arms them.
             await Task.Run(starter.Start, stoppingToken);
+            progress.WatchersStarted();
             logger.LogInformation("File watchers started for every library");
         }
         catch (OperationCanceledException) { }
@@ -49,7 +52,8 @@ public sealed class LibraryFileWatcherStartupService(
         await using CancellationTokenRegistration startedRegistration =
             lifetime.ApplicationStarted.Register(() => started.TrySetResult());
         await using CancellationTokenRegistration cancelRegistration = cancellationToken.Register(
-            () => started.TrySetCanceled(cancellationToken)
+            () =>
+                started.TrySetCanceled(cancellationToken)
         );
         await started.Task;
     }

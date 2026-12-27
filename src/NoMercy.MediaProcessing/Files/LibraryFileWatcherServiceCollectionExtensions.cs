@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using NoMercy.MediaProcessing.Libraries;
 
 namespace NoMercy.MediaProcessing.Files;
 
@@ -17,6 +19,7 @@ public static class LibraryFileWatcherServiceCollectionExtensions
 {
     public static IServiceCollection AddLibraryFileWatcher(this IServiceCollection services)
     {
+        services.TryAddSingleton<LibraryWatchProgress>();
         services.AddSingleton<ILibraryFileWatcherStarter, LibraryFileWatcherStarter>();
         services.AddHostedService<LibraryFileWatcherStartupService>();
         return services;

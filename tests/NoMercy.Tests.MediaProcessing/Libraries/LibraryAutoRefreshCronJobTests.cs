@@ -1,3 +1,4 @@
+using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,10 +31,18 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
     private readonly ManualClock _clock = new();
     private readonly Mock<JobDispatcher> _dispatcher = new();
     private readonly Dictionary<string, string> _settings = new();
-    private readonly LibraryAutoRefreshState _state = new();
+    private readonly Mock<IConfigurationStore> _store = new();
+    private readonly LibraryAutoRefreshState _state;
 
     public LibraryAutoRefreshCronJobTests()
     {
+        _store
+            .Setup(s => s.GetValue(It.IsAny<string>()))
+            .Returns((string key) => _settings.GetValueOrDefault(key));
+        _store
+            .Setup(s => s.SetValue(It.IsAny<string>(), It.IsAny<string>()))
+            .Callback((string key, string value) => _settings[key] = value);
+        _state = new(_store.Object);
         _connection = new("Data Source=:memory:");
         _connection.Open();
         _options = new DbContextOptionsBuilder<MediaContext>().UseSqlite(_connection).Options;
@@ -82,21 +91,17 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
             .ExecuteUpdateAsync(s => s.SetProperty(l => l.AutoRefreshInterval, interval));
     }
 
-    private LibraryAutoRefreshCronJob CreateJob()
+    private LibraryAutoRefreshCronJob CreateJob(LibraryAutoRefreshState? state = null)
     {
         Mock<IDbContextFactory<MediaContext>> factory = new();
         factory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new(_options));
-        Mock<IConfigurationStore> store = new();
-        store
-            .Setup(s => s.GetValue(It.IsAny<string>()))
-            .Returns((string key) => _settings.GetValueOrDefault(key));
         return new(
             factory.Object,
             _dispatcher.Object,
-            new LibraryAutoRefreshSettings(store.Object),
-            _state,
+            new LibraryAutoRefreshSettings(_store.Object),
+            state ?? _state,
             _clock,
             NullLogger<LibraryAutoRefreshCronJob>.Instance
         );
@@ -123,6 +128,35 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
 
         await Tick(job, 1);
         _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
+    }
+
+    [Fact]
+    public async Task RunAsync_IntervalPassedAcrossARestart_QueuesTheScan()
+    {
+        Ulid id = await AddLibrary(30);
+        await Tick(CreateJob(), 0);
+
+        LibraryAutoRefreshCronJob restarted = CreateJob(new(_store.Object));
+        await Tick(restarted, 30);
+
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
+    }
+
+    [Fact]
+    public async Task RunAsync_FailedDispatch_KeepsTheTimeOfTheLastFullScan()
+    {
+        Ulid id = await AddLibrary(30);
+        _dispatcher
+            .Setup(d => d.DispatchJob<LibraryScanJob>(id, false))
+            .Throws(new InvalidOperationException("queue unavailable"));
+        LibraryAutoRefreshCronJob job = CreateJob();
+        await Tick(job, 0);
+
+        await Tick(job, 30);
+
+        _settings[LibraryAutoRefreshState.LastFullScanKeyPrefix + id]
+            .Should()
+            .Be("2030-01-01T00:00:00.0000000Z");
     }
 
     [Theory]

@@ -261,7 +261,8 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
 
     private async Task<ConcurrentBag<MediaFolderExtend>> ScanFoldersOnlyAsync(
         string folderPath,
-        int depth
+        int depth,
+        int level = 1
     )
     {
         folderPath = _driver.GetFullPath(folderPath.ToUtf8());
@@ -273,22 +274,14 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
         {
             ConcurrentBag<MediaFolderExtend> folders = [];
 
-            IOrderedEnumerable<string> directories = _driver
-                .EnumerateFileSystemEntries(folderPath, "*", SearchOption.TopDirectoryOnly)
-                .Where(e => _driver.DirectoryExists(e))
-                // A ".back" folder is the original kept during a re-encode, never a title.
-                .Where(e =>
-                    !e.TrimEnd('/', '\\').EndsWith(".back", StringComparison.OrdinalIgnoreCase)
-                )
-                .OrderBy(f => f);
-
             await Parallel.ForEachAsync(
-                directories,
+                FoldersIn(folderPath, level),
                 SystemParallelism.Options,
-                async (directory, cancellationToken) =>
+                async (listed, cancellationToken) =>
                 {
                     await BackgroundWork.WaitWhilePausedAsync(cancellationToken);
 
+                    string directory = listed.Path;
                     string dir = _driver.GetFullPath(directory.ToUtf8());
                     Logger.App($"Scanning {dir}");
 
@@ -296,14 +289,16 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
 
                     if (_regexFilterEnabled && FolderNameRegex().IsMatch(folderName))
                     {
+                        (DateTime Created, DateTime Modified, DateTime Accessed) skipped =
+                            FolderTimes(listed, dir);
                         folders.Add(
                             new()
                             {
                                 Name = folderName,
                                 Path = dir,
-                                Created = _driver.GetCreationTimeUtc(dir).ToLocalTime(),
-                                Modified = _driver.GetLastWriteTimeUtc(dir).ToLocalTime(),
-                                Accessed = _driver.GetLastAccessTimeUtc(dir).ToLocalTime(),
+                                Created = skipped.Created,
+                                Modified = skipped.Modified,
+                                Accessed = skipped.Accessed,
                                 Type = "folder",
                             }
                         );
@@ -324,14 +319,18 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                     if (string.IsNullOrEmpty(movieFile.Title))
                         movieFile.Title = cleanedFolderName.Replace('.', ' ').Trim();
 
+                    (DateTime Created, DateTime Modified, DateTime Accessed) times = FolderTimes(
+                        listed,
+                        directory
+                    );
                     folders.Add(
                         new()
                         {
                             Name = folderName,
                             Path = directory,
-                            Created = _driver.GetCreationTimeUtc(directory).ToLocalTime(),
-                            Modified = _driver.GetLastWriteTimeUtc(directory).ToLocalTime(),
-                            Accessed = _driver.GetLastAccessTimeUtc(directory).ToLocalTime(),
+                            Created = times.Created,
+                            Modified = times.Modified,
+                            Accessed = times.Accessed,
                             Type = "folder",
 
                             Parsed = new()
@@ -343,7 +342,7 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
 
                             SubFolders =
                                 depth - 1 > 0
-                                    ? await ScanFoldersOnlyAsync(directory, depth - 1)
+                                    ? await ScanFoldersOnlyAsync(directory, depth - 1, level + 1)
                                     : [],
                         }
                     );

@@ -53,6 +53,9 @@ public class LibraryScanJob : AbstractMediaJob
     // Null scans every folder; payloads queued before this property existed read back as null.
     public Ulid? FolderId { get; set; }
 
+    // UTC. Set by the startup scan to open only folders changed since then; null opens all.
+    public DateTime? ChangedSince { get; set; }
+
     public override string QueueName => "library";
     public override int Priority => 10;
 
@@ -77,6 +80,6 @@ public class LibraryScanJob : AbstractMediaJob
             PluginMediaSources
         );
 
-        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId);
+        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, ChangedSince);
     }
 }

@@ -1,0 +1,208 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using System.Net;
+using System.Text;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using NoMercy.Database;
+using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Movies;
+using NoMercy.Encoder.Analysis;
+using NoMercy.Events;
+using NoMercy.Events.Media;
+using NoMercy.MediaProcessing.Jobs;
+using NoMercy.MediaProcessing.Libraries;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Providers.Helpers;
+using NoMercy.Storage;
+using NoMercy.Storage.Drivers.Local;
+using NoMercy.Storage.Validation;
+using NoMercy.Tests.MediaProcessing.Files;
+
+namespace NoMercy.Tests.MediaProcessing.Libraries;
+
+/// <summary>A server start lists each library folder once; it does not visit every title.</summary>
+[Trait("Category", "Unit")]
+public sealed class LibraryManagerChangedTitleScanTests : IDisposable
+{
+    private const int KnownTitles = 25;
+    private static readonly DateTime OldTime = DateTime.UtcNow.AddDays(-30);
+
+    private readonly string _driveRoot;
+    private readonly string _movieRoot;
+    private readonly SqliteConnection _connection;
+    private readonly MediaContext _context;
+    private readonly CountingStorageDriver _counter;
+    private readonly IStorageDriver _driver;
+    private readonly IStorage _storage;
+    private readonly Folder _folder;
+    private readonly Library _library;
+    private readonly InMemoryEventBus _bus = new();
+    private readonly List<string> _discovered = [];
+
+    public LibraryManagerChangedTitleScanTests()
+    {
+        _driveRoot = Path.Combine(Path.GetTempPath(), $"nm-changed-titles-{Guid.NewGuid():N}");
+        _movieRoot = Path.Combine(_driveRoot, "Movies");
+        Directory.CreateDirectory(_movieRoot);
+
+        LocalStorageDriver local = new();
+        (_driver, _counter) = CountingStorageDriver.Wrap(local);
+        _storage = new LocalStorage(_driver, new StoragePathGuard([_driveRoot], local));
+
+        _connection = new("Data Source=:memory:");
+        _connection.Open();
+        using (SqliteCommand foreignKeysOff = _connection.CreateCommand())
+        {
+            foreignKeysOff.CommandText = "PRAGMA foreign_keys = OFF;";
+            foreignKeysOff.ExecuteNonQuery();
+        }
+
+        _context = new(new DbContextOptionsBuilder<MediaContext>().UseSqlite(_connection).Options);
+        _context.Database.EnsureCreated();
+
+        _folder = new()
+        {
+            Id = Ulid.NewUlid(),
+            DriverId = Ulid.NewUlid(),
+            Path = "Movies",
+        };
+        _library = new()
+        {
+            Id = Ulid.NewUlid(),
+            Title = "Synthetic Movies",
+            Type = MediaTypes.MovieMediaType,
+        };
+        _context.Folders.Add(_folder);
+        _context.Libraries.Add(_library);
+        _context.FolderLibrary.Add(new(_folder.Id, _library.Id));
+        _context.SaveChanges();
+
+        for (int i = 1; i <= KnownTitles; i++)
+            AddKnownTitle(i);
+
+        _bus.Subscribe<MediaDiscoveredEvent>(
+            (discovered, _) =>
+            {
+                _discovered.Add(Path.GetFileName(discovered.FilePath));
+                return Task.CompletedTask;
+            }
+        );
+        HttpClientProvider.Initialize(new NoResultsHttpClientFactory());
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+        if (Directory.Exists(_driveRoot))
+            Directory.Delete(_driveRoot, recursive: true);
+    }
+
+    private void AddTitleFolder(string name)
+    {
+        string path = Path.Combine(_movieRoot, name);
+        Directory.CreateDirectory(path);
+        Directory.SetLastWriteTimeUtc(path, OldTime);
+    }
+
+    private void AddKnownTitle(int number)
+    {
+        string name = $"Known Title {number} (2001)";
+        AddTitleFolder(name);
+        Movie movie = new()
+        {
+            Id = number,
+            Title = name,
+            Folder = "/" + name,
+        };
+        _context.Movies.Add(movie);
+        _context.LibraryMovie.Add(new(_library.Id, movie.Id));
+        _context.SaveChanges();
+    }
+
+    private Task ScanAsync(DateTime? changedSince)
+    {
+        Mock<IStorageFactory> factory = new();
+        factory
+            .Setup(f => f.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
+            .Returns(_storage);
+
+        LibraryManager manager = new(
+            new LibraryRepository(_context, new LocalStorageDriver()),
+            new Mock<JobDispatcher>().Object,
+            _context,
+            _driver,
+            factory.Object,
+            new Mock<IMediaAnalyzer>().Object,
+            TestFilenameParser.Default,
+            NullLogger<LibraryManager>.Instance,
+            _bus
+        );
+
+        return manager.ProcessNewLibraryItems(_library.Id, changedSince: changedSince);
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_ChangedSinceAndNothingNew_ListsOnlyTheLibraryFolder()
+    {
+        await ScanAsync(DateTime.UtcNow.AddHours(-1));
+
+        _counter.ListedUnder(_movieRoot).Should().Equal(".");
+        _counter.FolderTimeReads.Should().Be(0);
+        _discovered.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_UnknownTitleWithAnOldTime_IsFound()
+    {
+        AddTitleFolder("Moved Here (1999)");
+
+        await ScanAsync(DateTime.UtcNow.AddHours(-1));
+
+        _discovered.Should().Equal("Moved Here (1999)");
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_NoChangedSince_ReadsTheTimeOfEveryTitle()
+    {
+        await ScanAsync(changedSince: null);
+
+        _counter.FolderTimeReads.Should().Be(KnownTitles);
+    }
+
+    private sealed class NoResultsHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) =>
+            new(new NoResultsHandler()) { BaseAddress = new("https://api.themoviedb.org/3/") };
+
+        private sealed class NoResultsHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(
+                HttpRequestMessage request,
+                CancellationToken cancellationToken
+            ) =>
+                Task.FromResult(
+                    new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(
+                            """{"page":1,"results":[],"total_pages":0,"total_results":0}""",
+                            Encoding.UTF8,
+                            "application/json"
+                        ),
+                    }
+                );
+        }
+    }
+}

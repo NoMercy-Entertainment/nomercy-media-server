@@ -43,6 +43,7 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly MediaContext _context;
     private readonly IStorage _storage;
+    private readonly CountingStorageDriver _counter;
     private readonly Folder _folder;
     private readonly Library _library;
     private readonly List<string> _dispatchedInputFolders = [];
@@ -53,8 +54,9 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
         _musicRoot = Path.Combine(_driveRoot, "Music");
         Directory.CreateDirectory(_musicRoot);
 
-        LocalStorageDriver driver = new();
-        _storage = new LocalStorage(driver, new StoragePathGuard([_driveRoot], driver));
+        LocalStorageDriver local = new();
+        (IStorageDriver driver, _counter) = CountingStorageDriver.Wrap(local);
+        _storage = new LocalStorage(driver, new StoragePathGuard([_driveRoot], local));
 
         _connection = new("Data Source=:memory:");
         _connection.Open();
@@ -229,5 +231,113 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
         await BuildManager().ProcessNewLibraryItems(_library.Id);
 
         DispatchedRelativeFolders().Should().BeEmpty();
+    }
+
+    private static DateTime WhileTheServerWasOff => DateTime.UtcNow.AddHours(-1);
+
+    private void AgeArtist(string letter, string artist) =>
+        Directory.SetLastWriteTimeUtc(
+            Path.Combine(_musicRoot, letter, artist),
+            DateTime.UtcNow.AddDays(-30)
+        );
+
+    private void AddImportedArtists(params (string Letter, string Artist)[] artists)
+    {
+        foreach ((string letter, string artist) in artists)
+        {
+            AddAlbum(letter, artist, "[2001] Album", imported: true);
+            AgeArtist(letter, artist);
+        }
+    }
+
+    private Guid SeedTrack(string letter, string artist, string fileName)
+    {
+        string album = Path.Combine(_musicRoot, letter, artist, "[2001] Album");
+        Track row = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = fileName,
+            Folder = $"/{letter}/{artist}/[2001] Album",
+            FolderId = _folder.Id,
+            HostFolder = album.Replace('\\', '/'),
+            Filename = "/" + fileName,
+        };
+        _context.Tracks.Add(row);
+        _context.SaveChanges();
+        return row.Id;
+    }
+
+    private DateTime? MissingSince(Guid trackId) =>
+        _context.Tracks.AsNoTracking().Single(track => track.Id == trackId).MissingSince;
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_ChangedSinceAndUnchangedLibrary_ListsOnlyRootAndLetters()
+    {
+        AddImportedArtists(("A", "Artist One"), ("A", "Artist Two"), ("B", "Artist Three"));
+
+        await BuildManager()
+            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+
+        _counter.ListedUnder(_musicRoot).Should().Equal(".", "A", "B");
+        DispatchedRelativeFolders().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_ArtistChangedSince_DispatchesItAndLeavesTheOthersClosed()
+    {
+        AddImportedArtists(("A", "Artist One"), ("A", "Artist Two"));
+        AddAlbum("A", "Artist One", "[2005] New Album", imported: false);
+
+        await BuildManager()
+            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+
+        DispatchedRelativeFolders().Should().Equal("A/Artist One");
+        _counter
+            .ListedUnder(_musicRoot)
+            .Should()
+            .NotContain(folder => folder.StartsWith("A/Artist Two"));
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_UnknownArtistWithAnOldTime_IsDispatched()
+    {
+        AddImportedArtists(("A", "Artist One"));
+        AddAlbum("B", "Moved Here", "[1990] Album", imported: false);
+        AgeArtist("B", "Moved Here");
+
+        await BuildManager()
+            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+
+        DispatchedRelativeFolders().Should().Equal("B/Moved Here");
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_ChangedSince_MarksGoneTracksOfChangedArtistsOnly()
+    {
+        AddImportedArtists(("A", "Artist One"), ("A", "Artist Two"));
+        SeedTrack("A", "Artist One", "01 Track.mp3");
+        Guid goneFromChanged = SeedTrack("A", "Artist One", "02 Gone.mp3");
+        SeedTrack("A", "Artist Two", "01 Track.mp3");
+        Guid goneFromUnchanged = SeedTrack("A", "Artist Two", "02 Gone.mp3");
+        Directory.SetLastWriteTimeUtc(Path.Combine(_musicRoot, "A", "Artist One"), DateTime.UtcNow);
+
+        await BuildManager()
+            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+
+        MissingSince(goneFromChanged).Should().NotBeNull();
+        MissingSince(goneFromUnchanged).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_NoChangedSince_ListsEveryArtistAndAlbumFolder()
+    {
+        AddImportedArtists(("A", "Artist One"), ("B", "Artist Two"));
+
+        await BuildManager().ProcessNewLibraryItems(_library.Id);
+
+        _counter
+            .ListedUnder(_musicRoot)
+            .Should()
+            .Contain(["A/Artist One", "A/Artist One/[2001] Album", "B/Artist Two/[2001] Album"]);
     }
 }
