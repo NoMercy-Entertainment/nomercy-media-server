@@ -217,6 +217,47 @@ public class PlanStageCropTests
         plan.VideoOutputs[0].CropFilter.Should().BeNull();
     }
 
+    // 80px is noise in 1080 lines and a sixth of the picture in 480.
+    [Theory]
+    [InlineData(704, 400, "704:400:0:40")]
+    [InlineData(704, 440, null)]
+    public async Task AutoDetectCropOn_SmallPicture_IsHeldToASmallerThreshold(
+        int width,
+        int contentHeight,
+        string? expectedCrop
+    )
+    {
+        Mock<ICropDetector> detector = new();
+        detector
+            .Setup(d =>
+                d.DetectAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<bool?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                new CropResult(
+                    width,
+                    contentHeight,
+                    X: 0,
+                    Y: (480 - contentHeight) / 2,
+                    ShouldCrop: true
+                )
+            );
+        MediaInfo media = BuildMedia();
+        media = media with
+        {
+            VideoStreams = [media.VideoStreams[0] with { Width = width, Height = 480 }],
+        };
+
+        PlanStage stage = BuildStage(detector.Object);
+        OutputPlan plan = await RunPlan(stage, BuildProfile(autoDetectCrop: true), media);
+
+        plan.VideoOutputs[0].CropFilter.Should().Be(expectedCrop);
+    }
+
     [Fact]
     public async Task AutoDetectCropOn_HorizontalBarsOverThreshold_PopulatesCropFilter()
     {
@@ -324,9 +365,13 @@ public class PlanStageCropTests
         );
     }
 
-    private static async Task<OutputPlan> RunPlan(PlanStage stage, EncodingProfile profile)
+    private static async Task<OutputPlan> RunPlan(
+        PlanStage stage,
+        EncodingProfile profile,
+        MediaInfo? media = null
+    )
     {
-        ValidateInput input = new(BuildMedia(), profile);
+        ValidateInput input = new(media ?? BuildMedia(), profile);
         EncodingContext context = EncodingContext.Create();
         StageResult result = await stage.ExecuteAsync(input, context, CancellationToken.None);
 
