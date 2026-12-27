@@ -56,7 +56,7 @@ internal static class TitleSetFactsRead
                 .ThenBy(title => title.Date ?? DateTime.MaxValue)
                 .Select(title => title.Rating)
                 .FirstOrDefault(),
-            Genres: await TitleHeadLists.Listed(Genres(context, set), ct),
+            Genres: await Genres(context, set, ct),
             Keywords: await Keywords(context, set).AsNoTracking().ToListAsync(ct)
         );
     }
@@ -127,20 +127,29 @@ internal static class TitleSetFactsRead
                     .FirstOrDefault()
             );
 
-    private static IQueryable<HeadTag> Genres(MediaContext context, TitleSet set)
+    /// <summary>The genres of the first movie, then what each next title adds, the shows last, as today.</summary>
+    private static async Task<List<HeadTag>> Genres(
+        MediaContext context,
+        TitleSet set,
+        CancellationToken ct
+    )
     {
-        IQueryable<int> movies = set.Movies.Select(movie => movie.Id);
-        IQueryable<int> shows = set.Shows.Select(show => show.Id);
-        IQueryable<int> ofMovies = context
-            .GenreMovie.Where(link => movies.Contains(link.MovieId))
-            .Select(link => link.GenreId);
-        IQueryable<int> ofShows = context
-            .GenreTv.Where(link => shows.Contains(link.TvId))
-            .Select(link => link.GenreId);
+        List<HeadTag> ofMovies = await TitleHeadLists.Listed(
+            context
+                .GenreMovie.Where(link => set.MovieIds.Contains(link.MovieId))
+                .OrderBy(link => link.MovieId)
+                .Select(link => new HeadTag(link.GenreId, link.Genre.Name, null)),
+            ct
+        );
+        List<HeadTag> ofShows = await TitleHeadLists.Listed(
+            context
+                .GenreTv.Where(link => set.ShowIds.Contains(link.TvId))
+                .OrderBy(link => link.TvId)
+                .Select(link => new HeadTag(link.GenreId, link.Genre.Name, null)),
+            ct
+        );
 
-        return context
-            .Genres.Where(genre => ofMovies.Contains(genre.Id) || ofShows.Contains(genre.Id))
-            .Select(genre => new HeadTag(genre.Id, genre.Name, null));
+        return [.. ofMovies.Concat(ofShows).DistinctBy(genre => genre.Id)];
     }
 
     private static IQueryable<HeadTag> Keywords(MediaContext context, TitleSet set)

@@ -105,8 +105,7 @@ internal static class RemoteRows
     private static HeadTag PersonTag(PersonRow person) =>
         new(person.Id, person.Name, person.Profile);
 
-    private static List<HeadTag> Listed(IEnumerable<HeadTag?> tags) =>
-        [.. tags.OfType<HeadTag>().OrderBy(tag => tag.Id)];
+    private static List<HeadTag> Listed(IEnumerable<HeadTag?> tags) => [.. tags.OfType<HeadTag>()];
 
     private static IEnumerable<PersonRow> CastOf(TmdbCast[] cast) =>
         cast.Where(person => !string.IsNullOrEmpty(person.Name))

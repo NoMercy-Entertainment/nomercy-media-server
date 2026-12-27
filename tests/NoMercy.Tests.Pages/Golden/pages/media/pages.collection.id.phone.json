@@ -122,14 +122,14 @@
                   "kind": "genre",
                   "items": [
                     {
-                      "id": "12",
-                      "name": "Comedy",
-                      "link": "/genres/12"
-                    },
-                    {
                       "id": "28",
                       "name": "Action",
                       "link": "/genres/28"
+                    },
+                    {
+                      "id": "12",
+                      "name": "Comedy",
+                      "link": "/genres/12"
                     }
                   ],
                   "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMTags"

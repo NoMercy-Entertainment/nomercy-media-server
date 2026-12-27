@@ -159,13 +159,9 @@ internal static class TitleHeadLists
             .AsNoTracking()
             .ToListAsync(ct);
 
-    /// <summary>The tags by id, so the order never changes.</summary>
-    public static async Task<List<HeadTag>> Listed(IQueryable<HeadTag> tags, CancellationToken ct)
-    {
-        List<HeadTag> rows = await tags.AsNoTracking().ToListAsync(ct);
-
-        return [.. rows.OrderBy(tag => tag.Id)];
-    }
+    /// <summary>The tags as they were stored, which is the order of the source: the main genre first, as today.</summary>
+    public static Task<List<HeadTag>> Listed(IQueryable<HeadTag> tags, CancellationToken ct) =>
+        tags.AsNoTracking().ToListAsync(ct);
 
     public static Task<List<HeadVideo>> Videos(
         MediaContext context,
