@@ -29,6 +29,9 @@ public sealed class InfoPeopleRowTests : IDisposable
     private const int CrowdedFilmId = 802;
     private const int UnorderedFilmId = 803;
     private const int PicturedFilmId = 804;
+    private const int SharedFilmId = 805;
+    private const int ShowId = 901;
+    private const int EpisodeId = 9010;
     private const int CastLimit = 150;
     private const int CrewLimit = 50;
     private const string MovieKind = MediaTypes.MovieMediaType;
@@ -62,6 +65,13 @@ public sealed class InfoPeopleRowTests : IDisposable
         BudgetDatabase.AddMovie(context, PicturedFilmId, "Pictured Film", BudgetDatabase.FilmsId);
         AddMaker(context, 31, "Amy First", "/z.jpg", "Grip", 1, PicturedFilmId);
         AddMaker(context, 32, "Bob Second", "/b.jpg", "Grip", 2, PicturedFilmId);
+
+        BudgetDatabase.AddMovie(context, SharedFilmId, "Shared Film", BudgetDatabase.FilmsId);
+        AddMaker(context, 41, "Nora Both", "/41.jpg", "Director", 1, SharedFilmId);
+        AddCredit(context, 141, 41, "Writer", 2, movie: SharedFilmId);
+        AddMaker(context, 42, "Ned Second", "/42.jpg", "Writer", 3, SharedFilmId);
+
+        AddShowWithEpisodeDirector(context);
 
         for (int i = 0; i < CastLimit + 1; i++)
         {
@@ -114,6 +124,19 @@ public sealed class InfoPeopleRowTests : IDisposable
     )
     {
         AddPerson(context, id, name, profile);
+        AddCredit(context, id, id, task, order, movie: film);
+    }
+
+    private static void AddCredit(
+        MediaContext context,
+        int id,
+        int personId,
+        string task,
+        int? order,
+        int? movie = null,
+        int? episode = null
+    )
+    {
         Job job = new()
         {
             Id = id,
@@ -126,12 +149,41 @@ public sealed class InfoPeopleRowTests : IDisposable
             new()
             {
                 Id = id,
-                PersonId = id,
-                MovieId = film,
+                PersonId = personId,
+                MovieId = movie,
+                EpisodeId = episode,
                 JobId = job.Id,
                 CreditId = job.CreditId,
             }
         );
+    }
+
+    private static void AddShowWithEpisodeDirector(MediaContext context)
+    {
+        context.Tvs.Add(
+            new()
+            {
+                Id = ShowId,
+                Title = "Show With Crew",
+                TitleSort = "show with crew",
+                Overview = "A made-up show.",
+                LibraryId = BudgetDatabase.FilmsId,
+                NumberOfEpisodes = 1,
+            }
+        );
+        context.LibraryTv.Add(new(BudgetDatabase.FilmsId, ShowId));
+        context.Episodes.Add(
+            new()
+            {
+                Id = EpisodeId,
+                TvId = ShowId,
+                SeasonNumber = 1,
+                EpisodeNumber = 1,
+                Title = "One",
+            }
+        );
+        AddPerson(context, 51, "Eve Episode", "/51.jpg");
+        AddCredit(context, 51, 51, "Director", null, episode: EpisodeId);
     }
 
     private static Person AddPerson(MediaContext context, int id, string name, string? profile)
@@ -252,5 +304,25 @@ public sealed class InfoPeopleRowTests : IDisposable
             ],
             Cards(row).Select(card => (card.Title, card.Subtitle?.Key))
         );
+    }
+
+    [Fact]
+    public async Task WriterAndDirector_CountsAPersonOnce_WithTheJobThatComesFirst()
+    {
+        NMCarousel? row = await InfoPages
+            .On(_database, Screen.Tv)
+            .WriterAndDirector(MovieKind, $"{SharedFilmId}");
+
+        Assert.Equal(["Ned Second", "Nora Both"], Cards(row).Select(card => card.Title));
+    }
+
+    [Fact]
+    public async Task WriterAndDirector_OfAShow_NamesTheDirectorOfAnEpisode()
+    {
+        NMCarousel? row = await InfoPages
+            .On(_database, Screen.Tv)
+            .WriterAndDirector(MediaTypes.TvMediaType, $"{ShowId}");
+
+        Assert.Equal(["Eve Episode"], Cards(row).Select(card => card.Title));
     }
 }

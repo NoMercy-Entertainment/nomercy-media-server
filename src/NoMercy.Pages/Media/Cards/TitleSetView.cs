@@ -44,6 +44,7 @@ public static class TitleSetView
                 .WithInfo(InfoItems(card, head.Facts, screen))
                 .WithControls([
                     play,
+                    .. TrailerFor(screen, link),
                     TitleActions.Share(link),
                     TitleActions.Like(link, head.Liked),
                     .. HeroParts.ListButtons(screen, link, head.OnWatchList, [], managerItems),
@@ -52,6 +53,14 @@ public static class TitleSetView
 
         return view.WithShows(card.Shows);
     }
+
+    // Today's phone app has a trailer button on a set too; it reads "Unavailable" when none is found.
+    private static UiAction[] TrailerFor(Screen screen, Uri link) =>
+        screen switch
+        {
+            Screen.Desktop => [],
+            _ => [TitleActions.Trailer(link)],
+        };
 
     // Only the desktop page says that it cannot play with an icon of its own.
     private static UiAction PlayFor(Screen screen, PageCard card, Uri link) =>
@@ -80,18 +89,16 @@ public static class TitleSetView
         ];
 
     // Today's desktop page of a set shows its genres as chips; the other screens as a titled row.
-    private static NMTags? GenresOf(TitleSetFacts facts, Screen screen)
-    {
-        return screen switch
+    private static NMTags? GenresOf(TitleSetFacts facts, Screen screen) =>
+        screen switch
         {
             Screen.Desktop => NMTags
                 .From(new TagList(TagKind.Genre, [.. facts.Genres.Select(HeroParts.ToTag)]))
-                .WithLayout(TagsLayout.Chips),
+                ?.WithLayout(TagsLayout.Chips),
             _ => NMTags.From(
                 new TagList(TagKind.Genre, [.. facts.Genres.Select(HeroParts.ToGenreLink)])
             ),
         };
-    }
 
     // Today's phone app lists the keywords under the genres; the desktop page of a set has none.
     private static NMTags? KeywordsOf(TitleSetFacts facts, Screen screen) =>

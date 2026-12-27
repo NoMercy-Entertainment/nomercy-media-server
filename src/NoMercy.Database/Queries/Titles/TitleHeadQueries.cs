@@ -57,8 +57,11 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
         bool isShow,
         int id,
         CancellationToken ct
-    ) =>
-        own with
+    )
+    {
+        CrewLeads leads = await TitleHeadLists.LeadsOf(context, isShow, id, ct);
+
+        return own with
         {
             Genres = await TitleHeadLists.Listed(TitleHeadLists.Genres(context, isShow, id), ct),
             Keywords = await TitleHeadLists.Listed(
@@ -79,24 +82,13 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
                 true => await TitleHeadLists.Listed(TitleHeadLists.Creators(context, id), ct),
                 false => [],
             },
-            Writers = await TitleHeadLists.CrewOf(
-                context,
-                isShow,
-                id,
-                TitleHeadLists.WriterTask,
-                ct
-            ),
-            Directors = await TitleHeadLists.CrewOf(
-                context,
-                isShow,
-                id,
-                TitleHeadLists.DirectorTask,
-                ct
-            ),
+            Writers = await TitleHeadLists.PersonTag(context, leads.Writer, ct),
+            Directors = await TitleHeadLists.PersonTag(context, leads.Director, ct),
             Videos = await TitleHeadLists.Videos(context, isShow, id, ct),
             Backdrops = await TitleHeadLists.Backdrops(context, isShow, id, ct),
             Providers = await TitleHeadLists.Providers(context, isShow, id, ct),
         };
+    }
 
     private static async Task<TitleHeadFacts?> MovieScalars(
         MediaContext context,

@@ -10,8 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Models.People;
 
 namespace NoMercy.Database.Queries.Titles;
+
+/// <summary>The person a title's answer names as its writer and as its director.</summary>
+internal sealed record CrewLeads(int? Writer, int? Director);
+
+/// <summary>One crew credit, as much of it as the choice of a lead needs.</summary>
+internal sealed record CrewSeat(int PersonId, string? Task, int? Order, int? EpisodeId, int Id);
 
 /// <summary>The lists of a head: tags by id, trailers, backdrops and providers.</summary>
 internal static class TitleHeadLists
@@ -65,28 +72,67 @@ internal static class TitleHeadLists
             .Creators.Where(link => link.TvId == id)
             .Select(link => new HeadTag(link.PersonId, link.Person.Name, link.Person.Profile));
 
-    /// <summary>The first person of the title with this job task, by the order of their job.</summary>
-    public static async Task<List<HeadTag>> CrewOf(
+    /// <summary>The crew of a title; a show also takes the crew of its episodes.</summary>
+    public static IQueryable<Crew> CrewOfTitle(MediaContext context, bool isShow, int id) =>
+        isShow switch
+        {
+            true => context.Crews.Where(crew =>
+                crew.TvId == id
+                || context
+                    .Episodes.Where(episode => episode.TvId == id)
+                    .Select(episode => (int?)episode.Id)
+                    .Contains(crew.EpisodeId)
+            ),
+            false => context.Crews.Where(crew => crew.MovieId == id),
+        };
+
+    /// <summary>Who today's answer names: each person counts once, with the job that comes first.</summary>
+    public static async Task<CrewLeads> LeadsOf(
         MediaContext context,
         bool isShow,
         int id,
-        string task,
         CancellationToken ct
     )
     {
-        List<HeadTag> rows = await context
-            .Crews.Where(crew =>
-                crew.Job.Task == task && (isShow ? crew.TvId == id : crew.MovieId == id)
-            )
-            .OrderBy(crew => crew.Job.Order)
-            .ThenBy(crew => crew.Id)
-            .Select(crew => new HeadTag(crew.PersonId, crew.Person.Name, crew.Person.Profile))
-            .Take(1)
+        List<CrewSeat> seats = await CrewOfTitle(context, isShow, id)
             .AsNoTracking()
+            .Select(crew => new CrewSeat(
+                crew.PersonId,
+                crew.Job.Task,
+                crew.Job.Order,
+                crew.EpisodeId,
+                crew.Id
+            ))
             .ToListAsync(ct);
 
-        return rows;
+        List<CrewSeat> people =
+        [
+            .. seats
+                .OrderBy(seat => seat.Order is null)
+                .ThenBy(seat => seat.Order)
+                .ThenBy(seat => seat.EpisodeId is null)
+                .ThenBy(seat => seat.EpisodeId)
+                .ThenBy(seat => seat.Id)
+                .DistinctBy(seat => seat.PersonId),
+        ];
+
+        return new(
+            people.Find(seat => seat.Task == WriterTask)?.PersonId,
+            people.Find(seat => seat.Task == DirectorTask)?.PersonId
+        );
     }
+
+    /// <summary>The person as a tag; none when there is no such person.</summary>
+    public static Task<List<HeadTag>> PersonTag(
+        MediaContext context,
+        int? personId,
+        CancellationToken ct
+    ) =>
+        context
+            .People.Where(person => person.Id == personId)
+            .Select(person => new HeadTag(person.Id, person.Name, person.Profile))
+            .AsNoTracking()
+            .ToListAsync(ct);
 
     /// <summary>The tags by id, so the order never changes.</summary>
     public static async Task<List<HeadTag>> Listed(IQueryable<HeadTag> tags, CancellationToken ct)

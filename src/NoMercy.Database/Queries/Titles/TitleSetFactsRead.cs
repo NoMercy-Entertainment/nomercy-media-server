@@ -47,7 +47,9 @@ internal static class TitleSetFactsRead
             AppSeconds: average > 0 ? average : total,
             Certification: titles
                 .Where(title => !string.IsNullOrEmpty(title.Rating))
-                .OrderBy(title => title.Date ?? DateTime.MaxValue)
+                // As today's apps pick: any rating of the viewer's country goes before a fallback one.
+                .OrderByDescending(title => title.RatedHere)
+                .ThenBy(title => title.Date ?? DateTime.MaxValue)
                 .Select(title => title.Rating)
                 .FirstOrDefault(),
             Genres: await TitleHeadLists.Listed(Genres(context, set), ct),
@@ -77,6 +79,10 @@ internal static class TitleSetFactsRead
                 .VideoFiles.OrderByDescending(file => file.Id)
                 .Select(file => file.Duration)
                 .FirstOrDefault(),
+            RatedHere = context
+                .CertificationMovie.Where(link => link.MovieId == movie.Id)
+                .Select(link => link.Certification)
+                .Any(rules.Own),
             Rating = context
                 .CertificationMovie.Where(link => link.MovieId == movie.Id)
                 .Select(link => link.Certification)
@@ -94,6 +100,10 @@ internal static class TitleSetFactsRead
         set.Shows.Select(show => new TitlePart
         {
             Date = show.FirstAirDate,
+            RatedHere = context
+                .CertificationTv.Where(link => link.TvId == show.Id)
+                .Select(link => link.Certification)
+                .Any(rules.Own),
             Rating = context
                 .CertificationTv.Where(link => link.TvId == show.Id)
                 .Select(link => link.Certification)
@@ -155,5 +165,6 @@ internal static class TitleSetFactsRead
         public string? File { get; init; }
         public int Minutes { get; init; }
         public string? Rating { get; init; }
+        public bool RatedHere { get; init; }
     }
 }
