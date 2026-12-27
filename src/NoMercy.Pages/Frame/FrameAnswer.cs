@@ -32,4 +32,11 @@ public sealed record FrameAnswer(
 public sealed record FrameSection(string Id, Text? Title, IReadOnlyList<FrameEntry> Entries);
 
 /// <summary>One entry: what it says, its icon, and the relative route it opens.</summary>
-public sealed record FrameEntry(string Id, Text Title, string Icon, string Route);
+/// <param name="Slot">Where a plugin entry asks to be drawn; null is a plain menu entry</param>
+public sealed record FrameEntry(
+    string Id,
+    Text Title,
+    string Icon,
+    string Route,
+    string? Slot = null
+);

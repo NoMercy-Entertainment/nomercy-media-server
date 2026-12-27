@@ -52,5 +52,6 @@ public sealed record FramePluginEntry(
     string Section,
     string Label,
     string Icon,
-    string Route
+    string Route,
+    string? Slot = null
 );

@@ -132,7 +132,12 @@ public sealed class ServerFrameFacts(
             entry.Section,
             label,
             entry.Icon ?? "jigsawPiece",
-            route
+            route,
+            entry.Slot switch
+            {
+                PluginSlot.Nav => null,
+                _ => entry.Slot,
+            }
         );
     }
 

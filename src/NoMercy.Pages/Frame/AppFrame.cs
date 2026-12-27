@@ -399,7 +399,8 @@ public static partial class AppFrame
                 entry.Id,
                 Words.Verbatim(entry.Label),
                 entry.Icon,
-                entry.Route
+                entry.Route,
+                entry.Slot
             ));
 
     private static FrameEntry Entry(string id, Text key, string icon, string route) =>

@@ -80,7 +80,10 @@ public sealed class AppFrameTests
             HasPlayableDisc: true,
             HasDiscDrive: true,
             DistributedEncoding: true,
-            [new("radio", "music", "Radio", "radio", "/plugins/01RADIO/stations")]
+            [
+                new("radio", "music", "Radio", "radio", "/plugins/01RADIO/stations"),
+                new("mix", "music", "Mix", "radio", "/plugins/01RADIO/mix", "home-row"),
+            ]
         );
 
     private static List<string> RoutesOf(FrameAnswer frame) =>
@@ -95,6 +98,19 @@ public sealed class AppFrameTests
         RoutesOf(frame)
             .Should()
             .Contain(["/libraries/01MOVIES", "/libraries/01SHOWS", "/plugins/01RADIO/stations"]);
+    }
+
+    [Fact]
+    public void A_plugin_entry_says_where_it_asks_to_be_drawn()
+    {
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.User), [], Screen.Phone);
+
+        Dictionary<string, string?> slots = frame
+            .Sections.Single(section => section.Id == "music")
+            .Entries.ToDictionary(entry => entry.Id, entry => entry.Slot);
+
+        slots["mix"].Should().Be("home-row");
+        slots["radio"].Should().BeNull();
     }
 
     [Fact]
