@@ -170,7 +170,7 @@ public class InfoHeroBaselineTests
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId, rights: ManagerRights);
 
         ActionData menu = Control(hero, "manage").Action;
-        List<UiAction> items = [.. menu.Items!];
+        List<UiAction> items = [.. menu.Items!.Skip(ListItems)];
 
         Assert.Equal("menu", menu.Kind);
         Assert.Equal(

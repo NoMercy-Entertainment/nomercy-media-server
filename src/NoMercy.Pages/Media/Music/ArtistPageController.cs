@@ -46,17 +46,17 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
     public async Task<NMMusicHead?> Banner(string id)
     {
         Guid artistId = IdOf(id);
+        if (await HeadRow(artistId) is not { } row)
+            return null;
 
-        return await HeadRow(artistId) switch
-        {
-            null => null,
-            { } row => MusicHeads.Banner(
-                row,
-                ListOf(artistId),
-                await Lines(artistId),
-                await Queries.ArtistBanner(artistId, Aborted)
-            ),
-        };
+        NameAfter(row.Name);
+
+        return MusicHeads.Banner(
+            row,
+            ListOf(artistId),
+            await Lines(artistId),
+            await Queries.ArtistBanner(artistId, Aborted)
+        );
     }
 
     [Slot(Order = AbovePageSlots)]

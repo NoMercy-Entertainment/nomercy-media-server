@@ -52,6 +52,8 @@ public abstract class TitleSetPage(TitleSetQueries sets) : DetailGridPage
             false => [],
         };
 
+        NameAfter(head.Card.Title);
+
         return head.ToInfoHero(ClientInfo.Device.Screen, managerItems);
     }
 

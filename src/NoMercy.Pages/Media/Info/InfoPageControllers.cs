@@ -76,6 +76,8 @@ public class InfoPageController(
             viewer = viewer with { Libraries = libraries };
         }
 
+        NameAfter(hero?.Title.Title);
+
         // No title for this viewer: no hero, so the page answers 404.
         return hero?.ToInfoHero(kind, viewer);
     }

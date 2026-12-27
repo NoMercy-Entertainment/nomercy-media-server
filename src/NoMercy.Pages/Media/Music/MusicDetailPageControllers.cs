@@ -68,12 +68,16 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         MusicHeads.PlaylistKind,
         MusicHeads.GenreKind
     )]
-    public virtual async Task<NMMusicHead?> Head(string id) =>
-        await HeadRow(IdOf(id)) switch
-        {
-            null => null,
-            { } row => MusicHeads.Of(row, ListOf(IdOf(id)), await Lines(IdOf(id))),
-        };
+    public virtual async Task<NMMusicHead?> Head(string id)
+    {
+        Guid listId = IdOf(id);
+        if (await HeadRow(listId) is not { } row)
+            return null;
+
+        NameAfter(row.Name);
+
+        return MusicHeads.Of(row, ListOf(listId), await Lines(listId));
+    }
 
     /// <summary>A TV shows the head and the tracks beside each other, so both are one slot.</summary>
     [Slot(Order = AbovePageSlots)]

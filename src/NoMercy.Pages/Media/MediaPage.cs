@@ -39,6 +39,13 @@ public abstract class MediaPage : PageController
     protected ViewerTexts Texts =>
         new(HttpContext.RequestServices.GetRequiredService<IPageTexts>(), ClientInfo.Language);
 
+    /// <summary>The page is called after the thing it is about; the browser tab reads it.</summary>
+    protected void NameAfter(string? name)
+    {
+        if (!string.IsNullOrEmpty(name))
+            OwnTitle = Words.Verbatim(name);
+    }
+
     /// <summary>The title line of a page.</summary>
     protected static NMPageTitle TitleOf(Text words) => new NMPageTitle().WithTitle(words);
 }
