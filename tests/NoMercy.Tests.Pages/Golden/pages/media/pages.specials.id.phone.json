@@ -11,6 +11,38 @@
         "pages",
         "specials",
         "<id-1>",
+        "SectionPills"
+      ],
+      "link": "/pages/specials/<id-1>/SectionPills",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "LetterBar"
+      ],
+      "link": "/pages/specials/<id-1>/LetterBar",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
         "InfoHero"
       ],
       "link": "/pages/specials/<id-1>/InfoHero",
@@ -236,38 +268,6 @@
         "NothingToShow"
       ],
       "link": "/pages/specials/<id-1>/NothingToShow",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "specials",
-        "<id-1>",
-        "SectionPills"
-      ],
-      "link": "/pages/specials/<id-1>/SectionPills",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "specials",
-        "<id-1>",
-        "LetterBar"
-      ],
-      "link": "/pages/specials/<id-1>/LetterBar",
       "update": [
         {
           "when": "changed",

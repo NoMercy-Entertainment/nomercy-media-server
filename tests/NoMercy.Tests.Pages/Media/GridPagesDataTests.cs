@@ -21,6 +21,7 @@ using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Rune;
+using NoMercy.Rune.Engine;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
@@ -84,6 +85,25 @@ public class GridPagesDataTests
         Assert.Null(empty?.Message);
         Assert.Equal(GenresPageController.NoIcon, empty?.Icon);
         Assert.Null(await bare.LetterBar());
+    }
+
+    [Fact]
+    public async Task GenresPageController_OnAPhone_HasItsTabsAndLettersAboveTheGrid()
+    {
+        GenresPageController page = new(new GenreQueries(Catalog.Viewing()))
+        {
+            ControllerContext = PageDatabases.ContextFor(Screen.Phone),
+        };
+        page.HttpContext.Request.Path = "/api/v1/pages/genres";
+        PageRenderer renderer = (PageRenderer)
+            page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
+
+        PageAnswer answer = await renderer.WholePage(page, new Dictionary<string, object?>());
+
+        Assert.Equal(
+            ["SectionPills", "LetterBar"],
+            answer.Slots.Take(2).Select(slot => slot.Link[(slot.Link.LastIndexOf('/') + 1)..])
+        );
     }
 
     [Fact]

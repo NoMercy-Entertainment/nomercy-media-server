@@ -62,7 +62,7 @@ public abstract class OffsetGridPage : MediaPage
             _ => NMGrid.PartSize(ClientInfo.Device.Screen),
         };
 
-    [Slot]
+    [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Phone, Screen.Tablet)]
     [UpdateOn<Library>]
     [Words("nav.libraries")]
@@ -76,7 +76,7 @@ public abstract class OffsetGridPage : MediaPage
             null => null,
         };
 
-    [Slot]
+    [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Phone, Screen.Tablet)]
     [UpdateOn<Library>]
     public async Task<NMLetterIndex?> LetterBar(string? id = null)

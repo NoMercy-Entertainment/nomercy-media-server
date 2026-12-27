@@ -11,6 +11,38 @@
         "pages",
         "collection",
         "601",
+        "SectionPills"
+      ],
+      "link": "/pages/collection/601/SectionPills",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "LetterBar"
+      ],
+      "link": "/pages/collection/601/LetterBar",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
         "InfoHero"
       ],
       "link": "/pages/collection/601/InfoHero",
@@ -236,38 +268,6 @@
         "NothingToShow"
       ],
       "link": "/pages/collection/601/NothingToShow",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "collection",
-        "601",
-        "SectionPills"
-      ],
-      "link": "/pages/collection/601/SectionPills",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "collection",
-        "601",
-        "LetterBar"
-      ],
-      "link": "/pages/collection/601/LetterBar",
       "update": [
         {
           "when": "changed",
