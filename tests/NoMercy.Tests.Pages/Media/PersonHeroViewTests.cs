@@ -58,7 +58,9 @@ public class PersonHeroViewTests
         Role = "Editor",
     };
 
-    private static PersonTitles Titles(DateTime? died = null)
+    private const string OtherSite = """{"twitter_id":"example"}""";
+
+    private static PersonTitles Titles(DateTime? died = null, string? externalIds = null)
     {
         PersonFacts facts = new(
             Id: 7,
@@ -70,7 +72,7 @@ public class PersonHeroViewTests
             Profile: "/one.jpg",
             KnownForDepartment: "Acting",
             ColorPalette: null,
-            ExternalIdsJson: null
+            ExternalIdsJson: externalIds
         );
         PageCard held = new()
         {
@@ -86,13 +88,131 @@ public class PersonHeroViewTests
         );
     }
 
-    private static List<NMCreditList> Lists(NMInfoHero hero) =>
-        [
-            .. Assert
-                .IsType<NMContainer>(hero.Extra?.Props)
+    private static NMContainer Work(Screen screen) =>
+        Assert.IsType<NMContainer>(Titles().ToInfoHero(screen, Dutch).Extra?.Props);
+
+    private static List<NMCreditList> Lists(Screen screen) =>
+        [.. PartsIn(Work(screen)).OfType<NMCreditList>()];
+
+    // The parts of a container and of the containers in it, in their order on the page.
+    private static IEnumerable<IComponent> PartsIn(NMContainer container) =>
+        container
+            .Items.Select(item => item.Props)
+            .SelectMany(part =>
+                part switch
+                {
+                    NMContainer inner => PartsIn(inner),
+                    _ => [part],
+                }
+            );
+
+    private static List<NMDetails> Facts(Screen screen) =>
+        [.. Titles().ToInfoHero(screen, Dutch).Info.Select(part => part.Props).OfType<NMDetails>()];
+
+    private static List<UiAction> Buttons(Screen screen, string? externalIds = null) =>
+        [.. Titles(externalIds: externalIds).ToInfoHero(screen, Dutch).Actions ?? []];
+
+    [Theory]
+    [InlineData(Screen.Desktop, new[] { "/tv/2", "/movie/1", "/movie/1" })]
+    [InlineData(Screen.Tablet, new[] { "/tv/2" })]
+    [InlineData(Screen.Phone, new[] { "/tv/2" })]
+    public void Work_InTheHandIsOnlyWhatTheServerHolds(Screen screen, string[] links)
+    {
+        Assert.Equal(
+            links,
+            Lists(screen).SelectMany(list => list.Items ?? []).Select(item => item.Link)
+        );
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, true)]
+    [InlineData(Screen.Tablet, false)]
+    [InlineData(Screen.Phone, false)]
+    public void Buttons_HaveShareAndNoHeart_TheMenuOnADesktopOnly(Screen screen, bool hasMenu)
+    {
+        List<string> ids = [.. Buttons(screen).Select(action => action.Id)];
+
+        Assert.Contains("share", ids);
+        Assert.DoesNotContain("like", ids);
+        Assert.Equal(hasMenu, ids.Contains("manage"));
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, new[] { "link-tmdb" })]
+    [InlineData(Screen.Phone, new string[0])]
+    public void Links_InTheHandNeedASiteThatKnowsThePerson(Screen screen, string[] links)
+    {
+        Assert.Equal(
+            links,
+            Buttons(screen)
+                .Select(action => action.Id)
+                .Where(id => id.StartsWith("link-", StringComparison.Ordinal))
+        );
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, "TMDB")]
+    [InlineData(Screen.Phone, "The Movie Database")]
+    public void CatalogLink_IsNamedAsToday(Screen screen, string name)
+    {
+        UiAction link = Buttons(screen, OtherSite).Single(action => action.Id == "link-tmdb");
+
+        Assert.Equal(Words.Verbatim(name), link.Title);
+    }
+
+    [Fact]
+    public void Facts_StandInTheOrderOfTodaysScreen()
+    {
+        static IEnumerable<string> Ids(NMDetails row) => (row.Items ?? []).Select(item => item.Id);
+
+        Assert.Equal(
+            ["known-for", "credits", "gender", "birthday", "place-of-birth"],
+            Ids(Assert.Single(Facts(Screen.Desktop)))
+        );
+        Assert.Equal(
+            ["known-for,credits,birthday", "gender,place-of-birth"],
+            Facts(Screen.Phone).Select(row => string.Join(',', Ids(row)))
+        );
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, "person.known_credits")]
+    [InlineData(Screen.Tablet, "person.credits")]
+    [InlineData(Screen.Phone, "person.credits")]
+    public void Credits_AreNamedAsToday(Screen screen, string title)
+    {
+        DetailItem credits = (Facts(screen)[0].Items ?? []).Single(item => item.Id == "credits");
+
+        Assert.Equal((title, "3"), (credits.Label.Key, credits.Value));
+    }
+
+    [Fact]
+    public void Work_HasNoLineUnderTheCardsInTheHand()
+    {
+        Assert.All(PartsIn(Work(Screen.Phone)), part =>
+            Assert.True(part is NMCarousel or NMCreditList)
+        );
+    }
+
+    [Fact]
+    public void Work_InTheHandKeepsTodaysRoomAtTheSides()
+    {
+        static ContainerProperties Sides(int side) =>
+            new()
+            {
+                HorizontalPadding = side,
+                VerticalPadding = 0,
+                Spacing = 0,
+            };
+
+        Assert.Equal(
+            [Sides(16), Sides(18)],
+            Work(Screen.Phone)
                 .Items.Select(item => item.Props)
-                .OfType<NMCreditList>(),
-        ];
+                .OfType<NMContainer>()
+                .Select(part => part.Properties)
+        );
+    }
 
     [Theory]
     [InlineData(Screen.Desktop, PersonHeroView.BiographyTitle)]
@@ -110,12 +230,7 @@ public class PersonHeroViewTests
     [Fact]
     public void Gender_IsInTheViewersLanguage()
     {
-        NMDetails details = Assert.Single(
-            Titles()
-                .ToInfoHero(Screen.Desktop, Dutch)
-                .Info.Select(part => part.Props)
-                .OfType<NMDetails>()
-        );
+        NMDetails details = Assert.Single(Facts(Screen.Desktop));
 
         Assert.Equal("Vrouw", details.Items?.Single(item => item.Id == "gender").Value);
     }
@@ -125,16 +240,14 @@ public class PersonHeroViewTests
     {
         Assert.Equal(
             [CreditGroup.ActingTitle, CreditGroup.ProductionTitle, CreditGroup.CrewTitle],
-            Lists(Titles().ToInfoHero(Screen.Desktop, Dutch)).Select(list => list.Title?.Key)
+            Lists(Screen.Desktop).Select(list => list.Title?.Key)
         );
     }
 
     [Fact]
     public void Credit_OfAHeldTitle_NamesTheRolesAndCanBePlayed()
     {
-        CreditListItem credit = Assert.Single(
-            Lists(Titles().ToInfoHero(Screen.Desktop, Dutch))[0].Items ?? []
-        );
+        CreditListItem credit = Assert.Single(Lists(Screen.Desktop)[0].Items ?? []);
 
         Assert.Equal(["Hero", "Singer"], credit.Roles);
         Assert.Equal((2020, 4), (credit.Year, credit.Episodes));
@@ -144,9 +257,7 @@ public class PersonHeroViewTests
     [Fact]
     public void Credit_OfATitleElsewhere_LinksWithoutPlay()
     {
-        CreditListItem credit = Assert.Single(
-            Lists(Titles().ToInfoHero(Screen.Desktop, Dutch))[1].Items ?? []
-        );
+        CreditListItem credit = Assert.Single(Lists(Screen.Desktop)[1].Items ?? []);
 
         Assert.Equal("/movie/1", credit.Link);
         Assert.Null(credit.Play);

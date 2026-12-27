@@ -9,8 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
-using NoMercy.Database.Models.People;
 using NoMercy.Database.Queries.People;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Texts;
@@ -21,15 +19,8 @@ namespace NoMercy.Pages.Media.Cards;
 public static class PersonHeroView
 {
     public const string KnownForTitle = "person.known_for";
-    public const string CreditsTitle = "person.known_credits";
     public const string BiographyTitle = "library.base.biography";
-    public const string GenderTitle = "person.gender";
-    public const string BirthdayTitle = "person.birthday";
-    public const string PlaceOfBirthTitle = "person.place_of_birth";
 
-    private const string DateFormat = "yyyy-MM-dd";
-    private const string VoiceMark = "(voice)";
-    private const string RoleSeparator = " / ";
     private const string DeathMark = " †";
 
     /// <summary>The name, biography and best known picture of the person as a TV page draws them.</summary>
@@ -70,17 +61,30 @@ public static class PersonHeroView
             .WithLayout(InfoHeroLayout.Person)
             .WithPictures(titles.Person.Pictures)
             .WithIsDead(facts.DeathDay is not null)
-            .WithControls([
-                TitleActions.Share(new(card.Link, UriKind.Relative)),
-                .. PersonLinks.Of(facts.Id, facts.ExternalIds),
-                TitleActions.More(TitleActions.Edit(PersonLinks.EditPage(facts.Id))),
-            ])
-            .WithInfo([
-                DetailsOf(titles.Person, texts),
-                BiographyOf(facts, screen),
-            ])
-            .WithExtra(new NMContainer().WithLayout(ContainerLayout.Column).WithItems(Work(titles)))
+            .WithControls([.. ControlsOf(facts, card, screen)])
+            .WithInfo([.. titles.Person.ToDetails(screen, texts), BiographyOf(facts, screen)])
+            .WithExtra(titles.ToWork(screen))
             .WithShows(card.Shows);
+    }
+
+    // No heart: the server has no like route for a person. Today's app has no menu either.
+    private static IEnumerable<UiAction> ControlsOf(PersonFacts facts, PageCard card, Screen screen)
+    {
+        IEnumerable<UiAction> shared =
+        [
+            TitleActions.Share(new(card.Link, UriKind.Relative)),
+            .. PersonLinks.Of(facts.Id, facts.ExternalIds, screen),
+        ];
+
+        return screen switch
+        {
+            Screen.Desktop =>
+            [
+                .. shared,
+                TitleActions.More(TitleActions.Edit(PersonLinks.EditPage(facts.Id))),
+            ],
+            _ => shared,
+        };
     }
 
     [Words(KnownForTitle)]
@@ -90,80 +94,4 @@ public static class PersonHeroView
     // The page has the picture of the best known title that has one.
     private static string? BackdropOf(PersonTitles titles) =>
         titles.KnownFor().Select(card => card.Backdrop).FirstOrDefault(path => path is not null);
-
-    private static IEnumerable<IComponent?> Work(PersonTitles titles) =>
-        [
-            titles.KnownForRow(),
-            .. CreditGroup.All().Select(group => ListOf(titles, group)),
-        ];
-
-    private static NMCreditList? ListOf(PersonTitles titles, CreditGroup group)
-    {
-        List<CreditListItem> items =
-        [
-            .. titles.Person.Credits.Where(group.Holds).Select(credit => ItemOf(titles, credit)),
-        ];
-
-        return items.Count switch
-        {
-            0 => null,
-            _ => new NMCreditList().WithTitle(group.Title).WithItems(items),
-        };
-    }
-
-    private static CreditListItem ItemOf(PersonTitles titles, PersonCredit credit)
-    {
-        string link = PersonTitles.LinkOf(credit);
-
-        return new(
-            Id: $"{credit.Kind}-{credit.TitleId}-{credit.CreditId}",
-            Title: credit.Title,
-            Link: link,
-            Year: credit.Released?.Year,
-            Episodes: credit.Episodes switch
-            {
-                0 => null,
-                int count => count,
-            },
-            Roles: RolesOf(credit),
-            Play: titles.Holds(credit) switch
-            {
-                true => $"{link}/watch",
-                false => null,
-            }
-        );
-    }
-
-    private static string[] RolesOf(PersonCredit credit) =>
-        (credit.Role ?? string.Empty)
-            .Replace(VoiceMark, string.Empty)
-            .Split(
-                RoleSeparator,
-                StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries
-            );
-
-    [Words(KnownForTitle, CreditsTitle, GenderTitle, BirthdayTitle, PlaceOfBirthTitle)]
-    private static NMDetails DetailsOf(PersonRecord person, ViewerTexts texts) =>
-        new NMDetails().WithItems([
-            new("known-for", KnownForTitle, person.Facts.KnownForDepartment),
-            new("credits", CreditsTitle, $"{person.Credits.Count}"),
-            new("gender", GenderTitle, GenderOf(person.Gender, texts)),
-            new(
-                "birthday",
-                BirthdayTitle,
-                Date: person.Facts.BirthDay?.ToString(DateFormat, CultureInfo.InvariantCulture),
-                Until: person.Facts.DeathDay?.ToString(DateFormat, CultureInfo.InvariantCulture),
-                IsAge: true
-            ),
-            new("place-of-birth", PlaceOfBirthTitle, person.Facts.PlaceOfBirth),
-        ]);
-
-    private static string? GenderOf(TmdbGender gender, ViewerTexts texts) =>
-        gender switch
-        {
-            TmdbGender.Female => texts.Of("person.female"),
-            TmdbGender.Male => texts.Of("person.male"),
-            TmdbGender.NonBinary => texts.Of("person.non_binary"),
-            _ => null,
-        };
 }

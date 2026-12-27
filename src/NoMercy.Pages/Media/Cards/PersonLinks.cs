@@ -21,13 +21,23 @@ public static class PersonLinks
     private const string CatalogPage = "https://www.themoviedb.org/person/";
 
     /// <summary>The page of the person on TMDB, then one button per site that has an id of them.</summary>
-    public static IEnumerable<UiAction> Of(int id, TmdbPersonExternalIds? ids) =>
-        [
-            Link("tmdb", "TMDB", $"{CatalogPage}{id}"),
-            .. Sites(ids),
-        ];
+    public static IEnumerable<UiAction> Of(int id, TmdbPersonExternalIds? ids, Screen screen)
+    {
+        UiAction[] sites = [.. Sites(ids)];
+
+        // Today's app shows no links at all for a person no other site knows.
+        return (screen, sites.Length) switch
+        {
+            (Screen.Desktop, _) => [Catalog("TMDB", id), .. sites],
+            (_, 0) => [],
+            _ => [Catalog("The Movie Database", id), .. sites],
+        };
+    }
 
     public static Uri EditPage(int id) => new($"{CatalogPage}{id}/edit");
+
+    private static UiAction Catalog(string name, int id) =>
+        Link("tmdb", name, $"{CatalogPage}{id}");
 
     private static IEnumerable<UiAction> Sites(TmdbPersonExternalIds? ids) =>
         new (string Icon, string Name, string Address, string? Id)[]
