@@ -131,14 +131,34 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
     }
 
     [Fact]
-    public async Task RunAsync_IntervalPassedAcrossARestart_QueuesTheScan()
+    public async Task RunAsync_RestartWithinAWeekOfTheLastFullScan_DoesNotScanAfterTheStart()
     {
+        _settings.Remove(LibraryAutoRefreshSettings.MinMinutesKey);
         Ulid id = await AddLibrary(30);
         await Tick(CreateJob(), 0);
+        _clock.Advance(TimeSpan.FromDays(6));
 
         LibraryAutoRefreshCronJob restarted = CreateJob(new(_store.Object));
-        await Tick(restarted, 30);
+        await Tick(restarted, 0);
+        await Tick(restarted, 120);
 
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
+    }
+
+    [Fact]
+    public async Task RunAsync_RestartAWeekAfterTheLastFullScan_ScansOnceTheServerIsUpForAnHour()
+    {
+        _settings.Remove(LibraryAutoRefreshSettings.MinMinutesKey);
+        Ulid id = await AddLibrary(30);
+        await Tick(CreateJob(), 0);
+        _clock.Advance(TimeSpan.FromDays(7));
+
+        LibraryAutoRefreshCronJob restarted = CreateJob(new(_store.Object));
+        await Tick(restarted, 0);
+        await Tick(restarted, 59);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
+
+        await Tick(restarted, 1);
         _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
     }
 

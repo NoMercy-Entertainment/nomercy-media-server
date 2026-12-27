@@ -24,6 +24,13 @@ public class LibraryAutoRefreshSettings(IConfigurationStore configurationStore)
     public const int DefaultMinMinutes = 1440;
     public const int DefaultMaxMinutes = 10080;
 
+    public const string StartDelayMinutesKey = "library.auto_refresh.start_delay_minutes";
+    public const int DefaultStartDelayMinutes = 60;
+
+    /// <summary>How long the server runs before an overdue full scan starts.</summary>
+    public TimeSpan StartDelay =>
+        TimeSpan.FromMinutes(ReadInt(StartDelayMinutesKey, DefaultStartDelayMinutes));
+
     public int MinMinutes => ReadInt(MinMinutesKey, DefaultMinMinutes);
 
     public int MaxMinutes => Math.Max(MinMinutes, ReadInt(MaxMinutesKey, DefaultMaxMinutes));

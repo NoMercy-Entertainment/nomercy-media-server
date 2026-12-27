@@ -28,7 +28,14 @@ public sealed class LibraryAutoRefreshState(IConfigurationStore configurationSto
 
     private readonly ConcurrentDictionary<Ulid, DateTimeOffset> _lastQueued = new();
 
-    internal DateTimeOffset GetOrStart(Ulid id, DateTimeOffset now)
+    // After a restart the interval counts from the start, or every daily start would scan it all.
+    // A library that went the longest interval without a full scan gets one after the start delay.
+    internal DateTimeOffset GetOrStart(
+        Ulid id,
+        DateTimeOffset now,
+        TimeSpan interval,
+        LibraryAutoRefreshSettings settings
+    )
     {
         if (_lastQueued.TryGetValue(id, out DateTimeOffset queued))
             return queued;
@@ -41,7 +48,10 @@ public sealed class LibraryAutoRefreshState(IConfigurationStore configurationSto
                 out DateTimeOffset stored
             )
         )
-            return _lastQueued.GetOrAdd(id, stored);
+        {
+            bool isOverdue = now - stored >= TimeSpan.FromMinutes(settings.MaxMinutes);
+            return _lastQueued.GetOrAdd(id, isOverdue ? now - interval + settings.StartDelay : now);
+        }
 
         RecordFullScan(id, now);
         return now;
@@ -118,12 +128,11 @@ public class LibraryAutoRefreshCronJob(
 
         foreach ((Ulid id, int stored) in libraries)
         {
-            TimeSpan? interval = settings.Resolve(stored);
-            if (interval is null)
+            if (settings.Resolve(stored) is not { } interval)
                 continue;
 
             scheduled.Add(id);
-            if (now - state.GetOrStart(id, now) < interval)
+            if (now - state.GetOrStart(id, now, interval, settings) < interval)
                 continue;
 
             // Postpone first: a failing dispatch retries after a full interval, not every minute.
