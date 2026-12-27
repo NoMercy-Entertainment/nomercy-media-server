@@ -100,8 +100,7 @@ public class CollectionHeadPageTests
     {
         NMInfoHero? hero = await Page().InfoHero(CollectionId.ToString());
 
-        Assert.Contains(hero!.Actions!, action => action.Id == "watch-list");
-        Assert.DoesNotContain(hero.Actions!, action => action.Id == "manage");
+        Assert.Equal(["watch-list"], MenuOf(hero!));
     }
 
     [Fact]
@@ -111,7 +110,7 @@ public class CollectionHeadPageTests
             .InfoHero(CollectionId.ToString());
 
         Assert.Equal(
-            ["rescan", "refresh", "add-to-library", "delete", "edit"],
+            ["watch-list", "rescan", "refresh", "add-to-library", "delete", "edit"],
             MenuOf(hero!)
         );
     }

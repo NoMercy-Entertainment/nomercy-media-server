@@ -35,6 +35,9 @@ public class InfoHeroBaselineTests
     private const string MovieKind = MediaTypes.MovieMediaType;
     private const string TvKind = MediaTypes.TvMediaType;
 
+    // The watch list and the lists of the viewer stand before the items of a manager.
+    private const int ListItems = 2;
+
     private static readonly string[] ManagerRights =
     [
         MediaPermissionKeys.MoviesManage,
@@ -54,7 +57,8 @@ public class InfoHeroBaselineTests
     private static UiAction Control(NMInfoHero hero, string id) =>
         hero.Actions!.Single(action => action.Id == id);
 
-    private static ActionData ListsOf(NMInfoHero hero) => Control(hero, "add-to-list").Action;
+    private static ActionData ListsOf(NMInfoHero hero) =>
+        Control(hero, "manage").Action.Items!.Single(item => item.Id == "add-to-list").Action;
 
     private static List<NMTags> TagLists(NMInfoHero hero) =>
         [.. hero.Info.Select(item => item.Props).OfType<NMTags>()];
@@ -66,14 +70,17 @@ public class InfoHeroBaselineTests
         [.. row?.Items.Select(item => Assert.IsType<NMCard>(item.Props)) ?? []];
 
     [Fact]
-    public async Task InfoHero_ForAViewer_ShowsTheListsAsButtonsAndNoMenu()
+    public async Task InfoHero_ForAViewer_KeepsTheRowShortAndPutsTheListsInTheMenu()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+        UiAction menu = Control(hero, "manage");
 
         Assert.Equal(
-            ["play", "trailer", "share", "like", "watch-list", "add-to-list"],
+            ["play", "trailer", "share", "like", "manage"],
             hero.Actions!.Select(action => action.Id)
         );
+        Assert.Equal("components.cards.more_options", menu.Title!.Key);
+        Assert.Equal(["watch-list", "add-to-list"], menu.Action.Items!.Select(item => item.Id));
     }
 
     [Fact]
@@ -84,18 +91,28 @@ public class InfoHeroBaselineTests
             rights: MediaPermissionKeys.LibraryManage
         );
 
-        Assert.DoesNotContain(hero.Actions!, action => action.Id == "manage");
+        Assert.Equal(
+            ["watch-list", "add-to-list"],
+            Control(hero, "manage").Action.Items!.Select(item => item.Id)
+        );
     }
 
     [Theory]
-    [InlineData(false, "bookmarkAdd")]
-    [InlineData(true, "bookmark")]
-    public void WatchList_ShowsTheStateInItsIconAndItsToggle(bool isOnList, string icon)
+    [InlineData(false, "components.buttons.add_to_watchlist", "bookmarkAdd", true)]
+    [InlineData(true, "components.buttons.remove_from_watchlist", "bookmark", false)]
+    public void WatchListItem_NamesWhatAPressDoes(
+        bool isOnList,
+        string title,
+        string icon,
+        bool adds
+    )
     {
-        UiAction button = TitleActions.WatchList(new("/movie/9", UriKind.Relative), isOnList);
+        UiAction item = TitleActions.WatchListItem(new("/movie/9", UriKind.Relative), isOnList);
 
-        Assert.Equal((icon, (bool?)isOnList), (button.Icon, button.IsOn));
-        Assert.Equal("/movie/9/watch-list", button.Action.Target);
+        Assert.Equal((title, icon), (item.Title!.Key, item.Icon));
+        Assert.Null(item.IsOn);
+        Assert.Equal("/movie/9/watch-list", item.Action.Target);
+        Assert.Equal(new Dictionary<string, bool> { ["add"] = adds }, item.Action.Body);
     }
 
     [Fact]
@@ -216,7 +233,7 @@ public class InfoHeroBaselineTests
                 "/tv/2001/missing",
                 "https://www.themoviedb.org/tv/2001/edit",
             ],
-            Control(hero, "manage").Action.Items!.Select(item => item.Action.Target)
+            Control(hero, "manage").Action.Items!.Skip(ListItems).Select(item => item.Action.Target)
         );
     }
 

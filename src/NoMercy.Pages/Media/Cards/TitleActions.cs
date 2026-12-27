@@ -247,7 +247,7 @@ public static class TitleActions
             .WithTitle(NoListsTitle)
             .Disabled();
 
-    /// <summary>The menu at the end of the desktop row: what a manager does with a title.</summary>
+    /// <summary>The menu at the end of the desktop row, for what a viewer does not need on every visit.</summary>
     [Words(MoreTitle)]
     public static UiAction More(params UiAction[] items) =>
         UiActions.Menu(ManageId, items).WithTitle(MoreTitle).WithIcon(SettingsIcon);
@@ -315,6 +315,19 @@ public static class TitleActions
             true => WatchListToggle(link, isOnList).WithIcon(BookmarkIcon),
             false => WatchListToggle(link, isOnList).WithIcon(BookmarkAddIcon),
         };
+
+    /// <summary>The watch list as an item of a menu: its words say what a press does.</summary>
+    [Words(RemoveWatchListTitle)]
+    public static UiAction WatchListItem(Uri link, bool isOnList)
+    {
+        UiAction item = Write(WatchListId, link, AddField, value: !isOnList);
+
+        return isOnList switch
+        {
+            true => item.WithTitle(RemoveWatchListTitle).WithIcon(BookmarkIcon),
+            false => item.WithTitle(WatchListTitle).WithIcon(BookmarkAddIcon),
+        };
+    }
 
     [Words(WatchListTitle)]
     private static UiAction WatchListToggle(Uri link, bool isOnList) =>

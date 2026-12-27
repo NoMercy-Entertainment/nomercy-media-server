@@ -71,9 +71,9 @@ public class TitleHeadPageTests
         Assert.IsType<NMCard>(hero!.Poster!.Props);
         Assert.Equal(today.Title, Assert.IsType<NMTitle>(hero.Title!.Props).Name);
         Assert.Equal(
-            ["play", "share", "like", "watch-list"],
+            ["play", "share", "like", "manage"],
             hero.Actions!.Select(action => action.Id)
-                .Where(id => id is "play" or "share" or "like" or "watch-list")
+                .Where(id => id is "play" or "share" or "like" or "manage")
         );
         Assert.Equal(
             [
@@ -96,7 +96,12 @@ public class TitleHeadPageTests
             hero!.Actions!.Single(action => action.Id == "like").Action.Target?.ToString()
         );
         Assert.True(hero.Actions!.Single(action => action.Id == "like").IsOn);
-        Assert.True(hero.Actions!.Single(action => action.Id == "watch-list").IsOn);
+        Assert.Equal(
+            "components.buttons.remove_from_watchlist",
+            hero.Actions!.Single(action => action.Id == "manage")
+                .Action.Items!.Single(item => item.Id == "watch-list")
+                .Title!.Key
+        );
     }
 
     [Fact]
