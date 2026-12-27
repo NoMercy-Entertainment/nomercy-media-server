@@ -76,6 +76,16 @@ public sealed class RemoteLibrary(Ulid pluginId, RemoteCall call) : IPluginLibra
             new { showId }
         ) ?? [];
 
+    public async Task<IReadOnlyList<PluginLibraryMovieFile>> GetMovieFilesAsync(
+        int movieId,
+        CancellationToken ct = default
+    ) =>
+        await call.AskAsync<IReadOnlyList<PluginLibraryMovieFile>>(
+            "library",
+            nameof(IPluginLibraryQuery.GetMovieFilesAsync),
+            new { movieId }
+        ) ?? [];
+
     /// <summary>
     /// Offering a file to a library, and watching one for changes, cross the
     /// boundary in their own task. A watch that never fired would look to a

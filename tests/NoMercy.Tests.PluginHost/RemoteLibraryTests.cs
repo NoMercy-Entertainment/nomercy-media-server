@@ -71,6 +71,18 @@ public class RemoteLibraryTests
         libraries[1].EncodingPresets.Should().NotBeNull().And.BeEmpty();
     }
 
+    [Fact]
+    public async Task TheFilesOfAFilmCrossBack()
+    {
+        RemoteLibrary library = Build(
+            """[{"movieId":42,"path":"Films/Film.(2020)/Film.mkv","quality":"1920"}]"""
+        );
+
+        (await library.GetMovieFilesAsync(42))
+            .Should()
+            .Equal(new PluginLibraryMovieFile(42, "Films/Film.(2020)/Film.mkv", "1920"));
+    }
+
     /// <summary>
     /// A library is what the owner is changing while the plugin runs, so an
     /// answer remembered from startup is a plugin that cannot see the show its

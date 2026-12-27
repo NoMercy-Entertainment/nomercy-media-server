@@ -103,7 +103,9 @@ public static class PluginAbi
     // Additive: two init-only properties and two new types.
     // 13.3 added PluginClientFeatures.Video ("video", a new constant): the client
     // opens a plugin's watch address in its own video player.
-    public static Version Current { get; } = new(13, 3);
+    // 13.4 added IPluginLibraryQuery.GetMovieFilesAsync (a default member) with
+    // PluginLibraryMovieFile, and PluginLibraryMovie.ReleaseDate (an init-only property).
+    public static Version Current { get; } = new(13, 4);
 
     /// <summary>
     /// The oldest major this server can load at all.

@@ -385,7 +385,7 @@ public sealed class PluginBrokerService(
             return PluginCallResponse.Refused(Wire(refusal));
 
         LibraryCall call =
-            JsonSerializer.Deserialize<LibraryCall>(request.PayloadJson, Json) ?? new(null, 0);
+            JsonSerializer.Deserialize<LibraryCall>(request.PayloadJson, Json) ?? new(null, 0, 0);
 
         switch (request.Member)
         {
@@ -403,6 +403,9 @@ public sealed class PluginBrokerService(
 
             case nameof(IPluginLibraryQuery.GetShowFilesAsync):
                 return Value(await library.GetShowFilesAsync(call.ShowId));
+
+            case nameof(IPluginLibraryQuery.GetMovieFilesAsync):
+                return Value(await library.GetMovieFilesAsync(call.MovieId));
 
             default:
                 return Refuse(
@@ -966,7 +969,7 @@ public sealed class PluginBrokerService(
 
     private sealed record DialCall(string? Host, int Port);
 
-    private sealed record LibraryCall(string? LibraryId, int ShowId);
+    private sealed record LibraryCall(string? LibraryId, int ShowId, int MovieId);
 
     private sealed record PushCall(string? User, PluginNotification? Notification);
 

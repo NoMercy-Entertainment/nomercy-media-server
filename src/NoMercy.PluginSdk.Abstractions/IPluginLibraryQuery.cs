@@ -86,6 +86,12 @@ public interface IPluginLibraryQuery
         int showId,
         CancellationToken ct = default
     );
+
+    /// <summary>The files held against one film; empty when it has none. Added in ABI 13.4.</summary>
+    Task<IReadOnlyList<PluginLibraryMovieFile>> GetMovieFilesAsync(
+        int movieId,
+        CancellationToken ct = default
+    ) => Task.FromResult<IReadOnlyList<PluginLibraryMovieFile>>([]);
 }
 
 /// <param name="Id">The library's id, as used by <see cref="PluginGrantKind.LibraryWrite"/>.</param>
@@ -176,7 +182,12 @@ public record PluginLibraryMovie(
     string LibraryId,
     string? Folder,
     bool HasFile
-);
+)
+{
+    /// <summary>The day the film first came out, usually in the cinema, so before it can be had at home.</summary>
+    /// <remarks>Null when the server does not know it. Added in ABI 13.4.</remarks>
+    public DateTime? ReleaseDate { get; init; }
+}
 
 /// <param name="HasFile">Whether the library holds a file for this episode. False is the gap a plugin is looking for.</param>
 public record PluginLibraryEpisode(
@@ -210,7 +221,7 @@ public record PluginLibraryEpisode(
     public int Id { get; init; }
 }
 
-/// <param name="Path">Full path, as the server records it.</param>
+/// <param name="Path">The full path, which is the one <see cref="IPluginLibraryWriter"/> takes.</param>
 /// <param name="Quality">The server's own quality label for the file, or empty when it has none.</param>
 public record PluginLibraryFile(
     int ShowId,
@@ -219,3 +230,8 @@ public record PluginLibraryFile(
     string Path,
     string Quality
 );
+
+/// <summary>One file of a film. Added in ABI 13.4.</summary>
+/// <param name="Path">The full path, which is the one <see cref="IPluginLibraryWriter"/> takes.</param>
+/// <param name="Quality">The server's own quality label for the file, or empty when it has none.</param>
+public record PluginLibraryMovieFile(int MovieId, string Path, string Quality);
