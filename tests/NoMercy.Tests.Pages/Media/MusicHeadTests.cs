@@ -197,10 +197,15 @@ public class MusicHeadTests
                 .OfType<UiAction>(),
         ];
 
-        (int Count, string Heart) expected = isHandheld
-            ? (2, MusicListActions.UnfavoriteTitle)
-            : (4, "components.buttons.favorite");
-        Assert.Equal(expected, (buttons.Length, buttons[isHandheld ? 1 : 2].Title?.Key));
+        (int Count, string Heart) expected = isHandheld switch
+        {
+            true => (2, MusicListActions.UnfavoriteTitle),
+            false => (4, "components.buttons.favorite"),
+        };
+        Assert.Equal(
+            expected,
+            (buttons.Length, buttons.Single(button => button.Id == "like").Title?.Key)
+        );
     }
 
     private static IEnumerable<string> SlotsOf(Type page, Screen screen) =>

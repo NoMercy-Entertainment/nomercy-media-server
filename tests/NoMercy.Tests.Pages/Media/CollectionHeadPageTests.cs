@@ -114,7 +114,15 @@ public class CollectionHeadPageTests
         Assert.NotEmpty(genres.Items!);
         Assert.All(
             genres.Items!,
-            tag => Assert.Equal(linked ? $"/genres/{tag.Id}" : null, tag.Link)
+            tag =>
+                Assert.Equal(
+                    linked switch
+                    {
+                        true => $"/genres/{tag.Id}",
+                        false => null,
+                    },
+                    tag.Link
+                )
         );
     }
 

@@ -57,7 +57,10 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     [Fact]
     public async Task LetterGrid_IsOneQueryWithinBudget()
     {
-        LibraryLetterPageController page = new(new LibraryQueries(_database.Viewing()))
+        LibraryLetterPageController page = new(
+            new LibraryQueries(_database.Viewing()),
+            new LibrariesPageSlotTests.TwoLibraries()
+        )
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(Screen.Phone),
         };

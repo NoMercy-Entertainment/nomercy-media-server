@@ -95,10 +95,10 @@ public class PersonHeroViewTests
         [.. PartsIn(Work(screen)).OfType<NMCreditList>()];
 
     // The parts of a container and of the containers in it, in their order on the page.
-    private static IEnumerable<IComponent> PartsIn(NMContainer container) =>
+    private static IEnumerable<object> PartsIn(NMContainer container) =>
         container
             .Items.Select(item => item.Props)
-            .SelectMany(part =>
+            .SelectMany<object, object>(part =>
                 part switch
                 {
                     NMContainer inner => PartsIn(inner),
@@ -197,7 +197,7 @@ public class PersonHeroViewTests
     [Fact]
     public void Work_InTheHandKeepsRoomBesideTheListsAndNoneBesideTheCards()
     {
-        IComponent[] parts = [.. Work(Screen.Phone).Items.Select(item => item.Props)];
+        object[] parts = [.. Work(Screen.Phone).Items.Select(item => item.Props)];
 
         Assert.IsType<NMCarousel>(parts[0]);
         Assert.Equal(18, Assert.IsType<NMContainer>(parts[1]).Properties?.HorizontalPadding);
