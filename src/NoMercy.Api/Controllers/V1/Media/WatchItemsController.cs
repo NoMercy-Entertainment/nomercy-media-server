@@ -26,7 +26,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiController]
 [Tags("Media Watch")]
 [ApiVersion(1.0)]
-[Authorize]
+[Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/{type:regex(^(movie|tv|collection|specials)$)}/{id}/watch/items")]
 public class WatchItemsController(WatchItemsService items) : BaseController
 {
@@ -41,9 +41,6 @@ public class WatchItemsController(WatchItemsService items) : BaseController
         CancellationToken ct = default
     )
     {
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
-            return UnauthorizedResponse("You do not have permission to view this title");
-
         Viewer viewer = new(User.UserId(), Language(), Country());
         WatchItemsResponseDto? answer = await items.Part(type, id, start, cursor, viewer, ct);
         if (answer is null)

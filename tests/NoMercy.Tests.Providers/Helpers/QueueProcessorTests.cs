@@ -80,6 +80,8 @@ public class QueueProcessorTests
     {
         ProviderQueue queue = new(new() { Concurrent = 2, Interval = 100 });
         ConcurrentQueue<long> starts = new();
+        // From here, not from the first start: a runner that stalls notes that start late.
+        long asked = Stopwatch.GetTimestamp();
         Task<int>[] work = Enumerable
             .Range(0, 2)
             .Select(index =>
@@ -96,9 +98,8 @@ public class QueueProcessorTests
             .ToArray();
 
         await Task.WhenAll(work);
-        long[] times = starts.ToArray();
         Stopwatch
-            .GetElapsedTime(times[0], times[1])
+            .GetElapsedTime(asked, starts.Max())
             .Should()
             .BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(75));
     }

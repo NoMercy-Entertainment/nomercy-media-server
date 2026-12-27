@@ -13,7 +13,8 @@ namespace NoMercy.Tests.Api.Authorization;
 
 /// <summary>
 /// The legacy policy of every [Authorize(Policy = ...)] site in NoMercy.Api controllers before the
-/// named rights, read from the code at 9a6ce5874. A site is a controller class or one action.
+/// named rights, read from the code at 9a6ce5874. A site is a controller class or one action. A site
+/// added since stands with the ones that admit the same people.
 /// </summary>
 public static class ControllerLegacyPolicySites
 {
@@ -224,6 +225,7 @@ public static class ControllerLegacyPolicySites
                 "V1.Media.PeopleController",
                 "V1.Media.SearchController",
                 "V1.Media.SpecialController",
+                "V1.Media.WatchItemsController",
                 "V1.Music.AlbumsController",
                 "V1.Music.ArtistsController",
                 "V1.Music.GenresController",

@@ -388,14 +388,6 @@ public class WatchItemsTests : IDisposable
     }
 
     [Fact]
-    public async Task Items_WithoutTheMediaRight_IsRefused()
-    {
-        IActionResult result = await Controller(Guid.NewGuid()).Items("tv", "3000");
-
-        Status(result).Should().Be(StatusCodes.Status403Forbidden);
-    }
-
-    [Fact]
     public async Task Items_OfALongShow_ReadsOnlyThePartInFewCommands()
     {
         _database.Budget.Clear();
