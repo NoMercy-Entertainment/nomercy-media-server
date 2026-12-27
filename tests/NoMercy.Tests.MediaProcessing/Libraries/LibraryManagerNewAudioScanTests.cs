@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -20,6 +21,7 @@ using NoMercy.Encoder.Analysis;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Libraries;
+using NoMercy.NmSystem;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
@@ -297,6 +299,30 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
         await ScanNewItemsAsync();
 
         DispatchedRelativeFolders().Should().Equal("A/Artist One");
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_LeftoverFoldersOfSeveralArtists_AreOpenedSideBySide()
+    {
+        AddImportedArtists(("A", "Artist One"), ("B", "Artist Two"));
+        AddAlbum("A", "Artist One", "Leftover", imported: false, withAudio: false);
+        AddAlbum("B", "Artist Two", "Leftover", imported: false, withAudio: false);
+        int expected = Math.Min(2, SystemParallelism.Options.MaxDegreeOfParallelism);
+        using CountdownEvent stillToOpen = new(expected);
+        ConcurrentBag<bool> metTheOther = [];
+        _counter.WhileListing = folder =>
+        {
+            if (Path.GetFileName(folder) != "Leftover")
+                return;
+            if (!stillToOpen.IsSet)
+                stillToOpen.Signal();
+            metTheOther.Add(stillToOpen.Wait(TimeSpan.FromSeconds(5)));
+        };
+
+        await ScanNewItemsAsync();
+
+        metTheOther.Should().Equal(true, true);
+        DispatchedRelativeFolders().Should().BeEmpty();
     }
 
     [Fact]

@@ -22,6 +22,9 @@ public class CountingStorageDriver : DispatchProxy
 
     public ConcurrentQueue<(string Method, string Path)> Calls { get; } = new();
 
+    /// <summary>Runs inside every folder listing, so a test can hold one open.</summary>
+    public Action<string>? WhileListing { get; set; }
+
     public static (IStorageDriver Driver, CountingStorageDriver Counter) Wrap(IStorageDriver inner)
     {
         IStorageDriver proxy = Create<IStorageDriver, CountingStorageDriver>();
@@ -34,7 +37,7 @@ public class CountingStorageDriver : DispatchProxy
     public List<string> ListedUnder(string root) =>
         [
             .. Calls
-                .Where(call => call.Method.StartsWith("Enumerate", StringComparison.Ordinal))
+                .Where(call => IsListing(call.Method))
                 .Select(call => Path.GetRelativePath(root, call.Path).Replace('\\', '/'))
                 .Order(StringComparer.Ordinal),
         ];
@@ -42,13 +45,20 @@ public class CountingStorageDriver : DispatchProxy
     public int FolderTimeReads =>
         Calls.Count(call => call.Method == nameof(IStorageDriver.GetLastWriteTimeUtc));
 
+    private static bool IsListing(string method) =>
+        method.StartsWith("Enumerate", StringComparison.Ordinal);
+
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
         if (targetMethod is null)
             return null;
 
         if (args is [string path, ..] && targetMethod.Name != nameof(IStorageDriver.GetFullPath))
+        {
             Calls.Enqueue((targetMethod.Name, path));
+            if (IsListing(targetMethod.Name))
+                WhileListing?.Invoke(path);
+        }
 
         try
         {

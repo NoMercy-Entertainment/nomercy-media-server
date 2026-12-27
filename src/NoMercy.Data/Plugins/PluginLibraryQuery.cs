@@ -99,7 +99,10 @@ public class PluginLibraryQuery(
                 movie.LibraryId.ToString(),
                 movie.Folder,
                 movie.VideoFiles.Any()
-            ))
+            )
+            {
+                ReleaseDate = movie.ReleaseDate,
+            })
             .ToListAsync(ct);
     }
 
@@ -147,7 +150,6 @@ public class PluginLibraryQuery(
             .Select(file => new
             {
                 file.Filename,
-                file.Folder,
                 file.HostFolder,
                 file.Quality,
                 SeasonNumber = file.Episode!.SeasonNumber,
@@ -159,9 +161,41 @@ public class PluginLibraryQuery(
                 showId,
                 row.SeasonNumber,
                 row.EpisodeNumber,
-                string.Concat(row.HostFolder, row.Folder ?? string.Empty, row.Filename),
+                FullPath(row.HostFolder, row.Filename),
                 row.Quality
             ))
             .ToList();
     }
+
+    public async Task<IReadOnlyList<PluginLibraryMovieFile>> GetMovieFilesAsync(
+        int movieId,
+        CancellationToken ct = default
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        var rows = await context
+            .VideoFiles.AsNoTracking()
+            .Where(file => file.MovieId == movieId)
+            .Select(file => new
+            {
+                file.Filename,
+                file.HostFolder,
+                file.Quality,
+            })
+            .ToListAsync(ct);
+
+        return
+        [
+            .. rows.Select(row => new PluginLibraryMovieFile(
+                movieId,
+                FullPath(row.HostFolder, row.Filename),
+                row.Quality
+            )),
+        ];
+    }
+
+    // HostFolder already ends in the title's own folder, which VideoFile.Folder repeats.
+    private static string FullPath(string hostFolder, string filename) =>
+        $"{hostFolder.TrimEnd('/')}/{filename.TrimStart('/')}";
 }
