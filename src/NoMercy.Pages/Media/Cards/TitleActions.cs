@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Configuration;
@@ -34,15 +33,10 @@ public static class TitleActions
     public const string ShareTitle = "components.buttons.share";
     public const string AddToListTitle = "components.buttons.add_to_list";
     public const string NoListsTitle = "library.base.no_lists_yet";
-    public const string ManageTitle = "nav.manage";
     public const string MoreTitle = "components.cards.more_options";
     public const string RescanTitle = "library.base.rescan_files";
     public const string RefreshTitle = "library.base.refresh_metadata";
-    public const string DeleteTitle = "common.delete";
     public const string EditTitle = "library.base.edit_on_tmdb";
-    public const string DeleteConfirm = "library.base.delete_title_confirm";
-    public const string AddToLibraryTitle = "library.base.add_to_library";
-    public const string MissingTitle = "library.base.show_missing_episodes";
 
     public const string RemoveContinueTitle = "library.base.remove_from_continue_watching";
     public const string RemoveContinueConfirm =
@@ -64,10 +58,7 @@ public static class TitleActions
     private const string ManageId = "manage";
     private const string RescanId = "rescan";
     private const string RefreshId = "refresh";
-    private const string DeleteId = "delete";
     private const string EditId = "edit";
-    private const string AddToLibraryId = "add-to-library";
-    private const string MissingId = "missing";
     private const string RemoveContinueId = "remove-continue";
     private const string LikeId = "like";
     private const string WatchListId = "watch-list";
@@ -76,7 +67,6 @@ public static class TitleActions
     private const string WatchLeaf = "watch";
     private const string ValueField = "value";
     private const string AddField = "add";
-    private const string LibraryField = "libraryId";
     private const string KindField = "kind";
     private const string MediaIdField = "media_id";
     private const string IdField = "id";
@@ -96,9 +86,6 @@ public static class TitleActions
     private const string PlaylistAddIcon = "playlist-add";
     private const string SettingsIcon = "settings";
     private const string ReloadIcon = "arrowRefreshHorizontal";
-    private const string FolderRemoveIcon = "folderRemove";
-    private const string FolderAddIcon = "folderAdd";
-    private const string SearchIcon = "searchMagnifyingGlass";
     private const string EditIcon = "edit";
     private const string TrashIcon = "trash";
     private const string HeartIcon = "heart";
@@ -260,48 +247,10 @@ public static class TitleActions
             .WithTitle(NoListsTitle)
             .Disabled();
 
-    /// <summary>The menu of what a manager does with a title.</summary>
-    [Words(ManageTitle)]
-    public static UiAction Manage(params UiAction[] items) =>
-        UiActions.Menu(ManageId, items).WithTitle(ManageTitle).WithIcon(SettingsIcon);
-
     /// <summary>The menu at the end of the desktop row, for what a viewer does not need on every visit.</summary>
     [Words(MoreTitle)]
-    public static UiAction More(params UiAction[] items) => Manage(items).WithTitle(MoreTitle);
-
-    /// <summary>Puts the title in a library: a list when more than one library fits, null when none does.</summary>
-    [Words(AddToLibraryTitle)]
-    public static UiAction? AddToLibrary(Uri link, IReadOnlyList<LibraryMenuRow> libraries)
-    {
-        UiAction[] requests =
-        [
-            .. libraries.Select(library =>
-                Route($"{library.Id}", HttpMethod.Post, AddAddress(link, library.Id)) with
-                {
-                    Title = Words.Verbatim(library.Title),
-                }
-            ),
-        ];
-        UiAction? action = requests switch
-        {
-            [] => null,
-            [UiAction only] => only with { Id = AddToLibraryId },
-            _ => UiActions.Menu(AddToLibraryId, requests),
-        };
-
-        return action?.WithTitle(AddToLibraryTitle).WithIcon(FolderAddIcon);
-    }
-
-    private static Uri AddAddress(Uri link, Ulid library) =>
-        Path(link, $"{AddField}?{LibraryField}={library}");
-
-    /// <summary>Opens the page of the episodes the server has no file of.</summary>
-    [Words(MissingTitle)]
-    public static UiAction MissingEpisodes(Uri link) =>
-        UiActions
-            .Navigate(MissingId, Path(link, MissingId))
-            .WithTitle(MissingTitle)
-            .WithIcon(SearchIcon);
+    public static UiAction More(params UiAction[] items) =>
+        UiActions.Menu(ManageId, items).WithTitle(MoreTitle).WithIcon(SettingsIcon);
 
     /// <summary>Rescan and refresh on the title's own routes.</summary>
     [Words(RefreshTitle)]
@@ -320,29 +269,6 @@ public static class TitleActions
             .WithTitle(RescanTitle)
             .WithIcon(ReloadIcon);
 
-    /// <summary>Puts every title of a collection in the library.</summary>
-    [Words(AddToLibraryTitle)]
-    public static UiAction AddAll(Uri link) =>
-        Route(AddToLibraryId, HttpMethod.Post, Path(link, AddField))
-            .WithTitle(AddToLibraryTitle)
-            .WithIcon(FolderAddIcon);
-
-    /// <summary>Delete on the title's own route, then the edit page of TMDB.</summary>
-    public static UiAction[] RecordItems(string kind, int id, Uri link) =>
-        [
-            Delete(link),
-            Edit(new($"https://www.themoviedb.org/{kind}/{id}/edit")),
-        ];
-
-    /// <summary>Deletes the record at this address, after a question.</summary>
-    [Words(DeleteTitle, DeleteConfirm)]
-    public static UiAction Delete(Uri record) =>
-        Route(DeleteId, HttpMethod.Delete, record)
-            .WithTitle(DeleteTitle)
-            .WithIcon(FolderRemoveIcon)
-            .Destructive()
-            .WithConfirm(DeleteConfirm);
-
     /// <summary>Opens the page that edits the record.</summary>
     [Words(EditTitle)]
     public static UiAction Edit(Uri page) =>
@@ -351,7 +277,7 @@ public static class TitleActions
     private static UiAction Route(string id, HttpMethod method, Uri address) =>
         UiActions.Request(id, method, address);
 
-    private static Uri Path(Uri link, string leaf) =>
+    internal static Uri Path(Uri link, string leaf) =>
         new($"{link.OriginalString}/{leaf}", UriKind.Relative);
 
     /// <summary>The card menu item of a continue-watching card: a DELETE with the title's kind and id.</summary>

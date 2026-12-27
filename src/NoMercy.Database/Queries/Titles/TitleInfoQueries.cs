@@ -228,12 +228,12 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
                     kind == MediaTypes.TvMediaType ? cast.TvId == id : cast.MovieId == id
                 )
                 .ByRole()
-                .EachOnce(PersonRows.CastLimit, ct)
+                .EachOnce(PersonRows.NoLimit, ct)
         );
 
     /// <summary>The people who made the title, by the order of their job, each once.</summary>
     public Task<List<PersonRow>> Crew(string kind, int id, CancellationToken ct) =>
-        Read(ct, context => CrewOf(context, kind, id).ByJob().EachOnce(PersonRows.CrewLimit, ct));
+        Read(ct, context => CrewOf(context, kind, id).ByJob().EachOnce(PersonRows.NoLimit, ct));
 
     /// <summary>The first writer, then the first director; one card when that is the same person.</summary>
     public Task<List<PersonRow>> WriterAndDirector(string kind, int id, CancellationToken ct) =>

@@ -58,12 +58,18 @@ public abstract class TitleSetPage(TitleSetQueries sets) : DetailGridPage
     [Slot]
     [UpdateOn(When.PageLoad)]
     public async Task<NMCarousel?> Cast(string id) =>
-        CardRows.People(RowKind.Cast, await sets.Cast(id, Aborted));
+        CardRows.People(
+            RowKind.Cast,
+            (await sets.Cast(id, Aborted)).CastOfSet(ClientInfo.Device.Screen)
+        );
 
     [Slot]
     [UpdateOn(When.PageLoad)]
     public async Task<NMCarousel?> Crew(string id) =>
-        CardRows.People(RowKind.Crew, await sets.Crew(id, Aborted));
+        CardRows.People(
+            RowKind.Crew,
+            (await sets.Crew(id, Aborted)).CrewOfSet(ClientInfo.Device.Screen)
+        );
 
     // A TV page ends at the crew, as the page of a title does.
     [Slot]

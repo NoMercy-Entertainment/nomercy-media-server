@@ -11,8 +11,10 @@
 
 using NoMercy.Database;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.People;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -26,6 +28,7 @@ public sealed class InfoPeopleRowTests : IDisposable
     private const int FilmId = 801;
     private const int CrowdedFilmId = 802;
     private const int UnorderedFilmId = 803;
+    private const int PicturedFilmId = 804;
     private const int CastLimit = 150;
     private const int CrewLimit = 50;
     private const string MovieKind = MediaTypes.MovieMediaType;
@@ -55,6 +58,10 @@ public sealed class InfoPeopleRowTests : IDisposable
         AddActor(context, 22, "Abe Extra", "/22.jpg", "Extra", null, UnorderedFilmId);
         AddMaker(context, 23, "Zoe Chief", "/23.jpg", "Grip", null, UnorderedFilmId);
         AddMaker(context, 24, "Ann Helper", "/24.jpg", "Grip", null, UnorderedFilmId);
+
+        BudgetDatabase.AddMovie(context, PicturedFilmId, "Pictured Film", BudgetDatabase.FilmsId);
+        AddMaker(context, 31, "Amy First", "/z.jpg", "Grip", 1, PicturedFilmId);
+        AddMaker(context, 32, "Bob Second", "/b.jpg", "Grip", 2, PicturedFilmId);
 
         for (int i = 0; i < CastLimit + 1; i++)
         {
@@ -189,6 +196,36 @@ public sealed class InfoPeopleRowTests : IDisposable
             ],
             cards.Select(card => (card.Title, card.Subtitle?.Key))
         );
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, "Bob Second", "Amy First")]
+    [InlineData(Screen.Phone, "Amy First", "Bob Second")]
+    public async Task Crew_GoesByPictureOnTheDesktopAndByOrderInTheApps(
+        Screen screen,
+        string first,
+        string second
+    )
+    {
+        string film = PicturedFilmId.ToString();
+
+        List<NMCard> crew = Cards(await InfoPages.On(_database, screen).Crew(MovieKind, film));
+
+        Assert.Equal([first, second], crew.Select(card => card.Title));
+    }
+
+    [Fact]
+    public void CrewOfASet_OnTheDesktop_GoesByName()
+    {
+        List<PersonRow> crew =
+        [
+            new(1, "Zoe Chief", "/1.jpg", null),
+            new(2, "Ann Helper", "/2.jpg", null),
+        ];
+
+        List<PersonRow> shown = crew.CrewOfSet(Screen.Desktop);
+
+        Assert.Equal(["Ann Helper", "Zoe Chief"], shown.Select(person => person.Name));
     }
 
     [Fact]

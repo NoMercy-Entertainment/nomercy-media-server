@@ -48,12 +48,12 @@ public class InfoHeroScreenTests
     [Theory]
     [InlineData(Screen.Phone)]
     [InlineData(Screen.Tablet)]
-    public async Task InfoHero_OnATouchScreen_KeepsTheListsAsButtons(Screen screen)
+    public async Task InfoHero_OnATouchScreen_HoldsTheButtonsOfTheApp(Screen screen)
     {
         NMInfoHero hero = await Film(InfoBaselineCatalog.FullFilmId, screen);
 
         Assert.Equal(
-            ["play", "trailer", "share", "like", "watch-list", "add-to-list"],
+            ["play", "trailer", "share", "like", "watch-list"],
             hero.Actions!.Select(action => action.Id)
         );
     }
