@@ -27,7 +27,7 @@ namespace NoMercy.Pages.Media.Grids;
 /// page does not.
 /// </summary>
 [Tags("Media")]
-[Page("pages/search/{id}")]
+[Page("pages/search/{id}", Title = "nav.search")]
 public class SearchPageController(TitleSearchQueries search, MusicSearchQueries music)
     : DetailGridPage
 {
