@@ -21,6 +21,8 @@ public sealed class SpecialInfoQueries(ViewerContexts contexts) : TitleSetQuerie
     // A special holds many titles, so each gives its two best, as today.
     protected override int PicturesPerTitle => 2;
 
+    protected override int? PeoplePerTitle => 15;
+
     protected override TitleSet? SetOf(MediaContext context, string id)
     {
         if (!Ulid.TryParse(id, out Ulid key))

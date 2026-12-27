@@ -40,31 +40,117 @@ internal static class PersonBricks
     public static IQueryable<PersonRow> AsCards(this IQueryable<Person> people) =>
         people.Select(person => new PersonCredit { Person = person, Text = null }).Select(Card);
 
-    /// <summary>The credits by the order of the role, then as stored: the leads first. A role without an order comes last.</summary>
+    private static readonly Expression<Func<Cast, PersonCredit>> AsRole = cast => new PersonCredit
+    {
+        Person = cast.Person,
+        Text = cast.Role.Character,
+        Order = cast.Role.Order,
+    };
+
+    private static readonly Expression<Func<Crew, PersonCredit>> AsJob = crew => new PersonCredit
+    {
+        Person = crew.Person,
+        Text = crew.Job.Task,
+        Order = crew.Job.Order,
+    };
+
+    /// <summary>The credits by the order of the role, then by movie and as stored: the leads first. A role without an order comes last.</summary>
     public static IQueryable<PersonCredit> ByRole(this IQueryable<Cast> casts) =>
         casts
             .OrderBy(cast => cast.Role.Order == null)
             .ThenBy(cast => cast.Role.Order)
+            .ThenBy(cast => cast.MovieId)
             .ThenBy(cast => cast.Id)
-            .Select(cast => new PersonCredit
-            {
-                Person = cast.Person,
-                Text = cast.Role.Character,
-                Order = cast.Role.Order,
-            });
+            .Select(AsRole);
 
-    /// <summary>The credits by the order of the job, then as stored; a job without an order comes last.</summary>
+    /// <summary>The credits by the order of the job, then by movie and as stored; a job without an order comes last.</summary>
     public static IQueryable<PersonCredit> ByJob(this IQueryable<Crew> crews) =>
         crews
             .OrderBy(crew => crew.Job.Order == null)
             .ThenBy(crew => crew.Job.Order)
+            .ThenBy(crew => crew.MovieId)
             .ThenBy(crew => crew.Id)
-            .Select(crew => new PersonCredit
+            .Select(AsJob);
+
+    /// <summary>The first <paramref name="count"/> people of each title, each once: of the movies, then of the shows.</summary>
+    public static async Task<List<PersonRow>> FirstOfEachTitle(
+        this IQueryable<Cast> casts,
+        int count,
+        CancellationToken ct
+    )
+    {
+        List<int> first = await casts
+            .Select(cast => new Seat
             {
-                Person = crew.Person,
-                Text = crew.Job.Task,
+                Id = cast.Id,
+                MovieId = cast.MovieId,
+                TvId = cast.TvId,
+                Order = cast.Role.Order,
+            })
+            .FirstSeats(count, ct);
+
+        return await casts
+            .Where(cast => first.Contains(cast.Id))
+            .OrderBy(cast => cast.MovieId == null)
+            .ThenBy(cast => cast.MovieId)
+            .ThenBy(cast => cast.TvId)
+            .ThenBy(cast => cast.Role.Order)
+            .ThenBy(cast => cast.Id)
+            .Select(AsRole)
+            .EachOnce(PersonRows.NoLimit, ct);
+    }
+
+    /// <summary>The first <paramref name="count"/> makers of each title, each once: of the movies, then of the shows.</summary>
+    public static async Task<List<PersonRow>> FirstOfEachTitle(
+        this IQueryable<Crew> crews,
+        int count,
+        CancellationToken ct
+    )
+    {
+        List<int> first = await crews
+            .Select(crew => new Seat
+            {
+                Id = crew.Id,
+                MovieId = crew.MovieId,
+                TvId = crew.TvId,
                 Order = crew.Job.Order,
-            });
+            })
+            .FirstSeats(count, ct);
+
+        return await crews
+            .Where(crew => first.Contains(crew.Id))
+            .OrderBy(crew => crew.MovieId == null)
+            .ThenBy(crew => crew.MovieId)
+            .ThenBy(crew => crew.TvId)
+            .ThenBy(crew => crew.Job.Order)
+            .ThenBy(crew => crew.Id)
+            .Select(AsJob)
+            .EachOnce(PersonRows.NoLimit, ct);
+    }
+
+    /// <summary>One credit of a title, as much of it as its place in the title needs.</summary>
+    private sealed class Seat
+    {
+        public int Id { get; init; }
+        public int? MovieId { get; init; }
+        public int? TvId { get; init; }
+        public int? Order { get; init; }
+    }
+
+    // SQLite has no form for "the first of each group" here, so the places are read and cut in memory.
+    private static async Task<List<int>> FirstSeats(
+        this IQueryable<Seat> seats,
+        int count,
+        CancellationToken ct
+    ) =>
+        [
+            .. (await seats.ToListAsync(ct))
+                .GroupBy(seat => (seat.MovieId, seat.TvId))
+                .SelectMany(title =>
+                    title.OrderBy(seat => seat.Order).ThenBy(seat => seat.Id).Take(count)
+                )
+                .Select(seat => seat.Id),
+        ];
 
     /// <summary>The credits as a row of people, each once.</summary>
     public static async Task<List<PersonRow>> EachOnce(

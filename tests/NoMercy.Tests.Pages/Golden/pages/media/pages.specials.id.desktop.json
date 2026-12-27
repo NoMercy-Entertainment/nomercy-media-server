@@ -354,23 +354,23 @@
               {
                 "component": "NMCard",
                 "props": {
-                  "link": "/person/7001",
-                  "title": "Ann Placeholder",
-                  "kind": "person",
-                  "id": "/pages/specials/<id-1>/Cast#NMCarousel/NMCard:person/7001",
-                  "shows": "person/7001",
-                  "target": "/pages/specials/<id-1>/Cast?only=person%2F7001"
-                }
-              },
-              {
-                "component": "NMCard",
-                "props": {
                   "link": "/person/7002",
                   "title": "Bob Placeholder",
                   "kind": "person",
                   "id": "/pages/specials/<id-1>/Cast#NMCarousel/NMCard:person/7002",
                   "shows": "person/7002",
                   "target": "/pages/specials/<id-1>/Cast?only=person%2F7002"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7001",
+                  "title": "Ann Placeholder",
+                  "kind": "person",
+                  "id": "/pages/specials/<id-1>/Cast#NMCarousel/NMCard:person/7001",
+                  "shows": "person/7001",
+                  "target": "/pages/specials/<id-1>/Cast?only=person%2F7001"
                 }
               }
             ],

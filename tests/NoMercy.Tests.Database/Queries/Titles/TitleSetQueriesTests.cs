@@ -13,8 +13,10 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -31,6 +33,9 @@ public class TitleSetQueriesTests
 
     // The first show of the budget database, with its first episode.
     private const int EpisodeId = 20010;
+    private const int ShowId = 2001;
+
+    private const int PeoplePerTitle = 15;
 
     private static readonly Ulid SpecialId = Ulid.Parse("01JZ00000000000000000000C1");
 
@@ -58,6 +63,67 @@ public class TitleSetQueriesTests
         SeedCollection(context);
         SeedSpecial(context);
         SeedPosters(context);
+        SeedPeople(context);
+    }
+
+    // The late film has 16 people and is stored first; its lead has another part in the early film and in the show.
+    private static void SeedPeople(MediaContext context)
+    {
+        for (int id = 1; id <= PeoplePerTitle + 1; id++)
+            context.People.Add(new() { Id = id, Name = $"Person {id:D2}" });
+
+        for (int id = 1; id <= PeoplePerTitle + 1; id++)
+            AddRole(context, id, person: id, order: id, movie: Late);
+
+        AddRole(context, 101, person: PeoplePerTitle, order: 1, movie: Early);
+        AddRole(context, 102, person: 1, order: 0, show: ShowId);
+    }
+
+    private static void AddRole(
+        MediaContext context,
+        int id,
+        int person,
+        int order,
+        int? movie = null,
+        int? show = null
+    ) =>
+        context.AddRange(
+            new Role
+            {
+                Id = id,
+                Character = $"Part {id}",
+                Order = order,
+                CreditId = $"r{id}",
+            },
+            new Cast
+            {
+                Id = id,
+                PersonId = person,
+                MovieId = movie,
+                TvId = show,
+                RoleId = id,
+                CreditId = $"r{id}",
+            }
+        );
+
+    [Fact]
+    public async Task SpecialCast_IsTheFirstFifteenOfEachTitle_WithTheirPartInTheFirstTitle()
+    {
+        List<PersonRow> cast = await Specials().Cast($"{SpecialId}", default);
+
+        Assert.Equal(
+            Enumerable.Range(1, PeoplePerTitle).Select(id => (id, $"Part {id}")),
+            cast.Select(person => (person.Id, person.Credit!))
+        );
+    }
+
+    [Fact]
+    public async Task CollectionCast_WithTheSamePlaceInTwoFilms_NamesTheOneOfTheEarlierFilmFirst()
+    {
+        List<PersonRow> cast = await Collections().Cast($"{CollectionId}", default);
+
+        Assert.Equal([PeoplePerTitle, 1, 2], cast.Take(3).Select(person => person.Id));
+        Assert.Equal(PeoplePerTitle + 1, cast.Count);
     }
 
     private static void SeedCollection(MediaContext context) =>
@@ -167,13 +233,7 @@ public class TitleSetQueriesTests
         List<TitlePicture> best = await Specials().Images($"{SpecialId}", "poster", default);
 
         Assert.Equal(
-            [
-                "/late-3.jpg",
-                "/late-2.jpg",
-                "/late-1.jpg",
-                $"/x-{Early}.jpg",
-                $"/x-{Late}.jpg",
-            ],
+            ["/late-3.jpg", "/late-2.jpg", "/late-1.jpg", $"/x-{Early}.jpg", $"/x-{Late}.jpg"],
             all.Select(picture => picture.FilePath)
         );
         Assert.Equal(["/late-3.jpg", "/late-2.jpg"], best.Select(picture => picture.FilePath));

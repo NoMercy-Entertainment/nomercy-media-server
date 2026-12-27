@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Models.People;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Viewers;
@@ -27,6 +28,9 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
 
     /// <summary>How many posters, and how many backdrops, each title of the set gives.</summary>
     protected abstract int PicturesPerTitle { get; }
+
+    /// <summary>How many of the cast, and how many of the crew, each title of the set gives; null is all of them.</summary>
+    protected virtual int? PeoplePerTitle => null;
 
     /// <summary>Whether today's page shows the average length of a title, not the total.</summary>
     protected virtual bool AveragesLength => false;
@@ -53,12 +57,17 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
         Read(
             id,
             (context, set) =>
-                context
-                    .Casts.Where(cast =>
-                        set.MovieIds.Contains(cast.MovieId) || set.ShowIds.Contains(cast.TvId)
-                    )
-                    .ByRole()
-                    .EachOnce(PersonRows.NoLimit, ct),
+            {
+                IQueryable<Cast> casts = context.Casts.Where(cast =>
+                    set.MovieIds.Contains(cast.MovieId) || set.ShowIds.Contains(cast.TvId)
+                );
+
+                return PeoplePerTitle switch
+                {
+                    null => casts.ByRole().EachOnce(PersonRows.NoLimit, ct),
+                    { } count => casts.FirstOfEachTitle(count, ct),
+                };
+            },
             ct
         );
 
@@ -67,12 +76,17 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
         Read(
             id,
             (context, set) =>
-                context
-                    .Crews.Where(crew =>
-                        set.MovieIds.Contains(crew.MovieId) || set.ShowIds.Contains(crew.TvId)
-                    )
-                    .ByJob()
-                    .EachOnce(PersonRows.NoLimit, ct),
+            {
+                IQueryable<Crew> crews = context.Crews.Where(crew =>
+                    set.MovieIds.Contains(crew.MovieId) || set.ShowIds.Contains(crew.TvId)
+                );
+
+                return PeoplePerTitle switch
+                {
+                    null => crews.ByJob().EachOnce(PersonRows.NoLimit, ct),
+                    { } count => crews.FirstOfEachTitle(count, ct),
+                };
+            },
             ct
         );
 
