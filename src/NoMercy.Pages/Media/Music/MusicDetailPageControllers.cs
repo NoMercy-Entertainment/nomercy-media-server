@@ -32,8 +32,6 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
 
     protected Guid UserId => ClientInfo.Account.UserId();
 
-    protected bool OnHandheld => MusicListActions.IsHandheld(ClientInfo.Device.Screen);
-
     // An id that is no Guid names nothing, as the empty Guid does.
     protected static Guid IdOf(string id) =>
         Guid.TryParse(id, out Guid parsed) switch
@@ -119,7 +117,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
             ListOf(IdOf(id)),
             await HeadRow(IdOf(id)),
             await Lines(IdOf(id)),
-            OnHandheld
+            IsHandScreen
         );
 
     [Slot(Order = AbovePageSlots)]
@@ -204,7 +202,7 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
             MusicTrackList.Favorites(UserId),
             head: null,
             await Queries.LikedTracks(UserId, Aborted),
-            OnHandheld
+            IsHandScreen
         );
 
     [Slot]

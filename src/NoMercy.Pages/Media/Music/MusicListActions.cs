@@ -31,8 +31,6 @@ public static class MusicListActions
 
     public const string UnfavoriteTitle = "components.buttons.unfavorite";
 
-    public static bool IsHandheld(Screen screen) => screen is Screen.Phone or Screen.Tablet;
-
     /// <summary>The buttons of the list: play from the first track, share, and like and add where a list has them.</summary>
     /// <remarks>A phone and a tablet have no share and no add, as today's app.</remarks>
     public static UiAction?[] Of(

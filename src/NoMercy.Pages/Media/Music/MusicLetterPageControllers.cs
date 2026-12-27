@@ -92,10 +92,8 @@ public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPag
 {
     public const string NoContentTitle = "music.no_content";
 
-    private bool OnHandheld => MusicListActions.IsHandheld(ClientInfo.Device.Screen);
-
     // Today's app says one line on an empty list; the other screens keep the empty grid.
-    protected override bool IsBlankWhenEmpty => !OnHandheld;
+    protected override bool IsBlankWhenEmpty => !IsHandScreen;
 
     protected override NMEmptyState EmptyList() =>
         new NMEmptyState().WithTitle(NoContentTitle).WithIcon("library");
