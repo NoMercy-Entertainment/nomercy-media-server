@@ -32,6 +32,15 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
 
     protected override string GridId => "genres";
 
+    protected override string? TabsRoute => "/genres";
+
+    protected override string? HandEmptyTitle => NoTitlesTitle;
+
+    protected override bool HasLetterIndex => true;
+
+    protected override async Task<PageLetters?> LettersOn(string? id) =>
+        await LettersOfRows("/genres", row => row.Name);
+
     protected override Task<List<GenreListRow>> All() =>
         genres.Listed(ClientInfo.Language, Aborted);
 
@@ -78,6 +87,15 @@ public abstract class AnimeGroupsPage(AnimeGroupQueries groups) : ListGridPage<A
 {
     protected abstract AnimeGroupKind Kind { get; }
 
+    protected abstract string AppRoute { get; }
+
+    protected override string? TabsRoute => AppRoute;
+
+    protected override bool HasLetterIndex => true;
+
+    protected override async Task<PageLetters?> LettersOn(string? id) =>
+        await LettersOfRows(AppRoute, row => PageGroup.From(row).Title);
+
     // Today's anime group lists show nothing while they hold nothing.
     protected override bool IsBlankWhenEmpty => true;
 
@@ -95,6 +113,7 @@ public class AnimeThemesPageController(AnimeGroupQueries groups) : AnimeGroupsPa
 {
     protected override string GridId => "anime-themes";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Theme;
+    protected override string AppRoute => "/anime/themes";
 }
 
 /// <summary>The anime demographics as a Rune page, beside today's GET /anime/demographics.</summary>
@@ -104,6 +123,7 @@ public class AnimeDemographicsPageController(AnimeGroupQueries groups) : AnimeGr
 {
     protected override string GridId => "anime-demographics";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Demographic;
+    protected override string AppRoute => "/anime/demographics";
 }
 
 /// <summary>The anime seasons as a Rune page, beside today's GET /anime/seasons.</summary>
@@ -113,4 +133,5 @@ public class AnimeSeasonsPageController(AnimeGroupQueries groups) : AnimeGroupsP
 {
     protected override string GridId => "anime-seasons";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Season;
+    protected override string AppRoute => "/anime/seasons";
 }

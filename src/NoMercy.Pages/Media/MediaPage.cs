@@ -13,7 +13,9 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Authorization;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Frame;
 using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 
@@ -44,6 +46,39 @@ public abstract class MediaPage : PageController
     {
         if (!string.IsNullOrEmpty(name))
             OwnTitle = Words.Verbatim(name);
+    }
+
+    /// <summary>The icon name that makes an empty state draw no figure.</summary>
+    public const string NoIcon = "none";
+
+    /// <summary>True on the screens today's phone app draws: a phone and a tablet.</summary>
+    protected bool IsHandScreen => ClientInfo.Device.Screen is Screen.Phone or Screen.Tablet;
+
+    /// <summary>Today a phone and a tablet write an empty page as one line, with no figure.</summary>
+    protected static NMEmptyState TitleOnly(Text title) =>
+        new NMEmptyState().WithTitle(title).WithIcon(NoIcon);
+
+    /// <summary>The pills above a library page on a phone and a tablet: the frame's library section.</summary>
+    protected async Task<NMSectionTabs> LibraryTabs(IFrameFacts frame, string active)
+    {
+        FrameFacts facts = await frame.ReadAsync(
+            ClientInfo.Account.UserId(),
+            ClientInfo.Language,
+            Aborted
+        );
+        List<TabItem> tabs =
+        [
+            .. AppFrame
+                .LibraryEntries(facts)
+                .Select(entry => new TabItem
+                {
+                    Label = entry.Title,
+                    Link = entry.Route,
+                    Icon = entry.Icon,
+                }),
+        ];
+
+        return new NMSectionTabs().WithItems(tabs).WithActive(active).WithAriaLabel("nav.libraries");
     }
 
     /// <summary>The title line of a page.</summary>

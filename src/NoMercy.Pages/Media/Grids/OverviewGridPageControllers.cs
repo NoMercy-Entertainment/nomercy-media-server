@@ -30,13 +30,29 @@ public abstract class OverviewGridPage(OverviewQueries overview) : OffsetGridPag
 
     protected abstract Task<List<OverviewCardRow>> Part(int skip, int take);
 
+    protected abstract string AppRoute { get; }
+
+    protected override string? TabsRoute => AppRoute;
+
+    protected override string? HandEmptyTitle => NoTitlesTitle;
+
+    protected override bool HasLetterIndex => true;
+
+    protected override async Task<PageLetters?> LettersOn(string? id) =>
+        new(
+            AppRoute,
+            (await Whole<OverviewCardRow>(Part))
+                .Select(PageCard.From)
+                .Select(card => LetterIndexes.LetterOf(card.TitleSort, card.Title))
+        );
+
     [Slot]
     [UpdateOn<Library>]
     public Task<NMGrid?> Grid(string? after = null) => GridOf(GridId, after, Part, Card);
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(NothingTitle, NothingMessage)]
+    [Words(NothingTitle, NothingMessage, NoTitlesTitle)]
     public Task<NMEmptyState?> NothingToShow() => NothingOf<OverviewCardRow>(Part);
 
     protected static NMCard Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
@@ -49,6 +65,8 @@ public class CollectionsPageController(OverviewQueries overview) : OverviewGridP
 {
     protected override string GridId => "collections";
 
+    protected override string AppRoute => "/collection";
+
     protected override Task<List<OverviewCardRow>> Part(int skip, int take) =>
         Overview.Collections(ClientInfo.Language, skip, take, Aborted);
 }
@@ -59,6 +77,8 @@ public class CollectionsPageController(OverviewQueries overview) : OverviewGridP
 public class SpecialsPageController(OverviewQueries overview) : OverviewGridPage(overview)
 {
     protected override string GridId => "specials";
+
+    protected override string AppRoute => "/specials";
 
     protected override Task<List<OverviewCardRow>> Part(int skip, int take) =>
         Overview.Specials(skip, take, Aborted);
@@ -73,7 +93,25 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
     public const string EmptyTitle = "library.base.no_favorites_yet";
     public const string EmptyMessage = "library.base.no_favorites_yet_message";
 
+    private const string Route = "/favorites";
+
+    protected override string? TabsRoute => Route;
+
+    protected override string? HandEmptyTitle => EmptyTitle;
+
+    protected override bool HasLetterIndex => true;
+
+    protected override async Task<PageLetters?> LettersOn(string? id) =>
+        new(
+            Route,
+            (await Whole(Rows())).Select(card =>
+                LetterIndexes.LetterOf(card.TitleSort, card.Title)
+            )
+        );
+
+    // Today's phone writes no title above its favorites.
     [Slot]
+    [ShowFor(Screen.Desktop, Screen.Tv, Screen.Cast)]
     [UpdateOn(When.PageLoad)]
     [Words(PageTitle)]
     public NMPageTitle Title() => TitleOf(PageTitle);

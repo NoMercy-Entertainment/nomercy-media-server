@@ -26,6 +26,15 @@ public class GenrePageController(TitleListQueries lists) : SubjectGridPage
 {
     protected override string GridId => "genre-items";
 
+    protected override string? TabsRoute => "/genres";
+
+    protected override string? HandEmptyTitle => NoTitlesTitle;
+
+    protected override bool HasLetterIndex => true;
+
+    protected override async Task<PageLetters?> LettersOn(string? id) =>
+        await LettersOfTitles($"/genres/{id}", id ?? string.Empty);
+
     protected override Task<List<TitleCardRow>> All(string id) =>
         lists.OfGenre(NumberOf(id), ClientInfo.Language, Aborted);
 }
@@ -34,6 +43,17 @@ public class GenrePageController(TitleListQueries lists) : SubjectGridPage
 public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : SubjectGridPage
 {
     protected abstract AnimeGroupKind Kind { get; }
+
+    protected abstract string ListRoute { get; }
+
+    protected override string? TabsRoute => ListRoute;
+
+    protected override string? HandEmptyTitle => NoTitlesTitle;
+
+    protected override bool HasLetterIndex => true;
+
+    protected override async Task<PageLetters?> LettersOn(string? id) =>
+        await LettersOfTitles($"{ListRoute}/{id}", id ?? string.Empty);
 
     protected override Task<List<TitleCardRow>> All(string id) =>
         lists.OfAnimeGroup(Kind, NumberOf(id), ClientInfo.Language, Aborted);
@@ -46,6 +66,7 @@ public class AnimeThemePageController(TitleListQueries lists) : AnimeGroupTitles
 {
     protected override string GridId => "anime-theme-items";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Theme;
+    protected override string ListRoute => "/anime/themes";
 }
 
 /// <summary>One anime demographic as a Rune page, beside today's GET /anime/demographics/{id}.</summary>
@@ -55,6 +76,7 @@ public class AnimeDemographicPageController(TitleListQueries lists) : AnimeGroup
 {
     protected override string GridId => "anime-demographic-items";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Demographic;
+    protected override string ListRoute => "/anime/demographics";
 }
 
 /// <summary>One anime season as a Rune page, beside today's GET /anime/seasons/{id}.</summary>
@@ -64,6 +86,7 @@ public class AnimeSeasonPageController(TitleListQueries lists) : AnimeGroupTitle
 {
     protected override string GridId => "anime-season-items";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Season;
+    protected override string ListRoute => "/anime/seasons";
 }
 
 /// <summary>The movies of one collection as a Rune page, beside the parts row of GET /collection/{id}.</summary>

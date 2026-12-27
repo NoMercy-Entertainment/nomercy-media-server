@@ -17,6 +17,7 @@ using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Pages.Frame;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Rune;
@@ -30,17 +31,27 @@ namespace NoMercy.Pages.Media.Libraries;
 /// </summary>
 [Tags("Media Libraries")]
 [Page("pages/libraries/{libraryId}/letter/{letter}")]
-public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
+public class LibraryLetterPageController(LibraryQueries libraries, IFrameFacts frame) : MediaPage
 {
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet)]
+    [UpdateOn<Library>]
+    [Words("nav.libraries")]
+    public Task<NMSectionTabs> Tabs(Ulid libraryId) =>
+        LibraryTabs(frame, $"/libraries/{libraryId}");
+
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
-    public async Task<NMLetterIndex> Index(Ulid libraryId, string letter) =>
-        LetterIndexes.Of(
-            $"/libraries/{libraryId}",
-            await libraries.Letters(libraryId, Aborted),
-            letter
-        );
+    public async Task<NMLetterIndex> Index(Ulid libraryId, string letter)
+    {
+        // Today a phone keeps every letter of a letter page live: it is the way to the others.
+        IReadOnlyCollection<string> held = IsHandScreen
+            ? AlphaBucket.Buckets
+            : await libraries.Letters(libraryId, Aborted);
+
+        return LetterIndexes.Of($"/libraries/{libraryId}", held, letter);
+    }
 
     // The grid of today's letter route. The letter is its title: data, so it is not translated.
     [Slot]
