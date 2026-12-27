@@ -68,9 +68,10 @@ public static class TitleSetView
         Screen screen
     ) =>
         [
-            NMFacts.From(HeroFactsOf(card, facts)),
+            NMFacts.From(HeroFactsOf(card, facts, screen)),
             NMOverview.From(card.Overview),
             GenresOf(facts, screen),
+            KeywordsOf(facts, screen),
             screen switch
             {
                 Screen.Desktop => NMCredit.From(InfoHeroView.CreditLine),
@@ -81,22 +82,32 @@ public static class TitleSetView
     // Today's desktop page of a set shows its genres as chips; the other screens as a titled row.
     private static NMTags? GenresOf(TitleSetFacts facts, Screen screen)
     {
-        NMTags? genres = NMTags.From(
-            new TagList(TagKind.Genre, [.. facts.Genres.Select(genre => genre.ToTag())])
-        );
-
         return screen switch
         {
-            Screen.Desktop => genres?.WithLayout(TagsLayout.Chips),
-            _ => genres,
+            Screen.Desktop => NMTags
+                .From(new TagList(TagKind.Genre, [.. facts.Genres.Select(HeroParts.ToTag)]))
+                .WithLayout(TagsLayout.Chips),
+            _ => NMTags.From(
+                new TagList(TagKind.Genre, [.. facts.Genres.Select(HeroParts.ToGenreLink)])
+            ),
         };
     }
 
+    // Today's phone app lists the keywords under the genres; the desktop page of a set has none.
+    private static NMTags? KeywordsOf(TitleSetFacts facts, Screen screen) =>
+        screen switch
+        {
+            Screen.Phone or Screen.Tablet => NMTags.From(
+                new TagList(TagKind.Keyword, [.. facts.Keywords.Select(HeroParts.ToTag)])
+            ),
+            _ => null,
+        };
+
     // Today's pages show no vote of a set; 0 is "no vote" and draws nothing.
-    private static HeroFacts HeroFactsOf(PageCard card, TitleSetFacts facts) =>
+    private static HeroFacts HeroFactsOf(PageCard card, TitleSetFacts facts, Screen screen) =>
         new(
             Year: facts.FirstYear ?? 0,
-            DurationSeconds: facts.DurationSeconds,
+            DurationSeconds: screen == Screen.Desktop ? facts.DurationSeconds : facts.AppSeconds,
             VoteAverage: 0,
             Certification: facts.Certification,
             Have: card.HaveItems,

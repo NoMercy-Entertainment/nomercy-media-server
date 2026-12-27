@@ -91,8 +91,54 @@ public class CollectionHeadPageTests
     {
         NMInfoHero? hero = await Page(screen: screen).InfoHero(CollectionId.ToString());
 
-        NMTags genres = Assert.Single(hero!.Info.Select(item => item.Props).OfType<NMTags>());
+        NMTags genres = Assert.Single(
+            hero!.Info.Select(item => item.Props).OfType<NMTags>(),
+            tags => tags.Kind == "genre"
+        );
         Assert.Equal(layout, genres.Layout);
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, true)]
+    [InlineData(Screen.Desktop, false)]
+    public async Task InfoHero_LinksEachGenreOnThePhoneAlone(Screen screen, bool linked)
+    {
+        NMInfoHero? hero = await Page(screen: screen).InfoHero(CollectionId.ToString());
+
+        NMTags genres = Assert.Single(
+            hero!.Info.Select(item => item.Props).OfType<NMTags>(),
+            tags => tags.Kind == "genre"
+        );
+        Assert.NotEmpty(genres.Items!);
+        Assert.All(
+            genres.Items!,
+            tag => Assert.Equal(linked ? $"/genres/{tag.Id}" : null, tag.Link)
+        );
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, 1)]
+    [InlineData(Screen.Desktop, 0)]
+    public async Task InfoHero_ListsTheKeywordsOnThePhoneAlone(Screen screen, int lists)
+    {
+        NMInfoHero? hero = await Page(screen: screen).InfoHero(CollectionId.ToString());
+
+        Assert.Equal(
+            lists,
+            hero!.Info.Select(item => item.Props)
+                .OfType<NMTags>()
+                .Count(tags => tags.Kind == "keyword")
+        );
+    }
+
+    [Fact]
+    public async Task Titles_OnAPhone_AreARowInsteadOfAGrid()
+    {
+        CollectionPageController page = Page(screen: Screen.Phone);
+        string id = CollectionId.ToString();
+
+        Assert.Null(await page.Grid(id));
+        Assert.Equal(2, (await page.Titles(id))!.Items.Count());
     }
 
     [Fact]

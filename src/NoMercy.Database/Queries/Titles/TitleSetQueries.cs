@@ -28,6 +28,9 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
     /// <summary>How many posters, and how many backdrops, each title of the set gives.</summary>
     protected abstract int PicturesPerTitle { get; }
 
+    /// <summary>Whether today's page shows the average length of a title, not the total.</summary>
+    protected virtual bool AveragesLength => false;
+
     protected Viewer Viewer => contexts.Viewer;
 
     /// <summary>The set with this id; null when the text is no id of its kind.</summary>
@@ -107,7 +110,13 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
 
         return new(
             card,
-            await TitleSetFactsRead.Read(context, set, new RatingRules(Viewer.Country), ct),
+            await TitleSetFactsRead.Read(
+                context,
+                set,
+                new RatingRules(Viewer.Country),
+                AveragesLength,
+                ct
+            ),
             await set.Likes.ContainsAsync(Viewer.UserId, ct),
             await set.Watchers.ContainsAsync(Viewer.UserId, ct)
         );

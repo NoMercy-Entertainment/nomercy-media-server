@@ -23,6 +23,7 @@ internal static class TitleSetFactsRead
         MediaContext context,
         TitleSet set,
         RatingRules rules,
+        bool averagesLength,
         CancellationToken ct
     )
     {
@@ -34,19 +35,34 @@ internal static class TitleSetFactsRead
         List<string?> episodes = await EpisodeDurations(set).ToListAsync(ct);
         List<int?> years = [.. titles.Select(title => title.Date?.Year)];
 
+        int total =
+            titles.Sum(title => title.Minutes) * SecondsPerMinute
+            + episodes.Sum(duration => duration.ToSeconds());
+        int average = averagesLength ? AverageSeconds(titles) : 0;
+
         return new(
             FirstYear: years.Min(),
             LastYear: years.Max(),
-            DurationSeconds: titles.Sum(title => title.Minutes) * SecondsPerMinute
-                + episodes.Sum(duration => duration.ToSeconds()),
+            DurationSeconds: total,
+            AppSeconds: average > 0 ? average : total,
             Certification: titles
                 .Where(title => !string.IsNullOrEmpty(title.Rating))
                 .OrderBy(title => title.Date ?? DateTime.MaxValue)
                 .Select(title => title.Rating)
                 .FirstOrDefault(),
-            Genres: await TitleHeadLists.Listed(Genres(context, set), ct)
+            Genres: await TitleHeadLists.Listed(Genres(context, set), ct),
+            Keywords: await Keywords(context, set).AsNoTracking().ToListAsync(ct)
         );
     }
+
+    // As today's collection route counts a movie: its newest file, else its listed runtime.
+    private static int AverageSeconds(List<TitlePart> titles) =>
+        titles.Count == 0
+            ? 0
+            : (int)
+                titles.Average(title =>
+                    title.File?.ToSeconds() ?? title.Minutes * SecondsPerMinute
+                );
 
     private static IQueryable<TitlePart> Movies(
         MediaContext context,
@@ -57,6 +73,10 @@ internal static class TitleSetFactsRead
         {
             Date = movie.ReleaseDate,
             Minutes = movie.Runtime ?? 0,
+            File = movie
+                .VideoFiles.OrderByDescending(file => file.Id)
+                .Select(file => file.Duration)
+                .FirstOrDefault(),
             Rating = context
                 .CertificationMovie.Where(link => link.MovieId == movie.Id)
                 .Select(link => link.Certification)
@@ -110,9 +130,29 @@ internal static class TitleSetFactsRead
             .Select(genre => new HeadTag(genre.Id, genre.Name, null));
     }
 
+    private static IQueryable<HeadTag> Keywords(MediaContext context, TitleSet set)
+    {
+        IQueryable<int> movies = set.Movies.Select(movie => movie.Id);
+        IQueryable<int> shows = set.Shows.Select(show => show.Id);
+        IQueryable<int> ofMovies = context
+            .KeywordMovie.Where(link => movies.Contains(link.MovieId))
+            .Select(link => link.KeywordId);
+        IQueryable<int> ofShows = context
+            .KeywordTv.Where(link => shows.Contains(link.TvId))
+            .Select(link => link.KeywordId);
+
+        return context
+            .Keywords.Where(keyword =>
+                ofMovies.Contains(keyword.Id) || ofShows.Contains(keyword.Id)
+            )
+            .OrderBy(keyword => keyword.Name)
+            .Select(keyword => new HeadTag(keyword.Id, keyword.Name, null));
+    }
+
     private sealed class TitlePart
     {
         public DateTime? Date { get; init; }
+        public string? File { get; init; }
         public int Minutes { get; init; }
         public string? Rating { get; init; }
     }
