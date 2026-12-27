@@ -153,19 +153,14 @@ public sealed record PageCard
             TitleSort = row.TitleSort ?? string.Empty,
         };
 
-    // A continue card opens the player of its title, on the episode a show continues on.
+    // A continue card opens the player of its title; the player goes on where the viewer stopped.
     public static PageCard From(ContinueRow row) =>
         Faced(
             row,
             kind: row.Kind,
             id: row.Id,
             title: CardTitle(row.Kind, row.Title),
-            link: row.StartsOn switch
-            {
-                { } start =>
-                    $"/{row.Kind}/{row.Id}/watch?season={start.Season}&episode={start.Episode}",
-                null => $"/{row.Kind}/{row.Id}/watch",
-            }
+            link: $"/{row.Kind}/{row.Id}/watch"
         );
 }
 

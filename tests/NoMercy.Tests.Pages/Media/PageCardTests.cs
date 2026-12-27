@@ -164,7 +164,7 @@ public class PageCardTests
     }
 
     [Fact]
-    public void A_continue_card_of_a_show_names_the_episode_it_starts_on()
+    public void A_continue_card_opens_the_title_and_names_no_episode()
     {
         ContinueRow row = new()
         {
@@ -176,6 +176,6 @@ public class PageCardTests
             StartsOn = new(2, 5),
         };
 
-        PageCard.From(row).Link.Should().Be("/tv/12/watch?season=2&episode=5");
+        PageCard.From(row).Link.Should().Be("/tv/12/watch");
     }
 }
