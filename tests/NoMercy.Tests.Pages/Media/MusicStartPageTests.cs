@@ -175,11 +175,7 @@ public class MusicStartPageTests
     public void TheRecentlyPlayedRow_IsNotOnTheScreensTodayShowsNone(Screen screen, bool shown) =>
         Assert.Equal(
             shown,
-            LibrariesPageSlotTests.Fits(
-                typeof(MusicStartPageController),
-                "RecentlyPlayed",
-                screen
-            )
+            LibrariesPageSlotTests.Fits(typeof(MusicStartPageController), "RecentlyPlayed", screen)
         );
 
     // Today the web app asks without "version=lolomo" and gets them; the kmp app asks with it and gets none.

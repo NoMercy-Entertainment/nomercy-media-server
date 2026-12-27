@@ -38,11 +38,7 @@ public static partial class AppFrame
         Screen screen
     )
     {
-        List<FrameSection> sections =
-        [
-            Main(facts, screen),
-            Library(facts),
-        ];
+        List<FrameSection> sections = [Main(facts, screen), Library(facts)];
 
         if (HasMusic(facts))
             sections.Add(Music(facts));

@@ -185,7 +185,8 @@ public sealed class ContinueQueries(ViewerContexts contexts)
                     .ThenByDescending(episode => episode.EpisodeNumber)
                     .Select(episode => (int?)episode.Id)
                     .FirstOrDefault(),
-                NewestFileId = row.VideoFile.Episode!.VideoFiles.OrderByDescending(file => file.Id)
+                NewestFileId = row
+                    .VideoFile.Episode!.VideoFiles.OrderByDescending(file => file.Id)
                     .Select(file => (Ulid?)file.Id)
                     .FirstOrDefault(),
             })
@@ -239,6 +240,10 @@ public sealed class ContinueQueries(ViewerContexts contexts)
     internal static readonly Expression<Func<Movie, bool>> MovieCanPlay = movie =>
         movie.VideoFiles.Any(file => file.Folder != null);
 
+    // Above ShowCanPlay, which reads it: fields are set in the order of the file.
+    private static readonly Expression<Func<Episode, bool>> HasPlayableFile = episode =>
+        episode.SeasonNumber > 0 && episode.VideoFiles.AsQueryable().Any(EpisodeBricks.IsPlaced);
+
     internal static readonly Expression<Func<Tv, bool>> ShowCanPlay = show =>
         show.Episodes.AsQueryable().Any(HasPlayableFile);
 
@@ -258,9 +263,6 @@ public sealed class ContinueQueries(ViewerContexts contexts)
                 .Compose(ParameterSwap.Compose(pick, source), TitleCards.PlainCard)
                 .Played()
         );
-
-    private static readonly Expression<Func<Episode, bool>> HasPlayableFile = episode =>
-        episode.SeasonNumber > 0 && episode.VideoFiles.AsQueryable().Any(EpisodeBricks.IsPlaced);
 
     private static IQueryable<TitleCardRow> Shows(IQueryable<UserData> mine) =>
         Cards(ShowsOf(mine), row => row.Tv!, CardSources.Show);

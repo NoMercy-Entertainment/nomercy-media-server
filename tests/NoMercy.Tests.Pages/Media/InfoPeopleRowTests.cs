@@ -189,11 +189,7 @@ public sealed class InfoPeopleRowTests : IDisposable
         List<NMCard> cards = Cards(await InfoPages.On(_database).Crew(MovieKind, Film));
 
         Assert.Equal(
-            [
-                ("Dee Director", "Director"),
-                ("Wim Writer", "Writer"),
-                ("Art Grip", "Grip"),
-            ],
+            [("Dee Director", "Director"), ("Wim Writer", "Writer"), ("Art Grip", "Grip")],
             cards.Select(card => (card.Title, card.Subtitle?.Key))
         );
     }
@@ -246,10 +242,7 @@ public sealed class InfoPeopleRowTests : IDisposable
 
         Assert.Equal("info.writer_and_director", row!.Title!.Key);
         Assert.Equal(
-            [
-                ("Wim Writer", "Writer"),
-                ("Dee Director", "Director"),
-            ],
+            [("Wim Writer", "Writer"), ("Dee Director", "Director")],
             Cards(row).Select(card => (card.Title, card.Subtitle?.Key))
         );
     }

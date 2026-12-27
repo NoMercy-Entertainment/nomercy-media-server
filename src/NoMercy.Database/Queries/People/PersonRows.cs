@@ -36,7 +36,10 @@ public static class PersonRows
         IOrderedEnumerable<PersonRow> sorted = order switch
         {
             PeopleOrder.Role => pictured.ThenBy(person => person.Order ?? 0),
-            PeopleOrder.Picture => pictured.ThenBy(person => person.Profile, StringComparer.Ordinal),
+            PeopleOrder.Picture => pictured.ThenBy(
+                person => person.Profile,
+                StringComparer.Ordinal
+            ),
             PeopleOrder.Name => pictured.ThenBy(person => person.Name, StringComparer.Ordinal),
             PeopleOrder.RoleThenName => pictured
                 .ThenBy(person => person.Order ?? int.MaxValue)

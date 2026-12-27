@@ -195,23 +195,12 @@ public class PersonHeroViewTests
     }
 
     [Fact]
-    public void Work_InTheHandKeepsTodaysRoomAtTheSides()
+    public void Work_InTheHandKeepsRoomBesideTheListsAndNoneBesideTheCards()
     {
-        static ContainerProperties Sides(int side) =>
-            new()
-            {
-                HorizontalPadding = side,
-                VerticalPadding = 0,
-                Spacing = 0,
-            };
+        IComponent[] parts = [.. Work(Screen.Phone).Items.Select(item => item.Props)];
 
-        Assert.Equal(
-            [Sides(16), Sides(18)],
-            Work(Screen.Phone)
-                .Items.Select(item => item.Props)
-                .OfType<NMContainer>()
-                .Select(part => part.Properties)
-        );
+        Assert.IsType<NMCarousel>(parts[0]);
+        Assert.Equal(18, Assert.IsType<NMContainer>(parts[1]).Properties?.HorizontalPadding);
     }
 
     [Theory]

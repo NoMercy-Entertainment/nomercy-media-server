@@ -23,17 +23,10 @@ public sealed class HomeRowChainTests
     [Fact]
     public async Task The_rows_form_a_circle_through_the_continue_row()
     {
-        HomePageController page = HomePageSlotTests.PageFor(
-            Screen.Desktop,
-            PageDatabases.Liker
-        );
+        HomePageController page = HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.Liker);
 
         NMCarousel first = await page.ContinueWatching();
-        List<NMCarousel> rows =
-        [
-            .. await page.LatestInLibraries(),
-            .. await page.Genres(),
-        ];
+        List<NMCarousel> rows = [.. await page.LatestInLibraries(), .. await page.Genres()];
 
         // A row's own id is set when the page is written, so the links are checked by the names.
         Assert.StartsWith("library_", first.NextId);
@@ -49,11 +42,7 @@ public sealed class HomeRowChainTests
     {
         HomePageController page = HomePageSlotTests.PageFor(Screen.Desktop);
 
-        List<NMCarousel> rows =
-        [
-            .. await page.LatestInLibraries(),
-            .. await page.Genres(),
-        ];
+        List<NMCarousel> rows = [.. await page.LatestInLibraries(), .. await page.Genres()];
 
         Assert.Null(rows[0].PreviousId);
         Assert.Null(rows[^1].NextId);

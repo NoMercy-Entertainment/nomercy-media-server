@@ -158,9 +158,8 @@ public class InfoHeroBaselineTests
 
         NMInfoHero? hero = await page.InfoHero(TvKind, $"{InfoBaselineCatalog.ShowId}");
 
-        Assert.DoesNotContain(
-            Assert.IsType<NMInfoHero>(hero).Actions!,
-            action => action.Id == "manage"
+        Assert.DoesNotContain(Assert.IsType<NMInfoHero>(hero).Actions!, action =>
+            action.Id == "manage"
         );
     }
 
@@ -337,10 +336,7 @@ public class InfoHeroBaselineTests
 
         Assert.Equal("play", trailer.Kind);
         Assert.Equal(
-            [
-                new MediaSource("tmdb", "movie/601"),
-                new MediaSource("youtube", "yt601"),
-            ],
+            [new MediaSource("tmdb", "movie/601"), new MediaSource("youtube", "yt601")],
             trailer.Sources
         );
     }

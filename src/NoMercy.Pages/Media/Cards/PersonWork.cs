@@ -22,29 +22,25 @@ public static class PersonWork
     private const string VoiceMark = "(voice)";
     private const string RoleSeparator = " / ";
 
-    // Today's room at the sides of the page in the hand, and of its row of cards.
+    // Today's room at the sides of the lists in the hand; the row of cards scrolls to the edge of the screen.
     private const int PageSide = 18;
-    private const int RowSide = 16;
     private const int PartGap = 12;
 
     public static NMContainer ToWork(this PersonTitles titles, Screen screen) =>
         screen switch
         {
             Screen.Desktop => Column([titles.KnownForRow(), .. Lists(titles, screen)]),
-            _ => Column([
-                    Inset(RowSide, titles.KnownForRow()),
-                    Inset(PageSide, [.. Lists(titles, screen)]),
-                ])
+            _ => Column([titles.KnownForRow(), Beside([.. Lists(titles, screen)])])
                 .WithProperties(Room(side: 0, gap: PartGap)),
         };
 
     private static NMContainer Column(IEnumerable<IComponent?> parts) =>
         new NMContainer().WithLayout(ContainerLayout.Column).WithItems(parts);
 
-    private static NMContainer? Inset(int side, params IComponent?[] parts) =>
-        parts.Any(part => part is not null) switch
+    private static NMContainer? Beside(IComponent?[] lists) =>
+        lists.Any(list => list is not null) switch
         {
-            true => Column(parts).WithProperties(Room(side, gap: 0)),
+            true => Column(lists).WithProperties(Room(PageSide, gap: 0)),
             false => null,
         };
 

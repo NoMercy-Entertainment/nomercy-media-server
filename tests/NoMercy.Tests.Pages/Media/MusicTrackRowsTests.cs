@@ -59,10 +59,7 @@ public class MusicTrackRowsTests
         NMTrackList list = MusicTrackRows.List(
             MusicTrackList.Artist(artistId),
             head: null,
-            [
-                Line(Guid.NewGuid(), "00:03:00"),
-                Line(Guid.NewGuid(), "00:04:00"),
-            ]
+            [Line(Guid.NewGuid(), "00:03:00"), Line(Guid.NewGuid(), "00:04:00")]
         )!;
 
         string[] lists =
@@ -79,13 +76,7 @@ public class MusicTrackRowsTests
             }),
         ];
 
-        Assert.Equal(
-            [
-                $"artist:{artistId}",
-                $"artist:{artistId}",
-            ],
-            lists
-        );
+        Assert.Equal([$"artist:{artistId}", $"artist:{artistId}"], lists);
     }
 
     [Fact]
@@ -180,10 +171,7 @@ public class MusicTrackRowsTests
         NMTrackList list = MusicTrackRows.List(
             MusicTrackList.Album(albumId),
             head: null,
-            [
-                Line(first, "00:03:00"),
-                Line(Guid.NewGuid(), "00:04:00"),
-            ]
+            [Line(first, "00:03:00"), Line(Guid.NewGuid(), "00:04:00")]
         )!;
 
         ActionData play = list.Actions!.Single(action => action.Id == "music.list.play").Action;
