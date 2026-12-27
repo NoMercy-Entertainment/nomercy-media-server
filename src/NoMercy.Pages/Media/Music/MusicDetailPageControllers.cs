@@ -155,7 +155,7 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicTracksPag
 
 /// <summary>The tracks the user likes as a Rune page, beside today's GET /music/tracks.</summary>
 [Tags("Music")]
-[Page("pages/music/tracks")]
+[Page("pages/music/tracks", Title = "music.favorite_tracks")]
 public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetailPage(queries)
 {
     [Slot]
@@ -236,6 +236,8 @@ public class GenresLetterPageController(MusicDetailQueries queries) : MusicGenre
 public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPage
 {
     protected MusicDetailQueries Queries { get; } = queries;
+
+    protected override bool IsBlankWhenEmpty => true;
 
     [Slot]
     [UpdateOn<Library>]

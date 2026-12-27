@@ -73,6 +73,9 @@ public abstract class AnimeGroupsPage(AnimeGroupQueries groups) : ListGridPage<A
 {
     protected abstract AnimeGroupKind Kind { get; }
 
+    // Today's anime group lists show nothing while they hold nothing.
+    protected override bool IsBlankWhenEmpty => true;
+
     protected override Task<List<AnimeGroupRow>> All() =>
         groups.Listed(Kind, ClientInfo.Language, Aborted);
 

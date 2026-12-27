@@ -87,51 +87,39 @@ public class GridPagesDataTests
     }
 
     [Fact]
-    public async Task AnimeThemesPageController_NothingToShow_IsTheEmptyStateOnlyWithoutThemes()
+    public async Task AnimeThemesPageController_WithoutThemes_DrawsABlankPage()
     {
-        AnimeThemesPageController seeded = new(new AnimeGroupQueries(Catalog.Viewing()))
-        {
-            ControllerContext = Context(),
-        };
         AnimeThemesPageController bare = new(new AnimeGroupQueries(Nothing.Viewing()))
         {
             ControllerContext = Context(),
         };
 
-        Assert.Null(await seeded.NothingToShow());
-        AssertIsTheEmptyState(await bare.NothingToShow());
+        Assert.Empty(GridPageDatabases.Ids(await bare.Grid()));
+        Assert.Null(await bare.NothingToShow());
     }
 
     [Fact]
-    public async Task AnimeDemographicsPageController_NothingToShow_IsTheEmptyStateOnlyWithoutDemographics()
+    public async Task AnimeDemographicsPageController_WithoutDemographics_DrawsABlankPage()
     {
-        AnimeDemographicsPageController seeded = new(new AnimeGroupQueries(Catalog.Viewing()))
-        {
-            ControllerContext = Context(),
-        };
         AnimeDemographicsPageController bare = new(new AnimeGroupQueries(Nothing.Viewing()))
         {
             ControllerContext = Context(),
         };
 
-        Assert.Null(await seeded.NothingToShow());
-        AssertIsTheEmptyState(await bare.NothingToShow());
+        Assert.Empty(GridPageDatabases.Ids(await bare.Grid()));
+        Assert.Null(await bare.NothingToShow());
     }
 
     [Fact]
-    public async Task AnimeSeasonsPageController_NothingToShow_IsTheEmptyStateOnlyWithoutSeasons()
+    public async Task AnimeSeasonsPageController_WithoutSeasons_DrawsABlankPage()
     {
-        AnimeSeasonsPageController seeded = new(new AnimeGroupQueries(Catalog.Viewing()))
-        {
-            ControllerContext = Context(),
-        };
         AnimeSeasonsPageController bare = new(new AnimeGroupQueries(Nothing.Viewing()))
         {
             ControllerContext = Context(),
         };
 
-        Assert.Null(await seeded.NothingToShow());
-        AssertIsTheEmptyState(await bare.NothingToShow());
+        Assert.Empty(GridPageDatabases.Ids(await bare.Grid()));
+        Assert.Null(await bare.NothingToShow());
     }
 
     [Fact]
@@ -293,6 +281,22 @@ public class GridPagesDataTests
             icon: "list"
         );
         Assert.Equal("library.base.my_lists", bare.Title().Title?.Key);
+    }
+
+    [Fact]
+    public async Task ListsPageController_NothingToShow_IsOnlyTheTitleOnAPhone()
+    {
+        ListsPageController bare = new(new OverviewQueries(Nothing.Viewing()))
+        {
+            ControllerContext = PageDatabases.ContextFor(Screen.Phone),
+        };
+
+        NMEmptyState? empty = await bare.NothingToShow();
+
+        Assert.NotNull(empty);
+        Assert.Equal("library.base.no_lists_yet", empty.Title?.Key);
+        Assert.Null(empty.Message);
+        Assert.Equal(ListsPageController.NoIcon, empty.Icon);
     }
 
     [Fact]

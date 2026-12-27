@@ -45,7 +45,18 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
 
     protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
 
-    protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
+    /// <summary>The icon name that makes an empty state draw no figure.</summary>
+    public const string NoIcon = "none";
+
+    // Today a phone and a tablet write only the title, with no figure; a desktop writes it all.
+    protected override NMEmptyState EmptyList() =>
+        ClientInfo.Device.Screen switch
+        {
+            Screen.Phone or Screen.Tablet => new NMEmptyState()
+                .WithTitle(EmptyTitle)
+                .WithIcon(NoIcon),
+            _ => EmptyWith(EmptyTitle, EmptyMessage, "list"),
+        };
 
     [Slot]
     [UpdateOn(When.PageLoad)]

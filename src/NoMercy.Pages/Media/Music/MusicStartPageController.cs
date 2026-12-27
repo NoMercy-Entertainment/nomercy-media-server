@@ -66,7 +66,9 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     }
 
     // The albums the user played last, never shuffled. A play moves them, so the row reads fresh on each page load.
+    // Today's web and phone start page has no such row.
     [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
     [Words(RecentlyPlayedTitle)]
     public async Task<NMCarousel> RecentlyPlayed() =>

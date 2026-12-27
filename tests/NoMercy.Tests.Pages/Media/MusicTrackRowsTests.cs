@@ -117,7 +117,7 @@ public class MusicTrackRowsTests
         {
             {
                 MusicTrackList.Album(Guid.Empty),
-                "releaseDate",
+                "albumRoom,releaseDate",
                 "artists",
                 "music.list.play,share,like,music.list.queue"
             },

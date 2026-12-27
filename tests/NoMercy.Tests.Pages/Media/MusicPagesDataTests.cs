@@ -37,11 +37,12 @@ public class MusicPagesDataTests
         return page;
     }
 
-    private static void AssertIsTheEmptyState(NMEmptyState? state)
+    private static void AssertDrawsABlankPage(NMGrid? grid, NMEmptyState? state)
     {
-        Assert.Equal("library.base.nothing_yet", state?.Title?.Key);
-        Assert.Equal("library.base.nothing_yet_message", state?.Message?.Key);
-        Assert.Equal("library", state?.Icon);
+        Assert.NotNull(grid);
+        Assert.Empty(GridPageDatabases.Ids(grid));
+        Assert.Null(grid.Title);
+        Assert.Null(state);
     }
 
     [Fact]
@@ -49,8 +50,7 @@ public class MusicPagesDataTests
     {
         ArtistsLetterPageController PageOf() => Page(new ArtistsLetterPageController(new(Letters)));
 
-        Assert.Null(await PageOf().NothingToShow("A"));
-        AssertIsTheEmptyState(await PageOf().NothingToShow("Q"));
+        AssertDrawsABlankPage(await PageOf().Grid("Q"), await PageOf().NothingToShow("Q"));
     }
 
     [Fact]
@@ -58,18 +58,15 @@ public class MusicPagesDataTests
     {
         AlbumsLetterPageController PageOf() => Page(new AlbumsLetterPageController(new(Letters)));
 
-        Assert.Null(await PageOf().NothingToShow("A"));
-        AssertIsTheEmptyState(await PageOf().NothingToShow("Q"));
+        AssertDrawsABlankPage(await PageOf().Grid("Q"), await PageOf().NothingToShow("Q"));
     }
 
     [Fact]
     public async Task PlaylistsPageController_NothingToShow_IsTheEmptyStateOnlyWithoutPlaylists()
     {
-        PlaylistsPageController seeded = Page(new PlaylistsPageController(new(Letters)));
         PlaylistsPageController bare = Page(new PlaylistsPageController(new(Nothing)));
 
-        Assert.Null(await seeded.NothingToShow());
-        AssertIsTheEmptyState(await bare.NothingToShow());
+        AssertDrawsABlankPage(await bare.Grid(), await bare.NothingToShow());
     }
 
     [Fact]
@@ -77,8 +74,7 @@ public class MusicPagesDataTests
     {
         GenresLetterPageController PageOf() => Page(new GenresLetterPageController(new(Detail)));
 
-        Assert.Null(await PageOf().NothingToShow("r"));
-        AssertIsTheEmptyState(await PageOf().NothingToShow("q"));
+        AssertDrawsABlankPage(await PageOf().Grid("q"), await PageOf().NothingToShow("q"));
     }
 
     [Fact]
