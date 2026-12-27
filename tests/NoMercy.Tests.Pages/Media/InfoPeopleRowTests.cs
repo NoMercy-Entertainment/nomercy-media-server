@@ -15,6 +15,7 @@ using NoMercy.Database.Queries.People;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Info;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -134,7 +135,8 @@ public sealed class InfoPeopleRowTests : IDisposable
         string task,
         int? order,
         int? movie = null,
-        int? episode = null
+        int? episode = null,
+        int? show = null
     )
     {
         Job job = new()
@@ -152,6 +154,7 @@ public sealed class InfoPeopleRowTests : IDisposable
                 PersonId = personId,
                 MovieId = movie,
                 EpisodeId = episode,
+                TvId = show,
                 JobId = job.Id,
                 CreditId = job.CreditId,
             }
@@ -184,6 +187,64 @@ public sealed class InfoPeopleRowTests : IDisposable
         );
         AddPerson(context, 51, "Eve Episode", "/51.jpg");
         AddCredit(context, 51, 51, "Director", null, episode: EpisodeId);
+        // Stored before the job on the episode, with the same place.
+        AddCredit(context, 50, 51, "Storyboard Artist", null, show: ShowId);
+
+        AddPerson(context, 52, "Gus Guest", "/52.jpg");
+        Role role = new()
+        {
+            Id = 52,
+            Character = "Guest",
+            Order = 1,
+            CreditId = "r52",
+        };
+        context.Add(role);
+        context.Casts.Add(
+            new()
+            {
+                Id = 52,
+                PersonId = 52,
+                EpisodeId = EpisodeId,
+                RoleId = role.Id,
+                CreditId = role.CreditId,
+            }
+        );
+    }
+
+    [Fact]
+    public async Task Cast_OfAShow_NamesTheGuestOfAnEpisode()
+    {
+        NMCarousel? row = await InfoPages.On(_database).Cast(MediaTypes.TvMediaType, $"{ShowId}");
+
+        Assert.Equal(["Gus Guest"], Cards(row).Select(card => card.Title));
+    }
+
+    [Fact]
+    public async Task Cast_OfAShow_HidesTheGuestFromAViewerWithoutASeatInItsLibrary()
+    {
+        InfoPageController page = InfoPages.On(_database, user: Guid.NewGuid());
+
+        Assert.Empty(Cards(await page.Cast(MediaTypes.TvMediaType, $"{ShowId}")));
+    }
+
+    [Fact]
+    public async Task ThePeopleList_LeavesOutAGuestOfOneEpisode()
+    {
+        List<PersonRow> people = await new PeopleQueries(_database.Viewing()).Listed(default);
+
+        Assert.Contains(people, person => person.Name == "First Star");
+        Assert.DoesNotContain(people, person => person.Name == "Gus Guest");
+    }
+
+    [Fact]
+    public async Task Crew_OfAShow_TakesTheJobOnAnEpisodeBeforeTheOneOnTheShow()
+    {
+        NMCarousel? row = await InfoPages.On(_database).Crew(MediaTypes.TvMediaType, $"{ShowId}");
+
+        Assert.Equal(
+            [("Eve Episode", "Director")],
+            Cards(row).Select(card => (card.Title, card.Subtitle?.Key))
+        );
     }
 
     private static Person AddPerson(MediaContext context, int id, string name, string? profile)

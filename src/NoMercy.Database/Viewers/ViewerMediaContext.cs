@@ -57,7 +57,12 @@ public sealed class ViewerMediaContext : MediaContext
         Gate<Episode>(modelBuilder, episode => episode.Tv.Library);
         Gate<MovieUser>(modelBuilder, row => row.Movie.Library);
         Gate<TvUser>(modelBuilder, row => row.Tv.Library);
-        GateEither<Cast>(modelBuilder, row => row.Movie!.Library, row => row.Tv!.Library);
+        GateEither<Cast>(
+            modelBuilder,
+            row => row.Movie!.Library,
+            row => row.Tv!.Library,
+            row => row.Episode!.Tv.Library
+        );
         GateEither<Crew>(
             modelBuilder,
             row => row.Movie!.Library,

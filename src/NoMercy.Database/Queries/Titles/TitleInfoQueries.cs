@@ -223,17 +223,20 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
     /// <summary>The people who act in the title, by the order of their role, each once.</summary>
     public Task<List<PersonRow>> Cast(string kind, int id, CancellationToken ct) =>
         Read(ct, context =>
-            context
-                .Casts.Where(cast =>
-                    kind == MediaTypes.TvMediaType ? cast.TvId == id : cast.MovieId == id
-                )
+            TitleHeadLists
+                .CastOfTitle(context, kind == MediaTypes.TvMediaType, id)
                 .ByRole()
                 .EachOnce(PersonRows.NoLimit, ct)
         );
 
     /// <summary>The people who made the title, by the order of their job, each once.</summary>
     public Task<List<PersonRow>> Crew(string kind, int id, CancellationToken ct) =>
-        Read(ct, context => CrewOf(context, kind, id).ByJob().EachOnce(PersonRows.NoLimit, ct));
+        Read(ct, context =>
+            TitleHeadLists
+                .CrewOfTitle(context, kind == MediaTypes.TvMediaType, id)
+                .ByJob()
+                .EachOnce(PersonRows.NoLimit, ct)
+        );
 
     /// <summary>The first writer, then the first director; one card when that is the same person.</summary>
     public Task<List<PersonRow>> WriterAndDirector(string kind, int id, CancellationToken ct) =>
@@ -269,11 +272,6 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             .ByJob()
             .Take(1)
             .EachOnce(1, ct);
-
-    private static IQueryable<Crew> CrewOf(MediaContext context, string kind, int id) =>
-        context.Crews.Where(crew =>
-            kind == MediaTypes.TvMediaType ? crew.TvId == id : crew.MovieId == id
-        );
 
     /// <summary>The seasons of a show, in order. A movie has none.</summary>
     public Task<List<SeasonRow>> Seasons(string kind, int id, CancellationToken ct) =>

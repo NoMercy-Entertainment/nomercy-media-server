@@ -54,21 +54,27 @@ internal static class PersonBricks
         Order = crew.Job.Order,
     };
 
-    /// <summary>The credits by the order of the role, then by movie and as stored: the leads first. A role without an order comes last.</summary>
+    // Two credits with the same place: today's pages take the earlier film, and an episode before its show.
+
+    /// <summary>The credits by the order of the role: the leads first. A role without an order comes last.</summary>
     public static IQueryable<PersonCredit> ByRole(this IQueryable<Cast> casts) =>
         casts
             .OrderBy(cast => cast.Role.Order == null)
             .ThenBy(cast => cast.Role.Order)
             .ThenBy(cast => cast.MovieId)
+            .ThenBy(cast => cast.EpisodeId == null)
+            .ThenBy(cast => cast.EpisodeId)
             .ThenBy(cast => cast.Id)
             .Select(AsRole);
 
-    /// <summary>The credits by the order of the job, then by movie and as stored; a job without an order comes last.</summary>
+    /// <summary>The credits by the order of the job; a job without an order comes last.</summary>
     public static IQueryable<PersonCredit> ByJob(this IQueryable<Crew> crews) =>
         crews
             .OrderBy(crew => crew.Job.Order == null)
             .ThenBy(crew => crew.Job.Order)
             .ThenBy(crew => crew.MovieId)
+            .ThenBy(crew => crew.EpisodeId == null)
+            .ThenBy(crew => crew.EpisodeId)
             .ThenBy(crew => crew.Id)
             .Select(AsJob);
 

@@ -28,13 +28,13 @@ public sealed record PersonRow(
 /// <summary>The people with a cast credit in a title the user sees.</summary>
 public sealed class PeopleQueries(ViewerContexts contexts)
 {
-    /// <summary>The people by popularity, most popular first.</summary>
+    /// <summary>The people by popularity, most popular first. A guest of one episode is not listed, as today.</summary>
     public async Task<List<PersonRow>> Listed(CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 
         return await context
-            .People.Where(person => person.Casts.Any())
+            .People.Where(person => person.Casts.Any(cast => cast.EpisodeId == null))
             .OrderByDescending(person => person.Popularity)
             .ThenBy(person => person.Id)
             .AsCards()

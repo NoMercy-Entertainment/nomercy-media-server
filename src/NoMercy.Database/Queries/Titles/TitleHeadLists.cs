@@ -88,6 +88,16 @@ internal static class TitleHeadLists
             .Creators.Where(link => link.TvId == id)
             .Select(link => new HeadTag(link.PersonId, link.Person.Name, link.Person.Profile));
 
+    /// <summary>The cast of a title; a show also takes the guests of its episodes.</summary>
+    public static IQueryable<Cast> CastOfTitle(MediaContext context, bool isShow, int id) =>
+        isShow switch
+        {
+            true => context
+                .Casts.Where(cast => cast.TvId == id)
+                .Concat(context.Casts.Where(cast => cast.Episode!.TvId == id)),
+            false => context.Casts.Where(cast => cast.MovieId == id),
+        };
+
     /// <summary>The crew of a title; a show also takes the crew of its episodes.</summary>
     public static IQueryable<Crew> CrewOfTitle(MediaContext context, bool isShow, int id) =>
         isShow switch
