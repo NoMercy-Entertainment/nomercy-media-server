@@ -46,8 +46,13 @@ public abstract class DetailGridParts : OffsetGridPage
     [Words(NothingTitle, NothingMessage, NoTitlesTitle)]
     public virtual Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Rows(id));
 
+    /// <summary>False on a screen that shows the titles some other way.</summary>
+    protected virtual bool DrawsGrid => true;
+
     protected Task<NMGrid?> GridFor(string id, string? after) =>
-        GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.From(row)));
+        DrawsGrid
+            ? GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.From(row)))
+            : Task.FromResult<NMGrid?>(null);
 
     // An id that is no number names nothing, as 0 does.
     protected static int NumberOf(string id) =>

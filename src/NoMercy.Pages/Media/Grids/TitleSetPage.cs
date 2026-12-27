@@ -23,7 +23,13 @@ namespace NoMercy.Pages.Media.Grids;
 /// <summary>The page of a collection or a special: its hero, its titles, then its people and pictures.</summary>
 public abstract class TitleSetPage(TitleSetQueries sets) : DetailGridPage
 {
+    public const string TitlesRowTitle = "library.base.collections";
+
     private Task<TitleSetHead?>? _head;
+
+    // Today's phone app shows the titles of a set in one row under the hero, not in a grid.
+    protected override bool DrawsGrid =>
+        ClientInfo.Device.Screen is not (Screen.Phone or Screen.Tablet);
 
     /// <summary>The permission that opens the manager's menu.</summary>
     protected abstract string ManagePermission { get; }
@@ -56,6 +62,13 @@ public abstract class TitleSetPage(TitleSetQueries sets) : DetailGridPage
 
         return head.ToInfoHero(ClientInfo.Device.Screen, managerItems);
     }
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    [Words(TitlesRowTitle)]
+    public async Task<NMCarousel?> Titles(string id) =>
+        CardRows.From(TitlesRowTitle, (await All(id)).Select(PageCard.From));
 
     [Slot]
     [UpdateOn(When.PageLoad)]

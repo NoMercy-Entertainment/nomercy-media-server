@@ -37,6 +37,9 @@ internal sealed class RatingRules(string country)
         rating =>
             rating.Iso31661 == country || rating.Iso31661 == FallbackCountry ? rating.Rating : null;
 
+    public Expression<Func<Certification, bool>> Own { get; } =
+        rating => rating.Iso31661 == country;
+
     /// <summary>The movie with its ratings of the country and the fallback country.</summary>
     public IQueryable<Movie> Load(IQueryable<Movie> movies) =>
         movies

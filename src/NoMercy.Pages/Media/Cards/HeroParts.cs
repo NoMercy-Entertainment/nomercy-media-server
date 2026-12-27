@@ -39,6 +39,13 @@ public static class HeroParts
     public static Tag ToTag(this HeadTag tag) =>
         new(tag.Id.ToString(CultureInfo.InvariantCulture), tag.Name, tag.Image);
 
+    /// <summary>A genre that opens its own page, as a press on it does in today's phone app.</summary>
+    public static Tag ToGenreLink(this HeadTag genre) =>
+        genre.ToTag() with
+        {
+            Link = $"/genres/{genre.Id}",
+        };
+
     /// <summary>The watch list button of a TV, which shows its words: they name what a press does now.</summary>
     [Words(TitleActions.RemoveWatchListTitle)]
     public static UiAction TvWatchList(Uri link, bool isOnList)

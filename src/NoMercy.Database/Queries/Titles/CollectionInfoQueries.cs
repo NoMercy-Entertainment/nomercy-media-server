@@ -19,6 +19,7 @@ namespace NoMercy.Database.Queries.Titles;
 public sealed class CollectionInfoQueries(ViewerContexts contexts) : TitleSetQueries(contexts)
 {
     protected override int PicturesPerTitle => int.MaxValue;
+    protected override bool AveragesLength => true;
 
     protected override TitleSet? SetOf(MediaContext context, string id)
     {

@@ -186,13 +186,24 @@ public static class InfoHeroView
             NMOverview.From(card.Overview),
             .. TagsOn(screen)
                 .Where(tagKind => kind == MediaTypes.TvMediaType || !ShowOnly.Contains(tagKind))
-                .Select(tagKind => NMTags.From(facts.ToTagList(tagKind))),
+                .Select(tagKind => NMTags.From(TagsFor(facts, tagKind, screen))),
             .. screen switch
             {
                 Screen.Desktop => Sources(facts, kind, card.Id),
                 _ => [],
             },
         ];
+
+    // Only the phone app's genres open a page; the desktop page stays as it is.
+    private static TagList TagsFor(TitleHeadFacts facts, TagKind kind, Screen screen) =>
+        (kind, screen) switch
+        {
+            (TagKind.Genre, Screen.Phone or Screen.Tablet) => new(
+                kind,
+                [.. facts.Genres.Select(HeroParts.ToGenreLink)]
+            ),
+            _ => facts.ToTagList(kind),
+        };
 
     private static TagKind[] TagsOn(Screen screen) =>
         screen switch

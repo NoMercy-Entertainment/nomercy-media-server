@@ -59,7 +59,7 @@ public static class SeasonPicker
                             season,
                             episodes[season.SeasonNumber]
                                 .Select(episode => Card(episode, show.NextUp, rolloverPercent))
-                                .DefaultIfEmpty(Announced(season, announced))
+                                .DefaultIfEmpty(Announced(season, announced, screen))
                         )
                     )
                 ),
@@ -112,13 +112,22 @@ public static class SeasonPicker
             { } name => Words.Verbatim($"{season.SeasonNumber} - {name}"),
         };
 
-    private static NMEpisodeCard Announced(SeasonRow season, string name) =>
-        EpisodeCards.WithPicture(
-            new NMEpisodeCard().WithName(name).WithUnavailable(),
-            season.Backdrop,
-            BackdropColors(season.ColorPalette),
-            season.AirDate
-        );
+    // Today's phone app says only that the season is announced: no picture and no date.
+    private static NMEpisodeCard Announced(SeasonRow season, string name, Screen screen)
+    {
+        NMEpisodeCard card = new NMEpisodeCard().WithName(name).WithUnavailable();
+
+        return screen switch
+        {
+            Screen.Phone or Screen.Tablet => card,
+            _ => EpisodeCards.WithPicture(
+                card,
+                season.Backdrop,
+                BackdropColors(season.ColorPalette),
+                season.AirDate
+            ),
+        };
+    }
 
     // The backdrop is drawn as the still of the card, so its colors go in that place too.
     private static KitColorPalette? BackdropColors(string? stored) =>

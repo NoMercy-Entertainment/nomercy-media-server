@@ -172,8 +172,16 @@ public static class TitleActions
                 .Select(video => new MediaSource(YoutubeSource, video.Src)),
         ];
 
-        return UiActions.Play(TrailerId, sources).WithTitle(TrailerTitle).WithIcon(FilmIcon);
+        return TrailerOf(sources);
     }
+
+    /// <summary>The trailer of a title only its address names, such as a collection or a special.</summary>
+    [Words(TrailerTitle)]
+    public static UiAction Trailer(Uri link) =>
+        TrailerOf([new(CatalogSource, link.OriginalString.TrimStart('/'))]);
+
+    private static UiAction TrailerOf(MediaSource[] sources) =>
+        UiActions.Play(TrailerId, sources).WithTitle(TrailerTitle).WithIcon(FilmIcon);
 
     private static bool IsNamedTrailer(HeadVideo video) =>
         video.Name?.Contains(TrailerId, StringComparison.OrdinalIgnoreCase) == true;

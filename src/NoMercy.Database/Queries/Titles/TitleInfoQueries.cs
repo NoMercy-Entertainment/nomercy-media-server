@@ -239,17 +239,19 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
     public Task<List<PersonRow>> WriterAndDirector(string kind, int id, CancellationToken ct) =>
         Read<PersonRow>(ct, async context =>
         {
-            List<PersonRow> writers = await FirstWith(
-                context,
-                kind,
-                id,
+            bool isShow = kind == MediaTypes.TvMediaType;
+            CrewLeads leads = await TitleHeadLists.LeadsOf(context, isShow, id, ct);
+            IQueryable<Crew> crew = TitleHeadLists.CrewOfTitle(context, isShow, id);
+
+            List<PersonRow> writers = await CreditOf(
+                crew,
+                leads.Writer,
                 TitleHeadLists.WriterTask,
                 ct
             );
-            List<PersonRow> directors = await FirstWith(
-                context,
-                kind,
-                id,
+            List<PersonRow> directors = await CreditOf(
+                crew,
+                leads.Director,
                 TitleHeadLists.DirectorTask,
                 ct
             );
@@ -257,15 +259,13 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
             return [.. writers.Concat(directors).DistinctBy(person => person.Id)];
         });
 
-    private static Task<List<PersonRow>> FirstWith(
-        MediaContext context,
-        string kind,
-        int id,
+    private static Task<List<PersonRow>> CreditOf(
+        IQueryable<Crew> crew,
+        int? personId,
         string task,
         CancellationToken ct
     ) =>
-        CrewOf(context, kind, id)
-            .Where(crew => crew.Job.Task == task)
+        crew.Where(credit => credit.PersonId == personId && credit.Job.Task == task)
             .ByJob()
             .Take(1)
             .EachOnce(1, ct);
