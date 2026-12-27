@@ -47,7 +47,7 @@
               "component": "NMCard",
               "props": {
                 "titleSort": "bravo collection",
-                "link": "/collection/601",
+                "link": "/collection/601/watch",
                 "title": "",
                 "kind": "collection",
                 "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMCard:collection/601",
@@ -92,11 +92,13 @@
                   "items": [
                     {
                       "id": "12",
-                      "name": "Comedy"
+                      "name": "Comedy",
+                      "link": "/genres/12"
                     },
                     {
                       "id": "28",
-                      "name": "Action"
+                      "name": "Action",
+                      "link": "/genres/28"
                     }
                   ],
                   "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMTags"
@@ -142,7 +144,7 @@
               {
                 "id": "like",
                 "title": {
-                  "key": "components.buttons.favorite"
+                  "key": "components.buttons.add_to_liked"
                 },
                 "icon": "heart",
                 "action": {

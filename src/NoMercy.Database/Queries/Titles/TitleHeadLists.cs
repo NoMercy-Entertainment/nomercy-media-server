@@ -9,7 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.People;
 
 namespace NoMercy.Database.Queries.Titles;
@@ -56,16 +58,30 @@ internal static class TitleHeadLists
         {
             true => context
                 .CompanyTv.Where(link => link.TvId == id)
-                .Select(link => new HeadTag(link.CompanyId, link.Company.Name, link.Company.Logo)),
+                .Select(link => link.Company)
+                .Select(CompanyTag),
             false => context
                 .CompanyMovie.Where(link => link.MovieId == id)
-                .Select(link => new HeadTag(link.CompanyId, link.Company.Name, link.Company.Logo)),
+                .Select(link => link.Company)
+                .Select(CompanyTag),
         };
+
+    private static readonly Expression<Func<Company, HeadTag>> CompanyTag = company => new HeadTag(
+        company.Id,
+        company.Name,
+        company.Logo
+    )
+    {
+        Homepage = company.Homepage,
+    };
 
     public static IQueryable<HeadTag> Networks(MediaContext context, int id) =>
         context
             .NetworkTv.Where(link => link.TvId == id)
-            .Select(link => new HeadTag(link.NetworkId, link.Network.Name, link.Network.Logo));
+            .Select(link => new HeadTag(link.NetworkId, link.Network.Name, link.Network.Logo)
+            {
+                Homepage = link.Network.Homepage,
+            });
 
     public static IQueryable<HeadTag> Creators(MediaContext context, int id) =>
         context
@@ -83,7 +99,7 @@ internal static class TitleHeadLists
             false => context.Crews.Where(crew => crew.MovieId == id),
         };
 
-    /// <summary>Who today's answer names: each person counts once, with the job that comes first.</summary>
+    /// <summary>Who today's answer names: in a show each person counts once, with the job that comes first.</summary>
     public static async Task<CrewLeads> LeadsOf(
         MediaContext context,
         bool isShow,
@@ -102,16 +118,18 @@ internal static class TitleHeadLists
             ))
             .ToListAsync(ct);
 
-        List<CrewSeat> people =
-        [
-            .. seats
-                .OrderBy(seat => seat.Order is null)
-                .ThenBy(seat => seat.Order)
-                .ThenBy(seat => seat.EpisodeId is null)
-                .ThenBy(seat => seat.EpisodeId)
-                .ThenBy(seat => seat.Id)
-                .DistinctBy(seat => seat.PersonId),
-        ];
+        IEnumerable<CrewSeat> inOrder = seats
+            .OrderBy(seat => seat.Order is null)
+            .ThenBy(seat => seat.Order)
+            .ThenBy(seat => seat.EpisodeId is null)
+            .ThenBy(seat => seat.EpisodeId)
+            .ThenBy(seat => seat.Id);
+        // A film's director can be its writer too.
+        List<CrewSeat> people = isShow switch
+        {
+            true => [.. inOrder.DistinctBy(seat => seat.PersonId)],
+            false => [.. inOrder],
+        };
 
         return new(
             people.Find(seat => seat.Task == WriterTask)?.PersonId,

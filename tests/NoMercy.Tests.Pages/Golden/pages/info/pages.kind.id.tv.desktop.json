@@ -49,7 +49,7 @@
               "component": "NMCard",
               "props": {
                 "titleSort": "show 0001",
-                "link": "/tv/2001",
+                "link": "/tv/2001/watch",
                 "logo": "/logo-2001.png",
                 "overview": "About show 0001.",
                 "title": "",
@@ -272,7 +272,7 @@
               {
                 "id": "like",
                 "title": {
-                  "key": "components.buttons.favorite"
+                  "key": "components.buttons.add_to_liked"
                 },
                 "icon": "heart",
                 "action": {

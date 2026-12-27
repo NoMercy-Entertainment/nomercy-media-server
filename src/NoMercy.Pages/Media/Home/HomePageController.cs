@@ -76,7 +76,7 @@ public class HomePageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
-    [Words(SeenTitle, TitleActions.FavoriteTitle)]
+    [Words(SeenTitle, TitleActions.AddLikedTitle, TitleActions.RemoveLikedTitle)]
     public async Task<NMHomeCard?> HomeCard()
     {
         HomeHero? hero = (await Load()).Hero;

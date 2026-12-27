@@ -40,7 +40,11 @@ public static class TitleSetView
                 HeroParts.TvWatchList(link, head.OnWatchList)
             ),
             _ => HeroParts
-                .Pictured(card, card.Backdrop)
+                .Pictured(
+                    card,
+                    card.Backdrop,
+                    HeroParts.PosterLink(screen, card, card.HaveItems > 0)
+                )
                 .WithInfo(InfoItems(card, head.Facts, screen))
                 .WithControls([
                     play,
@@ -89,16 +93,18 @@ public static class TitleSetView
         ];
 
     // Today's desktop page of a set shows its genres as chips; the other screens as a titled row.
-    private static NMTags? GenresOf(TitleSetFacts facts, Screen screen) =>
-        screen switch
+    private static NMTags? GenresOf(TitleSetFacts facts, Screen screen)
+    {
+        NMTags? genres = NMTags.From(
+            new TagList(TagKind.Genre, [.. facts.Genres.Select(HeroParts.ToGenreLink)])
+        );
+
+        return screen switch
         {
-            Screen.Desktop => NMTags
-                .From(new TagList(TagKind.Genre, [.. facts.Genres.Select(HeroParts.ToTag)]))
-                ?.WithLayout(TagsLayout.Chips),
-            _ => NMTags.From(
-                new TagList(TagKind.Genre, [.. facts.Genres.Select(HeroParts.ToGenreLink)])
-            ),
+            Screen.Desktop => genres?.WithLayout(TagsLayout.Chips),
+            _ => genres,
         };
+    }
 
     // Today's phone app lists the keywords under the genres; the desktop page of a set has none.
     private static NMTags? KeywordsOf(TitleSetFacts facts, Screen screen) =>

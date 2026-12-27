@@ -47,7 +47,7 @@
               "component": "NMCard",
               "props": {
                 "titleSort": "made up special",
-                "link": "/specials/<id-1>",
+                "link": "/specials/<id-1>/watch",
                 "title": "",
                 "kind": "specials",
                 "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMCard:specials/<id-1>",
@@ -92,11 +92,13 @@
                   "items": [
                     {
                       "id": "12",
-                      "name": "Comedy"
+                      "name": "Comedy",
+                      "link": "/genres/12"
                     },
                     {
                       "id": "28",
-                      "name": "Action"
+                      "name": "Action",
+                      "link": "/genres/28"
                     }
                   ],
                   "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMTags"
@@ -142,7 +144,7 @@
               {
                 "id": "like",
                 "title": {
-                  "key": "components.buttons.favorite"
+                  "key": "components.buttons.add_to_liked"
                 },
                 "icon": "heart",
                 "action": {

@@ -90,7 +90,11 @@ public static class InfoHeroView
         int id = hero.Title.Id;
 
         return HeroParts
-            .Pictured(card, hero.Backdrop ?? card.Backdrop)
+            .Pictured(
+                card,
+                hero.Backdrop ?? card.Backdrop,
+                HeroParts.PosterLink(viewer.Screen, card, hero.Available)
+            )
             .WithControls([
                 PlayFor(viewer.Screen, hero, link),
                 TitleActions.Trailer(kind, id, hero.Facts.Videos),
@@ -186,24 +190,13 @@ public static class InfoHeroView
             NMOverview.From(card.Overview),
             .. TagsOn(screen)
                 .Where(tagKind => kind == MediaTypes.TvMediaType || !ShowOnly.Contains(tagKind))
-                .Select(tagKind => NMTags.From(TagsFor(facts, tagKind, screen))),
+                .Select(tagKind => NMTags.From(facts.ToTagList(tagKind))),
             .. screen switch
             {
                 Screen.Desktop => Sources(facts, kind, card.Id),
                 _ => [],
             },
         ];
-
-    // Only the phone app's genres open a page; the desktop page stays as it is.
-    private static TagList TagsFor(TitleHeadFacts facts, TagKind kind, Screen screen) =>
-        (kind, screen) switch
-        {
-            (TagKind.Genre, Screen.Phone or Screen.Tablet) => new(
-                kind,
-                [.. facts.Genres.Select(HeroParts.ToGenreLink)]
-            ),
-            _ => facts.ToTagList(kind),
-        };
 
     private static TagKind[] TagsOn(Screen screen) =>
         screen switch
@@ -267,10 +260,10 @@ public static class InfoHeroView
     private static IEnumerable<Tag> TagsOf(TitleHeadFacts facts, TagKind kind) =>
         kind switch
         {
-            TagKind.Genre => facts.Genres.Select(HeroParts.ToTag),
+            TagKind.Genre => facts.Genres.Select(HeroParts.ToGenreLink),
             TagKind.Keyword => facts.Keywords.Select(HeroParts.ToTag),
-            TagKind.Company => facts.Companies.Select(HeroParts.ToTag),
-            TagKind.Network => facts.Networks.Select(HeroParts.ToTag),
+            TagKind.Company => facts.Companies.Select(HeroParts.ToSiteLink),
+            TagKind.Network => facts.Networks.Select(HeroParts.ToSiteLink),
             TagKind.Creator => facts.Creators.Select(Person),
             TagKind.Writer => facts.Writers.Select(Person),
             TagKind.Director => facts.Directors.Select(Person),

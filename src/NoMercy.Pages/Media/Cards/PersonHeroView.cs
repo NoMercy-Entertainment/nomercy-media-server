@@ -46,10 +46,32 @@ public static class PersonHeroView
 
         return screen switch
         {
-            Screen.Desktop => biography.WithTitle(BiographyTitle),
+            Screen.Desktop => NMOverview
+                .From(SentencePerLine(facts.Biography))
+                .WithTitle(BiographyTitle),
             _ => biography,
         };
     }
+
+    private static readonly string[] SentenceEnds = [". ", ".\n"];
+    private static readonly string[] SourceCredits = ["Wikipedia", "CC-"];
+
+    // Today's desktop page starts each sentence on its own line and leaves out the credit of the source.
+    private static string? SentencePerLine(string? biography) =>
+        biography switch
+        {
+            null => null,
+            _ => string.Join(
+                ".\n",
+                biography
+                    .Split(SentenceEnds, StringSplitOptions.None)
+                    .Where(sentence =>
+                        !SourceCredits.Any(credit =>
+                            sentence.Contains(credit, StringComparison.Ordinal)
+                        )
+                    )
+            ),
+        };
 
     public static NMInfoHero ToInfoHero(this PersonTitles titles, Screen screen, ViewerTexts texts)
     {
@@ -67,23 +89,19 @@ public static class PersonHeroView
             .WithShows(card.Shows);
     }
 
-    // No heart: the server has no like route for a person. Today's app has no menu either.
+    // No heart: the server has no like route for a person. Today the app shares and the desktop page has a menu.
     private static IEnumerable<UiAction> ControlsOf(PersonFacts facts, PageCard card, Screen screen)
     {
-        IEnumerable<UiAction> shared =
-        [
-            TitleActions.Share(new(card.Link, UriKind.Relative)),
-            .. PersonLinks.Of(facts.Id, facts.ExternalIds, screen),
-        ];
+        IEnumerable<UiAction> links = PersonLinks.Of(facts.Id, facts.ExternalIds, screen);
 
         return screen switch
         {
             Screen.Desktop =>
             [
-                .. shared,
+                .. links,
                 TitleActions.More(TitleActions.Edit(PersonLinks.EditPage(facts.Id))),
             ],
-            _ => shared,
+            _ => [TitleActions.Share(new(card.Link, UriKind.Relative)), .. links],
         };
     }
 

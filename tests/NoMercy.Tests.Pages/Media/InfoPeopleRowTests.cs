@@ -300,13 +300,13 @@ public sealed class InfoPeopleRowTests : IDisposable
     }
 
     [Fact]
-    public async Task WriterAndDirector_CountsAPersonOnce_WithTheJobThatComesFirst()
+    public async Task WriterAndDirector_OfAFilmByOnePerson_IsOneCard()
     {
         NMCarousel? row = await InfoPages
             .On(_database, Screen.Tv)
             .WriterAndDirector(MovieKind, $"{SharedFilmId}");
 
-        Assert.Equal(["Ned Second", "Nora Both"], Cards(row).Select(card => card.Title));
+        Assert.Equal(["Nora Both"], Cards(row).Select(card => card.Title));
     }
 
     [Fact]

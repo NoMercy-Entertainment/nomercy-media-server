@@ -19,7 +19,8 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>The buttons a movie or show card offers. Each writes to the title's own address, as today's web client does.</summary>
 public static class TitleActions
 {
-    public const string FavoriteTitle = "components.buttons.favorite";
+    public const string AddLikedTitle = "components.buttons.add_to_liked";
+    public const string RemoveLikedTitle = "components.buttons.remove_from_liked";
     public const string WatchListTitle = "components.buttons.add_to_watchlist";
     public const string RemoveWatchListTitle = "components.buttons.remove_from_watchlist";
 
@@ -302,18 +303,17 @@ public static class TitleActions
             .Destructive()
             .WithConfirm(RemoveContinueConfirm);
 
-    // The heart is filled once the title is liked.
+    /// <summary>The heart is filled once the title is liked, and its words say what a press does.</summary>
+    [Words(AddLikedTitle, RemoveLikedTitle)]
     public static UiAction Like(Uri link, bool isLiked) =>
         isLiked switch
         {
-            true => LikeToggle(link, isLiked).WithIcon(HeartFilledIcon),
-            false => LikeToggle(link, isLiked).WithIcon(HeartIcon),
+            true => LikeToggle(link, isLiked).WithTitle(RemoveLikedTitle).WithIcon(HeartFilledIcon),
+            false => LikeToggle(link, isLiked).WithTitle(AddLikedTitle).WithIcon(HeartIcon),
         };
 
-    [Words(FavoriteTitle)]
     private static UiAction LikeToggle(Uri link, bool isLiked) =>
         Write(LikeId, link, ValueField, true)
-            .WithTitle(FavoriteTitle)
             .AsToggle(isLiked, Write(LikeId, link, ValueField, false));
 
     // The icon is a plain bookmark once the title is on the list, and a bookmark with a plus before.

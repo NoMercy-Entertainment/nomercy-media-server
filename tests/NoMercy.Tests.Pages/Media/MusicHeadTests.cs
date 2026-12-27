@@ -188,7 +188,7 @@ public class MusicHeadTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ListButtons_OnAHandheld_DropShareAndQueueAndNameTheFilledHeart(bool isHandheld)
+    public void ListButtons_OnAHandheld_DropShareAndNameTheFilledHeart(bool isHandheld)
     {
         UiAction[] buttons =
         [
@@ -200,7 +200,7 @@ public class MusicHeadTests
         (int Count, string Heart) expected = isHandheld switch
         {
             true => (2, MusicListActions.UnfavoriteTitle),
-            false => (4, "components.buttons.favorite"),
+            false => (3, "components.buttons.favorite"),
         };
         Assert.Equal(
             expected,

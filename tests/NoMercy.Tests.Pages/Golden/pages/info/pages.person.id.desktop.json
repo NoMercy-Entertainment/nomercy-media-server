@@ -222,17 +222,6 @@
             "target": "/pages/person/7101/InfoHero?only=person%2F7101",
             "actions": [
               {
-                "id": "share",
-                "title": {
-                  "key": "components.buttons.share"
-                },
-                "icon": "share",
-                "action": {
-                  "kind": "share",
-                  "target": "https://app.nomercy.tv/person/7101"
-                }
-              },
-              {
                 "id": "link-tmdb",
                 "title": "TMDB",
                 "icon": "tmdb",

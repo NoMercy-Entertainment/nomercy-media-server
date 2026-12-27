@@ -81,6 +81,7 @@
             "moreLinkText": {
               "key": "components.carousel.see_all"
             },
+            "nextId": "albums",
             "title": {
               "key": "music.playlists"
             },
@@ -163,6 +164,7 @@
             "moreLinkText": {
               "key": "components.carousel.see_all"
             },
+            "previousId": "playlists",
             "title": {
               "key": "nav.albums"
             },

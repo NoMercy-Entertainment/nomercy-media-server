@@ -60,12 +60,16 @@ public class PersonHeroViewTests
 
     private const string OtherSite = """{"twitter_id":"example"}""";
 
-    private static PersonTitles Titles(DateTime? died = null, string? externalIds = null)
+    private static PersonTitles Titles(
+        DateTime? died = null,
+        string? externalIds = null,
+        string biography = "Made up."
+    )
     {
         PersonFacts facts = new(
             Id: 7,
             Name: "Example Person",
-            Biography: "Made up.",
+            Biography: biography,
             BirthDay: new DateTime(1967, 3, 30),
             DeathDay: died,
             PlaceOfBirth: "Example City",
@@ -128,13 +132,25 @@ public class PersonHeroViewTests
     [InlineData(Screen.Desktop, true)]
     [InlineData(Screen.Tablet, false)]
     [InlineData(Screen.Phone, false)]
-    public void Buttons_HaveShareAndNoHeart_TheMenuOnADesktopOnly(Screen screen, bool hasMenu)
+    public void Buttons_HaveNoHeart_TheMenuOnADesktopAndShareInTheHand(Screen screen, bool hasMenu)
     {
         List<string> ids = [.. Buttons(screen).Select(action => action.Id)];
 
-        Assert.Contains("share", ids);
         Assert.DoesNotContain("like", ids);
-        Assert.Equal(hasMenu, ids.Contains("manage"));
+        Assert.Equal((hasMenu, !hasMenu), (ids.Contains("manage"), ids.Contains("share")));
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, "Made up.\nBorn in a story.")]
+    [InlineData(Screen.Phone, "Made up. From Wikipedia. Born in a story.")]
+    public void Biography_OnADesktopHasASentencePerLineWithoutItsSource(Screen screen, string text)
+    {
+        PersonTitles titles = Titles(biography: "Made up. From Wikipedia. Born in a story.");
+
+        NMOverview biography = Assert.Single(
+            titles.ToInfoHero(screen, Dutch).Info.Select(part => part.Props).OfType<NMOverview>()
+        );
+        Assert.Equal(text, biography.Text);
     }
 
     [Theory]

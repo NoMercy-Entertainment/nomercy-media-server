@@ -101,9 +101,9 @@ public class CollectionHeadPageTests
     }
 
     [Theory]
-    [InlineData(Screen.Phone, true)]
-    [InlineData(Screen.Desktop, false)]
-    public async Task InfoHero_LinksEachGenreOnThePhoneAlone(Screen screen, bool linked)
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Desktop)]
+    public async Task InfoHero_LinksEachGenreToItsPage(Screen screen)
     {
         NMInfoHero? hero = await Page(screen: screen).InfoHero(CollectionId.ToString());
 
@@ -112,16 +112,7 @@ public class CollectionHeadPageTests
             tags => tags.Kind == "genre"
         );
         Assert.NotEmpty(genres.Items!);
-        Assert.All(genres.Items!, tag =>
-            Assert.Equal(
-                linked switch
-                {
-                    true => $"/genres/{tag.Id}",
-                    false => null,
-                },
-                tag.Link
-            )
-        );
+        Assert.All(genres.Items!, tag => Assert.Equal($"/genres/{tag.Id}", tag.Link));
     }
 
     [Theory]

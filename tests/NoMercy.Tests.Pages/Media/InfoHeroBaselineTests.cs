@@ -494,6 +494,15 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
+    public async Task InfoHero_APersonWhoWritesAndDirectsAFilm_IsNamedInBothLists()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.OfflineFilmId);
+
+        Assert.Equal("Bo Both", TagList(hero, "info.writer").Items!.Single().Name);
+        Assert.Equal("Bo Both", TagList(hero, "info.director").Items!.Single().Name);
+    }
+
+    [Fact]
     public async Task InfoHero_InfoItems_FollowTheOrderOfTheInfoPage()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);

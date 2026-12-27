@@ -143,7 +143,7 @@ public class HomePageSlotTests
 
         UiAction like = card.Actions[1];
         Assert.Equal(
-            ("heart", "components.buttons.favorite", false, null),
+            ("heart", "components.buttons.add_to_liked", false, null),
             (like.Icon, like.Title?.Key, like.IsOn, like.IsDisabled)
         );
         Assert.Equal(
@@ -315,10 +315,7 @@ public class HomePageSlotTests
             );
 
             Assert.Equal(
-                [
-                    (MediaTypes.TvMediaType, show!.Id),
-                    (MediaTypes.MovieMediaType, film!.Id),
-                ],
+                [(MediaTypes.TvMediaType, show!.Id), (MediaTypes.MovieMediaType, film!.Id)],
                 picks.Select(pick => (pick.Kind, pick.Id))
             );
         }

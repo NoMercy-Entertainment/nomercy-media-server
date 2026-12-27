@@ -80,7 +80,7 @@
               {
                 "id": "like",
                 "title": {
-                  "key": "components.buttons.favorite"
+                  "key": "components.buttons.add_to_liked"
                 },
                 "icon": "heart",
                 "action": {

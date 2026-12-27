@@ -110,13 +110,13 @@ public class MusicTrackRowsTests
                 MusicTrackList.Album(Guid.Empty),
                 "albumRoom,releaseDate",
                 "artists",
-                "music.list.play,share,like,music.list.queue"
+                "music.list.play,share,like"
             },
             {
                 MusicTrackList.Artist(Guid.Empty),
                 "album,releaseDate",
                 "albums",
-                "music.list.play,share,like,music.list.queue"
+                "music.list.play,share,like"
             },
             {
                 MusicTrackList.Playlist(Guid.Empty),
@@ -164,21 +164,18 @@ public class MusicTrackRowsTests
     }
 
     [Fact]
-    public void List_PlayButton_StartsAtTheFirstTrackAndAddNamesTheListAddress()
+    public void List_PlayButton_StartsAtTheFirstTrack()
     {
         Guid first = Guid.NewGuid();
-        Guid albumId = Guid.NewGuid();
         NMTrackList list = MusicTrackRows.List(
-            MusicTrackList.Album(albumId),
+            MusicTrackList.Album(Guid.NewGuid()),
             head: null,
             [Line(first, "00:03:00"), Line(Guid.NewGuid(), "00:04:00")]
         )!;
 
         ActionData play = list.Actions!.Single(action => action.Id == "music.list.play").Action;
-        ActionData queue = list.Actions!.Single(action => action.Id == "music.list.queue").Action;
 
         Assert.Equal(("music.track.play", first.ToString()), (play.Kind, play.Target));
-        Assert.Equal(("music.list.queue", $"/music/albums/{albumId}"), (queue.Kind, queue.Target));
     }
 
     [Theory]

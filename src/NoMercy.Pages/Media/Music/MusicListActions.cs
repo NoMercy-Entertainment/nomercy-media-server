@@ -21,18 +21,17 @@ public static class MusicListActions
     /// <summary>The kind of the action that starts the player on a track of a list.</summary>
     public const string PlayTrack = "music.track.play";
     public const string PlayTitle = "common.play";
-    public const string QueueTitle = "common.add";
 
     private const string TypeField = "type";
     private const string ListIdField = "listId";
     private const string TrackIdField = "trackId";
     private const string PlayIcon = "play";
-    private const string QueueIcon = "add";
 
+    public const string FavoriteTitle = "components.buttons.favorite";
     public const string UnfavoriteTitle = "components.buttons.unfavorite";
 
-    /// <summary>The buttons of the list: play from the first track, share, and like and add where a list has them.</summary>
-    /// <remarks>A phone and a tablet have no share and no add, as today's app.</remarks>
+    /// <summary>The buttons of the list: play from the first track, share, and like where a list has it.</summary>
+    /// <remarks>A phone and a tablet have no share, as today's app.</remarks>
     public static UiAction?[] Of(
         MusicTrackList list,
         Guid firstTrack,
@@ -53,15 +52,10 @@ public static class MusicListActions
                 true => Like(list.Link, isLiked, isHandheld),
                 false => null,
             },
-            (list.IsRecord, isHandheld) switch
-            {
-                (true, false) => Queue(list),
-                _ => null,
-            },
         ];
 
     /// <summary>The heart of a list or a track; on a phone a filled one is named after what a press does.</summary>
-    [Words(UnfavoriteTitle)]
+    [Words(FavoriteTitle, UnfavoriteTitle)]
     public static UiAction Like(Uri link, bool isLiked, bool isHandheld)
     {
         UiAction like = TitleActions.Like(link, isLiked);
@@ -69,7 +63,7 @@ public static class MusicListActions
         return (isLiked, isHandheld) switch
         {
             (true, true) => like.WithTitle(UnfavoriteTitle),
-            _ => like,
+            _ => like.WithTitle(FavoriteTitle),
         };
     }
 
@@ -90,30 +84,18 @@ public static class MusicListActions
             },
         };
 
-    // The client reads the tracks from the address of the list and puts them behind its queue.
-    private static UiAction Queue(MusicTrackList list) =>
-        new UiAction
+    /// <summary>Puts one track behind the queue; with nothing playing the client starts the list on it.</summary>
+    public static UiAction QueueTrack(MusicTrackList list, Guid trackId) =>
+        new()
         {
             Id = NMTrackList.ActionIds.MusicListQueue,
             Action = new()
             {
                 Kind = NMTrackList.ActionIds.MusicListQueue,
                 Target = list.Link.OriginalString,
+                Body = PlaceIn(list, trackId),
             },
-        }
-            .WithTitle(QueueTitle)
-            .WithIcon(QueueIcon);
-
-    /// <summary>The same for one track; with nothing playing the client starts the list on it.</summary>
-    public static UiAction QueueTrack(MusicTrackList list, Guid trackId)
-    {
-        UiAction queue = Queue(list);
-
-        return queue with
-        {
-            Action = queue.Action with { Body = PlaceIn(list, trackId) },
         };
-    }
 
     /// <summary>Where a track sits: the kind and the id of its list, and the track.</summary>
     public static Dictionary<string, string> PlaceIn(MusicTrackList list, Guid trackId) =>

@@ -200,10 +200,12 @@
     "back_to_first_carousel": "Terug naar eerste carrousel",
     "browse_folder": "Map bladeren",
     "buttons": {
+      "add_to_liked": "Aan favorieten toevoegen",
       "add_to_list": "Aan lijst toevoegen",
       "add_to_watchlist": "Aan kijklijst toevoegen",
       "favorite": "Favoriet",
       "help": "Help",
+      "remove_from_liked": "Uit favorieten verwijderen",
       "remove_from_watchlist": "Van kijklijst verwijderen",
       "resume": "Hervatten",
       "share": "Delen",

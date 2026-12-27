@@ -89,17 +89,6 @@
                     "value": false
                   }
                 }
-              },
-              {
-                "id": "music.list.queue",
-                "title": {
-                  "key": "common.add"
-                },
-                "icon": "add",
-                "action": {
-                  "kind": "music.list.queue",
-                  "target": "/music/artists/<MainArtist>"
-                }
               }
             ]
           }

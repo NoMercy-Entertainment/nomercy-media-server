@@ -50,7 +50,7 @@
               "props": {
                 "backdrop": "/backdrop-601.jpg",
                 "titleSort": "full film",
-                "link": "/movie/601",
+                "link": "/movie/601/watch",
                 "logo": "/logo-601.png",
                 "overview": "About Full Film.",
                 "poster": "/p-601.jpg",
@@ -95,7 +95,8 @@
                   "items": [
                     {
                       "id": "18",
-                      "name": "Drama"
+                      "name": "Drama",
+                      "link": "/genres/18"
                     }
                   ],
                   "id": "/pages/movie/601/InfoHero#NMInfoHero:movie/601/NMTags"
@@ -161,7 +162,8 @@
                   "items": [
                     {
                       "id": "41",
-                      "name": "Placeholder Pictures"
+                      "name": "Placeholder Pictures",
+                      "link": "https://pictures.example.com/"
                     }
                   ],
                   "id": "/pages/movie/601/InfoHero#NMInfoHero:movie/601/NMTags~5"
@@ -275,7 +277,7 @@
               {
                 "id": "like",
                 "title": {
-                  "key": "components.buttons.favorite"
+                  "key": "components.buttons.add_to_liked"
                 },
                 "icon": "heart",
                 "action": {

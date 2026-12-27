@@ -20,12 +20,22 @@ namespace NoMercy.Pages.Media.Cards;
 public static class HeroParts
 {
     /// <summary>A hero with the pictures and the name of the title, before its buttons and facts.</summary>
-    public static NMInfoHero Pictured(PageCard card, string? backdrop) =>
+    /// <param name="posterLink">What a press on the poster opens; the title itself when it is not given</param>
+    public static NMInfoHero Pictured(PageCard card, string? backdrop, string? posterLink = null) =>
         new NMInfoHero()
             .WithBackdrop(NMBackdrop.From(backdrop))
             .WithLogo(NMLogo.From(card.Logo))
-            .WithPoster(KitCards.Card(AsPoster(card)))
+            .WithPoster(KitCards.Card(AsPoster(card) with { Link = posterLink ?? card.Link }))
             .WithTitle(NMTitle.From(card.Title));
+
+    /// <summary>The poster of the desktop page plays the title, and opens nothing when there is no file.</summary>
+    public static string PosterLink(Screen screen, PageCard card, bool plays) =>
+        (screen, plays) switch
+        {
+            (Screen.Desktop, true) => $"{card.Link}/watch",
+            (Screen.Desktop, false) => string.Empty,
+            _ => card.Link,
+        };
 
     // The poster alone: the facts carry the have-of-total count, and the title is beside it.
     private static PageCard AsPoster(PageCard card) =>
@@ -39,7 +49,14 @@ public static class HeroParts
     public static Tag ToTag(this HeadTag tag) =>
         new(tag.Id.ToString(CultureInfo.InvariantCulture), tag.Name, tag.Image);
 
-    /// <summary>A genre that opens its own page, as a press on it does in today's phone app.</summary>
+    /// <summary>A company or a network, which opens its own site when it has one.</summary>
+    public static Tag ToSiteLink(this HeadTag tag) =>
+        tag.ToTag() with
+        {
+            Link = tag.Homepage?.OriginalString,
+        };
+
+    /// <summary>A genre, which opens its own page.</summary>
     public static Tag ToGenreLink(this HeadTag genre) =>
         genre.ToTag() with
         {

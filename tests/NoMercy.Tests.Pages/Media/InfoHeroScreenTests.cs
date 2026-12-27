@@ -59,6 +59,40 @@ public class InfoHeroScreenTests
     }
 
     [Fact]
+    public async Task InfoHero_OnTheDesktop_LinksGenresToTheirPageAndCompaniesToTheirSite()
+    {
+        NMInfoHero hero = await Film(InfoBaselineCatalog.FullFilmId, Screen.Desktop);
+
+        Assert.Equal("/genres/18", LinkOf(hero, "genre"));
+        Assert.Equal("https://pictures.example.com/", LinkOf(hero, "company"));
+        Assert.Null(LinkOf(hero, "keyword"));
+    }
+
+    private static string? LinkOf(NMInfoHero hero, string kind) =>
+        hero
+            .Info.Select(item => item.Props)
+            .OfType<NMTags>()
+            .Single(tags => tags.Kind == kind)
+            .Items!.Single()
+            .Link;
+
+    [Fact]
+    public async Task InfoHero_OnTheDesktop_NamesTheHeartAfterWhatAPressDoes()
+    {
+        NMInfoHero hero = await Film(InfoBaselineCatalog.FullFilmId, Screen.Desktop);
+        UiAction like = hero.Actions!.Single(action => action.Id == "like");
+
+        Assert.Equal(
+            like.IsOn switch
+            {
+                true => "components.buttons.remove_from_liked",
+                _ => "components.buttons.add_to_liked",
+            },
+            like.Title!.Key
+        );
+    }
+
+    [Fact]
     public async Task InfoHero_OnATv_HoldsTheThreeButtonsOfTheAppAlone()
     {
         NMInfoHero hero = await Film(InfoBaselineCatalog.FullFilmId, Screen.Tv);

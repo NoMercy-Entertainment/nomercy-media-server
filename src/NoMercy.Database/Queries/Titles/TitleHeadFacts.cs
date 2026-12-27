@@ -12,7 +12,11 @@
 namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>A named thing a title links to: a genre, a keyword, a company, a network or a creator.</summary>
-public sealed record HeadTag(int Id, string Name, string? Image);
+public sealed record HeadTag(int Id, string Name, string? Image)
+{
+    /// <summary>The own site of a company or a network, as TMDB has it.</summary>
+    public Uri? Homepage { get; init; }
+}
 
 /// <summary>A trailer or clip of a title.</summary>
 public sealed record HeadVideo(string Src, string? Type, string? Name, string? Site);

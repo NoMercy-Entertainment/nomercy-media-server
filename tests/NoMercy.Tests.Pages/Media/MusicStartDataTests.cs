@@ -257,6 +257,20 @@ public class MusicStartDataTests
     }
 
     [Fact]
+    public async Task Rows_OnTheDesktop_NameTheRowBeforeAndAfterThem()
+    {
+        MusicStartPageController page = Page(Database);
+
+        NMCarousel first = await page.FavoriteArtists();
+        NMCarousel second = await page.FavoriteAlbums();
+        NMCarousel last = await page.Genres();
+
+        Assert.Equal((null, "favorite-albums"), (first.PreviousId, first.NextId));
+        Assert.Equal(("favorite-artists", "playlists"), (second.PreviousId, second.NextId));
+        Assert.Equal(("albums", null), (last.PreviousId, last.NextId));
+    }
+
+    [Fact]
     public async Task TopItems_OfAnAppThatDoesNotAsk_AreLeftOut() =>
         Assert.Null(await Page(Database).TopItems());
 

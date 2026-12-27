@@ -42,7 +42,7 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
     [ShowFor(Screen.Desktop)]
     [NotFoundWhenEmpty]
     [UpdateOn<Library>]
-    [Words(MusicListActions.PlayTitle, MusicListActions.QueueTitle)]
+    [Words(MusicListActions.PlayTitle)]
     public async Task<NMMusicHead?> Banner(string id)
     {
         Guid artistId = IdOf(id);

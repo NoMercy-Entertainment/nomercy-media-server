@@ -89,8 +89,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         MusicHeads.ArtistKind,
         MusicHeads.PlaylistKind,
         MusicHeads.GenreKind,
-        MusicListActions.PlayTitle,
-        MusicListActions.QueueTitle
+        MusicListActions.PlayTitle
     )]
     public virtual async Task<NMTrackList?> TvTracks(string id)
     {
@@ -109,7 +108,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
     [UpdateOn<Library>]
     [Words(
         MusicListActions.PlayTitle,
-        MusicListActions.QueueTitle,
+        MusicListActions.FavoriteTitle,
         MusicListActions.UnfavoriteTitle
     )]
     public virtual async Task<NMTrackList?> Tracks(string id) =>
@@ -196,7 +195,11 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [UpdateOn<MusicLike>]
-    [Words(MusicListActions.PlayTitle, MusicListActions.UnfavoriteTitle)]
+    [Words(
+        MusicListActions.PlayTitle,
+        MusicListActions.FavoriteTitle,
+        MusicListActions.UnfavoriteTitle
+    )]
     public async Task<NMTrackList?> Tracks() =>
         MusicTrackRows.List(
             MusicTrackList.Favorites(UserId),

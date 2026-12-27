@@ -22,6 +22,7 @@ using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Testing;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
+using NoMercy.Pages.Media.Home;
 using NoMercy.Rune;
 using KitColorPalette = NoMercy.Kit.ColorPalette;
 using Library = NoMercy.Database.Models.Libraries.Library;
@@ -82,78 +83,95 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     [Slot]
     [UpdateOn<MusicLike>]
     [Words(FavoriteArtistsTitle)]
-    public async Task<NMCarousel> FavoriteArtists() =>
-        Row(
-            "favorite-artists",
-            FavoriteArtistsTitle,
-            null,
-            await queries.FavoriteArtists(ClientInfo.Account.UserId(), RowSize, Aborted)
-        );
+    public Task<NMCarousel> FavoriteArtists() =>
+        Row(FavoriteArtistsRow, FavoriteArtistsTitle, null);
 
     [Slot]
     [UpdateOn<MusicLike>]
     [Words(FavoriteAlbumsTitle)]
-    public async Task<NMCarousel> FavoriteAlbums() =>
-        Row(
-            "favorite-albums",
-            FavoriteAlbumsTitle,
-            null,
-            await queries.FavoriteAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
-        );
+    public Task<NMCarousel> FavoriteAlbums() => Row(FavoriteAlbumsRow, FavoriteAlbumsTitle, null);
 
     [Slot]
     [UpdateOn<Playlist>]
     [Words("music.playlists")]
-    public async Task<NMCarousel> Playlists() =>
-        Row(
-            "playlists",
-            "music.playlists",
-            "/music/playlists",
-            await queries.Playlists(ClientInfo.Account.UserId(), RowSize, Aborted)
-        );
+    public Task<NMCarousel> Playlists() => Row(PlaylistsRow, "music.playlists", "/music/playlists");
 
     [Slot]
     [UpdateOn<Library>]
     [Words("nav.artists")]
-    public async Task<NMCarousel> Artists() =>
-        Row(
-            "artists",
-            "nav.artists",
-            "/music/artists/letter/_",
-            await queries.NewestArtists(ClientInfo.Account.UserId(), RowSize, Aborted)
-        );
+    public Task<NMCarousel> Artists() => Row(ArtistsRow, "nav.artists", "/music/artists/letter/_");
 
     [Slot]
     [UpdateOn<Library>]
     [Words("nav.albums")]
-    public async Task<NMCarousel> Albums() =>
-        Row(
-            "albums",
-            "nav.albums",
-            "/music/albums/letter/_",
-            await queries.NewestAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
-        );
+    public Task<NMCarousel> Albums() => Row(AlbumsRow, "nav.albums", "/music/albums/letter/_");
 
     [Slot]
     [UpdateOn<Library>]
     [Words(GenresTitle, KitCards.OneItem, KitCards.GroupItems)]
-    public async Task<NMCarousel> Genres()
-    {
-        List<MusicCardRow> genres = await queries.BiggestGenres(
-            ClientInfo.Account.UserId(),
-            RowSize,
-            Aborted
-        );
-        NMCarousel row = new NMCarousel()
-            .WithId(GenresRow)
+    public async Task<NMCarousel> Genres() =>
+        (await Chain())
+            .Link(new NMCarousel(), GenresRow)
             .WithTitle(new Text(GenresTitle))
             .WithMoreLink("/music/genres/letter/_")
-            .WithItems(InOrder(GenresRow, genres).Select(GenreCard));
+            .WithItems(InOrder(GenresRow, await CardsOf(GenresRow)).Select(GenreCard));
 
-        return row;
+    private const string FavoriteArtistsRow = "favorite-artists";
+    private const string FavoriteAlbumsRow = "favorite-albums";
+    private const string PlaylistsRow = "playlists";
+    private const string ArtistsRow = "artists";
+    private const string AlbumsRow = "albums";
+    private const string GenresRow = "genres";
+
+    // The rows in the order they are on the page.
+    private static readonly string[] ChainedRows =
+    [
+        FavoriteArtistsRow,
+        FavoriteAlbumsRow,
+        PlaylistsRow,
+        ArtistsRow,
+        AlbumsRow,
+        GenresRow,
+    ];
+
+    private readonly Dictionary<string, List<MusicCardRow>> _cards = [];
+
+    /// <summary>The cards of one row, read once per request.</summary>
+    private async Task<List<MusicCardRow>> CardsOf(string row)
+    {
+        if (_cards.TryGetValue(row, out List<MusicCardRow>? known))
+            return known;
+
+        Guid userId = ClientInfo.Account.UserId();
+
+        return _cards[row] = row switch
+        {
+            FavoriteArtistsRow => await queries.FavoriteArtists(userId, RowSize, Aborted),
+            FavoriteAlbumsRow => await queries.FavoriteAlbums(userId, RowSize, Aborted),
+            PlaylistsRow => await queries.Playlists(userId, RowSize, Aborted),
+            ArtistsRow => await queries.NewestArtists(userId, RowSize, Aborted),
+            AlbumsRow => await queries.NewestAlbums(userId, RowSize, Aborted),
+            GenresRow => await queries.BiggestGenres(userId, RowSize, Aborted),
+            _ => throw new ArgumentOutOfRangeException(nameof(row)),
+        };
     }
 
-    private const string GenresRow = "genres";
+    // Only the desktop page has skip links, so another screen reads no other row for them.
+    private async Task<RowChain> Chain()
+    {
+        List<string> filled = [];
+        if (ClientInfo.Device.Screen == Screen.Desktop)
+        {
+            foreach (string row in ChainedRows)
+            {
+                if ((await CardsOf(row)).Count > 0)
+                    filled.Add(row);
+            }
+        }
+
+        return new(filled, HasContinue: false);
+    }
+
     private const string GenresTitle = "library.base.genres";
     private const string RecentlyPlayedTitle = "music.recently_played";
     private const string FavoriteArtistsTitle = "music.favorite_artists";
@@ -192,9 +210,12 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             false => Shuffled(cards),
         };
 
-    private NMCarousel Row(string id, Text title, string? moreLink, List<MusicCardRow> cards)
+    private async Task<NMCarousel> Row(string id, Text title, string? moreLink)
     {
-        NMCarousel row = Listed(id, title, InOrder(id, cards));
+        NMCarousel row = (await Chain()).Link(
+            Listed(id, title, InOrder(id, await CardsOf(id))),
+            id
+        );
 
         if (moreLink is not null)
             row = row.WithMoreLink(moreLink);

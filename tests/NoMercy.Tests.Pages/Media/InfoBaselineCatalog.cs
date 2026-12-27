@@ -105,6 +105,7 @@ internal static class InfoBaselineCatalog
         context.AddRange(
             new Person { Id = 7601, Name = "Dana Director" },
             new Person { Id = 7602, Name = "Wes Writer" },
+            new Person { Id = 7603, Name = "Bo Both" },
             new Job
             {
                 Id = 1,
@@ -119,6 +120,20 @@ internal static class InfoBaselineCatalog
                 Order = 2,
                 CreditId = "j2",
             },
+            new Job
+            {
+                Id = 3,
+                Task = "Director",
+                Order = 1,
+                CreditId = "j3",
+            },
+            new Job
+            {
+                Id = 4,
+                Task = "Writer",
+                Order = 2,
+                CreditId = "j4",
+            },
             new Crew
             {
                 Id = 1,
@@ -132,6 +147,21 @@ internal static class InfoBaselineCatalog
                 PersonId = 7602,
                 MovieId = FullFilmId,
                 JobId = 2,
+            },
+            // One person who writes and directs, as many do.
+            new Crew
+            {
+                Id = 3,
+                PersonId = 7603,
+                MovieId = OfflineFilmId,
+                JobId = 3,
+            },
+            new Crew
+            {
+                Id = 4,
+                PersonId = 7603,
+                MovieId = OfflineFilmId,
+                JobId = 4,
             }
         );
 
@@ -142,7 +172,12 @@ internal static class InfoBaselineCatalog
             new GenreMovie { GenreId = 18, MovieId = FullFilmId },
             new Keyword { Id = 31, Name = "made up" },
             new KeywordMovie { KeywordId = 31, MovieId = FullFilmId },
-            new Company { Id = 41, Name = "Placeholder Pictures" },
+            new Company
+            {
+                Id = 41,
+                Name = "Placeholder Pictures",
+                Homepage = new("https://pictures.example.com/"),
+            },
             new CompanyMovie { CompanyId = 41, MovieId = FullFilmId },
             new NoMercy.Database.Models.Media.Media
             {

@@ -200,10 +200,12 @@
     "back_to_first_carousel": "Back to first carousel",
     "browse_folder": "Browse folder",
     "buttons": {
+      "add_to_liked": "Add to liked",
       "add_to_list": "Add to list",
       "add_to_watchlist": "Add to watchlist",
       "favorite": "Favorite",
       "help": "Help",
+      "remove_from_liked": "Remove from liked",
       "remove_from_watchlist": "Remove from watchlist",
       "resume": "Resume",
       "share": "Share",
