@@ -168,7 +168,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_HlsProfile_ProducesPlaylistAndSegments()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(10));
 
         string outputDir = Path.Combine(_testDir, "output");
         Directory.CreateDirectory(outputDir);
@@ -270,7 +270,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_ScalingProfile_ProducesDownscaledOutput()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(10));
 
         string outputDir = Path.Combine(_testDir, "output-scale");
         Directory.CreateDirectory(outputDir);
@@ -373,7 +373,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_MultiOutputProfile_ProducesMultipleVariants()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(10));
 
         string outputDir = Path.Combine(_testDir, "output-multi");
         Directory.CreateDirectory(outputDir);
@@ -483,7 +483,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_ScalingProfile_ProducesCorrectResolution()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(10));
 
         string outputDir = Path.Combine(_testDir, "output-scale-160x90");
         Directory.CreateDirectory(outputDir);

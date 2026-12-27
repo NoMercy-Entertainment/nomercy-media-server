@@ -16,45 +16,34 @@ using Xunit;
 namespace NoMercy.Tests.Launcher.Services;
 
 /// <summary>
-/// <see cref="LauncherLog"/> writes real lines to <c>launcher.log</c> under the
-/// (test-isolated, see TestEnvironmentSetup) AppFiles.AppPath. This is the only
-/// diagnostic trail available once the Launcher's tray process has no console —
-/// the format and append-only behavior are the actual requirement, not just
-/// "doesn't throw".
+/// The lines in <c>launcher.log</c>. Other tests write to the same file at the
+/// same time, so each test reads only the lines that carry its own marker.
 /// </summary>
-public sealed class LauncherLogTests : IDisposable
+public sealed class LauncherLogTests
 {
+    private readonly string _marker = Guid.NewGuid().ToString("N");
+
     private static string LogFilePath => Path.Combine(AppFiles.AppPath, "launcher.log");
 
-    public LauncherLogTests()
-    {
-        if (File.Exists(LogFilePath))
-            File.Delete(LogFilePath);
-    }
-
-    public void Dispose()
-    {
-        if (File.Exists(LogFilePath))
-            File.Delete(LogFilePath);
-    }
+    private string[] OwnLines() =>
+        [.. File.ReadAllLines(LogFilePath).Where(line => line.Contains(_marker))];
 
     [Fact]
     public void Info_AppendsLineWithInfoLevelAndMessage()
     {
-        LauncherLog.Info("server started");
+        LauncherLog.Info($"server started {_marker}");
 
-        string content = File.ReadAllText(LogFilePath);
-        content.Should().Contain("[INFO] server started");
+        OwnLines().Should().ContainSingle().Which.Should().Contain("[INFO] server started");
     }
 
     [Fact]
     public void Error_WithoutException_AppendsLineWithErrorLevelAndMessage()
     {
-        LauncherLog.Error("stop command failed");
+        LauncherLog.Error($"stop command failed {_marker}");
 
-        string content = File.ReadAllText(LogFilePath);
-        content.Should().Contain("[ERROR] stop command failed");
-        content.Should().NotContain(" | ");
+        string line = OwnLines().Should().ContainSingle().Which;
+        line.Should().Contain("[ERROR] stop command failed");
+        line.Should().NotContain(" | ");
     }
 
     [Fact]
@@ -62,21 +51,21 @@ public sealed class LauncherLogTests : IDisposable
     {
         InvalidOperationException exception = new("pipe unavailable");
 
-        LauncherLog.Error("stop command failed", exception);
+        LauncherLog.Error($"stop command failed {_marker}", exception);
 
-        string content = File.ReadAllText(LogFilePath);
-        content.Should().Contain("[ERROR] stop command failed | ");
-        content.Should().Contain("InvalidOperationException");
-        content.Should().Contain("pipe unavailable");
+        string line = OwnLines().Should().ContainSingle().Which;
+        line.Should().Contain($"[ERROR] stop command failed {_marker} | ");
+        line.Should().Contain("InvalidOperationException");
+        line.Should().Contain("pipe unavailable");
     }
 
     [Fact]
     public void MultipleCalls_AppendRatherThanOverwrite()
     {
-        LauncherLog.Info("first line");
-        LauncherLog.Info("second line");
+        LauncherLog.Info($"first line {_marker}");
+        LauncherLog.Info($"second line {_marker}");
 
-        string[] lines = File.ReadAllLines(LogFilePath);
+        string[] lines = OwnLines();
         lines.Should().HaveCount(2);
         lines[0].Should().Contain("first line");
         lines[1].Should().Contain("second line");
@@ -85,11 +74,12 @@ public sealed class LauncherLogTests : IDisposable
     [Fact]
     public void Info_PrefixesLineWithTimestamp()
     {
-        LauncherLog.Info("timestamped");
+        LauncherLog.Info($"timestamped {_marker}");
 
-        string line = File.ReadAllLines(LogFilePath)[0];
+        string line = OwnLines().Should().ContainSingle().Which;
 
         // yyyy-MM-dd HH:mm:ss — verify the literal shape, not the exact clock value.
-        line.Should().MatchRegex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \[INFO\] timestamped$");
+        line.Should()
+            .MatchRegex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \[INFO\] timestamped \w+$");
     }
 }
