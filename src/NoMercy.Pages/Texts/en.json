@@ -778,6 +778,7 @@
       "links": "Links",
       "list_is_empty": "This list is empty",
       "list_is_empty_message": "Items you add to this list will show up here.",
+      "no_titles_yet": "This library has no titles yet.",
       "move_item_down": "Move {title} down",
       "move_item_up": "Move {title} up",
       "my_lists": "My Lists",

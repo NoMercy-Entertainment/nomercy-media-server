@@ -188,6 +188,9 @@ internal static class PageDatabases
         services.AddSingleton(client);
         services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
         services.AddSingleton<IPageTexts, PageTexts>();
+        services.AddSingleton<NoMercy.Pages.Frame.IFrameFacts>(
+            new LibrariesPageSlotTests.TwoLibraries()
+        );
 
         return new()
         {

@@ -71,6 +71,22 @@ public class GridPagesDataTests
     }
 
     [Fact]
+    public async Task GenresPageController_WithoutGenresOnAPhone_WritesTodaysOneLineAndNoLetters()
+    {
+        GenresPageController bare = new(new GenreQueries(Nothing.Viewing()))
+        {
+            ControllerContext = PageDatabases.ContextFor(Screen.Phone),
+        };
+
+        NMEmptyState? empty = await bare.NothingToShow();
+
+        Assert.Equal("library.base.no_titles_yet", empty?.Title?.Key);
+        Assert.Null(empty?.Message);
+        Assert.Equal(GenresPageController.NoIcon, empty?.Icon);
+        Assert.Null(await bare.LetterBar());
+    }
+
+    [Fact]
     public async Task PeoplePageController_NothingToShow_IsTheEmptyStateOnlyWithoutPeople()
     {
         PeoplePageController seeded = new(new PeopleQueries(Catalog.Viewing()))

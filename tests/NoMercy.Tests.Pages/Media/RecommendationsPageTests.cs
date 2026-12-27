@@ -162,7 +162,7 @@ public class RecommendationsPageTests
     public void Grid_ReloadsWhenTheLibraryChanges()
     {
         Assert.Equal(
-            ["Grid", "NothingToShow"],
+            ["Grid", "LetterBar", "NothingToShow", "SectionPills"],
             [
                 .. typeof(RecommendedMoviesPageController)
                     .GetMethods()

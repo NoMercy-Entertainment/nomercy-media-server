@@ -172,9 +172,10 @@ public class LibrariesPageSlotTests
     [Fact]
     public async Task Index_HasEveryLetter_AndOnlyALetterWithATitleIsEnabled()
     {
-        NMLetterIndex index = await OneLibrary(Screen.Phone).Index(LibrariesGoldenTests.FilmsId);
+        NMLetterIndex? index = await OneLibrary(Screen.Desktop)
+            .Index(LibrariesGoldenTests.FilmsId);
 
-        List<LetterEntry> letters = Assert.IsType<List<LetterEntry>>(index.Letters);
+        List<LetterEntry> letters = Assert.IsType<List<LetterEntry>>(index?.Letters);
         Assert.Equal(27, letters.Count);
         Assert.Equal(
             ["F", "S"],
@@ -183,6 +184,13 @@ public class LibrariesPageSlotTests
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/_", letters[0].Link);
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/F", letters[6].Link);
     }
+
+    // The made-up library has titles under two letters; today a phone hides the bar at ten or fewer.
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    public async Task Index_OfAShortLibraryOnAHandScreen_IsLeftOut(Screen screen) =>
+        Assert.Null(await OneLibrary(screen).Index(LibrariesGoldenTests.FilmsId));
 
     [Theory]
     [InlineData(Screen.Phone, true)]
@@ -194,7 +202,7 @@ public class LibrariesPageSlotTests
         Assert.Equal(shown, Fits(typeof(LibraryPageController), "Index", screen));
 
     private static LibraryLetterPageController OneLetter(Screen screen) =>
-        new(new LibraryQueries(OneFilmOneShow.Viewing()))
+        new(new LibraryQueries(OneFilmOneShow.Viewing()), new TwoLibraries())
         {
             ControllerContext = ContextFor(screen),
         };
@@ -375,12 +383,23 @@ public class LibrariesPageSlotTests
     [Fact]
     public async Task NothingToShow_ALibraryWithNoTitle_SaysItIsEmpty()
     {
-        NMEmptyState? state = await OneLibrary(Screen.Phone, empty: true)
+        NMEmptyState? state = await OneLibrary(Screen.Desktop, empty: true)
             .NothingToShow(LibrariesGoldenTests.FilmsId);
 
         Assert.Equal("library.empty.title", state?.Title?.Key);
         Assert.Equal("library.empty.message", state?.Message?.Key);
         Assert.Equal("library", state?.Icon);
+    }
+
+    [Fact]
+    public async Task NothingToShow_AnEmptyLibraryOnAPhone_IsTodaysOneLine()
+    {
+        NMEmptyState? state = await OneLibrary(Screen.Phone, empty: true)
+            .NothingToShow(LibrariesGoldenTests.FilmsId);
+
+        Assert.Equal("library.base.no_titles_yet", state?.Title?.Key);
+        Assert.Null(state?.Message);
+        Assert.Equal("none", state?.Icon);
     }
 
     [Fact]

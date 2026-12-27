@@ -45,18 +45,11 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
 
     protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
 
-    /// <summary>The icon name that makes an empty state draw no figure.</summary>
-    public const string NoIcon = "none";
+    protected override string? TabsRoute => "/lists";
 
-    // Today a phone and a tablet write only the title, with no figure; a desktop writes it all.
-    protected override NMEmptyState EmptyList() =>
-        ClientInfo.Device.Screen switch
-        {
-            Screen.Phone or Screen.Tablet => new NMEmptyState()
-                .WithTitle(EmptyTitle)
-                .WithIcon(NoIcon),
-            _ => EmptyWith(EmptyTitle, EmptyMessage, "list"),
-        };
+    protected override string? HandEmptyTitle => EmptyTitle;
+
+    protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 
     [Slot]
     [UpdateOn(When.PageLoad)]
@@ -84,6 +77,10 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
     public const string EmptyMessage = "library.base.list_is_empty_message";
 
     private const string GridId = "list-items";
+
+    protected override string? TabsRoute => "/lists";
+
+    protected override string? HandEmptyTitle => EmptyTitle;
 
     protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 

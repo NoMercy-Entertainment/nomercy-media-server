@@ -45,37 +45,22 @@ public class LibraryPageController(
     [ShowFor(Screen.Phone, Screen.Tablet)]
     [UpdateOn<Library>]
     [Words("nav.libraries")]
-    public async Task<NMSectionTabs> Tabs(Ulid libraryId)
-    {
-        FrameFacts facts = await frame.ReadAsync(
-            ClientInfo.Account.UserId(),
-            ClientInfo.Language,
-            Aborted
-        );
-        List<TabItem> tabs =
-        [
-            .. AppFrame
-                .LibraryEntries(facts)
-                .Select(entry => new TabItem
-                {
-                    Label = entry.Title,
-                    Link = entry.Route,
-                    Icon = entry.Icon,
-                }),
-        ];
-
-        return new NMSectionTabs()
-            .WithItems(tabs)
-            .WithActive($"/libraries/{libraryId}")
-            .WithAriaLabel("nav.libraries");
-    }
+    public Task<NMSectionTabs> Tabs(Ulid libraryId) =>
+        LibraryTabs(frame, $"/libraries/{libraryId}");
 
     // The letter index of today's library: every letter, the ones with no title dim.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
-    public async Task<NMLetterIndex> Index(Ulid libraryId) =>
-        LetterIndexes.Of($"/libraries/{libraryId}", await libraries.Letters(libraryId, Aborted));
+    public async Task<NMLetterIndex?> Index(Ulid libraryId)
+    {
+        IReadOnlyCollection<string> held = await libraries.Letters(libraryId, Aborted);
+
+        if (IsHandScreen && LetterIndexes.IsShort(held))
+            return null;
+
+        return LetterIndexes.Of($"/libraries/{libraryId}", held);
+    }
 
     private Task<List<TitleCardRow>>? _firstPart;
 
@@ -95,12 +80,16 @@ public class LibraryPageController(
         "library.scanning.title",
         "library.scanning.message",
         "library.empty.title",
-        "library.empty.message"
+        "library.empty.message",
+        OffsetGridPage.NoTitlesTitle
     )]
     public async Task<NMEmptyState?> NothingToShow(Ulid libraryId)
     {
         if ((await Titles(libraryId)).Count > 0)
             return null;
+
+        if (IsHandScreen)
+            return TitleOnly(OffsetGridPage.NoTitlesTitle);
 
         return scanProgress.Snapshot().Scanning switch
         {

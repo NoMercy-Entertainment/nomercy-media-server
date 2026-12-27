@@ -32,8 +32,11 @@ public abstract class ListGridPage<T> : OffsetGridPage
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(NothingTitle, NothingMessage)]
+    [Words(NothingTitle, NothingMessage, NoTitlesTitle)]
     public virtual Task<NMEmptyState?> NothingToShow() => NothingOf(Rows());
+
+    protected async Task<PageLetters> LettersOfRows(string route, Func<T, string> name) =>
+        new(route, (await Whole(Rows())).Select(row => LetterIndexes.LetterOf(null, name(row))));
 
     private RowPart<T> Rows() => InMemory(All);
 }

@@ -43,7 +43,7 @@ public abstract class DetailGridParts : OffsetGridPage
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(NothingTitle, NothingMessage)]
+    [Words(NothingTitle, NothingMessage, NoTitlesTitle)]
     public virtual Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Rows(id));
 
     protected Task<NMGrid?> GridFor(string id, string? after) =>
@@ -56,6 +56,14 @@ public abstract class DetailGridParts : OffsetGridPage
             true => number,
             false => 0,
         };
+
+    protected async Task<PageLetters> LettersOfTitles(string route, string id) =>
+        new(
+            route,
+            (await Whole(Rows(id)))
+                .Select(PageCard.From)
+                .Select(card => LetterIndexes.LetterOf(card.TitleSort, card.Title))
+        );
 
     private RowPart<TitleCardRow> Rows(string id) => InMemory(() => All(id));
 }

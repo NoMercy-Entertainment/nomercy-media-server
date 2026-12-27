@@ -778,6 +778,7 @@
       "links": "Links",
       "list_is_empty": "Deze lijst is leeg",
       "list_is_empty_message": "Items die je aan deze lijst toevoegt, verschijnen hier.",
+      "no_titles_yet": "Deze bibliotheek heeft nog geen titels.",
       "move_item_down": "{title} omlaag verplaatsen",
       "move_item_up": "{title} omhoog verplaatsen",
       "my_lists": "Mijn lijsten",
