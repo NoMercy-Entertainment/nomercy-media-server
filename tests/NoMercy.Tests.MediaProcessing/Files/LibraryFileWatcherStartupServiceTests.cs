@@ -15,7 +15,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.MediaProcessing.Files;
-using NoMercy.MediaProcessing.Libraries;
 
 namespace NoMercy.Tests.MediaProcessing.Files;
 
@@ -93,11 +92,9 @@ public sealed class LibraryFileWatcherStartupServiceTests
         using CancellationTokenSource applicationStarted = new();
         lifetime.SetupGet(l => l.ApplicationStarted).Returns(applicationStarted.Token);
 
-        LibraryWatchProgress progress = new();
         LibraryFileWatcherStartupService service = new(
             lifetime.Object,
             starter,
-            progress,
             NullLogger<LibraryFileWatcherStartupService>.Instance
         );
 
@@ -106,11 +103,10 @@ public sealed class LibraryFileWatcherStartupServiceTests
         starter.StartCount.Should().Be(0);
 
         await applicationStarted.CancelAsync();
-        progress.ScansQueued();
-        Task finished = await Task.WhenAny(progress.Ready, Task.Delay(Wait));
+        Task finished = await Task.WhenAny(starter.Started, Task.Delay(Wait));
         await service.StopAsync(CancellationToken.None);
 
-        finished.Should().BeSameAs(progress.Ready, "started watchers are reported");
+        finished.Should().BeSameAs(starter.Started);
         starter.StartCount.Should().Be(1);
     }
 }

@@ -318,11 +318,26 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_musicRoot, "B", "Empty Artist", "Empty Album"));
         AgeArtist("B", "Empty Artist");
         Directory.SetLastWriteTimeUtc(Path.Combine(_musicRoot, "B"), DateTime.UtcNow.AddDays(-30));
+        Directory.SetLastWriteTimeUtc(_musicRoot, DateTime.UtcNow.AddDays(-30));
 
         await BuildManager()
             .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
 
         _counter.ListedUnder(_musicRoot).Should().Equal(".", "A", "B");
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_LetterFolderMovedInWithOldTimes_FindsItsArtists()
+    {
+        AddImportedArtists(("A", "Artist One"));
+        AddAlbum("C", "Moved Artist", "[1999] Album", imported: false);
+        AgeArtist("C", "Moved Artist");
+        Directory.SetLastWriteTimeUtc(Path.Combine(_musicRoot, "C"), DateTime.UtcNow.AddDays(-30));
+
+        await BuildManager()
+            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+
+        DispatchedRelativeFolders().Should().Equal("C/Moved Artist");
     }
 
     [Fact]

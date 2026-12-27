@@ -13,6 +13,7 @@
 // Imports
 // ---------------------------------------------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Encoder.Analysis;
@@ -56,8 +57,16 @@ public class LibraryScanJob : AbstractMediaJob
     // UTC. Set by the startup scan to open only folders changed since then; null opens all.
     public DateTime? ChangedSince { get; set; }
 
+    private LibraryAutoRefreshState _scanState = null!;
+
     public override string QueueName => "library";
     public override int Priority => 10;
+
+    public override void InjectStorageServices(IServiceProvider serviceProvider)
+    {
+        base.InjectStorageServices(serviceProvider);
+        _scanState = serviceProvider.GetRequiredService<LibraryAutoRefreshState>();
+    }
 
     public override async Task Handle()
     {
@@ -80,6 +89,23 @@ public class LibraryScanJob : AbstractMediaJob
             PluginMediaSources
         );
 
-        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, ChangedSince);
+        await ScanAsync(libraryManager, _scanState, TimeProvider.System);
+    }
+
+    // The next start counts from the start of this scan, so only a scan of all folders may move it.
+    internal async Task ScanAsync(
+        ILibraryManager libraryManager,
+        LibraryAutoRefreshState scanState,
+        TimeProvider clock
+    )
+    {
+        DateTimeOffset startedAt = clock.GetUtcNow();
+        bool isEveryFolderListed = await libraryManager.ProcessNewLibraryItems(
+            LibraryId,
+            FolderId,
+            ChangedSince
+        );
+        if (isEveryFolderListed && FolderId is null)
+            scanState.RecordCompleteScan(LibraryId, startedAt);
     }
 }

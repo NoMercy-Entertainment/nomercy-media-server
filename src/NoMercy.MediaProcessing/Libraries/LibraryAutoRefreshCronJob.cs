@@ -21,10 +21,15 @@ using NoMercyQueue.Core.Interfaces;
 
 namespace NoMercy.MediaProcessing.Libraries;
 
-/// <summary>Last full scan per library, stored so restarts do not postpone it.</summary>
+/// <summary>Scan times per library, stored so a restart does not lose them.</summary>
 public sealed class LibraryAutoRefreshState(IConfigurationStore configurationStore)
 {
     public const string LastFullScanKeyPrefix = "library.auto_refresh.last_full_scan.";
+    public const string LastCompleteScanKeyPrefix = "library.scan.last_complete.";
+    public const string ScanMarginMinutesKey = "library.scan.margin_minutes";
+
+    // A NAS stamps folders with its own clock.
+    public const int DefaultScanMarginMinutes = 10;
 
     private readonly ConcurrentDictionary<Ulid, DateTimeOffset> _lastQueued = new();
 
@@ -68,6 +73,31 @@ public sealed class LibraryAutoRefreshState(IConfigurationStore configurationSto
             now.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)
         );
     }
+
+    // Null when no scan ever listed every folder: the next one has to open them all.
+    internal DateTime? ChangesSince(Ulid id)
+    {
+        if (
+            !DateTime.TryParse(
+                configurationStore.GetValue(LastCompleteScanKeyPrefix + id),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out DateTime lastComplete
+            )
+        )
+            return null;
+
+        bool isSet =
+            int.TryParse(configurationStore.GetValue(ScanMarginMinutesKey), out int minutes)
+            && minutes >= 1;
+        return lastComplete.AddMinutes(-(isSet ? minutes : DefaultScanMarginMinutes));
+    }
+
+    internal void RecordCompleteScan(Ulid id, DateTimeOffset startedAt) =>
+        configurationStore.SetValue(
+            LastCompleteScanKeyPrefix + id,
+            startedAt.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)
+        );
 
     internal void Retain(IReadOnlySet<Ulid> ids)
     {

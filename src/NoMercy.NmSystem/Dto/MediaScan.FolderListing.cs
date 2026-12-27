@@ -27,22 +27,34 @@ public partial class MediaScan
         return this;
     }
 
+    // False after a folders-only scan of an unmounted share: it looks like an empty folder.
+    public bool RootHadEntries { get; private set; }
+
     private IEnumerable<StorageEntryInfo> FoldersIn(string folderPath, int level)
     {
-        IEnumerable<StorageEntryInfo> folders = _isWanted is null
-            ? _driver
-                .EnumerateFileSystemEntries(folderPath, "*", SearchOption.TopDirectoryOnly)
-                .Where(_driver.DirectoryExists)
-                .Select(path => new StorageEntryInfo(path, IsDirectory: true, 0, default))
-            : _driver
-                .EnumerateEntries(folderPath, "*", SearchOption.TopDirectoryOnly)
-                .Where(entry => entry.IsDirectory)
-                .Where(entry =>
-                    _isWanted(entry with { Path = _driver.GetFullPath(entry.Path.ToUtf8()) }, level)
-                );
+        List<StorageEntryInfo> entries =
+        [
+            .. _isWanted is null
+                ? _driver
+                    .EnumerateFileSystemEntries(folderPath, "*", SearchOption.TopDirectoryOnly)
+                    .Select(path => new StorageEntryInfo(
+                        path,
+                        _driver.DirectoryExists(path),
+                        0,
+                        default
+                    ))
+                : _driver.EnumerateEntries(folderPath, "*", SearchOption.TopDirectoryOnly),
+        ];
+        if (level == 1)
+            RootHadEntries = entries.Count > 0;
 
         // A ".back" folder is the original kept during a re-encode, never a title.
-        return folders
+        return entries
+            .Where(entry => entry.IsDirectory)
+            .Where(entry =>
+                _isWanted is null
+                || _isWanted(entry with { Path = _driver.GetFullPath(entry.Path.ToUtf8()) }, level)
+            )
             .Where(entry =>
                 !entry.Path.TrimEnd('/', '\\').EndsWith(".back", StringComparison.OrdinalIgnoreCase)
             )

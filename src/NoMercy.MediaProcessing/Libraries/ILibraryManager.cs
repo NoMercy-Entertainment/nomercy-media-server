@@ -14,7 +14,9 @@ namespace NoMercy.MediaProcessing.Libraries;
 public interface ILibraryManager : IDisposable, IAsyncDisposable
 {
     public Task ProcessLibrary(Ulid id, Ulid? folderId = null);
-    public Task ProcessNewLibraryItems(
+
+    // True only when every folder of the library was listed.
+    public Task<bool> ProcessNewLibraryItems(
         Ulid id,
         Ulid? folderId = null,
         DateTime? changedSince = null

@@ -92,19 +92,29 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
         queued.Should().OnlyContain(job => job.ChangedSince == null);
     }
 
-    [Fact]
-    public async Task DispatchScansAsync_StoredWatchTime_AsksForChangesSinceThatTimeMinusTheMargin()
+    [Theory]
+    [InlineData(null, 50)]
+    [InlineData("30", 30)]
+    public async Task DispatchScansAsync_EachLibrary_CountsFromItsOwnLastCompleteScan(
+        string? marginMinutes,
+        int expectedMinute
+    )
     {
+        Library scanned = new()
+        {
+            Id = Ulid.NewUlid(),
+            Title = "Movies",
+            Type = MediaTypes.MovieMediaType,
+        };
+        Library neverScanned = new()
+        {
+            Id = Ulid.NewUlid(),
+            Title = "TV Shows",
+            Type = MediaTypes.TvMediaType,
+        };
         await using (MediaContext context = new(_options))
         {
-            context.Libraries.Add(
-                new()
-                {
-                    Id = Ulid.NewUlid(),
-                    Title = "Movies",
-                    Type = MediaTypes.MovieMediaType,
-                }
-            );
+            context.Libraries.AddRange(scanned, neverScanned);
             await context.SaveChangesAsync();
         }
 
@@ -113,22 +123,27 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new(_options));
         InMemoryConfigurationStore store = new();
-        store.SetValue(LibraryWatchTime.LastWatchedKey, "2030-01-01T12:00:00.0000000Z");
+        store.SetValue(
+            LibraryAutoRefreshState.LastCompleteScanKeyPrefix + scanned.Id,
+            "2030-01-01T12:00:00.0000000Z"
+        );
+        if (marginMinutes is not null)
+            store.SetValue(LibraryAutoRefreshState.ScanMarginMinutesKey, marginMinutes);
 
         List<LibraryScanJob> queued = await DispatchScansAsync(factory.Object, store);
 
         queued
-            .Should()
-            .ContainSingle()
-            .Which.ChangedSince.Should()
-            .Be(new DateTime(2030, 1, 1, 11, 50, 0, DateTimeKind.Utc));
+            .Single(job => job.LibraryId == scanned.Id)
+            .ChangedSince.Should()
+            .Be(new DateTime(2030, 1, 1, 11, expectedMinute, 0, DateTimeKind.Utc));
+        queued.Single(job => job.LibraryId == neverScanned.Id).ChangedSince.Should().BeNull();
     }
 
     [Theory]
     [InlineData(null, "2030-03-01T08:00:00.0000000Z")]
     [InlineData("2030-01-01T12:00:00.0000000Z", null)]
     public async Task DispatchScansAsync_StoresTheFullScanTimeOnlyForAFullScan(
-        string? lastWatched,
+        string? lastComplete,
         string? expected
     )
     {
@@ -149,8 +164,11 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new(_options));
         InMemoryConfigurationStore store = new();
-        if (lastWatched is not null)
-            store.SetValue(LibraryWatchTime.LastWatchedKey, lastWatched);
+        if (lastComplete is not null)
+            store.SetValue(
+                LibraryAutoRefreshState.LastCompleteScanKeyPrefix + movies.Id,
+                lastComplete
+            );
 
         await DispatchScansAsync(factory.Object, store);
 
@@ -177,8 +195,6 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
             new Mock<IHostApplicationLifetime>().Object,
             factory,
             dispatcher.Object,
-            new LibraryWatchTime(store),
-            new LibraryWatchProgress(),
             new LibraryAutoRefreshState(store),
             new FakeTimeProvider(new DateTimeOffset(2030, 3, 1, 8, 0, 0, TimeSpan.Zero)),
             NullLogger<LibraryStartupScanService>.Instance

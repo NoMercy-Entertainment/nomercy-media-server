@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -21,16 +20,14 @@ namespace NoMercy.MediaProcessing.Libraries;
 
 /// <summary>
 /// Scans every library once after the server has started, so files that another machine
-/// added while this server was down reach the database. It opens only the title or artist
-/// folders that are new or changed since the libraries were last watched.
+/// added while this server was down reach the database. Per library it opens only the folders
+/// that are new or changed since a scan last listed all of them.
 /// </summary>
 public sealed class LibraryStartupScanService(
     IHostApplicationLifetime lifetime,
     IDbContextFactory<MediaContext> contextFactory,
     JobDispatcher jobDispatcher,
-    LibraryWatchTime watchTime,
-    LibraryWatchProgress progress,
-    LibraryAutoRefreshState autoRefresh,
+    LibraryAutoRefreshState scanState,
     TimeProvider clock,
     ILogger<LibraryStartupScanService> logger
 ) : BackgroundService
@@ -62,23 +59,26 @@ public sealed class LibraryStartupScanService(
             .Select(library => library.Id)
             .ToListAsync(cancellationToken);
 
-        DateTime? changedSince = watchTime.ScanChangesSince();
+        int fullScans = 0;
         // This overload never announces the scan to clients.
         foreach (Ulid libraryId in libraryIds)
         {
+            DateTime? changedSince = scanState.ChangesSince(libraryId);
             jobDispatcher.DispatchJob(
                 new LibraryScanJob { LibraryId = libraryId, ChangedSince = changedSince }
             );
             // Only a full scan counts for the auto-refresh interval.
-            if (changedSince is null)
-                autoRefresh.RecordFullScan(libraryId, clock.GetUtcNow());
+            if (changedSince is not null)
+                continue;
+
+            scanState.RecordFullScan(libraryId, clock.GetUtcNow());
+            fullScans++;
         }
-        progress.ScansQueued();
 
         logger.LogInformation(
-            "Queued a startup scan for {Count} library(ies), changes since {ChangedSince}",
+            "Queued a startup scan for {Count} library(ies), {FullScans} of them full",
             libraryIds.Count,
-            changedSince?.ToString("O", CultureInfo.InvariantCulture) ?? "ever"
+            fullScans
         );
     }
 

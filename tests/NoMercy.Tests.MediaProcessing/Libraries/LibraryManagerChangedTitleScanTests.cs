@@ -13,7 +13,9 @@ using System.Net;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
@@ -22,6 +24,7 @@ using NoMercy.Encoder.Analysis;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs;
+using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Libraries;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Providers.Helpers;
@@ -48,6 +51,7 @@ public sealed class LibraryManagerChangedTitleScanTests : IDisposable
     private readonly IStorage _storage;
     private readonly Folder _folder;
     private readonly Library _library;
+    private readonly InMemoryConfigurationStore _store = new();
     private readonly InMemoryEventBus _bus = new();
     private readonly List<string> _discovered = [];
 
@@ -132,14 +136,17 @@ public sealed class LibraryManagerChangedTitleScanTests : IDisposable
         _context.SaveChanges();
     }
 
-    private Task ScanAsync(DateTime? changedSince)
+    private Task ScanAsync(DateTime? changedSince) =>
+        BuildManager().ProcessNewLibraryItems(_library.Id, changedSince: changedSince);
+
+    private LibraryManager BuildManager()
     {
         Mock<IStorageFactory> factory = new();
         factory
             .Setup(f => f.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
             .Returns(_storage);
 
-        LibraryManager manager = new(
+        return new(
             new LibraryRepository(_context, new LocalStorageDriver()),
             new Mock<JobDispatcher>().Object,
             _context,
@@ -150,8 +157,6 @@ public sealed class LibraryManagerChangedTitleScanTests : IDisposable
             NullLogger<LibraryManager>.Instance,
             _bus
         );
-
-        return manager.ProcessNewLibraryItems(_library.Id, changedSince: changedSince);
     }
 
     [Fact]
@@ -191,6 +196,164 @@ public sealed class LibraryManagerChangedTitleScanTests : IDisposable
         await ScanAsync(changedSince: null);
 
         _counter.FolderTimeReads.Should().Be(KnownTitles);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Start_LibraryOfflineAtBoot_NextStartFindsTheTitleAddedMeanwhile(
+        bool listingThrows
+    )
+    {
+        SetLastScan(DateTimeOffset.UtcNow.AddHours(-2));
+        AddNewTitle("Added Meanwhile (1999)");
+        string away = _movieRoot + "-away";
+        if (listingThrows)
+            _counter.FailingPath = _movieRoot;
+        else
+        {
+            Directory.Move(_movieRoot, away);
+            Directory.CreateDirectory(_movieRoot);
+        }
+
+        await StartServerAsync();
+        _counter.FailingPath = null;
+        if (!listingThrows)
+        {
+            Directory.Delete(_movieRoot);
+            Directory.Move(away, _movieRoot);
+        }
+        await StartServerAsync();
+
+        _discovered.Should().Equal("Added Meanwhile (1999)");
+    }
+
+    [Fact]
+    public async Task Start_TitleAddedWhileTheServerRanUnwatched_IsFoundAtTheNextStart()
+    {
+        FakeTimeProvider twoHoursAgo = new(DateTimeOffset.UtcNow.AddHours(-2));
+        await StartServerAsync(twoHoursAgo);
+        AddNewTitle("Added While Running (1999)");
+
+        await StartServerAsync();
+
+        _discovered.Should().Equal("Added While Running (1999)");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Start_OneFolderOfTwoNotListed_KeepsTheOldScanTime(bool listingThrows)
+    {
+        string second = Path.Combine(_driveRoot, "More Movies");
+        Directory.CreateDirectory(second);
+        Folder folder = new()
+        {
+            Id = Ulid.NewUlid(),
+            DriverId = Ulid.NewUlid(),
+            Path = "More Movies",
+        };
+        _context.Folders.Add(folder);
+        _context.FolderLibrary.Add(new(folder.Id, _library.Id));
+        _context.SaveChanges();
+        if (listingThrows)
+        {
+            Directory.CreateDirectory(Path.Combine(second, "Title (1999)"));
+            _counter.FailingPath = second;
+        }
+        DateTimeOffset earlier = DateTimeOffset.UtcNow.AddHours(-2);
+        SetLastScan(earlier);
+        string? before = LastScan();
+
+        await StartServerAsync();
+
+        LastScan().Should().Be(before);
+    }
+
+    [Fact]
+    public async Task ScanAsync_EveryFolderListed_StoresTheTimeTheScanStarted()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2030, 3, 1, 8, 0, 0, TimeSpan.Zero));
+        _bus.Subscribe<MediaDiscoveredEvent>(
+            (_, _) =>
+            {
+                clock.Advance(TimeSpan.FromHours(1));
+                return Task.CompletedTask;
+            }
+        );
+        AddNewTitle("New (1999)");
+
+        await new LibraryScanJob { LibraryId = _library.Id }.ScanAsync(
+            BuildManager(),
+            new(_store),
+            clock
+        );
+
+        LastScan().Should().Be("2030-03-01T08:00:00.0000000Z");
+    }
+
+    [Fact]
+    public async Task ScanAsync_OneFolderOnly_StoresNoScanTime()
+    {
+        LibraryScanJob job = new() { LibraryId = _library.Id, FolderId = _folder.Id };
+
+        await job.ScanAsync(BuildManager(), new(_store), TimeProvider.System);
+
+        LastScan().Should().BeNull();
+    }
+
+    // A title that reached the share an hour ago.
+    private void AddNewTitle(string name)
+    {
+        DateTime anHourAgo = DateTime.UtcNow.AddHours(-1);
+        AddTitleFolder(name);
+        Directory.SetLastWriteTimeUtc(Path.Combine(_movieRoot, name), anHourAgo);
+        Directory.SetLastWriteTimeUtc(_movieRoot, anHourAgo);
+    }
+
+    private void SetLastScan(DateTimeOffset at) =>
+        new LibraryAutoRefreshState(_store).RecordCompleteScan(_library.Id, at);
+
+    private string? LastScan() =>
+        _store.GetValue(LibraryAutoRefreshState.LastCompleteScanKeyPrefix + _library.Id);
+
+    private async Task StartServerAsync(TimeProvider? clock = null)
+    {
+        foreach (LibraryScanJob job in await QueueStartupScansAsync())
+        {
+            // The queue logs a failed scan job; the server stays up.
+            try
+            {
+                await job.ScanAsync(BuildManager(), new(_store), clock ?? TimeProvider.System);
+            }
+            catch (IOException) { }
+        }
+    }
+
+    private async Task<List<LibraryScanJob>> QueueStartupScansAsync()
+    {
+        List<LibraryScanJob> queued = [];
+        Mock<IDbContextFactory<MediaContext>> contexts = new();
+        contexts
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+                new(new DbContextOptionsBuilder<MediaContext>().UseSqlite(_connection).Options)
+            );
+        Mock<JobDispatcher> dispatcher = new(MockBehavior.Strict);
+        dispatcher
+            .Setup(d => d.DispatchJob(It.IsAny<LibraryScanJob>()))
+            .Callback<LibraryScanJob>(queued.Add);
+
+        using LibraryStartupScanService service = new(
+            new Mock<IHostApplicationLifetime>().Object,
+            contexts.Object,
+            dispatcher.Object,
+            new LibraryAutoRefreshState(_store),
+            TimeProvider.System,
+            NullLogger<LibraryStartupScanService>.Instance
+        );
+        await service.DispatchScansAsync(CancellationToken.None);
+        return queued;
     }
 
     private sealed class NoResultsHttpClientFactory : IHttpClientFactory

@@ -40,9 +40,14 @@ internal static class NewItemFolders
     public static Func<StorageEntryInfo, int, bool> ChangedArtists(
         HashSet<string> knownAlbumPaths,
         int artistLevel,
+        Func<DateTime> readLibraryFolderTime,
         DateTime changedSince
     )
     {
+        Lazy<bool> libraryFolderChanged = new(() =>
+            MayHaveChanged(readLibraryFolderTime(), changedSince)
+        );
+
         HashSet<string> knownArtists =
         [
             .. knownAlbumPaths.Select(path => string.Join('/', path.Split('/').Take(artistLevel))),
@@ -61,8 +66,11 @@ internal static class NewItemFolders
 
             return isChanged
                 || (
-                    changedParents.GetValueOrDefault(ParentOf(folder.Path))
-                    && !knownArtists.Contains(LibraryManager.TailKey(folder.Path, artistLevel))
+                    !knownArtists.Contains(LibraryManager.TailKey(folder.Path, artistLevel))
+                    && (
+                        changedParents.GetValueOrDefault(ParentOf(folder.Path))
+                        || libraryFolderChanged.Value
+                    )
                 );
         };
     }

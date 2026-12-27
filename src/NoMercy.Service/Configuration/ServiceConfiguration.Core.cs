@@ -364,9 +364,6 @@ public static partial class ServiceConfiguration
         services.AddHostedService<WalCheckpointService>();
         services.AddHostedService<LibraryStartupScanService>();
         services.AddLibraryFileWatcher();
-        services.AddSingleton<LibraryWatchTime>();
-        services.AddHostedService<LibraryWatchTimeService>();
-
         // Connectivity manager (replaces ServerRegistrationService + CloudflareTunnelService).
         // The tunnel availability check belongs to the manager, not the tunnel strategy: the
         // strategy is tried last, so asking there meant a server never discovered a tunnel
