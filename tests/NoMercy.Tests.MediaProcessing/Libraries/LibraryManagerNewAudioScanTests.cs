@@ -312,6 +312,20 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
     }
 
     [Fact]
+    public async Task ProcessNewLibraryItems_UnknownArtistInAnUnchangedLetter_StaysClosed()
+    {
+        AddImportedArtists(("A", "Artist One"));
+        Directory.CreateDirectory(Path.Combine(_musicRoot, "B", "Empty Artist", "Empty Album"));
+        AgeArtist("B", "Empty Artist");
+        Directory.SetLastWriteTimeUtc(Path.Combine(_musicRoot, "B"), DateTime.UtcNow.AddDays(-30));
+
+        await BuildManager()
+            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+
+        _counter.ListedUnder(_musicRoot).Should().Equal(".", "A", "B");
+    }
+
+    [Fact]
     public async Task ProcessNewLibraryItems_ChangedSince_MarksGoneTracksOfChangedArtistsOnly()
     {
         AddImportedArtists(("A", "Artist One"), ("A", "Artist Two"));

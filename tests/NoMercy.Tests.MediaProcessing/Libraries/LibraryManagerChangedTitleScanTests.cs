@@ -175,6 +175,17 @@ public sealed class LibraryManagerChangedTitleScanTests : IDisposable
     }
 
     [Fact]
+    public async Task ProcessNewLibraryItems_UnknownTitleInAnUnchangedLibraryFolder_IsNotTriedAgain()
+    {
+        AddTitleFolder("Never Matched (1999)");
+        Directory.SetLastWriteTimeUtc(_movieRoot, OldTime);
+
+        await ScanAsync(DateTime.UtcNow.AddHours(-1));
+
+        _discovered.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ProcessNewLibraryItems_NoChangedSince_ReadsTheTimeOfEveryTitle()
     {
         await ScanAsync(changedSince: null);

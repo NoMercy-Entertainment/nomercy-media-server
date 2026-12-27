@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Storage;
 
@@ -17,12 +18,24 @@ namespace NoMercy.MediaProcessing.Libraries;
 /// <summary>Which folders a "what changed while the server was off" scan has to see.</summary>
 internal static class NewItemFolders
 {
-    // A title folder is new when the library does not know its name, however old it is.
-    public static Func<StorageEntryInfo, int, bool> UnknownTitles(HashSet<string> knownFolders) =>
-        (folder, _) =>
-            !knownFolders.Contains(Path.GetFileName(folder.Path).NormalizeForComparison());
+    // A folder moved in keeps its old time, but the folder it lands in changes. An unknown folder
+    // in an unchanged one is a leftover that an earlier scan already refused.
+    public static Func<StorageEntryInfo, int, bool> NewTitles(
+        HashSet<string> knownFolders,
+        Func<DateTime> readLibraryFolderTime,
+        DateTime changedSince
+    )
+    {
+        Lazy<bool> libraryFolderChanged = new(() =>
+            MayHaveChanged(readLibraryFolderTime(), changedSince)
+        );
 
-    // All folders above the artists, plus changed or unknown artists.
+        return (folder, _) =>
+            !knownFolders.Contains(Path.GetFileName(folder.Path).NormalizeForComparison())
+            && (MayHaveChanged(folder.LastWriteUtc, changedSince) || libraryFolderChanged.Value);
+    }
+
+    // All folders above the artists, plus changed artists and unknown ones in a changed folder.
     // artistLevel counts the folders from the library root down to the artist.
     public static Func<StorageEntryInfo, int, bool> ChangedArtists(
         HashSet<string> knownAlbumPaths,
@@ -35,10 +48,30 @@ internal static class NewItemFolders
             .. knownAlbumPaths.Select(path => string.Join('/', path.Split('/').Take(artistLevel))),
         ];
 
+        ConcurrentDictionary<string, bool> changedParents = new();
+
         return (folder, level) =>
-            level != artistLevel
-            || MayHaveChanged(folder.LastWriteUtc, changedSince)
-            || !knownArtists.Contains(LibraryManager.TailKey(folder.Path, artistLevel));
+        {
+            bool isChanged = MayHaveChanged(folder.LastWriteUtc, changedSince);
+            if (level != artistLevel)
+            {
+                changedParents[folder.Path.TrimEnd('/', '\\')] = isChanged;
+                return true;
+            }
+
+            return isChanged
+                || (
+                    changedParents.GetValueOrDefault(ParentOf(folder.Path))
+                    && !knownArtists.Contains(LibraryManager.TailKey(folder.Path, artistLevel))
+                );
+        };
+    }
+
+    // By hand: a server on Linux also reads shares whose paths use a backslash.
+    private static string ParentOf(string path)
+    {
+        string trimmed = path.TrimEnd('/', '\\');
+        return trimmed[..Math.Max(0, trimmed.LastIndexOfAny(['/', '\\']))];
     }
 
     // A driver with no folder time reports the epoch or earlier: count that as changed.

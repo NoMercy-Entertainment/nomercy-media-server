@@ -289,7 +289,7 @@ public class LibraryManager(
                             folder,
                             depth,
                             existingFolders,
-                            newTitlesOnly: changedSince is not null
+                            changedSince
                         );
                         Interlocked.Add(ref itemsFound, videoCount);
                         break;
@@ -380,14 +380,12 @@ public class LibraryManager(
         Folder folder,
         int depth,
         HashSet<string> existingFolders,
-        bool newTitlesOnly
+        DateTime? changedSince
     )
     {
         // Mount at configured root; MediaScan walks via absolute paths.
         IStorage folderStorage = storageFactory.For(folder.Id, folder.DriverId, string.Empty);
         await using MediaScan mediaScan = new(folderStorage.Driver);
-        if (newTitlesOnly)
-            mediaScan.OnlyFolders(NewItemFolders.UnknownTitles(existingFolders));
         // Resolve the scan root through the facade so a LOCAL folder joins its
         // configured driver rootPath. The local driver is a shared, root-less
         // singleton (the root lives in the facade's guard), so driver.GetFullPath
@@ -395,6 +393,14 @@ public class LibraryManager(
         // that does not exist -> "0 subfolders". ResolveScanRoot falls back to the
         // driver only for remote backends, whose driver embeds its own export.
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
+        if (changedSince is { } since)
+            mediaScan.OnlyFolders(
+                NewItemFolders.NewTitles(
+                    existingFolders,
+                    () => folderStorage.Driver.GetLastWriteTimeUtc(scanRoot),
+                    since
+                )
+            );
         ConcurrentBag<MediaFolderExtend> rootFolders = await mediaScan.Process(scanRoot, depth);
 
         List<MediaFolderExtend> newFolders =
