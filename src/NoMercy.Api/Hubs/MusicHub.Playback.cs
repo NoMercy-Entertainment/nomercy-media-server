@@ -414,11 +414,9 @@ public partial class MusicHub
         List<PlaylistTrackDto> playlist
     )
     {
-        List<PlaylistTrackDto> sortedPlaylist = playlist.QueueAfter(track => track.Id == item.Id);
-
         state.CurrentItem = item;
         state.PlayState = true;
-        state.Playlist = sortedPlaylist;
+        state.QueueNewList(playlist.QueueAfter(track => track.Id == item.Id));
         state.CurrentList = new(
             $"/music/{MusicPlayerStateFactory.ToRouteSegment(type)}/{listId}",
             UriKind.Relative

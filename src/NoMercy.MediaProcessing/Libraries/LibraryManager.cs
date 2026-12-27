@@ -212,7 +212,11 @@ public class LibraryManager(
         }
     }
 
-    public async Task ProcessNewLibraryItems(Ulid id, Ulid? folderId = null)
+    public async Task ProcessNewLibraryItems(
+        Ulid id,
+        Ulid? folderId = null,
+        bool newItemsOnly = false
+    )
     {
         _library = await libraryRepository.GetLibraryWithFolders(id);
         if (_library is null)
@@ -266,14 +270,20 @@ public class LibraryManager(
                             folder,
                             depth,
                             existingFolders,
-                            scannedMusicFolders
+                            scannedMusicFolders,
+                            newItemsOnly
                         );
                         Interlocked.Add(ref itemsFound, audioCount);
                         break;
                     case MediaTypes.AnimeMediaType:
                     case MediaTypes.TvMediaType:
                     case MediaTypes.MovieMediaType:
-                        int videoCount = await ScanNewVideoFolder(folder, depth, existingFolders);
+                        int videoCount = await ScanNewVideoFolder(
+                            folder,
+                            depth,
+                            existingFolders,
+                            newItemsOnly
+                        );
                         Interlocked.Add(ref itemsFound, videoCount);
                         break;
                 }
@@ -362,7 +372,8 @@ public class LibraryManager(
     private async Task<int> ScanNewVideoFolder(
         Folder folder,
         int depth,
-        HashSet<string> existingFolders
+        HashSet<string> existingFolders,
+        bool newItemsOnly
     )
     {
         // Mount at configured root; MediaScan walks via absolute paths.
@@ -375,6 +386,8 @@ public class LibraryManager(
         // that does not exist -> "0 subfolders". ResolveScanRoot falls back to the
         // driver only for remote backends, whose driver embeds its own export.
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
+        if (newItemsOnly)
+            mediaScan.OnlyFolders(NewItemFolders.UnknownTitles(existingFolders));
         ConcurrentBag<MediaFolderExtend> rootFolders = await mediaScan.Process(scanRoot, depth);
 
         List<MediaFolderExtend> newFolders =
@@ -421,7 +434,8 @@ public class LibraryManager(
         Folder folder,
         int depth,
         HashSet<string> existingFolders,
-        ConcurrentBag<Folder> scannedFolders
+        ConcurrentBag<Folder> scannedFolders,
+        bool newItemsOnly
     )
     {
         // Mount at configured root; MediaScan walks via absolute paths.
@@ -434,6 +448,10 @@ public class LibraryManager(
         // that does not exist -> "0 subfolders". ResolveScanRoot falls back to the
         // driver only for remote backends, whose driver embeds its own export.
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
+        // Every artist is listed. Taking the folders from the parent listing saves a round trip
+        // and three time reads for each one; album folders are only names in that listing.
+        if (newItemsOnly)
+            mediaScan.OnlyFolders(_ => true);
         List<MediaFolderExtend> rootFolders =
         [
             // One level deeper than the folders that get dispatched: their children are
@@ -443,7 +461,8 @@ public class LibraryManager(
             ),
         ];
 
-        if (rootFolders.Count > 0)
+        // A new-names scan reads no album folder, so it cannot tell which tracks are gone.
+        if (!newItemsOnly && rootFolders.Count > 0)
             scannedFolders.Add(folder);
 
         List<MediaFolderExtend> newFolders =

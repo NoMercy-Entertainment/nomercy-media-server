@@ -53,6 +53,10 @@ public class LibraryScanJob : AbstractMediaJob
     // Null scans every folder; payloads queued before this property existed read back as null.
     public Ulid? FolderId { get; set; }
 
+    // Set by the startup scan: open only folders whose names the library does not know.
+    // Payloads queued before this property existed read back as false, the full scan.
+    public bool NewItemsOnly { get; set; }
+
     public override string QueueName => "library";
     public override int Priority => 10;
 
@@ -77,6 +81,6 @@ public class LibraryScanJob : AbstractMediaJob
             PluginMediaSources
         );
 
-        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId);
+        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, NewItemsOnly);
     }
 }

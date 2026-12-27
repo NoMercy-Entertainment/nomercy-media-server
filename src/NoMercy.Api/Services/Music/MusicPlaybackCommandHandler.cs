@@ -61,7 +61,7 @@ public class MusicPlaybackCommandHandler(MusicPlaybackService musicPlaybackServi
             case "shuffle":
                 if (state.Actions.Disallows.TogglingShuffle)
                     break;
-                state.Shuffle = !state.Shuffle;
+                state.ToggleShuffle();
                 break;
             case "repeat":
                 if (state.Actions.Disallows.TogglingRepeatContext)

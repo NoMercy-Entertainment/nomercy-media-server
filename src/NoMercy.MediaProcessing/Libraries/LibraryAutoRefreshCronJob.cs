@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
@@ -20,15 +21,53 @@ using NoMercyQueue.Core.Interfaces;
 
 namespace NoMercy.MediaProcessing.Libraries;
 
-/// <summary>When each library was last queued, kept between the cron worker's scoped runs.</summary>
-public sealed class LibraryAutoRefreshState
+/// <summary>Last full scan per library, stored so restarts do not postpone it.</summary>
+public sealed class LibraryAutoRefreshState(IConfigurationStore configurationStore)
 {
+    public const string LastFullScanKeyPrefix = "library.auto_refresh.last_full_scan.";
+
     private readonly ConcurrentDictionary<Ulid, DateTimeOffset> _lastQueued = new();
 
-    internal DateTimeOffset GetOrStart(Ulid id, DateTimeOffset now) =>
-        _lastQueued.GetOrAdd(id, now);
+    // After a restart the interval counts from the start, or every daily start would scan it all.
+    // A library that went the longest interval without a full scan gets one after the start delay.
+    internal DateTimeOffset GetOrStart(
+        Ulid id,
+        DateTimeOffset now,
+        TimeSpan interval,
+        LibraryAutoRefreshSettings settings
+    )
+    {
+        if (_lastQueued.TryGetValue(id, out DateTimeOffset queued))
+            return queued;
 
-    internal void MarkQueued(Ulid id, DateTimeOffset now) => _lastQueued[id] = now;
+        if (
+            DateTimeOffset.TryParse(
+                configurationStore.GetValue(LastFullScanKeyPrefix + id),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out DateTimeOffset stored
+            )
+        )
+        {
+            bool isOverdue = now - stored >= TimeSpan.FromMinutes(settings.MaxMinutes);
+            return _lastQueued.GetOrAdd(id, isOverdue ? now - interval + settings.StartDelay : now);
+        }
+
+        RecordFullScan(id, now);
+        return now;
+    }
+
+    // Kept in memory only: a scan that could not be queued is not a scan.
+    internal void Postpone(Ulid id, DateTimeOffset now) => _lastQueued[id] = now;
+
+    internal void RecordFullScan(Ulid id, DateTimeOffset now)
+    {
+        _lastQueued[id] = now;
+        configurationStore.SetValue(
+            LastFullScanKeyPrefix + id,
+            now.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)
+        );
+    }
 
     internal void Retain(IReadOnlySet<Ulid> ids)
     {
@@ -77,7 +116,10 @@ public class LibraryAutoRefreshCronJob(
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogError(ex, "Library auto-refresh could not read the libraries; no scans queued");
+            logger.LogError(
+                ex,
+                "Library auto-refresh could not read the libraries; no scans queued"
+            );
             return;
         }
 
@@ -86,23 +128,27 @@ public class LibraryAutoRefreshCronJob(
 
         foreach ((Ulid id, int stored) in libraries)
         {
-            TimeSpan? interval = settings.Resolve(stored);
-            if (interval is null)
+            if (settings.Resolve(stored) is not { } interval)
                 continue;
 
             scheduled.Add(id);
-            if (now - state.GetOrStart(id, now) < interval)
+            if (now - state.GetOrStart(id, now, interval, settings) < interval)
                 continue;
 
-            // Mark first: a failing dispatch retries after a full interval, not every minute.
-            state.MarkQueued(id, now);
+            // Postpone first: a failing dispatch retries after a full interval, not every minute.
+            state.Postpone(id, now);
             try
             {
                 jobDispatcher.DispatchJob<LibraryScanJob>(id, announce: false);
+                state.RecordFullScan(id, now);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Library auto-refresh could not queue a scan for {LibraryId}", id);
+                logger.LogError(
+                    ex,
+                    "Library auto-refresh could not queue a scan for {LibraryId}",
+                    id
+                );
             }
         }
 
