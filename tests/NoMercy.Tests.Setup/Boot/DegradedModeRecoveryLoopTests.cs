@@ -58,6 +58,22 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         return true;
     }
 
+    // Only a real hang reaches this; a starved build machine can take many seconds per step.
+    private static readonly TimeSpan HangGuard = TimeSpan.FromMinutes(2);
+
+    // The loop asks for its delay once per pass, so the count ends it without a clock.
+    private static Func<TimeSpan, Task> EndAfterTwoPasses(DeferredTasks tasks)
+    {
+        int passes = 0;
+        return _ =>
+        {
+            passes++;
+            if (passes == 2)
+                tasks.AllCompleted = true;
+            return Task.CompletedTask;
+        };
+    }
+
     private static string CreateValidJwt(TimeSpan validFor)
     {
         JwtSecurityTokenHandler handler = new();
@@ -132,7 +148,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Assert.False(tasks.AllCompleted, "should still be retrying — network was never available");
         tasks.AllCompleted = true;
 
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(HangGuard);
     }
 
     [Fact]
@@ -152,13 +168,13 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
             apiKeyStore,
             registration,
             networkDiscovery: null,
-            delay: _ => Task.CompletedTask,
+            delay: EndAfterTwoPasses(tasks),
             checkConnectivity: NetworkUp
         );
 
         Start.IsDegradedMode = true;
 
-        await recovery.StartRecoveryLoop(tasks).WaitAsync(TimeSpan.FromSeconds(15));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(HangGuard);
 
         Assert.True(tasks.AllCompleted);
         Assert.True(tasks.ApiKeysLoaded);
@@ -199,7 +215,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
 
         cts.Cancel();
 
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(HangGuard);
 
         Assert.False(tasks.AllCompleted);
         Assert.False(recovery.CurrentStatus.IsRunning);
@@ -223,16 +239,11 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
             apiKeyStore,
             registration,
             networkDiscovery: null,
-            delay: _ => Task.CompletedTask,
+            delay: EndAfterTwoPasses(tasks),
             checkConnectivity: NetworkUp
         );
 
-        // AllCompleted never flips (Authenticated stays false) — run one iteration's
-        // worth of work then stop the loop externally rather than waiting forever.
-        Task loopTask = recovery.StartRecoveryLoop(tasks);
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(HangGuard);
 
         Assert.False(tasks.Authenticated);
         Assert.False(tasks.Registered);
@@ -256,14 +267,11 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
             apiKeyStore,
             registration,
             networkDiscovery: null,
-            delay: _ => Task.CompletedTask,
+            delay: EndAfterTwoPasses(tasks),
             checkConnectivity: NetworkUp
         );
 
-        Task loopTask = recovery.StartRecoveryLoop(tasks);
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(HangGuard);
 
         Assert.True(tasks.Authenticated); // token is present, just expired
         Assert.False(tasks.Registered);
@@ -284,14 +292,11 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
             apiKeyStore,
             new CooldownServerRegistrationService(),
             networkDiscovery: null,
-            delay: _ => Task.CompletedTask,
+            delay: EndAfterTwoPasses(tasks),
             checkConnectivity: NetworkUp
         );
 
-        Task loopTask = recovery.StartRecoveryLoop(tasks);
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(HangGuard);
 
         Assert.False(tasks.Registered);
     }
@@ -310,14 +315,11 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
             apiKeyStore,
             new FailingServerRegistrationService(),
             networkDiscovery: null,
-            delay: _ => Task.CompletedTask,
+            delay: EndAfterTwoPasses(tasks),
             checkConnectivity: NetworkUp
         );
 
-        Task loopTask = recovery.StartRecoveryLoop(tasks);
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(HangGuard);
 
         Assert.False(tasks.Registered);
     }
@@ -332,14 +334,11 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
             new ApiKeyStore(),
             new NoOpServerRegistrationService(),
             networkDiscovery: null,
-            delay: _ => Task.CompletedTask,
+            delay: EndAfterTwoPasses(tasks),
             checkConnectivity: NetworkUp
         );
 
-        Task loopTask = recovery.StartRecoveryLoop(tasks);
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(HangGuard);
 
         Assert.False(tasks.ApiKeysLoaded);
     }
@@ -354,14 +353,11 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
             new ApiKeyStore(),
             new NoOpServerRegistrationService(),
             networkDiscovery: new ThrowingNetworkDiscovery(),
-            delay: _ => Task.CompletedTask,
+            delay: EndAfterTwoPasses(tasks),
             checkConnectivity: NetworkUp
         );
 
-        Task loopTask = recovery.StartRecoveryLoop(tasks);
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(HangGuard);
 
         Assert.False(tasks.NetworkDiscovered);
     }
