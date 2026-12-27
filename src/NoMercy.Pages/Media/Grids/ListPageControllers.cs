@@ -32,11 +32,7 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
 
     protected override string GridId => "genres";
 
-    protected override string? TabsRoute => "/genres";
-
-    protected override Text? HandEmptyTitle => NoTitlesTitle;
-
-    protected override bool HasLetterIndex => true;
+    protected override HandList Hand => HandList.OfTitles("/genres");
 
     protected override async Task<PageLetters?> LettersOn(string? id) =>
         await LettersOfRows("/genres", row => row.Name);
@@ -89,9 +85,7 @@ public abstract class AnimeGroupsPage(AnimeGroupQueries groups) : ListGridPage<A
 
     protected abstract string AppRoute { get; }
 
-    protected override string? TabsRoute => AppRoute;
-
-    protected override bool HasLetterIndex => true;
+    protected override HandList Hand => new(AppRoute, HasLetters: true);
 
     protected override async Task<PageLetters?> LettersOn(string? id) =>
         await LettersOfRows(AppRoute, row => PageGroup.From(row).Title);

@@ -32,11 +32,7 @@ public abstract class OverviewGridPage(OverviewQueries overview) : OffsetGridPag
 
     protected abstract string AppRoute { get; }
 
-    protected override string? TabsRoute => AppRoute;
-
-    protected override Text? HandEmptyTitle => NoTitlesTitle;
-
-    protected override bool HasLetterIndex => true;
+    protected override HandList Hand => HandList.OfTitles(AppRoute);
 
     protected override async Task<PageLetters?> LettersOn(string? id) =>
         new(
@@ -95,11 +91,7 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
 
     private const string Route = "/favorites";
 
-    protected override string? TabsRoute => Route;
-
-    protected override Text? HandEmptyTitle => EmptyTitle;
-
-    protected override bool HasLetterIndex => true;
+    protected override HandList Hand => new(Route, EmptyTitle, HasLetters: true);
 
     protected override async Task<PageLetters?> LettersOn(string? id) =>
         new(

@@ -45,9 +45,7 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
 
     protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
 
-    protected override string? TabsRoute => "/lists";
-
-    protected override Text? HandEmptyTitle => EmptyTitle;
+    protected override HandList Hand => new("/lists", EmptyTitle);
 
     protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 
@@ -78,9 +76,7 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
 
     private const string GridId = "list-items";
 
-    protected override string? TabsRoute => "/lists";
-
-    protected override Text? HandEmptyTitle => EmptyTitle;
+    protected override HandList Hand => new("/lists", EmptyTitle);
 
     protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 

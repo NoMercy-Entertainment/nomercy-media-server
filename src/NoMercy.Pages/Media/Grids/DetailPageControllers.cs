@@ -26,11 +26,7 @@ public class GenrePageController(TitleListQueries lists) : SubjectGridPage
 {
     protected override string GridId => "genre-items";
 
-    protected override string? TabsRoute => "/genres";
-
-    protected override Text? HandEmptyTitle => NoTitlesTitle;
-
-    protected override bool HasLetterIndex => true;
+    protected override HandList Hand => HandList.OfTitles("/genres");
 
     protected override async Task<PageLetters?> LettersOn(string? id) =>
         await LettersOfTitles($"/genres/{id}", id ?? string.Empty);
@@ -46,11 +42,7 @@ public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : SubjectGrid
 
     protected abstract string ListRoute { get; }
 
-    protected override string? TabsRoute => ListRoute;
-
-    protected override Text? HandEmptyTitle => NoTitlesTitle;
-
-    protected override bool HasLetterIndex => true;
+    protected override HandList Hand => HandList.OfTitles(ListRoute);
 
     protected override async Task<PageLetters?> LettersOn(string? id) =>
         await LettersOfTitles($"{ListRoute}/{id}", id ?? string.Empty);

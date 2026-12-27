@@ -23,6 +23,14 @@ namespace NoMercy.Pages.Media.Grids;
 /// <summary>The route of a page with a letter index and the letter of each of its cards.</summary>
 public sealed record PageLetters(string Route, IEnumerable<string> Letters);
 
+/// <summary>What today's phone app adds to a list page: the pills with this one open, one line when empty, the letters.</summary>
+public sealed record HandList(string TabsRoute, Text? EmptyTitle = null, bool HasLetters = false)
+{
+    /// <summary>A list of titles: all three, with the words of a library without titles.</summary>
+    public static HandList OfTitles(string route) =>
+        new(route, OffsetGridPage.NoTitlesTitle, HasLetters: true);
+}
+
 /// <summary>Loads the rows from <c>skip</c> on, at most <c>take</c> of them.</summary>
 public delegate Task<List<T>> RowPart<T>(int skip, int take);
 
@@ -39,13 +47,8 @@ public abstract class OffsetGridPage : MediaPage
 
     private object? _first;
 
-    /// <summary>The link of the pill that is open above this page on a phone; null draws no pills.</summary>
-    protected virtual string? TabsRoute => null;
-
-    /// <summary>The one line a phone and a tablet write while the page holds nothing.</summary>
-    protected virtual Text? HandEmptyTitle => null;
-
-    protected virtual bool HasLetterIndex => false;
+    /// <summary>What a phone and a tablet add to this page; null adds nothing.</summary>
+    protected virtual HandList? Hand => null;
 
     /// <summary>The app route of the page and the letter of every card on it.</summary>
     protected virtual Task<PageLetters?> LettersOn(string? id) =>
@@ -53,9 +56,9 @@ public abstract class OffsetGridPage : MediaPage
 
     // A letter can only be jumped to when its card is on the page, so an indexed page comes whole.
     protected virtual int PartSize =>
-        (HasLetterIndex, IsHandScreen) switch
+        (Hand, IsHandScreen) switch
         {
-            (true, true) => int.MaxValue,
+            ({ HasLetters: true }, true) => int.MaxValue,
             _ => NMGrid.PartSize(ClientInfo.Device.Screen),
         };
 
@@ -64,11 +67,11 @@ public abstract class OffsetGridPage : MediaPage
     [UpdateOn<Library>]
     [Words("nav.libraries")]
     public async Task<NMSectionTabs?> SectionPills() =>
-        TabsRoute switch
+        Hand switch
         {
-            { } route => await LibraryTabs(
+            { } hand => await LibraryTabs(
                 HttpContext.RequestServices.GetRequiredService<IFrameFacts>(),
-                route
+                hand.TabsRoute
             ),
             null => null,
         };
@@ -143,7 +146,7 @@ public abstract class OffsetGridPage : MediaPage
     protected async Task<NMEmptyState?> NothingOf<T>(RowPart<T> load) =>
         (await Part(null, load)).Count switch
         {
-            0 when !IsBlankWhenEmpty => (HandEmptyTitle, IsHandScreen) switch
+            0 when !IsBlankWhenEmpty => (Hand?.EmptyTitle, IsHandScreen) switch
             {
                 ({ } title, true) => TitleOnly(title),
                 _ => EmptyList(),
