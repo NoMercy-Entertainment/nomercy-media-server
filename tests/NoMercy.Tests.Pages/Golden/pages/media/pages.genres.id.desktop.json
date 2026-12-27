@@ -4,6 +4,9 @@
     "genres",
     "28"
   ],
+  "title": {
+    "key": "common.genre"
+  },
   "slots": [
     {
       "key": [

@@ -112,17 +112,15 @@ public class CollectionHeadPageTests
             tags => tags.Kind == "genre"
         );
         Assert.NotEmpty(genres.Items!);
-        Assert.All(
-            genres.Items!,
-            tag =>
-                Assert.Equal(
-                    linked switch
-                    {
-                        true => $"/genres/{tag.Id}",
-                        false => null,
-                    },
-                    tag.Link
-                )
+        Assert.All(genres.Items!, tag =>
+            Assert.Equal(
+                linked switch
+                {
+                    true => $"/genres/{tag.Id}",
+                    false => null,
+                },
+                tag.Link
+            )
         );
     }
 
@@ -135,7 +133,8 @@ public class CollectionHeadPageTests
 
         Assert.Equal(
             lists,
-            hero!.Info.Select(item => item.Props)
+            hero!
+                .Info.Select(item => item.Props)
                 .OfType<NMTags>()
                 .Count(tags => tags.Kind == "keyword")
         );

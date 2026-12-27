@@ -76,13 +76,10 @@ internal static class TitleHeadLists
     public static IQueryable<Crew> CrewOfTitle(MediaContext context, bool isShow, int id) =>
         isShow switch
         {
-            true => context.Crews.Where(crew =>
-                crew.TvId == id
-                || context
-                    .Episodes.Where(episode => episode.TvId == id)
-                    .Select(episode => (int?)episode.Id)
-                    .Contains(crew.EpisodeId)
-            ),
+            // Two reads in one, so each uses its own index.
+            true => context
+                .Crews.Where(crew => crew.TvId == id)
+                .Concat(context.Crews.Where(crew => crew.Episode!.TvId == id)),
             false => context.Crews.Where(crew => crew.MovieId == id),
         };
 
@@ -122,14 +119,14 @@ internal static class TitleHeadLists
         );
     }
 
-    /// <summary>The person as a tag; none when there is no such person.</summary>
-    public static Task<List<HeadTag>> PersonTag(
+    /// <summary>The writer and the director as tags, read together.</summary>
+    public static Task<List<HeadTag>> TagsOf(
         MediaContext context,
-        int? personId,
+        CrewLeads leads,
         CancellationToken ct
     ) =>
         context
-            .People.Where(person => person.Id == personId)
+            .People.Where(person => person.Id == leads.Writer || person.Id == leads.Director)
             .Select(person => new HeadTag(person.Id, person.Name, person.Profile))
             .AsNoTracking()
             .ToListAsync(ct);

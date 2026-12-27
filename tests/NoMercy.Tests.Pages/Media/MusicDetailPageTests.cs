@@ -242,13 +242,7 @@ public class MusicDetailPageTests
         NMGrid? grid = await Page(new GenresPageController(Queries)).Grid();
 
         Assert.Equal(today, GridPageDatabases.Ids(grid));
-        Assert.Equal(
-            [
-                Lower(MusicDetailDatabases.Blues),
-                Lower(MusicDetailDatabases.Rock),
-            ],
-            today
-        );
+        Assert.Equal([Lower(MusicDetailDatabases.Blues), Lower(MusicDetailDatabases.Rock)], today);
     }
 
     [Fact]
@@ -270,7 +264,7 @@ public class MusicDetailPageTests
             albums.Items.Select(item => ((NMMusicCard)item.Props).Title!.Key).Order()
         );
         Assert.Equal(
-            ["blues", "rock"],
+            ["Blues", "Rock"],
             genres.Items.Select(item => ((NMGroupCard)item.Props).Title!.Key).Order()
         );
     }

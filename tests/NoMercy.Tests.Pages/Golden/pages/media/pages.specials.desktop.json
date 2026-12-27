@@ -3,6 +3,9 @@
     "pages",
     "specials"
   ],
+  "title": {
+    "key": "library.base.specials"
+  },
   "slots": [
     {
       "key": [

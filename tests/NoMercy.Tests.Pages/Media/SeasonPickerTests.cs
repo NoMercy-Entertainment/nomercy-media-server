@@ -101,19 +101,7 @@ public sealed class SeasonPickerTests
 
     [Fact]
     public void OpenSeason_WithoutSeasonOne_IsTheFirst() =>
-        Assert.Equal(
-            0,
-            Picker(
-                new(
-                    [
-                        new(2, "Season 2"),
-                        new(3, "Season 3"),
-                    ],
-                    [],
-                    null
-                )
-            )?.Selected
-        );
+        Assert.Equal(0, Picker(new([new(2, "Season 2"), new(3, "Season 3")], [], null))?.Selected);
 
     // A viewer who wants the latest season gets the newest one that has aired, never one that is only announced.
     [Theory]
@@ -125,11 +113,7 @@ public sealed class SeasonPickerTests
         {
             AirDate = Now.AddDays(daysUntilSeasonTwo),
         };
-        List<EpisodeRow> episodes =
-        [
-            .. OnePerSeason.Take(2),
-            last,
-        ];
+        List<EpisodeRow> episodes = [.. OnePerSeason.Take(2), last];
 
         Assert.Equal(expected, Picker(new(SpecialsAndTwoSeasons, episodes, null))?.Latest);
     }
@@ -141,11 +125,7 @@ public sealed class SeasonPickerTests
     [Fact]
     public void NextEpisode_OpensItsSeasonAndCarriesTheOnlyMark()
     {
-        List<EpisodeRow> episodes =
-        [
-            .. OnePerSeason,
-            Episode(season: 2, number: 2),
-        ];
+        List<EpisodeRow> episodes = [.. OnePerSeason, Episode(season: 2, number: 2)];
 
         NMRowPicker? picker = Picker(
             new(SpecialsAndTwoSeasons, episodes, NextUp(season: 2, episode: 2))

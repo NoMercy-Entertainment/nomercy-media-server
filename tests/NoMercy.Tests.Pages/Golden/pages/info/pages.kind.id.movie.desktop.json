@@ -4,6 +4,7 @@
     "movie",
     "601"
   ],
+  "title": "Full Film",
   "slots": [
     {
       "key": [
@@ -386,7 +387,7 @@
                     {
                       "id": "add-to-library",
                       "title": {
-                        "key": "library.base.add_to_library"
+                        "key": "library.base.add_movie"
                       },
                       "icon": "folderAdd",
                       "action": {
@@ -398,7 +399,7 @@
                     {
                       "id": "delete",
                       "title": {
-                        "key": "common.delete"
+                        "key": "library.base.delete_movie"
                       },
                       "icon": "folderRemove",
                       "isDestructive": true,

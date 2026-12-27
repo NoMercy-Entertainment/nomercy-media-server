@@ -5,6 +5,7 @@
     "genres",
     "<Rock>"
   ],
+  "title": "Rock",
   "slots": [
     {
       "key": [
@@ -28,8 +29,9 @@
             "kind": {
               "key": "common.genre"
             },
-            "title": "rock",
+            "title": "Rock",
             "cover": "/images/music/cover.jpg",
+            "year": 2001,
             "trackCount": 3,
             "duration": 580.0,
             "link": "/music/genres/<Rock>",

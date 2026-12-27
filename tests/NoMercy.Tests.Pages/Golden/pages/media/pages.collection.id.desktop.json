@@ -4,6 +4,7 @@
     "collection",
     "601"
   ],
+  "title": "Bravo Collection",
   "slots": [
     {
       "key": [
@@ -214,7 +215,7 @@
                     {
                       "id": "add-to-library",
                       "title": {
-                        "key": "library.base.add_to_library"
+                        "key": "library.base.add_collection"
                       },
                       "icon": "folderAdd",
                       "action": {
@@ -226,7 +227,7 @@
                     {
                       "id": "delete",
                       "title": {
-                        "key": "common.delete"
+                        "key": "library.base.delete_collection"
                       },
                       "icon": "folderRemove",
                       "isDestructive": true,

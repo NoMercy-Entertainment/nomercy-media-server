@@ -4,6 +4,9 @@
     "libraries",
     "<id-1>"
   ],
+  "title": {
+    "key": "common.library"
+  },
   "slots": [
     {
       "key": [

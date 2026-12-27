@@ -4,6 +4,7 @@
     "specials",
     "<id-1>"
   ],
+  "title": "Made Up Special",
   "slots": [
     {
       "key": [
@@ -202,7 +203,7 @@
                     {
                       "id": "delete",
                       "title": {
-                        "key": "common.delete"
+                        "key": "library.base.delete_collection"
                       },
                       "icon": "folderRemove",
                       "isDestructive": true,

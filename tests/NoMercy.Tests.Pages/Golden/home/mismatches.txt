@@ -85,6 +85,8 @@ home.desktop.json | only page | NMCard props.kind: string
 home.desktop.json | only page | NMCard props.target: string
 home.desktop.json | only page | NMCarousel props.moreLinkText: object
 home.desktop.json | only page | NMCarousel props.moreLinkText.key: string
+home.desktop.json | only page | NMCarousel props.nextId: string
+home.desktop.json | only page | NMCarousel props.previousId: string
 home.desktop.json | only page | NMHomeCard props.actions[].action.body: object
 home.desktop.json | only page | NMHomeCard props.actions[].action.body.id: string
 home.desktop.json | only page | NMHomeCard props.actions[].action.body.type: string

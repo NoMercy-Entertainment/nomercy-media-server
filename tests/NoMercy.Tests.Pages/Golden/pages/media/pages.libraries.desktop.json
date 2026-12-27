@@ -3,9 +3,6 @@
     "pages",
     "libraries"
   ],
-  "title": {
-    "key": "nav.libraries"
-  },
   "slots": [
     {
       "key": [

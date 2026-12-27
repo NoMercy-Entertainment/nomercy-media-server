@@ -3,9 +3,6 @@
     "pages",
     "home"
   ],
-  "title": {
-    "key": "nav.home"
-  },
   "slots": [
     {
       "key": [

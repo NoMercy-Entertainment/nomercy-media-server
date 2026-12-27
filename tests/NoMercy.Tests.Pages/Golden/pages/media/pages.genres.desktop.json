@@ -3,6 +3,9 @@
     "pages",
     "genres"
   ],
+  "title": {
+    "key": "library.base.genres"
+  },
   "slots": [
     {
       "key": [

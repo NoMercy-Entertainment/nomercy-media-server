@@ -197,14 +197,6 @@
           },
           "icon": "paintSwatches",
           "route": "/preferences/display"
-        },
-        {
-          "id": "profile-activity",
-          "title": {
-            "key": "nav.activity"
-          },
-          "icon": "tag",
-          "route": "/activity"
         }
       ]
     }
@@ -266,5 +258,5 @@
     "Plugin",
     "OpticalDrive"
   ],
-  "version": "63516b29738993ef"
+  "version": "c66d9a0560a5c6f9"
 }

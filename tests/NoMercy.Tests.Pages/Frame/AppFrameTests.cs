@@ -130,17 +130,18 @@ public sealed class AppFrameTests
             .Contain(["/home", "/preferences/display", "/music/start", "/setup/select-servers"]);
     }
 
-    [Fact]
-    public void Signed_in_viewer_gets_their_own_activity_in_the_profile_menu_and_a_guest_does_not()
+    // Today's menu has no activity entry; the page keeps its own address.
+    [Theory]
+    [InlineData(FrameViewer.Owner)]
+    [InlineData(FrameViewer.User)]
+    [InlineData(FrameViewer.Guest)]
+    public void Profile_menu_has_no_activity_entry(FrameViewer viewer)
     {
-        FrameSection Profile(FrameViewer viewer) =>
-            AppFrame
-                .Build(Facts(viewer), [], Screen.Desktop)
-                .Sections.Single(s => s.Id == "profile");
+        FrameSection profile = AppFrame
+            .Build(Facts(viewer), [], Screen.Desktop)
+            .Sections.Single(s => s.Id == "profile");
 
-        Profile(FrameViewer.User).Entries.Select(e => e.Route).Should().Contain("/activity");
-        Profile(FrameViewer.Owner).Entries.Select(e => e.Route).Should().Contain("/activity");
-        Profile(FrameViewer.Guest).Entries.Select(e => e.Route).Should().NotContain("/activity");
+        profile.Entries.Select(e => e.Route).Should().NotContain("/activity");
     }
 
     [Fact]

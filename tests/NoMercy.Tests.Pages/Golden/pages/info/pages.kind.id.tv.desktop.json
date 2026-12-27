@@ -4,6 +4,7 @@
     "tv",
     "2001"
   ],
+  "title": "Show 0001",
   "slots": [
     {
       "key": [
@@ -381,20 +382,9 @@
                       }
                     },
                     {
-                      "id": "missing",
-                      "title": {
-                        "key": "library.base.show_missing_episodes"
-                      },
-                      "icon": "searchMagnifyingGlass",
-                      "action": {
-                        "kind": "navigate",
-                        "target": "/tv/2001/missing"
-                      }
-                    },
-                    {
                       "id": "delete",
                       "title": {
-                        "key": "common.delete"
+                        "key": "library.base.delete_tv"
                       },
                       "icon": "folderRemove",
                       "isDestructive": true,
@@ -405,6 +395,17 @@
                         "confirm": {
                           "key": "library.base.delete_title_confirm"
                         }
+                      }
+                    },
+                    {
+                      "id": "missing",
+                      "title": {
+                        "key": "library.base.show_missing_episodes"
+                      },
+                      "icon": "searchMagnifyingGlass",
+                      "action": {
+                        "kind": "navigate",
+                        "target": "/tv/2001/missing"
                       }
                     },
                     {

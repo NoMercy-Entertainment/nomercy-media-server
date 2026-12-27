@@ -149,11 +149,7 @@ internal static class PageDatabases
                 (user ?? BudgetDatabase.Caller).ToString(),
                 manager switch
                 {
-                    true =>
-                    [
-                        MediaPermissionKeys.LibraryManage,
-                        .. rights,
-                    ],
+                    true => [MediaPermissionKeys.LibraryManage, .. rights],
                     false => new HashSet<string>(rights),
                 }
             ),

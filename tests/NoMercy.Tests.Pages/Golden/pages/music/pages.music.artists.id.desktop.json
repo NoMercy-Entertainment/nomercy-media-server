@@ -5,6 +5,7 @@
     "artists",
     "<MainArtist>"
   ],
+  "title": "Aria North",
   "slots": [
     {
       "key": [
@@ -31,6 +32,7 @@
             },
             "title": "Aria North",
             "cover": "/images/music/aria-wide.jpg",
+            "year": 2010,
             "trackCount": 4,
             "duration": 700.0,
             "link": "/music/artists/<MainArtist>",

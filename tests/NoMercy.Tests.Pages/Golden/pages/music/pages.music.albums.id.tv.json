@@ -26,6 +26,7 @@
           "component": "NMTrackList",
           "props": {
             "columns": [
+              "albumRoom",
               "releaseDate"
             ],
             "under": "artists",

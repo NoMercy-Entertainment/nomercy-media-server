@@ -5,6 +5,7 @@
     "playlists",
     "<RoadMix>"
   ],
+  "title": "Road Mix",
   "slots": [
     {
       "key": [
@@ -33,6 +34,7 @@
               "key": "common.playlist"
             },
             "title": "Road Mix",
+            "year": 2001,
             "trackCount": 3,
             "duration": 580.0,
             "link": "/music/playlists/<RoadMix>",

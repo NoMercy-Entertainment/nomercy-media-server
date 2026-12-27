@@ -5,6 +5,7 @@
     "albums",
     "<Sunrise>"
   ],
+  "title": "Sunrise",
   "slots": [
     {
       "key": [
@@ -68,6 +69,7 @@
           "component": "NMTrackList",
           "props": {
             "columns": [
+              "albumRoom",
               "releaseDate"
             ],
             "under": "artists",

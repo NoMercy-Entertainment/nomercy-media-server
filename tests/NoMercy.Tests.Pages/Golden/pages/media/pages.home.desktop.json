@@ -3,9 +3,6 @@
     "pages",
     "home"
   ],
-  "title": {
-    "key": "nav.home"
-  },
   "slots": [
     {
       "key": [
@@ -148,6 +145,7 @@
             "moreLinkText": {
               "key": "components.carousel.see_all"
             },
+            "nextId": "genre_28",
             "title": {
               "key": "library.base.latest_in",
               "values": {
@@ -200,6 +198,7 @@
             "moreLinkText": {
               "key": "components.carousel.see_all"
             },
+            "previousId": "library_<id-1>",
             "title": "Action",
             "items": [
               {

@@ -769,6 +769,7 @@
       "delete_list_confirm": "Delete this list? Its titles stay in your library.",
       "delete_movie": "Delete movie",
       "delete_title_confirm": "Delete this title?",
+      "delete_tv": "Delete TV show",
       "edit_metadata": "Edit metadata",
       "edit_on_tmdb": "Edit on TMDb",
       "external_links": "External links",

@@ -60,6 +60,7 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
     )
     {
         CrewLeads leads = await TitleHeadLists.LeadsOf(context, isShow, id, ct);
+        List<HeadTag> makers = await TitleHeadLists.TagsOf(context, leads, ct);
 
         return own with
         {
@@ -82,8 +83,8 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
                 true => await TitleHeadLists.Listed(TitleHeadLists.Creators(context, id), ct),
                 false => [],
             },
-            Writers = await TitleHeadLists.PersonTag(context, leads.Writer, ct),
-            Directors = await TitleHeadLists.PersonTag(context, leads.Director, ct),
+            Writers = [.. makers.Where(person => person.Id == leads.Writer)],
+            Directors = [.. makers.Where(person => person.Id == leads.Director)],
             Videos = await TitleHeadLists.Videos(context, isShow, id, ct),
             Backdrops = await TitleHeadLists.Backdrops(context, isShow, id, ct),
             Providers = await TitleHeadLists.Providers(context, isShow, id, ct),

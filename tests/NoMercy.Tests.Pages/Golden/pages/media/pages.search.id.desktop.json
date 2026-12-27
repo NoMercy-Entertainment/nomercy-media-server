@@ -4,6 +4,9 @@
     "search",
     "Alpha"
   ],
+  "title": {
+    "key": "nav.search"
+  },
   "slots": [
     {
       "key": [

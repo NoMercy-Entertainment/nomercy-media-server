@@ -172,8 +172,7 @@ public class LibrariesPageSlotTests
     [Fact]
     public async Task Index_HasEveryLetter_AndOnlyALetterWithATitleIsEnabled()
     {
-        NMLetterIndex? index = await OneLibrary(Screen.Desktop)
-            .Index(LibrariesGoldenTests.FilmsId);
+        NMLetterIndex? index = await OneLibrary(Screen.Desktop).Index(LibrariesGoldenTests.FilmsId);
 
         List<LetterEntry> letters = Assert.IsType<List<LetterEntry>>(index?.Letters);
         Assert.Equal(27, letters.Count);

@@ -4,6 +4,9 @@
     "music",
     "tracks"
   ],
+  "title": {
+    "key": "music.favorite_tracks"
+  },
   "slots": [
     {
       "key": [

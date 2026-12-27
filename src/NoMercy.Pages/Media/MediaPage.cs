@@ -78,7 +78,10 @@ public abstract class MediaPage : PageController
                 }),
         ];
 
-        return new NMSectionTabs().WithItems(tabs).WithActive(active).WithAriaLabel("nav.libraries");
+        return new NMSectionTabs()
+            .WithItems(tabs)
+            .WithActive(active)
+            .WithAriaLabel("nav.libraries");
     }
 
     /// <summary>The title line of a page.</summary>

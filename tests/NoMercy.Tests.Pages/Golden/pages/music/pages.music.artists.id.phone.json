@@ -5,6 +5,7 @@
     "artists",
     "<MainArtist>"
   ],
+  "title": "Aria North",
   "slots": [
     {
       "key": [
@@ -29,6 +30,7 @@
               "key": "common.artist"
             },
             "title": "Aria North",
+            "year": 2010,
             "trackCount": 4,
             "duration": 700.0,
             "link": "/music/artists/<MainArtist>",
@@ -253,7 +255,7 @@
                     {
                       "id": "like",
                       "title": {
-                        "key": "components.buttons.favorite"
+                        "key": "components.buttons.unfavorite"
                       },
                       "icon": "heartFilled",
                       "action": {
@@ -666,20 +668,9 @@
                 }
               },
               {
-                "id": "share",
-                "title": {
-                  "key": "components.buttons.share"
-                },
-                "icon": "share",
-                "action": {
-                  "kind": "share",
-                  "target": "https://app.nomercy.tv/music/artists/<MainArtist>"
-                }
-              },
-              {
                 "id": "like",
                 "title": {
-                  "key": "components.buttons.favorite"
+                  "key": "components.buttons.unfavorite"
                 },
                 "icon": "heartFilled",
                 "action": {
@@ -698,17 +689,6 @@
                   "body": {
                     "value": false
                   }
-                }
-              },
-              {
-                "id": "music.list.queue",
-                "title": {
-                  "key": "common.add"
-                },
-                "icon": "add",
-                "action": {
-                  "kind": "music.list.queue",
-                  "target": "/music/artists/<MainArtist>"
                 }
               }
             ]
@@ -732,165 +712,6 @@
         }
       ],
       "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "artists",
-        "<MainArtist>",
-        "Albums"
-      ],
-      "link": "/pages/music/artists/<MainArtist>/Albums",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMCarousel",
-          "props": {
-            "title": {
-              "key": "nav.albums"
-            },
-            "items": [
-              {
-                "component": "NMMusicCard",
-                "props": {
-                  "cover": "/images/music/cover.jpg",
-                  "kind": "album",
-                  "link": "/music/albums/<Sunrise>",
-                  "subtitle": {
-                    "key": "music.album_tracks",
-                    "values": {
-                      "count": 3
-                    }
-                  },
-                  "title": "Sunrise",
-                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard:album/<Sunrise>",
-                  "shows": "album/<Sunrise>",
-                  "target": "/pages/music/artists/<MainArtist>/Albums?only=album%2F<Sunrise>"
-                }
-              },
-              {
-                "component": "NMMusicCard",
-                "props": {
-                  "cover": "/images/music/cover.jpg",
-                  "kind": "album",
-                  "link": "/music/albums/<Moonlight>",
-                  "subtitle": {
-                    "key": "music.album_tracks_one",
-                    "values": {
-                      "count": 1
-                    }
-                  },
-                  "title": "Moonlight",
-                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard:album/<Moonlight>",
-                  "shows": "album/<Moonlight>",
-                  "target": "/pages/music/artists/<MainArtist>/Albums?only=album%2F<Moonlight>"
-                }
-              }
-            ],
-            "id": "/pages/music/artists/<MainArtist>/Albums#albums"
-          }
-        }
-      ]
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "artists",
-        "<MainArtist>",
-        "Featured"
-      ],
-      "link": "/pages/music/artists/<MainArtist>/Featured",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMCarousel",
-          "props": {
-            "title": {
-              "key": "music.featured_on"
-            },
-            "items": [
-              {
-                "component": "NMMusicCard",
-                "props": {
-                  "cover": "/images/music/cover.jpg",
-                  "kind": "album",
-                  "link": "/music/albums/<Crossroads>",
-                  "subtitle": {
-                    "key": "music.album_tracks",
-                    "values": {
-                      "count": 2
-                    }
-                  },
-                  "title": "Crossroads",
-                  "id": "/pages/music/artists/<MainArtist>/Featured#featured/NMMusicCard:album/<Crossroads>",
-                  "shows": "album/<Crossroads>",
-                  "target": "/pages/music/artists/<MainArtist>/Featured?only=album%2F<Crossroads>"
-                }
-              }
-            ],
-            "id": "/pages/music/artists/<MainArtist>/Featured#featured"
-          }
-        }
-      ]
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "artists",
-        "<MainArtist>",
-        "LikedAlbums"
-      ],
-      "link": "/pages/music/artists/<MainArtist>/LikedAlbums",
-      "update": [
-        {
-          "when": "changed",
-          "data": "MusicLike"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMCarousel",
-          "props": {
-            "title": {
-              "key": "music.liked_albums"
-            },
-            "items": [
-              {
-                "component": "NMMusicCard",
-                "props": {
-                  "cover": "/images/music/cover.jpg",
-                  "kind": "album",
-                  "link": "/music/albums/<Moonlight>",
-                  "subtitle": {
-                    "key": "music.album_tracks_one",
-                    "values": {
-                      "count": 1
-                    }
-                  },
-                  "title": "Moonlight",
-                  "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked/NMMusicCard:album/<Moonlight>",
-                  "shows": "album/<Moonlight>",
-                  "target": "/pages/music/artists/<MainArtist>/LikedAlbums?only=album%2F<Moonlight>"
-                }
-              }
-            ],
-            "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked"
-          }
-        }
-      ]
     }
   ]
 }

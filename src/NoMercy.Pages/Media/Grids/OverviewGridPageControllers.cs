@@ -96,9 +96,7 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
     protected override async Task<PageLetters?> LettersOn(string? id) =>
         new(
             Route,
-            (await Whole(Rows())).Select(card =>
-                LetterIndexes.LetterOf(card.TitleSort, card.Title)
-            )
+            (await Whole(Rows())).Select(card => LetterIndexes.LetterOf(card.TitleSort, card.Title))
         );
 
     // Today's phone writes no title above its favorites.

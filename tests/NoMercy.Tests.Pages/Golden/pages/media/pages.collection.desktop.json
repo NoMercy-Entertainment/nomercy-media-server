@@ -3,6 +3,9 @@
     "pages",
     "collection"
   ],
+  "title": {
+    "key": "library.base.collections"
+  },
   "slots": [
     {
       "key": [
