@@ -33,7 +33,7 @@ namespace NoMercy.Pages.Media.Libraries;
 /// An unknown library answers 200 with an empty state, as the old route does, never a 404.
 /// </summary>
 [Tags("Media Libraries")]
-[Page("pages/libraries/{libraryId}")]
+[Page("pages/libraries/{libraryId}", Title = "common.library")]
 public class LibraryPageController(
     LibraryQueries libraries,
     LibraryScanProgressTracker scanProgress,

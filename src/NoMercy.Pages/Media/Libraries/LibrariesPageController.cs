@@ -32,7 +32,7 @@ namespace NoMercy.Pages.Media.Libraries;
 /// which the Play app keeps reading.
 /// </summary>
 [Tags("Media Libraries")]
-[Page("pages/libraries", Title = "nav.libraries")]
+[Page("pages/libraries")]
 public class LibrariesPageController(
     LibraryQueries queries,
     OverviewQueries overview,

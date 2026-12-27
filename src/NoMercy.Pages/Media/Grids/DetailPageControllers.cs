@@ -21,7 +21,7 @@ namespace NoMercy.Pages.Media.Grids;
 
 /// <summary>The titles of one genre as a Rune page, beside today's GET /genres/{id}.</summary>
 [Tags("Media")]
-[Page("pages/genres/{id}")]
+[Page("pages/genres/{id}", Title = "common.genre")]
 public class GenrePageController(TitleListQueries lists) : SubjectGridPage
 {
     protected override string GridId => "genre-items";

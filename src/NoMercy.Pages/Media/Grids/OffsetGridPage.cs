@@ -31,7 +31,7 @@ public abstract class OffsetGridPage : MediaPage
 
     private object? _first;
 
-    private int PartSize => NMGrid.PartSize(ClientInfo.Device.Screen);
+    protected virtual int PartSize => NMGrid.PartSize(ClientInfo.Device.Screen);
 
     // Every slot of one request reads the same first part.
     private Task<List<T>> Part<T>(string? after, RowPart<T> load)

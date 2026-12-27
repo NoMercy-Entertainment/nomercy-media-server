@@ -34,7 +34,7 @@ namespace NoMercy.Pages.Media.Home;
 /// A client that sends the Rune-Device header asks this one.
 /// </summary>
 [Tags("Media")]
-[Page("pages/home", Title = "nav.home")]
+[Page("pages/home")]
 public class HomePageController(
     LibraryQueries queries,
     GenreQueries genres,
@@ -46,6 +46,7 @@ public class HomePageController(
     private const string SeenTitle = "home.toggle_seen";
 
     private Task<HomeLoad>? _load;
+    private Task<List<HomeRow>>? _latest;
 
     // Every slot of one request reads the same load.
     private Task<HomeLoad> Load() => _load ??= LoadAsync();
@@ -132,8 +133,9 @@ public class HomePageController(
         TitleActions.RemoveContinueConfirm
     )]
     [UpdateOn(When.PageLoad), UpdateOn<UserData>]
-    public async Task<NMCarousel> ContinueWatching() =>
-        new NMCarousel()
+    public async Task<NMCarousel> ContinueWatching()
+    {
+        NMCarousel row = new NMCarousel()
             .WithTitle("home.continue_watching")
             .WithItems(
                 (await Load()).ContinueWatching.Select(card =>
@@ -143,12 +145,25 @@ public class HomePageController(
                 )
             );
 
+        return (await Chain()).Link(row, RowChain.ContinueId);
+    }
+
     // Desktop only: the phone and TV clients lay their library rows out themselves.
     [Slot]
     [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
     [Words(LatestInTitle)]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
+    {
+        List<HomeRow> rows = await Latest();
+        RowChain chain = await Chain();
+
+        return rows.Select(row => Row(row, chain));
+    }
+
+    private Task<List<HomeRow>> Latest() => _latest ??= LoadLatestAsync();
+
+    private async Task<List<HomeRow>> LoadLatestAsync()
     {
         List<LibraryRow> libraries = await queries.Libraries(Aborted);
         Dictionary<Ulid, List<TitleCardRow>> cards = [];
@@ -160,9 +175,28 @@ public class HomePageController(
                 Aborted
             );
 
-        return libraries
-            .Where(library => cards[library.Id].Count > 0)
-            .Select(library => Row(LatestIn(library, cards[library.Id])));
+        return
+        [
+            .. libraries
+                .Where(library => cards[library.Id].Count > 0)
+                .Select(library => LatestIn(library, cards[library.Id])),
+        ];
+    }
+
+    // The library rows of this screen, then the genre rows: the order they are on the page.
+    private async Task<RowChain> Chain()
+    {
+        HomeLoad load = await Load();
+        List<HomeRow> latest = ClientInfo.Device.Screen switch
+        {
+            Screen.Desktop => await Latest(),
+            _ => [],
+        };
+
+        return new(
+            [.. latest.Concat(load.GenreRows).Select(row => row.Id)],
+            load.ContinueWatching.Count > 0
+        );
     }
 
     /// <summary>The server owns this phrase ("Latest in {library}"); I18N.xml holds it.</summary>
@@ -178,12 +212,17 @@ public class HomePageController(
 
     [Slot]
     [UpdateOn<Library>]
-    public async Task<IEnumerable<NMCarousel>> Genres() => (await Load()).GenreRows.Select(Row);
+    public async Task<IEnumerable<NMCarousel>> Genres()
+    {
+        RowChain chain = await Chain();
+
+        return (await Load()).GenreRows.Select(row => Row(row, chain));
+    }
 
     // The kit row fits itself to the screen: its see-all words and how many cards a TV shows.
-    private static NMCarousel Row(HomeRow row) =>
-        new NMCarousel()
-            .WithId(row.Id)
+    private static NMCarousel Row(HomeRow row, RowChain chain) =>
+        chain
+            .Link(new NMCarousel(), row.Id)
             .WithTitle(row.Title)
             .WithMoreLink(row.MoreLink)
             .WithItems(row.Items.Select(KitCards.Card));

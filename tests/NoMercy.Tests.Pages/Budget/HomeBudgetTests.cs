@@ -42,7 +42,12 @@ public sealed class HomeBudgetTests : IDisposable
     [Fact]
     public async Task LatestInLibraries_OnADesktop_IsOneQueryPerLibraryAndKindWithinBudget()
     {
-        List<NMCarousel> rows = [.. await Page().LatestInLibraries()];
+        HomePageController page = Page();
+        // The genre rows are the home card's load, shared by the whole request; not counted here.
+        await page.HomeCard();
+        _database.Budget.Clear();
+
+        List<NMCarousel> rows = [.. await page.LatestInLibraries()];
 
         Assert.Equal(5, rows.Sum(row => row.Items.Count));
         _database.Budget.AssertKeyedWithin(

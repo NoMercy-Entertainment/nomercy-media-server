@@ -44,7 +44,7 @@ public abstract class OverviewGridPage(OverviewQueries overview) : OffsetGridPag
 
 /// <summary>The collections as a Rune page, beside today's GET /collection.</summary>
 [Tags("Media")]
-[Page("pages/collection")]
+[Page("pages/collection", Title = "library.base.collections")]
 public class CollectionsPageController(OverviewQueries overview) : OverviewGridPage(overview)
 {
     protected override string GridId => "collections";
@@ -55,7 +55,7 @@ public class CollectionsPageController(OverviewQueries overview) : OverviewGridP
 
 /// <summary>The specials as a Rune page, beside today's GET /specials.</summary>
 [Tags("Media")]
-[Page("pages/specials")]
+[Page("pages/specials", Title = "library.base.specials")]
 public class SpecialsPageController(OverviewQueries overview) : OverviewGridPage(overview)
 {
     protected override string GridId => "specials";
