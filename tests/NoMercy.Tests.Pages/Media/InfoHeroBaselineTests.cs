@@ -590,6 +590,28 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
+    public void Pictured_PosterThatPlays_SaysSoToAScreenReader()
+    {
+        PageCard card = new()
+        {
+            Id = "1",
+            Kind = MovieKind,
+            Title = "Made-up Film",
+            Link = "/movie/1",
+        };
+
+        NMCard plays = Assert.IsType<NMCard>(
+            HeroParts.Pictured(card, backdrop: null, "/movie/1/watch").Poster!.Props
+        );
+        NMCard opens = Assert.IsType<NMCard>(
+            HeroParts.Pictured(card, backdrop: null).Poster!.Props
+        );
+
+        Assert.Equal("common.play", plays.A11y?.Label?.Key);
+        Assert.Null(opens.A11y?.Label);
+    }
+
+    [Fact]
     public async Task InfoHero_PosterOfAShow_HoldsNoCountAndNoNameStrip()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Music;
@@ -95,6 +96,57 @@ public class MusicHeadTests
         Assert.Equal(
             ("common.track", "music.favorite_tracks", 1, 130d, null),
             (head.Kind?.Key, head.Title?.Key, head.TrackCount, head.Duration, head.Cover)
+        );
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, MediaPermissionKeys.MusicManage, 1)]
+    [InlineData(Screen.Desktop, MediaPermissionKeys.LibraryManage, 0)]
+    [InlineData(Screen.Phone, MediaPermissionKeys.MusicManage, 0)]
+    public async Task AlbumHead_LetsOnlyAMusicManagerOnADesktopChangeTheCover(
+        Screen screen,
+        string right,
+        int presses
+    )
+    {
+        AlbumPageController page = new(Queries)
+        {
+            ControllerContext = PageDatabases.ContextFor(screen, rights: right),
+        };
+
+        NMMusicHead? head = await page.Head(MusicDetailDatabases.Sunrise.ToString());
+
+        Assert.NotNull(head);
+        Assert.Equal(presses, head.Actions?.Count(one => one?.Id == "edit-cover") ?? 0);
+    }
+
+    [Fact]
+    public void Edit_OpensTheWindowWithWhatTheAlbumHasNow()
+    {
+        MusicTrackList list = MusicTrackList.Album(Guid.Empty);
+
+        UiAction edit = MusicListActions.Edit(
+            Row(palette: null) with
+            {
+                Description = "Text",
+            },
+            list
+        );
+
+        Assert.Equal(
+            ("music.record.edit", list.Link.OriginalString, "music.change_cover"),
+            (edit.Action?.Kind, edit.Action?.Target, edit.Title?.Key)
+        );
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["type"] = "album",
+                ["listId"] = Guid.Empty.ToString(),
+                ["name"] = "Sunrise",
+                ["description"] = "Text",
+                ["cover"] = string.Empty,
+            },
+            edit.Action?.Body
         );
     }
 

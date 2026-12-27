@@ -25,14 +25,31 @@ public static class HeroParts
         new NMInfoHero()
             .WithBackdrop(NMBackdrop.From(backdrop))
             .WithLogo(NMLogo.From(card.Logo))
-            .WithPoster(KitCards.Card(AsPoster(card) with { Link = posterLink ?? card.Link }))
+            .WithPoster(Poster(card, posterLink ?? card.Link))
             .WithTitle(NMTitle.From(card.Title));
+
+    // The poster draws no words, so a link that plays says so to a screen reader, as today.
+    [Words(PlayLabel)]
+    private static NMCard Poster(PageCard card, string link)
+    {
+        NMCard poster = KitCards.Card(AsPoster(card) with { Link = link });
+
+        return (link == WatchLink(card)) switch
+        {
+            true => poster.WithA11yLabel(PlayLabel),
+            false => poster,
+        };
+    }
+
+    private const string PlayLabel = "common.play";
+
+    private static string WatchLink(PageCard card) => $"{card.Link}/watch";
 
     /// <summary>The poster of the desktop page plays the title, and opens nothing when there is no file.</summary>
     public static string PosterLink(Screen screen, PageCard card, bool plays) =>
         (screen, plays) switch
         {
-            (Screen.Desktop, true) => $"{card.Link}/watch",
+            (Screen.Desktop, true) => WatchLink(card),
             (Screen.Desktop, false) => string.Empty,
             _ => card.Link,
         };

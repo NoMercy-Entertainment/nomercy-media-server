@@ -14,12 +14,13 @@ using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
+using NoMercy.Events.Music;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Changes;
 
 /// <summary>
-/// A title added or removed, an import that added titles, and a library created or edited tell the users
+/// A title added or removed, an edited album, an import that added titles, and a library created or edited tell the users
 /// who may see that library, so the slots that show its titles load again without a page reload.
 /// </summary>
 public sealed class LibraryChange : EventSubscriber
@@ -34,6 +35,7 @@ public sealed class LibraryChange : EventSubscriber
         Track(eventBus.Subscribe<MediaAddedEvent>((added, ct) => Tell(added.LibraryId, ct)));
         Track(eventBus.Subscribe<MediaRemovedEvent>((removed, ct) => Tell(removed.LibraryId, ct)));
         Track(eventBus.Subscribe<LibraryChangedEvent>((edit, ct) => Tell(edit.LibraryId, ct)));
+        Track(eventBus.Subscribe<MusicAlbumEditedEvent>((edit, ct) => Tell(edit.LibraryId, ct)));
         Track(eventBus.Subscribe<MediaImportFinishedEvent>(OnImportFinished));
 
         // The shares of a deleted library are gone with it, and the change names no title.

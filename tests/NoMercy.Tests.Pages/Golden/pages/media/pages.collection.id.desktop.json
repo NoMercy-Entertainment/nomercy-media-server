@@ -52,7 +52,12 @@
                 "kind": "collection",
                 "id": "/pages/collection/601/InfoHero#NMInfoHero:collection/601/NMCard:collection/601",
                 "shows": "collection/601",
-                "target": "/pages/collection/601/InfoHero?only=collection%2F601"
+                "target": "/pages/collection/601/InfoHero?only=collection%2F601",
+                "a11y": {
+                  "label": {
+                    "key": "common.play"
+                  }
+                }
               }
             },
             "title": {

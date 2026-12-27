@@ -58,6 +58,15 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
 
     protected abstract Task<List<MusicTrackLine>> Lines(Guid id);
 
+    /// <summary>The right that today's edit route asks for; null for a page nobody edits.</summary>
+    protected virtual string? EditRight => null;
+
+    // Only a desktop changes a cover from its page: the target of a phone is the app, which has no such press.
+    private bool MayEdit =>
+        ClientInfo.Device.Screen == Screen.Desktop
+        && EditRight is { } right
+        && ClientInfo.Account.Can(right);
+
     [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [NotFoundWhenEmpty]
@@ -66,7 +75,8 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         MusicHeads.AlbumKind,
         MusicHeads.ArtistKind,
         MusicHeads.PlaylistKind,
-        MusicHeads.GenreKind
+        MusicHeads.GenreKind,
+        MusicListActions.EditTitle
     )]
     public virtual async Task<NMMusicHead?> Head(string id)
     {
@@ -76,7 +86,14 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
 
         NameAfter(MusicHeads.NameOf(row));
 
-        return MusicHeads.Of(row, ListOf(listId), await Lines(listId));
+        MusicTrackList list = ListOf(listId);
+        NMMusicHead head = MusicHeads.Of(row, list, await Lines(listId));
+
+        return MayEdit switch
+        {
+            true => head.WithActions(MusicListActions.Edit(row, list)),
+            false => head,
+        };
     }
 
     /// <summary>A TV shows the head and the tracks beside each other, so both are one slot.</summary>
@@ -133,6 +150,8 @@ public class AlbumPageController(MusicDetailQueries queries) : MusicTracksPage(q
     protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
         Queries.AlbumHead(UserId, id, Aborted);
 
+    protected override string EditRight => MediaPermissionKeys.MusicManage;
+
     protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Album(id);
 
     protected override Task<List<MusicTrackLine>> Lines(Guid id) =>
@@ -146,6 +165,8 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicTracksPag
 {
     protected override Task<MusicHeadRow?> HeadRow(Guid id) =>
         Queries.PlaylistHead(UserId, id, Aborted);
+
+    protected override string EditRight => MediaPermissionKeys.PlaylistsManage;
 
     protected override MusicTrackList ListOf(Guid id) => MusicTrackList.Playlist(id);
 

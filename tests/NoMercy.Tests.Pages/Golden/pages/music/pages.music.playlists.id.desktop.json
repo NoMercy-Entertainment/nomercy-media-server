@@ -40,7 +40,26 @@
             "link": "/music/playlists/<RoadMix>",
             "id": "/pages/music/playlists/<RoadMix>/Head#NMMusicHead:playlist/<RoadMix>",
             "shows": "playlist/<RoadMix>",
-            "target": "/pages/music/playlists/<RoadMix>/Head?only=playlist%2F<RoadMix>"
+            "target": "/pages/music/playlists/<RoadMix>/Head?only=playlist%2F<RoadMix>",
+            "actions": [
+              {
+                "id": "edit-cover",
+                "title": {
+                  "key": "music.change_cover"
+                },
+                "action": {
+                  "kind": "music.record.edit",
+                  "target": "/music/playlists/<RoadMix>",
+                  "body": {
+                    "type": "playlist",
+                    "listId": "<RoadMix>",
+                    "name": "Road Mix",
+                    "description": "",
+                    "cover": ""
+                  }
+                }
+              }
+            ]
           }
         }
       ]

@@ -44,7 +44,26 @@
             "link": "/music/albums/<Sunrise>",
             "id": "/pages/music/albums/<Sunrise>/Head#NMMusicHead:album/<Sunrise>",
             "shows": "album/<Sunrise>",
-            "target": "/pages/music/albums/<Sunrise>/Head?only=album%2F<Sunrise>"
+            "target": "/pages/music/albums/<Sunrise>/Head?only=album%2F<Sunrise>",
+            "actions": [
+              {
+                "id": "edit-cover",
+                "title": {
+                  "key": "music.change_cover"
+                },
+                "action": {
+                  "kind": "music.record.edit",
+                  "target": "/music/albums/<Sunrise>",
+                  "body": {
+                    "type": "album",
+                    "listId": "<Sunrise>",
+                    "name": "Sunrise",
+                    "description": "",
+                    "cover": "/images/music/cover.jpg"
+                  }
+                }
+              }
+            ]
           }
         }
       ]

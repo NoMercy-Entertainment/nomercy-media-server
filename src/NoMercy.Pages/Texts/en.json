@@ -844,6 +844,7 @@
     "all_songs": "All songs",
     "artist_tracks": "Artist • {count} tracks",
     "artist_tracks_one": "Artist • {count} track",
+    "change_cover": "Change cover",
     "favorite_albums": "Favorite Albums",
     "favorite_artists": "Favorite Artists",
     "favorite_tracks": "Favorite Tracks",

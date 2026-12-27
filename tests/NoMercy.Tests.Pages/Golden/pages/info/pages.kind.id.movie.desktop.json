@@ -58,7 +58,12 @@
                 "kind": "movie",
                 "id": "/pages/movie/601/InfoHero#NMInfoHero:movie/601/NMCard:movie/601",
                 "shows": "movie/601",
-                "target": "/pages/movie/601/InfoHero?only=movie%2F601"
+                "target": "/pages/movie/601/InfoHero?only=movie%2F601",
+                "a11y": {
+                  "label": {
+                    "key": "common.play"
+                  }
+                }
               }
             },
             "title": {

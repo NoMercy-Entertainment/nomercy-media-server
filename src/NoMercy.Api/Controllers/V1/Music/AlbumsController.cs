@@ -21,6 +21,7 @@ using NoMercy.Authorization;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Events;
+using NoMercy.Events.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -154,8 +155,14 @@ public class AlbumsController(
             saved.ColorPalette
         );
 
+        await AlbumEditedAsync(album);
         return await UpdatedAsync(result, "Album updated successfully", "music", "album", id);
     }
+
+    private Task AlbumEditedAsync(Album album) =>
+        EventBus.PublishAsync(
+            new MusicAlbumEditedEvent { LibraryId = album.LibraryId, AlbumId = album.Id }
+        );
 
     [HttpPost]
     [Route("{id:guid}/cover")]
@@ -176,6 +183,7 @@ public class AlbumsController(
         await MusicRepository.UpdateAlbumCoverAsync(id, saved.Cover, saved.ColorPalette);
 
         album._colorPalette = saved.ColorPalette;
+        await AlbumEditedAsync(album);
 
         return CoverUpdatedResponse(
             "Album cover updated",

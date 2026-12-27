@@ -52,7 +52,12 @@
                 "kind": "specials",
                 "id": "/pages/specials/<id-1>/InfoHero#NMInfoHero:specials/<id-1>/NMCard:specials/<id-1>",
                 "shows": "specials/<id-1>",
-                "target": "/pages/specials/<id-1>/InfoHero?only=specials%2F<id-1>"
+                "target": "/pages/specials/<id-1>/InfoHero?only=specials%2F<id-1>",
+                "a11y": {
+                  "label": {
+                    "key": "common.play"
+                  }
+                }
               }
             },
             "title": {

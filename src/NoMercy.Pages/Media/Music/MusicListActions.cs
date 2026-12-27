@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
@@ -29,6 +30,32 @@ public static class MusicListActions
 
     public const string FavoriteTitle = "components.buttons.favorite";
     public const string UnfavoriteTitle = "components.buttons.unfavorite";
+
+    /// <summary>The kind of the action that opens the client's own window for the name, text and cover.</summary>
+    public const string OpenEdit = "music.record.edit";
+    public const string EditId = "edit-cover";
+    public const string EditTitle = "music.change_cover";
+
+    /// <summary>A press on the cover of the head; the window starts with what the album or playlist has now.</summary>
+    [Words(EditTitle)]
+    public static UiAction Edit(MusicHeadRow row, MusicTrackList list) =>
+        new UiAction
+        {
+            Id = EditId,
+            Action = new()
+            {
+                Kind = OpenEdit,
+                Target = list.Link.OriginalString,
+                Body = new Dictionary<string, string>
+                {
+                    [TypeField] = list.Type,
+                    [ListIdField] = list.Id.ToString(),
+                    ["name"] = row.Name,
+                    ["description"] = row.Description ?? string.Empty,
+                    ["cover"] = MusicStartPageController.Served(row.Cover) ?? string.Empty,
+                },
+            },
+        }.WithTitle(EditTitle);
 
     /// <summary>The buttons of the list: play from the first track, share, and like where a list has it.</summary>
     /// <remarks>A phone and a tablet have no share, as today's app.</remarks>

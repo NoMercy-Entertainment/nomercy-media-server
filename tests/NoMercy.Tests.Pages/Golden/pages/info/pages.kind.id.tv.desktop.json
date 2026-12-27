@@ -56,7 +56,12 @@
                 "kind": "tv",
                 "id": "/pages/tv/2001/InfoHero#NMInfoHero:tv/2001/NMCard:tv/2001",
                 "shows": "tv/2001",
-                "target": "/pages/tv/2001/InfoHero?only=tv%2F2001"
+                "target": "/pages/tv/2001/InfoHero?only=tv%2F2001",
+                "a11y": {
+                  "label": {
+                    "key": "common.play"
+                  }
+                }
               }
             },
             "title": {

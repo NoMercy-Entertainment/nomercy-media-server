@@ -18,6 +18,7 @@ using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
+using NoMercy.Events.Music;
 using NoMercy.Events.Playback;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Changes;
@@ -107,6 +108,23 @@ public sealed class ChangeSenderTests
         await _bus.PublishAsync(FilmAddedTo(OthersFilms));
 
         SentOnce<Library>(Other);
+        _publisher.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task An_edited_album_tells_the_viewers_of_its_library()
+    {
+        using LibraryChange sender = Libraries();
+
+        await _bus.PublishAsync(
+            new MusicAlbumEditedEvent
+            {
+                LibraryId = BudgetDatabase.FilmsId,
+                AlbumId = Guid.NewGuid(),
+            }
+        );
+
+        SentOnce<Library>(BudgetDatabase.Caller);
         _publisher.VerifyNoOtherCalls();
     }
 
