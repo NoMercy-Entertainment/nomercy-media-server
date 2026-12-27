@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Newtonsoft.Json;
 using NoMercy.Database;
+using NoMercy.Database.Maintenance;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
@@ -58,6 +59,8 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             );
             return;
         }
+
+        await context.AdoptSlashlessRowAsync(videoFile);
 
         VideoFile? existing = await context.VideoFiles.FirstOrDefaultAsync(v =>
             v.Filename == videoFile.Filename && v.HostFolder == videoFile.HostFolder

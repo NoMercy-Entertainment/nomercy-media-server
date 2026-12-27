@@ -150,10 +150,9 @@ public partial class FileManager
         // MediaScan resolves every path through the driver, so item.Path is
         // driver-absolute (e.g. "/mnt/vault/Media/Marvels/TV.Shows/..."). Every
         // storage call below is on the IStorage facade, which rejects absolute
-        // keys on remote backends (StoragePathGuard). Rebase the path onto its
-        // scope-relative root — the folder's stored Path — so the facade, the
-        // stored HostFolder/Folder, and the served URLs are all backend-neutral.
-        itemPath = StoragePathHelpers.RebaseToFolderRoot(itemPath, folder.Path);
+        // keys on remote backends (StoragePathGuard). Rebase the path onto the
+        // folder's stored Path, so the facade opens the HostFolder a row stores.
+        itemPath = StorageFor(folder).RebaseToFolderRoot(itemPath, folder.Path);
 
         string fileName = "/" + StorageFor(folder).GetName(itemPath);
         string hostFolder = itemPath.Replace(fileName, "");

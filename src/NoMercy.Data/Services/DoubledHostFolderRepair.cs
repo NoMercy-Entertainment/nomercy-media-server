@@ -202,48 +202,57 @@ public class DoubledHostFolderRepair(
         CancellationToken cancellationToken
     )
     {
-        List<FolderPath<Guid>> albums = await mediaContext
+        List<HostFolderRow<Guid>> albums = await mediaContext
             .Albums.AsNoTracking()
             .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new FolderPath<Guid>(row.Id, row.HostFolder, null))
+            .Select(row => new HostFolderRow<Guid>(row.Id, row.HostFolder!, null))
             .ToListAsync();
-        List<FolderPath<Guid>> artists = await mediaContext
+        List<HostFolderRow<Guid>> artists = await mediaContext
             .Artists.AsNoTracking()
             .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new FolderPath<Guid>(row.Id, row.HostFolder, null))
+            .Select(row => new HostFolderRow<Guid>(row.Id, row.HostFolder!, null))
             .ToListAsync();
-        List<FolderPath<Ulid>> videoFiles = await mediaContext
+        List<HostFolderRow<Ulid>> videoFiles = await mediaContext
             .VideoFiles.AsNoTracking()
             .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new FolderPath<Ulid>(row.Id, row.HostFolder, row.Filename))
+            .Select(row => new HostFolderRow<Ulid>(
+                row.Id,
+                row.HostFolder,
+                row.Filename ?? string.Empty
+            ))
             .ToListAsync();
-        List<FolderPath<Ulid>> metadata = await mediaContext
+        List<HostFolderRow<Ulid>> metadata = await mediaContext
             .Metadata.AsNoTracking()
             .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new FolderPath<Ulid>(row.Id, row.HostFolder, row.Filename))
+            .Select(row => new HostFolderRow<Ulid>(
+                row.Id,
+                row.HostFolder,
+                row.Filename ?? string.Empty
+            ))
             .ToListAsync();
 
-        Dictionary<Guid, string> albumRepairs = FindRepairs(
+        HostFolderRepairFinder finder = new(storageDriver, logger);
+        Dictionary<Guid, string> albumRepairs = finder.Find(
             albums,
-            true,
+            HostFolderPath.RepairDoubled,
             "Album",
             cancellationToken
         );
-        Dictionary<Guid, string> artistRepairs = FindRepairs(
+        Dictionary<Guid, string> artistRepairs = finder.Find(
             artists,
-            true,
+            HostFolderPath.RepairDoubled,
             "Artist",
             cancellationToken
         );
-        Dictionary<Ulid, string> videoRepairs = FindRepairs(
+        Dictionary<Ulid, string> videoRepairs = finder.Find(
             videoFiles,
-            false,
+            HostFolderPath.RepairDoubled,
             "VideoFile",
             cancellationToken
         );
-        Dictionary<Ulid, string> metadataRepairs = FindRepairs(
+        Dictionary<Ulid, string> metadataRepairs = finder.Find(
             metadata,
-            false,
+            HostFolderPath.RepairDoubled,
             "Metadata",
             cancellationToken
         );
@@ -291,70 +300,6 @@ public class DoubledHostFolderRepair(
         );
         return count;
     }
-
-    private Dictionary<TId, string> FindRepairs<TId>(
-        List<FolderPath<TId>> candidates,
-        bool folderOnly,
-        string table,
-        CancellationToken cancellationToken
-    )
-        where TId : notnull
-    {
-        Dictionary<TId, string> repairs = [];
-        foreach (FolderPath<TId> candidate in candidates)
-        {
-            if (cancellationToken.IsCancellationRequested)
-                break;
-            try
-            {
-                string? singleFolder = HostFolderPath.RepairDoubled(candidate.HostFolder);
-                if (singleFolder is null)
-                    continue;
-                string storedPath = folderOnly switch
-                {
-                    true => candidate.HostFolder,
-                    false => storageDriver.CombinePath(
-                        candidate.HostFolder,
-                        candidate.Filename ?? string.Empty
-                    ),
-                };
-                string repairedPath = folderOnly switch
-                {
-                    true => singleFolder,
-                    false => storageDriver.CombinePath(
-                        singleFolder,
-                        candidate.Filename ?? string.Empty
-                    ),
-                };
-                bool storedExists = folderOnly switch
-                {
-                    true => storageDriver.DirectoryExists(storedPath),
-                    false => storageDriver.FileExists(storedPath),
-                };
-                if (storedExists)
-                    continue;
-                bool repairedExists = folderOnly switch
-                {
-                    true => storageDriver.DirectoryExists(repairedPath),
-                    false => storageDriver.FileExists(repairedPath),
-                };
-                if (repairedExists)
-                    repairs[candidate.Id] = singleFolder;
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(
-                    exception,
-                    "{Table} {Id} left alone while checking a doubled host folder",
-                    table,
-                    candidate.Id
-                );
-            }
-        }
-        return repairs;
-    }
-
-    private sealed record FolderPath<TId>(TId Id, string HostFolder, string? Filename);
 
     /// <summary>Writes the repaired folders in one save.</summary>
     private static async Task ApplyAsync(

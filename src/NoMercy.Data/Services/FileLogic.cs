@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Infrastructure;
+using NoMercy.Database.Maintenance;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
@@ -160,7 +161,8 @@ public partial class FileLogic(
         // driver-absolute. Rebase onto the scope-relative folder root so the
         // facade calls below (ExistsAsync / List) accept it on remote backends
         // and the persisted path stays backend-neutral.
-        itemPath = StoragePathHelpers.RebaseToFolderRoot(itemPath, folder.Path);
+        IStorage storage = storageFactory.For(folder.Id, folder.DriverId, string.Empty);
+        itemPath = storage.RebaseToFolderRoot(itemPath, folder.Path);
         string fileName = "/" + StoragePathHelpers.GetName(itemPath);
         string hostFolder = itemPath.Replace(fileName, "");
 
@@ -185,7 +187,6 @@ public partial class FileLogic(
 
         string subtitleFolder = hostFolder.TrimEnd('/') + "/subtitles";
 
-        IStorage storage = storageFactory.For(folder.Id, folder.DriverId, string.Empty);
         if (await storage.ExistsAsync(subtitleFolder, CancellationToken.None))
         {
             IReadOnlyList<StorageEntry> subtitleEntries = storage.List(subtitleFolder, "*", false);
@@ -275,6 +276,7 @@ public partial class FileLogic(
         await using IDbContextTransaction? transaction = await mediaContext.BeginUnlessOpenAsync(
             CancellationToken.None
         );
+        await mediaContext.AdoptSlashlessRowAsync(videoFile);
         await UpsertAsync(videoFile);
 
         VideoFile stored = await mediaContext

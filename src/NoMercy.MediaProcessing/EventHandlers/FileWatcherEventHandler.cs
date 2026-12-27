@@ -135,21 +135,22 @@ public class FileWatcherEventHandler : IDisposable
             )
             .MaxBy(folder => folder.Path.Length);
 
-    /// <summary>
-    /// Every form in which a row can hold this directory as its HostFolder.
-    /// <para>
-    /// The scanner stores it rebased onto the library folder
-    /// (<see cref="StoragePathHelpers.RebaseToFolderRoot"/>), which drops the
-    /// leading slash of a Linux path. Rows stored before that still hold the
-    /// directory as it is on disk. The watcher reports the path on disk, so
-    /// comparing it as-is matched only the old rows (#367).
-    /// </para>
-    /// </summary>
-    internal static List<string> StoredHostFoldersOf(string directory, Folder? libraryFolder)
+    // The HostFolder a scan stores for this directory on disk.
+    private string HostFolderIn(Folder folder, string directory) =>
+        _storageFactory
+            .For(folder.Id, folder.DriverId, string.Empty)
+            .RebaseToFolderRoot(directory, folder.Path);
+
+    // Every form in which a row can hold this directory: as a scan stores it now, without
+    // the slash an older scan dropped from a local folder, and as it is on disk (#367).
+    private List<string> StoredHostFoldersOf(string directory, Folder? libraryFolder)
     {
         List<string> forms = [];
         if (libraryFolder is not null)
+        {
+            forms.Add(HostFolderIn(libraryFolder, directory));
             forms.Add(StoragePathHelpers.RebaseToFolderRoot(directory, libraryFolder.Path));
+        }
         forms.Add(directory);
 
         return [.. forms.Distinct()];
@@ -259,13 +260,27 @@ public class FileWatcherEventHandler : IDisposable
                 foreach (int movieId in affectedMovieIds)
                 {
                     await EventBusProvider.Current.PublishAsync(
-                        new LibraryRefreshedEvent { QueryKey = ["movie", movieId.ToString()] }
+                        new LibraryRefreshedEvent
+                        {
+                            QueryKey =
+                            [
+                                "movie",
+                                movieId.ToString(),
+                            ],
+                        }
                     );
                 }
                 foreach (int tvId in affectedTvIds)
                 {
                     await EventBusProvider.Current.PublishAsync(
-                        new LibraryRefreshedEvent { QueryKey = ["tv", tvId.ToString()] }
+                        new LibraryRefreshedEvent
+                        {
+                            QueryKey =
+                            [
+                                "tv",
+                                tvId.ToString(),
+                            ],
+                        }
                     );
                 }
             }
@@ -323,16 +338,14 @@ public class FileWatcherEventHandler : IDisposable
                 )
             )
             {
-                string newHostFolder = StoragePathHelpers.RebaseToFolderRoot(
-                    newDirectory,
-                    newLibraryFolder.Path
-                );
+                string newHostFolder = HostFolderIn(newLibraryFolder, newDirectory);
                 List<string> oldHostFolders = StoredHostFoldersOf(
                     oldDirectory,
                     LibraryFolderOf(oldDirectory, libraryFolders)
                 );
 
-                foreach (string oldHostFolder in oldHostFolders)
+                // One row takes the new path; a second form would break the unique index.
+                foreach (string oldHostFolder in oldHostFolders.TakeWhile(_ => updated == 0))
                     updated += await fileRepository.UpdateVideoFilePathsAsync(
                         oldHostFolder,
                         oldFilename,
@@ -435,7 +448,10 @@ public class FileWatcherEventHandler : IDisposable
                 libraryFolder.Id,
                 LibraryManager.ResolveScanRoot(storage, libraryFolder.Path),
                 storage.Driver,
-                [newPath, @event.OldFullPath.Replace('\\', '/')],
+                [
+                    newPath,
+                    @event.OldFullPath.Replace('\\', '/'),
+                ],
                 cancellationToken: ct
             );
             return result.Moved > 0;

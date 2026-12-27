@@ -180,6 +180,35 @@ public sealed class FileManagerStoreVideoItemFolderTests : IDisposable
     }
 
     [Fact]
+    public async Task StoreVideoItem_RootedLocalFolder_StoresTheRootedHostFolderAndItsSubtitles()
+    {
+        string onDisk = Path.Combine(_libraryRoot, "Paper.Lanterns.(2019)");
+        Directory.CreateDirectory(Path.Combine(onDisk, "subtitles"));
+        await File.WriteAllTextAsync(
+            Path.Combine(onDisk, "subtitles", "Paper.Lanterns.eng.full.vtt"),
+            "WEBVTT"
+        );
+        MediaFile item = new() { Path = Path.Combine(onDisk, "Paper.Lanterns.NoMercy.mp4") };
+
+        (FileManager manager, Func<VideoFile?> stored) = BuildManager(onDisk);
+        SetPrivateProperty(
+            manager,
+            "Movie",
+            new Movie
+            {
+                Id = 4242,
+                Title = "Paper Lanterns",
+                Folder = "/Paper.Lanterns.(2019)",
+            }
+        );
+
+        await InvokeStoreVideoItem(manager, item);
+
+        stored()!.HostFolder.Should().Be(onDisk.Replace('\\', '/'));
+        stored()!.Subtitles.Should().Contain("\"language\":\"eng\"");
+    }
+
+    [Fact]
     public async Task StoreVideoItem_EpisodeInASeasonFolder_KeepsTheFullPathBelowTheLibraryRoot()
     {
         string titleDirectory = Path.Combine(_libraryRoot, "Haikyu!!.(2014)");

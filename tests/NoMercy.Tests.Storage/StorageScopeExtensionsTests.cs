@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Storage.Drivers.Local;
+
 namespace NoMercy.Tests.Storage;
 
 /// <summary>
@@ -54,6 +56,35 @@ public class StorageScopeExtensionsTests
             .Object.ResolveBackendPath(ScopeRelative)
             .Should()
             .Be($"/mnt/vault/Media/{ScopeRelative}");
+    }
+
+    [Theory]
+    [InlineData("/srv/media/Films/A/a.mkv", "/srv/media/Films", "/srv/media/Films/A/a.mkv")]
+    [InlineData("//nas/media/Films/A/a.mkv", "//nas/media/Films", "//nas/media/Films/A/a.mkv")]
+    [InlineData("M:/Films/A/a.mkv", "M:/Films", "M:/Films/A/a.mkv")]
+    [InlineData("Films/A/a.mkv", "Films", "Films/A/a.mkv")]
+    [InlineData("/srv/media/a.mkv", "", "srv/media/a.mkv")]
+    public void A_local_scan_keeps_the_root_of_a_rooted_library_folder(
+        string scanned,
+        string folder,
+        string expected
+    )
+    {
+        IStorageDriver driver = Mock.Of<IStorageDriver>();
+        LocalStorage local = new(driver, new([], driver));
+
+        local.RebaseToFolderRoot(scanned, folder).Should().Be(expected);
+    }
+
+    [Fact]
+    public void A_remote_scan_takes_no_root()
+    {
+        Mock<IStorage> remote = new();
+
+        remote
+            .Object.RebaseToFolderRoot("/export/Films/A/a.mkv", "/export/Films")
+            .Should()
+            .Be("export/Films/A/a.mkv");
     }
 
     /// <summary>

@@ -34,4 +34,7 @@ public static class FontManifestRepairState
 
     public static Task MarkDoneAsync(AppDbContext db, CancellationToken ct) =>
         db.SetValueAsync(DoneKey, "true", ct: ct);
+
+    public static Task ClearDoneAsync(AppDbContext db, CancellationToken ct) =>
+        db.SetValueAsync(DoneKey, "false", ct: ct);
 }

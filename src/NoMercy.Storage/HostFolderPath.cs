@@ -80,6 +80,27 @@ public static class HostFolderPath
         return true;
     }
 
+    // Puts back the leading slash(es) a host folder under a rooted library folder lost.
+    // Null when that folder is not rooted, or the host folder is rooted or lies elsewhere.
+    public static string? RestoreRoot(string hostFolder, string folderPath)
+    {
+        string folder = folderPath.Replace('\\', '/').TrimEnd('/');
+        string rootless = folder.TrimStart('/');
+        if (rootless.Length == 0 || rootless.Length == folder.Length)
+            return null;
+
+        string host = hostFolder.Replace('\\', '/');
+        bool isUnderFolder =
+            host.Equals(rootless, StringComparison.OrdinalIgnoreCase)
+            || host.StartsWith(rootless + "/", StringComparison.OrdinalIgnoreCase);
+
+        return isUnderFolder switch
+        {
+            true => folder[..^rootless.Length] + host,
+            false => null,
+        };
+    }
+
     /// <summary>
     /// Returns the single folder a doubled <c>HostFolder</c> was built from:
     /// the half before the doubling, when the half after it is the same folder,
