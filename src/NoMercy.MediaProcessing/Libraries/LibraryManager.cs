@@ -110,14 +110,15 @@ public class LibraryManager(
         Folder folder,
         int depth,
         HashSet<string> existing,
-        ConcurrentBag<Folder> scanned
+        ConcurrentBag<Folder> scanned,
+        bool newItemsOnly
     )
     {
         logger.LogInformation("Scanning for new items in {Path}", folder.Path);
         return ScanFolderOfType(
             folder,
-            audio: () => ScanNewAudioFolder(folder, depth, existing, scanned),
-            video: () => ScanNewVideoFolder(folder, depth, existing)
+            audio: () => ScanNewAudioFolder(folder, depth, existing, scanned, newItemsOnly),
+            video: () => ScanNewVideoFolder(folder, depth, existing, newItemsOnly)
         );
     }
 
@@ -311,7 +312,8 @@ public class LibraryManager(
     public async Task ProcessNewLibraryItems(
         Ulid id,
         Ulid? folderId = null,
-        IJobProgress? progress = null
+        IJobProgress? progress = null,
+        bool newItemsOnly = false
     )
     {
         int? itemsFound = await ScanFolders(id, folderId, progress, async library =>
@@ -320,7 +322,8 @@ public class LibraryManager(
                 id,
                 library.Type
             );
-            return (folder, depth, scanned) => ScanNewItems(folder, depth, existing, scanned);
+            return (folder, depth, scanned) =>
+                ScanNewItems(folder, depth, existing, scanned, newItemsOnly);
         });
 
         if (itemsFound is not null)
@@ -394,7 +397,8 @@ public class LibraryManager(
     private async Task<int> ScanNewVideoFolder(
         Folder folder,
         int depth,
-        HashSet<string> existingFolders
+        HashSet<string> existingFolders,
+        bool newItemsOnly
     )
     {
         // Mount at configured root; MediaScan walks via absolute paths.
@@ -407,6 +411,8 @@ public class LibraryManager(
         // that does not exist -> "0 subfolders". ResolveScanRoot falls back to the
         // driver only for remote backends, whose driver embeds its own export.
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
+        if (newItemsOnly)
+            mediaScan.OnlyFolders(NewItemFolders.UnknownTitles(existingFolders));
         ConcurrentBag<MediaFolderExtend> rootFolders = await mediaScan.Process(scanRoot, depth);
 
         List<MediaFolderExtend> newFolders =
@@ -459,7 +465,8 @@ public class LibraryManager(
         Folder folder,
         int depth,
         HashSet<string> existingFolders,
-        ConcurrentBag<Folder> scannedFolders
+        ConcurrentBag<Folder> scannedFolders,
+        bool newItemsOnly
     )
     {
         // Mount at configured root; MediaScan walks via absolute paths.
@@ -472,6 +479,10 @@ public class LibraryManager(
         // that does not exist -> "0 subfolders". ResolveScanRoot falls back to the
         // driver only for remote backends, whose driver embeds its own export.
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
+        // Every artist is listed. Taking the folders from the parent listing saves a round trip
+        // and three time reads for each one; album folders are only names in that listing.
+        if (newItemsOnly)
+            mediaScan.OnlyFolders(_ => true);
         List<MediaFolderExtend> rootFolders =
         [
             // One level deeper than the folders that get dispatched: their children are
@@ -481,15 +492,26 @@ public class LibraryManager(
             ),
         ];
 
-        if (rootFolders.Count > 0)
+        // A new-names scan reads no album folder, so it cannot tell which tracks are gone.
+        if (!newItemsOnly && rootFolders.Count > 0)
             scannedFolders.Add(folder);
 
-        List<MediaFolderExtend> newFolders =
-        [
-            .. rootFolders.Where(f =>
-                HoldsNewAlbum(f, depth, existingFolders, d => HoldsAudio(folderStorage.Driver, d))
-            ),
-        ];
+        // Each unknown album folder costs a listing; one after the other that is minutes on a NAS.
+        ConcurrentBag<MediaFolderExtend> newFolders = [];
+        await Parallel.ForEachAsync(
+            rootFolders,
+            SystemParallelism.Options,
+            async (rootFolder, ct) =>
+            {
+                await BackgroundWork.WaitWhilePausedAsync(ct);
+                if (
+                    HoldsNewAlbum(rootFolder, depth, existingFolders, album =>
+                        HoldsAudio(folderStorage.Driver, album)
+                    )
+                )
+                    newFolders.Add(rootFolder);
+            }
+        );
 
         IEventBus? bus = eventBus
             ?? (

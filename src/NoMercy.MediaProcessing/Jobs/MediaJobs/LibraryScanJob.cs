@@ -32,6 +32,10 @@ public class LibraryScanJob : AbstractLibraryScanJob
     )
         : base(storageFactory, storageDriver, loggerFactory, mediaAnalyzer, filenameParser) { }
 
+    // Set by the startup scan: open only folders whose names the library does not know.
+    // Payloads queued before this property existed read back as false, the full scan.
+    public bool NewItemsOnly { get; set; }
+
     protected override Task Scan(LibraryManager libraryManager) =>
-        libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, Progress);
+        libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, Progress, NewItemsOnly);
 }

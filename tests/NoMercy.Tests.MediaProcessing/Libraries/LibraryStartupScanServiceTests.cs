@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
@@ -42,7 +43,7 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
     public void Dispose() => _connection.Dispose();
 
     [Fact]
-    public async Task Every_library_type_is_queued_for_a_scan()
+    public async Task Every_library_type_is_queued_for_a_new_names_scan()
     {
         Library music = new()
         {
@@ -78,7 +79,12 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
         factory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new(_options));
-        Mock<JobDispatcher> dispatcher = new();
+        // Strict: only the overload that never announces a scan to clients may be used.
+        Mock<JobDispatcher> dispatcher = new(MockBehavior.Strict);
+        List<LibraryScanJob> queued = [];
+        dispatcher
+            .Setup(d => d.DispatchJob(It.IsAny<LibraryScanJob>()))
+            .Callback<LibraryScanJob>(queued.Add);
 
         LibraryStartupScanService service = new(
             new Mock<IHostApplicationLifetime>().Object,
@@ -89,10 +95,9 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
 
         await service.DispatchScansAsync(CancellationToken.None);
 
-        // A startup scan is a background scan: it runs, but is never announced to clients.
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(music.Id, false), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(movies.Id, false), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(tv.Id, false), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(anime.Id, false), Times.Once);
+        queued
+            .Select(job => (job.LibraryId, job.NewItemsOnly))
+            .Should()
+            .BeEquivalentTo([(music.Id, true), (movies.Id, true), (tv.Id, true), (anime.Id, true)]);
     }
 }

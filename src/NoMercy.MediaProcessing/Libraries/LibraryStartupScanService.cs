@@ -19,9 +19,8 @@ using NoMercy.MediaProcessing.Jobs.MediaJobs;
 namespace NoMercy.MediaProcessing.Libraries;
 
 /// <summary>
-/// Scans every library of every type once after the server has started, so files that
-/// another machine added, moved or removed while this server was down reach the database.
-/// The scan is the same one a manual rescan runs; nothing repeats on a timer.
+/// Scans every library once after the server has started, for title and album folders the
+/// library does not know. Other changes wait for a full scan. It keeps no state and no timer.
 /// </summary>
 public sealed class LibraryStartupScanService(
     IHostApplicationLifetime lifetime,
@@ -58,7 +57,10 @@ public sealed class LibraryStartupScanService(
             .ToListAsync(cancellationToken);
 
         foreach (Ulid libraryId in libraryIds)
-            jobDispatcher.DispatchJob<LibraryScanJob>(libraryId, announce: false);
+            // This overload never announces the scan to clients.
+            jobDispatcher.DispatchJob(
+                new LibraryScanJob { LibraryId = libraryId, NewItemsOnly = true }
+            );
 
         logger.LogInformation("Queued a startup scan for {Count} library(ies)", libraryIds.Count);
     }

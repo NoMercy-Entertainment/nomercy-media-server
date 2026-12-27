@@ -135,6 +135,9 @@ public class MusicPlayerState
     [JsonIgnore]
     public int QueueVersion { get; set; }
 
+    // The playing track and the queue as they stood when the list was mixed.
+    private List<PlaylistTrackDto> _orderBeforeShuffle = [];
+
     // Set to true by CrossfadeStartCommand; suppresses server auto-advance during the
     // client's crossfade window.  Cleared by CrossfadeCompleteCommand or the safety timeout.
     [JsonIgnore]
@@ -350,4 +353,44 @@ public class MusicPlayerState
         PlayState = true;
         return true;
     }
+
+    // A next track the players were already told about stays first: they are loading it.
+    public void ToggleShuffle()
+    {
+        int keptCount = MusicPlaybackService.NextTrackWasAnnounced(this) switch
+        {
+            true => 1,
+            false => 0,
+        };
+        List<PlaylistTrackDto> rest = [.. Playlist.Skip(keptCount)];
+        Shuffle = !Shuffle;
+        if (Shuffle)
+            RememberOrder();
+
+        List<PlaylistTrackDto> reordered = Shuffle switch
+        {
+            true => MusicShuffleOrder.Mixed(rest),
+            false => MusicShuffleOrder.InListOrder(rest, _orderBeforeShuffle, CurrentItem?.Id),
+        };
+        Playlist = [.. Playlist.Take(keptCount), .. reordered];
+        QueueVersion++;
+    }
+
+    /// <summary>Queues the tracks after <see cref="CurrentItem"/> of a list that starts now.</summary>
+    public void QueueNewList(List<PlaylistTrackDto> upcoming)
+    {
+        Playlist = upcoming;
+        if (!Shuffle)
+            return;
+
+        RememberOrder();
+        Playlist = MusicShuffleOrder.Mixed(upcoming);
+    }
+
+    private void RememberOrder() =>
+        _orderBeforeShuffle = CurrentItem switch
+        {
+            null => [.. Playlist],
+            { } playing => [playing, .. Playlist],
+        };
 }
