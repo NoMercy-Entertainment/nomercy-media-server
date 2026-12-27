@@ -28,6 +28,9 @@ public sealed record MusicTrackLine(
     DateTime? Released = null
 )
 {
+    /// <summary>The year of the oldest album that holds the track; none while it is unknown.</summary>
+    public int? AlbumYear { get; init; }
+
     public double? Seconds => MusicTrackLength.Seconds(Duration);
 }
 

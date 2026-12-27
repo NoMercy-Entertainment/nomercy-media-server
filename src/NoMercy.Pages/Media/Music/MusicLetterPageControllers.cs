@@ -90,7 +90,15 @@ public class AlbumsLetterPageController(MusicLetterQueries queries) : MusicLette
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPage
 {
-    protected override bool IsBlankWhenEmpty => true;
+    public const string NoContentTitle = "music.no_content";
+
+    private bool OnHandheld => MusicListActions.IsHandheld(ClientInfo.Device.Screen);
+
+    // Today's app says one line on an empty list; the other screens keep the empty grid.
+    protected override bool IsBlankWhenEmpty => !OnHandheld;
+
+    protected override NMEmptyState EmptyList() =>
+        new NMEmptyState().WithTitle(NoContentTitle).WithIcon("library");
 
     [Slot]
     [UpdateOn<Playlist>]
@@ -99,7 +107,7 @@ public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPag
 
     [Slot]
     [UpdateOn<Playlist>]
-    [Words(NothingTitle, NothingMessage)]
+    [Words(NoContentTitle)]
     public Task<NMEmptyState?> NothingToShow() => NothingOf(Rows());
 
     private RowPart<MusicCardRow> Rows() =>

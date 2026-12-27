@@ -18,6 +18,7 @@ using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Shared;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Testing;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
@@ -135,7 +136,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(GenresTitle, KitCards.GroupItems)]
+    [Words(GenresTitle, KitCards.OneItem, KitCards.GroupItems)]
     public async Task<NMCarousel> Genres()
     {
         List<MusicCardRow> genres = await queries.BiggestGenres(
@@ -296,8 +297,8 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         NMGroupCard card = new NMGroupCard()
             .WithShows(ShownBy(row))
             .WithKind("genre")
-            .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
-            .WithSubtitle(new Text(KitCards.GroupItems, new { count = row.TrackCount }))
+            .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name.ToTitleCase()))
+            .WithSubtitle(KitCards.CountOf(row.TrackCount))
             .WithLink(row.Link)
             .WithItemShape("square")
             .WithHaveItems(row.TrackCount)

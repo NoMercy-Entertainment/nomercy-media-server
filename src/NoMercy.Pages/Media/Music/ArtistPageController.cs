@@ -86,8 +86,9 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Cast)]
     public override Task<NMTrackList?> Tracks(string id) => base.Tracks(id);
 
+    // Today's phone app shows no card rows under the tracks of an artist.
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv, Screen.Cast)]
+    [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn<Library>]
     [Words(ArtistPanels.AlbumsTitle)]
     public async Task<NMCarousel?> Albums(string id) =>
@@ -98,7 +99,7 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
         );
 
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv, Screen.Cast)]
+    [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn<Library>]
     [Words(FeaturedTitle)]
     public async Task<NMCarousel?> Featured(string id) =>
@@ -109,7 +110,7 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
         );
 
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv, Screen.Cast)]
+    [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn<MusicLike>]
     [Words(LikedTitle)]
     public async Task<NMCarousel?> LikedAlbums(string id) =>

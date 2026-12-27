@@ -32,6 +32,8 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
 
     protected Guid UserId => ClientInfo.Account.UserId();
 
+    protected bool OnHandheld => MusicListActions.IsHandheld(ClientInfo.Device.Screen);
+
     // An id that is no Guid names nothing, as the empty Guid does.
     protected static Guid IdOf(string id) =>
         Guid.TryParse(id, out Guid parsed) switch
@@ -74,7 +76,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         if (await HeadRow(listId) is not { } row)
             return null;
 
-        NameAfter(row.Name);
+        NameAfter(MusicHeads.NameOf(row));
 
         return MusicHeads.Of(row, ListOf(listId), await Lines(listId));
     }
@@ -107,9 +109,18 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
     [Slot(Order = AbovePageSlots)]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [UpdateOn<Library>]
-    [Words(MusicListActions.PlayTitle, MusicListActions.QueueTitle)]
+    [Words(
+        MusicListActions.PlayTitle,
+        MusicListActions.QueueTitle,
+        MusicListActions.UnfavoriteTitle
+    )]
     public virtual async Task<NMTrackList?> Tracks(string id) =>
-        MusicTrackRows.List(ListOf(IdOf(id)), await HeadRow(IdOf(id)), await Lines(IdOf(id)));
+        MusicTrackRows.List(
+            ListOf(IdOf(id)),
+            await HeadRow(IdOf(id)),
+            await Lines(IdOf(id)),
+            OnHandheld
+        );
 
     [Slot(Order = AbovePageSlots)]
     [UpdateOn<Library>]
@@ -187,12 +198,13 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [UpdateOn<MusicLike>]
-    [Words(MusicListActions.PlayTitle)]
+    [Words(MusicListActions.PlayTitle, MusicListActions.UnfavoriteTitle)]
     public async Task<NMTrackList?> Tracks() =>
         MusicTrackRows.List(
             MusicTrackList.Favorites(UserId),
             head: null,
-            await Queries.LikedTracks(UserId, Aborted)
+            await Queries.LikedTracks(UserId, Aborted),
+            OnHandheld
         );
 
     [Slot]
@@ -218,7 +230,16 @@ public class GenrePageController(MusicDetailQueries queries) : MusicTracksPage(q
 /// <summary>Every genre with tracks the user may play, beside today's GET /music/genres.</summary>
 [Tags("Music")]
 [Page("pages/music/genres")]
-public class GenresPageController(MusicDetailQueries queries) : MusicGenresPage(queries);
+public class GenresPageController(MusicDetailQueries queries) : MusicGenresPage(queries)
+{
+    [Slot(Order = AbovePageSlots), UpdateOn<Library>]
+    [ShowFor(Screen.Phone, Screen.Tablet)]
+    public async Task<NMLetterIndex> Index() =>
+        LetterIndexes.Of(
+            "/music/genres",
+            await Queries.GenreLetters(ClientInfo.Account.UserId(), Aborted)
+        );
+}
 
 /// <summary>The genres under one letter, beside today's GET /music/genres/letter/{letter}.</summary>
 [Tags("Music")]
@@ -245,6 +266,7 @@ public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPa
 
     [Slot]
     [UpdateOn<Library>]
+    [Words(KitCards.OneItem, KitCards.GroupItems)]
     public Task<NMGrid?> Grid(string? letter = null, string? after = null) =>
         GridOf(
             "genres",

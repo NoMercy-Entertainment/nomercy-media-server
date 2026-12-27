@@ -70,6 +70,19 @@ public class MusicPagesDataTests
     }
 
     [Fact]
+    public async Task PlaylistsPageController_NothingToShow_OnAPhoneSaysThereIsNoContent()
+    {
+        PlaylistsPageController bare = new(new(Nothing))
+        {
+            ControllerContext = PageDatabases.ContextFor(Screen.Phone),
+        };
+
+        NMEmptyState? empty = await bare.NothingToShow();
+
+        Assert.Equal(PlaylistsPageController.NoContentTitle, empty?.Title?.Key);
+    }
+
+    [Fact]
     public async Task GenresLetterPageController_NothingToShow_IsTheEmptyStateOnlyForALetterWithoutGenres()
     {
         GenresLetterPageController PageOf() => Page(new GenresLetterPageController(new(Detail)));
@@ -84,7 +97,7 @@ public class MusicPagesDataTests
 
         NMMusicHead? head = await page.Head(MusicDetailDatabases.Rock.ToString());
 
-        Assert.Equal("rock", head?.Title?.Key);
+        Assert.Equal("Rock", head?.Title?.Key);
         Assert.Null(await page.Head(Guid.NewGuid().ToString()));
         Assert.Null(await page.Head("not-a-guid"));
     }

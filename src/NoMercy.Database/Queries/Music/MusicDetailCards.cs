@@ -83,7 +83,8 @@ public sealed partial class MusicDetailQueries
                         artist.Description,
                         artist.ArtistUser.Any(link => link.UserId == userId),
                         artist._colorPalette,
-                        artist.Year
+                        // Today's artist head shows the year of its first track, never its own.
+                        null
                     )),
             ct
         );

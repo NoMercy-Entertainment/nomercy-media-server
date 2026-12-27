@@ -381,15 +381,16 @@ public class MusicStartDataTests
 
         Assert.Equal("library.base.genres", row.Title?.Key);
         NMGroupCard[] cards = [.. row.Items.Select(item => Assert.IsType<NMGroupCard>(item.Props))];
-        Assert.Equal(["blues", "rock"], Sorted(cards.Select(card => card.Title!.Key)));
+        Assert.Equal(["Blues", "Rock"], Sorted(cards.Select(card => card.Title!.Key)));
         Assert.Equal(
-            [
-                ("blues", 1),
-                ("rock", 2),
-            ],
+            [("Blues", 1), ("Rock", 2)],
             cards
                 .OrderBy(card => card.Title!.Key)
                 .Select(card => (card.Title!.Key, card.NumberOfItems))
+        );
+        Assert.Equal(
+            ["library.base.one_item", "library.base.item_count"],
+            cards.OrderBy(card => card.Title!.Key).Select(card => card.Subtitle!.Key)
         );
     }
 

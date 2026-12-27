@@ -206,7 +206,8 @@
       "help": "Help",
       "remove_from_watchlist": "Remove from watchlist",
       "resume": "Resume",
-      "share": "Share"
+      "share": "Share",
+      "unfavorite": "Unfavorite"
     },
     "cards": {
       "details_title": "Details of {title}",
@@ -848,6 +849,7 @@
     "featured_on": "Featured on",
     "filter": "Filter…",
     "liked_albums": "Liked albums",
+    "no_content": "No content found",
     "player": {
       "as": "as",
       "ep": "ep"
