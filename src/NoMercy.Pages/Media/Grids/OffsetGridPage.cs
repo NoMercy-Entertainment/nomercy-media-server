@@ -43,7 +43,7 @@ public abstract class OffsetGridPage : MediaPage
     protected virtual string? TabsRoute => null;
 
     /// <summary>The one line a phone and a tablet write while the page holds nothing.</summary>
-    protected virtual string? HandEmptyTitle => null;
+    protected virtual Text? HandEmptyTitle => null;
 
     protected virtual bool HasLetterIndex => false;
 

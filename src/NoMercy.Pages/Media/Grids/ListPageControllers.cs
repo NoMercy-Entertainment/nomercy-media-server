@@ -34,7 +34,7 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
 
     protected override string? TabsRoute => "/genres";
 
-    protected override string? HandEmptyTitle => NoTitlesTitle;
+    protected override Text? HandEmptyTitle => NoTitlesTitle;
 
     protected override bool HasLetterIndex => true;
 

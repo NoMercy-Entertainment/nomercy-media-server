@@ -47,7 +47,7 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
 
     protected override string? TabsRoute => "/lists";
 
-    protected override string? HandEmptyTitle => EmptyTitle;
+    protected override Text? HandEmptyTitle => EmptyTitle;
 
     protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 
@@ -80,7 +80,7 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
 
     protected override string? TabsRoute => "/lists";
 
-    protected override string? HandEmptyTitle => EmptyTitle;
+    protected override Text? HandEmptyTitle => EmptyTitle;
 
     protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
 

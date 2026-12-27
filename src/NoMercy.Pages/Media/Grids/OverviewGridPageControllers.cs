@@ -34,7 +34,7 @@ public abstract class OverviewGridPage(OverviewQueries overview) : OffsetGridPag
 
     protected override string? TabsRoute => AppRoute;
 
-    protected override string? HandEmptyTitle => NoTitlesTitle;
+    protected override Text? HandEmptyTitle => NoTitlesTitle;
 
     protected override bool HasLetterIndex => true;
 
@@ -97,7 +97,7 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
 
     protected override string? TabsRoute => Route;
 
-    protected override string? HandEmptyTitle => EmptyTitle;
+    protected override Text? HandEmptyTitle => EmptyTitle;
 
     protected override bool HasLetterIndex => true;
 

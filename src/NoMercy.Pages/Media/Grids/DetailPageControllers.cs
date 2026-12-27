@@ -28,7 +28,7 @@ public class GenrePageController(TitleListQueries lists) : SubjectGridPage
 
     protected override string? TabsRoute => "/genres";
 
-    protected override string? HandEmptyTitle => NoTitlesTitle;
+    protected override Text? HandEmptyTitle => NoTitlesTitle;
 
     protected override bool HasLetterIndex => true;
 
@@ -48,7 +48,7 @@ public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : SubjectGrid
 
     protected override string? TabsRoute => ListRoute;
 
-    protected override string? HandEmptyTitle => NoTitlesTitle;
+    protected override Text? HandEmptyTitle => NoTitlesTitle;
 
     protected override bool HasLetterIndex => true;
 

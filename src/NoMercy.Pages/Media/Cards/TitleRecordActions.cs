@@ -65,13 +65,17 @@ public static class TitleRecordActions
             [UiAction only] => only with { Id = AddToLibraryId },
             _ => UiActions.Menu(AddToLibraryId, requests),
         };
-        string title = kind switch
+        Text title = kind switch
         {
-            MediaTypes.TvMediaType => AddTvTitle,
-            _ => AddMovieTitle,
+            MediaTypes.TvMediaType => new Text(AddTvTitle),
+            _ => new Text(AddMovieTitle),
         };
 
-        return action?.WithTitle(title).WithIcon(FolderAddIcon);
+        return action switch
+        {
+            null => null,
+            { } add => add.WithIcon(FolderAddIcon) with { Title = title },
+        };
     }
 
     /// <summary>Puts every title of a collection in the library.</summary>
@@ -94,19 +98,21 @@ public static class TitleRecordActions
     [Words(DeleteMovieTitle, DeleteTvTitle, DeleteCollectionTitle, DeleteConfirm)]
     public static UiAction Delete(Uri record, string kind)
     {
-        string title = kind switch
+        Text title = kind switch
         {
-            MediaTypes.TvMediaType => DeleteTvTitle,
-            CollectionKind => DeleteCollectionTitle,
-            _ => DeleteMovieTitle,
+            MediaTypes.TvMediaType => new Text(DeleteTvTitle),
+            CollectionKind => new Text(DeleteCollectionTitle),
+            _ => new Text(DeleteMovieTitle),
         };
 
         return UiActions
             .Request(DeleteId, HttpMethod.Delete, record)
-            .WithTitle(title)
             .WithIcon(FolderRemoveIcon)
             .Destructive()
-            .WithConfirm(DeleteConfirm);
+            .WithConfirm(DeleteConfirm) with
+        {
+            Title = title,
+        };
     }
 
     /// <summary>Opens the edit page of the record on TMDB.</summary>
