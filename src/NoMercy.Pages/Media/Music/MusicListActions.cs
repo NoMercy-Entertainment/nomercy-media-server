@@ -43,13 +43,21 @@ public static class MusicListActions
             Play(NMTrackList.ActionIds.MusicListPlay, firstTrack, list)
                 .WithTitle(PlayTitle)
                 .WithIcon(PlayIcon),
-            isHandheld ? null : TitleActions.Share(list.Link),
+            isHandheld switch
+            {
+                true => null,
+                false => TitleActions.Share(list.Link),
+            },
             list.IsRecord switch
             {
                 true => Like(list.Link, isLiked, isHandheld),
                 false => null,
             },
-            list.IsRecord && !isHandheld ? Queue(list) : null,
+            (list.IsRecord, isHandheld) switch
+            {
+                (true, false) => Queue(list),
+                _ => null,
+            },
         ];
 
     /// <summary>The heart of a list or a track; on a phone a filled one is named after what a press does.</summary>
@@ -58,7 +66,11 @@ public static class MusicListActions
     {
         UiAction like = TitleActions.Like(link, isLiked);
 
-        return isLiked && isHandheld ? like.WithTitle(UnfavoriteTitle) : like;
+        return (isLiked, isHandheld) switch
+        {
+            (true, true) => like.WithTitle(UnfavoriteTitle),
+            _ => like,
+        };
     }
 
     // The client starts its music player on the track: StartPlaybackCommand(type, listId, trackId).

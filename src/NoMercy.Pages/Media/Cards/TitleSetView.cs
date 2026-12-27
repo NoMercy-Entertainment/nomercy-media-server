@@ -114,7 +114,11 @@ public static class TitleSetView
     private static HeroFacts HeroFactsOf(PageCard card, TitleSetFacts facts, Screen screen) =>
         new(
             Year: facts.FirstYear ?? 0,
-            DurationSeconds: screen == Screen.Desktop ? facts.DurationSeconds : facts.AppSeconds,
+            DurationSeconds: screen switch
+            {
+                Screen.Desktop => facts.DurationSeconds,
+                _ => facts.AppSeconds,
+            },
             VoteAverage: 0,
             Certification: facts.Certification,
             Have: card.HaveItems,

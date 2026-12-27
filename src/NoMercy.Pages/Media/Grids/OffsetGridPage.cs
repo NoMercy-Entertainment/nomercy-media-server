@@ -53,9 +53,11 @@ public abstract class OffsetGridPage : MediaPage
 
     // A letter can only be jumped to when its card is on the page, so an indexed page comes whole.
     protected virtual int PartSize =>
-        HasLetterIndex && IsHandScreen
-            ? int.MaxValue
-            : NMGrid.PartSize(ClientInfo.Device.Screen);
+        (HasLetterIndex, IsHandScreen) switch
+        {
+            (true, true) => int.MaxValue,
+            _ => NMGrid.PartSize(ClientInfo.Device.Screen),
+        };
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet)]
@@ -81,7 +83,11 @@ public abstract class OffsetGridPage : MediaPage
 
         List<string> held = [.. page.Letters.Distinct()];
 
-        return LetterIndexes.IsShort(held) ? null : LetterIndexes.OnPage(page.Route, held);
+        return LetterIndexes.IsShort(held) switch
+        {
+            true => null,
+            false => LetterIndexes.OnPage(page.Route, held),
+        };
     }
 
     // The whole list of a page with a letter index; the grid reads the same load.

@@ -50,9 +50,11 @@ public abstract class DetailGridParts : OffsetGridPage
     protected virtual bool DrawsGrid => true;
 
     protected Task<NMGrid?> GridFor(string id, string? after) =>
-        DrawsGrid
-            ? GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.From(row)))
-            : Task.FromResult<NMGrid?>(null);
+        DrawsGrid switch
+        {
+            true => GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.From(row))),
+            false => Task.FromResult<NMGrid?>(null),
+        };
 
     // An id that is no number names nothing, as 0 does.
     protected static int NumberOf(string id) =>

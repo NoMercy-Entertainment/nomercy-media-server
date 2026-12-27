@@ -38,13 +38,17 @@ internal static class TitleSetFactsRead
         int total =
             titles.Sum(title => title.Minutes) * SecondsPerMinute
             + episodes.Sum(duration => duration.ToSeconds());
-        int average = averagesLength ? AverageSeconds(titles) : 0;
+        int shown = (averagesLength, AverageSeconds(titles)) switch
+        {
+            (true, > 0 and int average) => average,
+            _ => total,
+        };
 
         return new(
             FirstYear: years.Min(),
             LastYear: years.Max(),
             DurationSeconds: total,
-            AppSeconds: average > 0 ? average : total,
+            AppSeconds: shown,
             Certification: titles
                 .Where(title => !string.IsNullOrEmpty(title.Rating))
                 // As today's apps pick: any rating of the viewer's country goes before a fallback one.
@@ -59,12 +63,11 @@ internal static class TitleSetFactsRead
 
     // As today's collection route counts a movie: its newest file, else its listed runtime.
     private static int AverageSeconds(List<TitlePart> titles) =>
-        titles.Count == 0
-            ? 0
-            : (int)
-                titles.Average(title =>
-                    title.File?.ToSeconds() ?? title.Minutes * SecondsPerMinute
-                );
+        (int)
+            titles
+                .Select(title => title.File?.ToSeconds() ?? title.Minutes * SecondsPerMinute)
+                .DefaultIfEmpty()
+                .Average();
 
     private static IQueryable<TitlePart> Movies(
         MediaContext context,

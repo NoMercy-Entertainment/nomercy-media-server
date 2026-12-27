@@ -46,9 +46,11 @@ public class LibraryLetterPageController(LibraryQueries libraries, IFrameFacts f
     public async Task<NMLetterIndex> Index(Ulid libraryId, string letter)
     {
         // Today a phone keeps every letter of a letter page live: it is the way to the others.
-        IReadOnlyCollection<string> held = IsHandScreen
-            ? AlphaBucket.Buckets
-            : await libraries.Letters(libraryId, Aborted);
+        IReadOnlyCollection<string> held = IsHandScreen switch
+        {
+            true => AlphaBucket.Buckets,
+            false => await libraries.Letters(libraryId, Aborted),
+        };
 
         return LetterIndexes.Of($"/libraries/{libraryId}", held, letter);
     }

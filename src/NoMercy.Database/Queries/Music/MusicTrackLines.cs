@@ -143,7 +143,11 @@ internal static class MusicTrackLines
         )
         {
             // An album without a year stores 0.
-            AlbumYear = album is { Year: > 0 } ? album.Year : null,
+            AlbumYear = album switch
+            {
+                { Year: > 0 and int year } => year,
+                _ => null,
+            },
         };
     }
 

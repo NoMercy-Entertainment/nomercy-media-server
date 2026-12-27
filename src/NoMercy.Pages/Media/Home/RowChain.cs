@@ -33,19 +33,22 @@ internal sealed record RowChain(List<string> Rows, bool HasContinue)
         return carousel;
     }
 
-    private (string? Previous, string? Next) NeighboursOf(string id)
-    {
-        if (id == ContinueId)
-            return Rows.Count == 0 ? (null, null) : (Rows[^1], Rows[0]);
+    private (string? Previous, string? Next) NeighboursOf(string id) =>
+        Rows.IndexOf(id) switch
+        {
+            _ when id == ContinueId => (Rows.LastOrDefault(), Rows.FirstOrDefault()),
+            < 0 => (null, null),
+            int index => (
+                Rows.ElementAtOrDefault(index - 1) ?? Around,
+                Rows.ElementAtOrDefault(index + 1) ?? Around
+            ),
+        };
 
-        string? around = HasContinue ? ContinueId : null;
-        int index = Rows.IndexOf(id);
-        if (index < 0)
-            return (null, null);
-
-        return (
-            index == 0 ? around : Rows[index - 1],
-            index == Rows.Count - 1 ? around : Rows[index + 1]
-        );
-    }
+    // What stands before the first row and after the last one.
+    private string? Around =>
+        HasContinue switch
+        {
+            true => ContinueId,
+            false => null,
+        };
 }

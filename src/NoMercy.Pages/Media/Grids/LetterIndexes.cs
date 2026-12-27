@@ -43,7 +43,11 @@ public static class LetterIndexes
     /// <summary>The letter a card files under today: the first letter or digit of its sort title.</summary>
     public static string LetterOf(string? sortTitle, string title)
     {
-        string name = string.IsNullOrWhiteSpace(sortTitle) ? title : sortTitle;
+        string name = string.IsNullOrWhiteSpace(sortTitle) switch
+        {
+            true => title,
+            false => sortTitle,
+        };
 
         return AlphaBucket.LetterFor(
             string.Concat(name.SkipWhile(sign => !char.IsLetterOrDigit(sign)))
