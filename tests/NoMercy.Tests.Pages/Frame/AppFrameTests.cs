@@ -98,6 +98,16 @@ public sealed class AppFrameTests
     }
 
     [Fact]
+    public void No_dashboard_page_is_listed_so_the_apps_keep_their_own_dashboard()
+    {
+        List<string> pages = ["/dashboard", "/dashboard/system", "/home", "/tv/{id}"];
+
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), pages, Screen.Phone);
+
+        frame.Routes.Should().Equal("/home", "/tv/{id}");
+    }
+
+    [Fact]
     public void Manager_gets_the_same_frame_as_the_owner()
     {
         FrameAnswer owner = AppFrame.Build(Facts(FrameViewer.Owner), [], Screen.Desktop);

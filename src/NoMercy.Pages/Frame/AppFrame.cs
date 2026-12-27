@@ -38,7 +38,11 @@ public static partial class AppFrame
         Screen screen
     )
     {
-        List<FrameSection> sections = [Main(facts, screen), Library(facts)];
+        List<FrameSection> sections =
+        [
+            Main(facts, screen),
+            Library(facts),
+        ];
 
         if (HasMusic(facts))
             sections.Add(Music(facts));
@@ -53,11 +57,20 @@ public static partial class AppFrame
         sections.RemoveAll(section => section.Entries.Count == 0);
 
         // Only Rune pages: plugin entries open through the plugin routes every app already has.
-        List<string> routes = [.. pageRoutes.Distinct().Order(StringComparer.Ordinal)];
+        // A page is listed once it matches today's screen; the dashboard pages do not yet.
+        List<string> routes =
+        [
+            .. pageRoutes
+                .Where(route => !IsDashboard(route))
+                .Distinct()
+                .Order(StringComparer.Ordinal),
+        ];
         IReadOnlyList<string> components = KitScreens.FrameOf(screen);
 
         return new(sections, routes, components, UpdateOn, VersionOf(sections, routes, components));
     }
+
+    private static bool IsDashboard(string route) => route.Split('/') is [_, "dashboard", ..];
 
     /// <summary>The entries of the library section: the tabs above a library page of a phone.</summary>
     public static IReadOnlyList<FrameEntry> LibraryEntries(FrameFacts facts) =>
