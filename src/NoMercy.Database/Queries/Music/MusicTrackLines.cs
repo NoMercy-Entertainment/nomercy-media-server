@@ -99,7 +99,8 @@ internal static class MusicTrackLines
                 link.TrackId,
                 link.AlbumId,
                 link.Album.Name,
-                link.Album.Cover
+                link.Album.Cover,
+                link.Album.Year
             ))
             .AsNoTracking()
             .ToListAsync(ct);
@@ -108,7 +109,11 @@ internal static class MusicTrackLines
             .GroupBy(link => link.TrackId)
             .ToDictionary(
                 group => group.Key,
-                group => group.OrderBy(link => link.Name).ThenBy(link => link.AlbumId).First()
+                group =>
+                    group.OrderBy(link => link.Name).ThenBy(link => link.AlbumId).First() with
+                    {
+                        Year = group.Min(link => link.Year),
+                    }
             );
     }
 
@@ -135,7 +140,11 @@ internal static class MusicTrackLines
                 _ => new MusicRef(album.AlbumId.ToString(), album.Name),
             },
             row.Released
-        );
+        )
+        {
+            // An album without a year stores 0.
+            AlbumYear = album is { Year: > 0 } ? album.Year : null,
+        };
     }
 
     private sealed record TrackFlat(
@@ -149,5 +158,5 @@ internal static class MusicTrackLines
         DateTime? Released
     );
 
-    private sealed record AlbumOf(Guid TrackId, Guid AlbumId, string Name, string? Cover);
+    private sealed record AlbumOf(Guid TrackId, Guid AlbumId, string Name, string? Cover, int Year);
 }

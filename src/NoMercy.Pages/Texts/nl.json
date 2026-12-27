@@ -206,7 +206,8 @@
       "help": "Help",
       "remove_from_watchlist": "Van kijklijst verwijderen",
       "resume": "Hervatten",
-      "share": "Delen"
+      "share": "Delen",
+      "unfavorite": "Uit favorieten"
     },
     "cards": {
       "details_title": "Details van {title}",
@@ -847,6 +848,7 @@
     "featured_on": "Te gast op",
     "filter": "Filter…",
     "liked_albums": "Favoriete Albums",
+    "no_content": "Geen inhoud gevonden",
     "player": {
       "as": "als",
       "ep": "afl"

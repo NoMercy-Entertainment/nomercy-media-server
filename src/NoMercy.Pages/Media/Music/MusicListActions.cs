@@ -29,24 +29,39 @@ public static class MusicListActions
     private const string PlayIcon = "play";
     private const string QueueIcon = "add";
 
+    public const string UnfavoriteTitle = "components.buttons.unfavorite";
+
+    public static bool IsHandheld(Screen screen) => screen is Screen.Phone or Screen.Tablet;
+
     /// <summary>The buttons of the list: play from the first track, share, and like and add where a list has them.</summary>
-    public static UiAction?[] Of(MusicTrackList list, Guid firstTrack, bool isLiked) =>
+    /// <remarks>A phone and a tablet have no share and no add, as today's app.</remarks>
+    public static UiAction?[] Of(
+        MusicTrackList list,
+        Guid firstTrack,
+        bool isLiked,
+        bool isHandheld = false
+    ) =>
         [
             Play(NMTrackList.ActionIds.MusicListPlay, firstTrack, list)
                 .WithTitle(PlayTitle)
                 .WithIcon(PlayIcon),
-            TitleActions.Share(list.Link),
+            isHandheld ? null : TitleActions.Share(list.Link),
             list.IsRecord switch
             {
-                true => TitleActions.Like(list.Link, isLiked),
+                true => Like(list.Link, isLiked, isHandheld),
                 false => null,
             },
-            list.IsRecord switch
-            {
-                true => Queue(list),
-                false => null,
-            },
+            list.IsRecord && !isHandheld ? Queue(list) : null,
         ];
+
+    /// <summary>The heart of a list or a track; on a phone a filled one is named after what a press does.</summary>
+    [Words(UnfavoriteTitle)]
+    public static UiAction Like(Uri link, bool isLiked, bool isHandheld)
+    {
+        UiAction like = TitleActions.Like(link, isLiked);
+
+        return isLiked && isHandheld ? like.WithTitle(UnfavoriteTitle) : like;
+    }
 
     // The client starts its music player on the track: StartPlaybackCommand(type, listId, trackId).
     public static UiAction Play(string id, Guid trackId, MusicTrackList list) =>

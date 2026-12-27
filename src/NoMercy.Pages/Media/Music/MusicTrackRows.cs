@@ -25,12 +25,13 @@ public static class MusicTrackRows
     public static NMTrackList? List(
         MusicTrackList source,
         MusicHeadRow? head,
-        IReadOnlyList<MusicTrackLine> lines
+        IReadOnlyList<MusicTrackLine> lines,
+        bool isHandheld = false
     ) =>
         lines.Count switch
         {
             0 => null,
-            _ => Listed(source, head, lines),
+            _ => Listed(source, head, lines, isHandheld),
         };
 
     /// <summary>The whole page of a TV: the head stands beside the rows, also when there are none.</summary>
@@ -44,7 +45,8 @@ public static class MusicTrackRows
     private static NMTrackList Listed(
         MusicTrackList source,
         MusicHeadRow? head,
-        IReadOnlyList<MusicTrackLine> lines
+        IReadOnlyList<MusicTrackLine> lines,
+        bool isHandheld = false
     )
     {
         NMTrackList list = new NMTrackList()
@@ -52,10 +54,12 @@ public static class MusicTrackRows
             .WithShows(source.Shows)
             .WithColumns(source.Columns)
             .WithUnder(source.Under)
-            .WithItems(lines.Select(line => Row(line, source)));
+            .WithItems(lines.Select(line => Row(line, source, isHandheld)));
 
         if (lines is [{ } first, ..])
-            list = list.WithActions(MusicListActions.Of(source, first.Id, head?.Favorite == true));
+            list = list.WithActions(
+                MusicListActions.Of(source, first.Id, head?.Favorite == true, isHandheld)
+            );
 
         return KitPalette.OfStored(head?.ColorPalette) switch
         {
@@ -68,11 +72,16 @@ public static class MusicTrackRows
     private const string DateFormat = "yyyy-MM-dd";
 
     /// <summary>One track row. Its play action names the track and the list the page plays it on.</summary>
-    public static NMTrackRow Row(MusicTrackLine line, MusicTrackList source)
+    public static NMTrackRow Row(
+        MusicTrackLine line,
+        MusicTrackList source,
+        bool isHandheld = false
+    )
     {
-        UiAction like = TitleActions.Like(
+        UiAction like = MusicListActions.Like(
             new($"/music/tracks/{line.Id}", UriKind.Relative),
-            line.Favorite
+            line.Favorite,
+            isHandheld
         );
         NMTrackRow row = new NMTrackRow()
             .WithShows(Shown.As(MusicSearchCards.TrackKind, line.Id.ToString()))

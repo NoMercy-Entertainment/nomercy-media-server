@@ -84,7 +84,7 @@ public class MusicHeadTests
             ("common.playlist", "Road Mix", 3),
             (playlist?.Kind?.Key, playlist?.Title?.Key, playlist?.TrackCount)
         );
-        Assert.Equal(("common.genre", "rock"), (genre?.Kind?.Key, genre?.Title?.Key));
+        Assert.Equal(("common.genre", "Rock"), (genre?.Kind?.Key, genre?.Title?.Key));
     }
 
     [Fact]
@@ -130,7 +130,8 @@ public class MusicHeadTests
     {
         MusicTrackLine line = new(Guid.NewGuid(), "Song", 1, 1, "00:03:00", null, false, [], null)
         {
-            Released = new DateTime(2003, 3, 24, 0, 0, 0, DateTimeKind.Utc),
+            AlbumYear = 2003,
+            Released = new DateTime(2019, 3, 24, 0, 0, 0, DateTimeKind.Utc),
         };
 
         NMMusicHead head = MusicHeads.Of(
@@ -162,6 +163,44 @@ public class MusicHeadTests
     public void ArtistPage_DrawsTheHeadAndTracksOfItsScreenFirst(Screen screen, string[] slots)
     {
         Assert.Equal(slots, SlotsOf(typeof(ArtistPageController), screen).Take(slots.Length));
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    public void ArtistPage_OnAHandheld_HasNoCardRows(Screen screen)
+    {
+        string[] rows = ["Albums", "Featured", "LikedAlbums"];
+
+        Assert.Empty(SlotsOf(typeof(ArtistPageController), screen).Intersect(rows));
+        Assert.Equal(3, SlotsOf(typeof(ArtistPageController), Screen.Tv).Intersect(rows).Count());
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    public void GenresPage_OnAHandheld_HasTheLetterBar(Screen screen)
+    {
+        Assert.Contains("Index", SlotsOf(typeof(GenresPageController), screen));
+        Assert.DoesNotContain("Index", SlotsOf(typeof(GenresPageController), Screen.Desktop));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ListButtons_OnAHandheld_DropShareAndQueueAndNameTheFilledHeart(bool isHandheld)
+    {
+        UiAction[] buttons =
+        [
+            .. MusicListActions
+                .Of(MusicTrackList.Album(Guid.Empty), Guid.NewGuid(), true, isHandheld)
+                .OfType<UiAction>(),
+        ];
+
+        (int Count, string Heart) expected = isHandheld
+            ? (2, MusicListActions.UnfavoriteTitle)
+            : (4, "components.buttons.favorite");
+        Assert.Equal(expected, (buttons.Length, buttons[isHandheld ? 1 : 2].Title?.Key));
     }
 
     private static IEnumerable<string> SlotsOf(Type page, Screen screen) =>

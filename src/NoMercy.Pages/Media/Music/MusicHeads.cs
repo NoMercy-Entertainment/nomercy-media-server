@@ -11,6 +11,7 @@
 
 using NoMercy.Database.Queries.Music;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
 
@@ -34,7 +35,7 @@ public static class MusicHeads
     {
         NMMusicHead head = Counted(list, lines)
             .WithKind(KindOf(row.Kind))
-            .WithTitle(Words.Verbatim(row.Name));
+            .WithTitle(Words.Verbatim(NameOf(row)));
         head = HeadOptional.Set(head, row.Description, (own, text) => own.WithDescription(text));
         head = HeadOptional.Set(head, MusicStartPageController.Served(row.Cover), (own, cover) =>
             own.WithCover(cover)
@@ -79,8 +80,17 @@ public static class MusicHeads
             .WithDuration(lines.Sum(line => line.Seconds ?? 0))
             .WithLink(list.Link.OriginalString);
 
+    /// <summary>The name as the page writes it: the store keeps genre names in lower case.</summary>
+    public static string NameOf(MusicHeadRow row) =>
+        row.Kind switch
+        {
+            MusicKind.Genre => row.Name.ToTitleCase(),
+            _ => row.Name,
+        };
+
+    // As today's app: the year of the first track's album, not the date of the track.
     private static int? YearOfFirst(IReadOnlyList<MusicTrackLine> lines) =>
-        lines.FirstOrDefault()?.Released?.Year;
+        lines.FirstOrDefault()?.AlbumYear;
 
     private static MusicHeadArtist ArtistOf(MusicRef artist) =>
         new(
