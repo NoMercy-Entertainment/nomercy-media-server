@@ -140,7 +140,8 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
         string connectionId,
         Guid userId,
         DeviceBusRegistry? busRegistry = null,
-        IChromeCastService? chromeCast = null
+        IChromeCastService? chromeCast = null,
+        IMusicRepository? musicRepository = null
     )
     {
         IDbContextFactory<MediaContext> contextFactory = _factory.Services.GetRequiredService<
@@ -166,7 +167,9 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
             ? _factory.Services.GetRequiredService<CastPanelWakeLauncher>()
             : new(chromeCast, NullLogger<CastPanelWakeLauncher>.Instance);
 
-        MusicPlaylistManager musicPlaylistManager = new(new MusicRepository(contextFactory));
+        MusicPlaylistManager musicPlaylistManager = new(
+            musicRepository ?? new MusicRepository(contextFactory)
+        );
         busRegistry ??= new(
             new DeviceStateRepository(contextFactory),
             Mock.Of<IHubContext<DeviceHub>>(),
@@ -628,6 +631,72 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
             await using MediaContext ctx = await contextFactory.CreateDbContextAsync();
             await ctx.LibraryUser.Where(lu => lu.UserId == userId).ExecuteDeleteAsync();
             Cleanup(userId, user, phoneConnectionId);
+        }
+    }
+
+    [Fact]
+    public async Task StartPlaybackCommand_NewListWhileShuffleIsOn_PlaysTheChosenTrackThenTheRestMixed()
+    {
+        Guid userId = Guid.NewGuid();
+        Guid listId = Guid.NewGuid();
+        User user = SeedTestUser(userId);
+        string connectionId = Guid.NewGuid().ToString();
+        List<PlaylistTrack> list =
+        [
+            .. Enumerable
+                .Range(0, 50)
+                .Select(_ => new PlaylistTrack
+                {
+                    PlaylistId = listId,
+                    Track = new()
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = "Test Track",
+                        Duration = "180",
+                        Filename = "test.mp3",
+                        Folder = "/music/",
+                        FolderId = Ulid.NewUlid(),
+                    },
+                }),
+        ];
+        List<Guid> listOrder = [.. list.Select(entry => entry.Track.Id)];
+        Mock<IMusicRepository> repository = new();
+        repository
+            .Setup(music =>
+                music.GetPlaylistTracksAsync(userId, listId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(list);
+        MusicPlayerStateManager stateManager =
+            _factory.Services.GetRequiredService<MusicPlayerStateManager>();
+        stateManager.UpdateState(
+            userId,
+            new()
+            {
+                CurrentItem = MakeTrack(),
+                Playlist = [MakeTrack()],
+                CurrentList = new("/music/albums/other", UriKind.Relative),
+                Shuffle = true,
+            }
+        );
+
+        try
+        {
+            MusicHub hub = CreateHub(connectionId, userId, musicRepository: repository.Object);
+
+            await hub.StartPlaybackCommand("playlist", listId, listOrder[0]);
+
+            stateManager.TryGetValue(userId, out MusicPlayerState? state).Should().BeTrue();
+            state!.CurrentItem!.Id.Should().Be(listOrder[0]);
+            state.Playlist.Select(track => track.Id).Should().BeEquivalentTo(listOrder.Skip(1));
+            state.Playlist.Select(track => track.Id).Should().NotEqual(listOrder.Skip(1));
+
+            await hub.PlaybackCommand("shuffle");
+
+            state.Playlist.Select(track => track.Id).Should().Equal(listOrder.Skip(1));
+        }
+        finally
+        {
+            Cleanup(userId, user, connectionId);
         }
     }
 
