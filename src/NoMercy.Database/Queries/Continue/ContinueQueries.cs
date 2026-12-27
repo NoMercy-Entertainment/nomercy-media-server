@@ -13,6 +13,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
+using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Shared;
@@ -62,40 +63,58 @@ public sealed class ContinueQueries(ViewerContexts contexts)
             row.UserId == userId && !row.RemovedFromContinueWatching
         );
 
-        // A special has another kind of id than a title, so it cannot join the same set: two queries.
+        // A special has another kind of id than a title, so it cannot join the same set.
         List<TitleCardRow> titles = await Movies(mine)
             .Concat(Shows(mine))
             .Concat(Collections(mine))
             .AsNoTracking()
             .ToListAsync(ct);
-        List<ContinueRow> specials = await Specials(mine).AsNoTracking().ToListAsync(ct);
+        List<ContinueRow> specials = await PlayedSpecials(context, mine, ct);
         List<ShowPlay> plays = await ShowPlays(mine, context.Episodes)
             .AsNoTracking()
             .ToListAsync(ct);
-        Dictionary<int, EpisodeMark?> starts = StartsOf(plays);
+        Dictionary<int, ShowPlay> newest = NewestOf(plays);
+        List<ContinueRow> fresh = await ContinueWatchList.Rows(context, userId, ct);
 
         return
         [
             .. titles
-                .Select(card => new ContinueRow(card) { StartsOn = StartOf(card, starts) })
-                .Where(row => !IsEnded(row, starts))
+                .Select(card => new ContinueRow(card) { StartsOn = StartOf(card, newest) })
+                .Where(row => !IsEnded(row, newest))
                 .Concat(specials)
-                .OrderByDescending(row => row.LastPlayed)
+                .Concat(fresh)
+                .OrderByDescending(row => row.LastPlayed, StringComparer.Ordinal)
                 .DistinctBy(row => (row.Kind, row.TitleId, row.SpecialId)),
         ];
     }
 
-    private static EpisodeMark? StartOf(TitleCardRow card, Dictionary<int, EpisodeMark?> starts) =>
+    private static async Task<List<ContinueRow>> PlayedSpecials(
+        MediaContext context,
+        IQueryable<UserData> mine,
+        CancellationToken ct
+    )
+    {
+        var plays = await mine.Where(row => row.SpecialId != null)
+            .Select(row => new { Id = row.SpecialId!.Value, row.LastPlayedDate })
+            .ToListAsync(ct);
+
+        return await SpecialsOf(
+            context,
+            [.. plays.Select(play => (play.Id, play.LastPlayedDate))],
+            ct
+        );
+    }
+
+    private static EpisodeMark? StartOf(TitleCardRow card, Dictionary<int, ShowPlay> newest) =>
         card.Kind switch
         {
-            MediaTypes.TvMediaType => starts.GetValueOrDefault(card.Id),
+            MediaTypes.TvMediaType => newest.GetValueOrDefault(card.Id)?.Start,
             _ => null,
         };
 
-    // A show that was played but has no episode to start on has nothing left to continue.
-    private static bool IsEnded(ContinueRow row, Dictionary<int, EpisodeMark?> starts) =>
-        row is { Kind: MediaTypes.TvMediaType, StartsOn: null, TitleId: { } show }
-        && starts.ContainsKey(show);
+    private static bool IsEnded(ContinueRow row, Dictionary<int, ShowPlay> newest) =>
+        row is { Kind: MediaTypes.TvMediaType, TitleId: { } show }
+        && newest.GetValueOrDefault(show) is { Ends: true };
 
     private sealed record ShowPlay(
         int ShowId,
@@ -104,9 +123,18 @@ public sealed class ContinueQueries(ViewerContexts contexts)
         string? Duration,
         EpisodeMark Playing,
         int? NextSeason,
-        int? NextEpisode
+        int? NextEpisode,
+        bool OnLastEpisode,
+        Ulid FileId,
+        Ulid? NewestFileId
     )
     {
+        private bool Finished =>
+            WatchedRules.IsFinished(isMovie: false, Seconds, Duration.ToSeconds());
+
+        /// <summary>A finished newest file of the show's last listed episode, as on today's home.</summary>
+        public bool Ends => Finished && OnLastEpisode && FileId == NewestFileId;
+
         private EpisodeMark? Next =>
             (NextSeason, NextEpisode) switch
             {
@@ -116,7 +144,7 @@ public sealed class ContinueQueries(ViewerContexts contexts)
 
         /// <summary>The playing episode, or the next one after a finished one; null when none is left.</summary>
         public EpisodeMark? Start =>
-            WatchedRules.IsFinished(isMovie: false, Seconds, Duration.ToSeconds()) switch
+            Finished switch
             {
                 true => Next,
                 false => Playing,
@@ -152,6 +180,14 @@ public sealed class ContinueQueries(ViewerContexts contexts)
                     .ThenBy(later => later.EpisodeNumber)
                     .Select(later => (int?)later.Id)
                     .FirstOrDefault(),
+                LastId = row.Tv!.Episodes.Where(episode => episode.SeasonNumber > 0)
+                    .OrderByDescending(episode => episode.SeasonNumber)
+                    .ThenByDescending(episode => episode.EpisodeNumber)
+                    .Select(episode => (int?)episode.Id)
+                    .FirstOrDefault(),
+                NewestFileId = row.VideoFile.Episode!.VideoFiles.OrderByDescending(file => file.Id)
+                    .Select(file => (Ulid?)file.Id)
+                    .FirstOrDefault(),
             })
             .LeftJoin(
                 episodes,
@@ -165,20 +201,20 @@ public sealed class ContinueQueries(ViewerContexts contexts)
                         play.File.Duration,
                         new EpisodeMark(play.Playing.SeasonNumber, play.Playing.EpisodeNumber),
                         (int?)next!.SeasonNumber,
-                        (int?)next.EpisodeNumber
+                        (int?)next.EpisodeNumber,
+                        play.Playing.Id == play.LastId,
+                        play.File.Id,
+                        play.NewestFileId
                     )
             );
 
-    /// <summary>Per show the episode its newest play leads to; null when that play ended the show.</summary>
-    private static Dictionary<int, EpisodeMark?> StartsOf(List<ShowPlay> plays) =>
+    private static Dictionary<int, ShowPlay> NewestOf(List<ShowPlay> plays) =>
         plays
             .GroupBy(play => play.ShowId)
             .ToDictionary(
                 show => show.Key,
                 show =>
-                    show.OrderByDescending(play => play.LastPlayed, StringComparer.Ordinal)
-                        .First()
-                        .Start
+                    show.OrderByDescending(play => play.LastPlayed, StringComparer.Ordinal).First()
             );
 
     private static IQueryable<UserData> ShowsOf(IQueryable<UserData> mine) =>
@@ -193,13 +229,22 @@ public sealed class ContinueQueries(ViewerContexts contexts)
     private static IQueryable<TitleCardRow> Movies(IQueryable<UserData> mine) =>
         Cards(
             mine.Where(row =>
-                row.SpecialId == null
-                && row.CollectionId == null
-                && row.Movie != null
-                && row.Movie.VideoFiles.Any(file => file.Folder != null)
-            ),
+                    row.SpecialId == null && row.CollectionId == null && row.Movie != null
+                )
+                .Where(ParameterSwap.Compose((UserData row) => row.Movie!, MovieCanPlay)),
             row => row.Movie!,
             CardSources.Movie
+        );
+
+    internal static readonly Expression<Func<Movie, bool>> MovieCanPlay = movie =>
+        movie.VideoFiles.Any(file => file.Folder != null);
+
+    internal static readonly Expression<Func<Tv, bool>> ShowCanPlay = show =>
+        show.Episodes.AsQueryable().Any(HasPlayableFile);
+
+    internal static readonly Expression<Func<Collection, bool>> CollectionCanPlay = collection =>
+        collection.CollectionMovies.Any(link =>
+            link.Movie.VideoFiles.Any(file => file.Folder != null)
         );
 
     // The one card brick, read through the play record, with when it was last played.
@@ -222,43 +267,62 @@ public sealed class ContinueQueries(ViewerContexts contexts)
 
     private static IQueryable<TitleCardRow> Collections(IQueryable<UserData> mine) =>
         Cards(
-            mine.Where(row =>
-                row.SpecialId == null
-                && row.Collection != null
-                && row.Collection.CollectionMovies.Any(link =>
-                    link.Movie.VideoFiles.Any(file => file.Folder != null)
-                )
-            ),
+            mine.Where(row => row.SpecialId == null && row.Collection != null)
+                .Where(ParameterSwap.Compose((UserData row) => row.Collection!, CollectionCanPlay)),
             row => row.Collection!,
             CardSources.Collection
         );
 
-    private static IQueryable<ContinueRow> Specials(IQueryable<UserData> mine) =>
-        mine.Where(row =>
-                row.Special != null
-                && row.Special.Items.Any(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(file => file.Folder != null))
-                    || (
-                        item.Episode != null
-                        && item.Episode.VideoFiles.Any(file => file.Folder != null)
-                    )
-                )
-            )
-            .Select(row => new ContinueRow
-            {
-                Kind = MediaTypes.SpecialMediaType,
-                SpecialId = row.Special!.Id,
-                Title = row.Special.Title ?? string.Empty,
-                Overview = row.Special.Overview,
-                Poster = row.Special.Poster,
-                Backdrop = row.Special.Backdrop,
-                Logo = row.Special.Logo,
-                ColorPalette = row.Special._colorPalette,
-                HaveItems = row.Special.Items.Count(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any())
-                    || (item.Episode != null && item.Episode.VideoFiles.Any())
-                ),
-                NumberOfItems = row.Special.Items.Count,
-                LastPlayed = row.LastPlayedDate,
-            });
+    /// <summary>One card per entry of <paramref name="listed"/> whose special can still play, dated by it.</summary>
+    internal static async Task<List<ContinueRow>> SpecialsOf(
+        MediaContext context,
+        List<(Ulid Id, string? LastPlayed)> listed,
+        CancellationToken ct
+    )
+    {
+        if (listed.Count == 0)
+            return [];
+
+        List<Ulid> ids = [.. listed.Select(entry => entry.Id).Distinct()];
+        List<ContinueRow> faces = await context
+            .Specials.Where(special => ids.Contains(special.Id))
+            .Where(SpecialCanPlay)
+            .Select(SpecialFace)
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        return
+        [
+            .. listed.Join(
+                faces,
+                entry => entry.Id,
+                face => face.SpecialId!.Value,
+                (entry, face) => face with { LastPlayed = entry.LastPlayed }
+            ),
+        ];
+    }
+
+    private static readonly Expression<Func<Special, bool>> SpecialCanPlay = special =>
+        special.Items.Any(item =>
+            (item.Movie != null && item.Movie.VideoFiles.Any(file => file.Folder != null))
+            || (item.Episode != null && item.Episode.VideoFiles.Any(file => file.Folder != null))
+        );
+
+    private static readonly Expression<Func<Special, ContinueRow>> SpecialFace =
+        special => new ContinueRow
+        {
+            Kind = MediaTypes.SpecialMediaType,
+            SpecialId = special.Id,
+            Title = special.Title ?? string.Empty,
+            Overview = special.Overview,
+            Poster = special.Poster,
+            Backdrop = special.Backdrop,
+            Logo = special.Logo,
+            ColorPalette = special._colorPalette,
+            HaveItems = special.Items.Count(item =>
+                (item.Movie != null && item.Movie.VideoFiles.Any())
+                || (item.Episode != null && item.Episode.VideoFiles.Any())
+            ),
+            NumberOfItems = special.Items.Count,
+        };
 }

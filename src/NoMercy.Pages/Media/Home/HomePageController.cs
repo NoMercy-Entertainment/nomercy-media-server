@@ -34,7 +34,7 @@ namespace NoMercy.Pages.Media.Home;
 /// A client that sends the Rune-Device header asks this one.
 /// </summary>
 [Tags("Media")]
-[Page("pages/home", Title = "nav.home")]
+[Page("pages/home")]
 public class HomePageController(
     LibraryQueries queries,
     GenreQueries genres,
@@ -148,9 +148,9 @@ public class HomePageController(
         return (await Chain()).Link(row, RowChain.ContinueId);
     }
 
-    // A TV has none: it lays its library rows out itself.
+    // Desktop only: the phone and TV clients lay their library rows out themselves.
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
     [Words(LatestInTitle)]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
@@ -189,7 +189,7 @@ public class HomePageController(
         HomeLoad load = await Load();
         List<HomeRow> latest = ClientInfo.Device.Screen switch
         {
-            Screen.Phone or Screen.Tablet or Screen.Desktop => await Latest(),
+            Screen.Desktop => await Latest(),
             _ => [],
         };
 

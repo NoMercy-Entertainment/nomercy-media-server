@@ -15,6 +15,7 @@ using Newtonsoft.Json.Linq;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Models.People;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Collections;
 using NoMercy.Database.Queries.Genres;
@@ -256,6 +257,34 @@ public class CatalogGridPageTests
 
         Assert.Equal(["7002", "7001"], today);
         Assert.Equal(today, GridPageDatabases.Ids(grid));
+    }
+
+    [Fact]
+    public async Task People_FirstPartHoldsAsManyAsTodaysPageShows()
+    {
+        using BudgetDatabase crowd = new(movies: 0, shows: 1, extra: SeedCrowd);
+        PeoplePageController page = new(new PeopleQueries(crowd.Viewing()))
+        {
+            ControllerContext = Context(),
+        };
+
+        NMGrid? grid = await page.Grid();
+
+        Assert.Equal(200, GridPageDatabases.Ids(grid).Count);
+    }
+
+    private static void SeedCrowd(MediaContext context)
+    {
+        foreach (int id in Enumerable.Range(1, 201))
+            context.AddRange(
+                new Person { Id = id, Name = $"Placeholder {id}" },
+                new Cast
+                {
+                    Id = id,
+                    PersonId = id,
+                    TvId = 2001,
+                }
+            );
     }
 
     [Fact]

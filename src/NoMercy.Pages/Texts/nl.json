@@ -197,6 +197,7 @@
     "year": "Jaar"
   },
   "components": {
+    "back_to_first_carousel": "Terug naar eerste carrousel",
     "browse_folder": "Map bladeren",
     "buttons": {
       "add_to_list": "Aan lijst toevoegen",
@@ -209,11 +210,13 @@
     },
     "cards": {
       "details_title": "Details van {title}",
+      "info": "Info",
       "mark_as_watched": "Markeer als bekeken",
       "more_options": "Meer opties",
       "most_listened_album": "Meest beluisterd album",
       "most_listened_artist": "Meest beluisterde artiest",
       "most_listened_playlist": "Meest beluisterde afspeellijst",
+      "play": "Afspelen",
       "position": "{current} van {total}",
       "watch": "Bekijken",
       "watch_title": "{title} bekijken"

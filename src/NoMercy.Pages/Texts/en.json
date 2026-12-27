@@ -197,6 +197,7 @@
     "year": "Year"
   },
   "components": {
+    "back_to_first_carousel": "Back to first carousel",
     "browse_folder": "Browse folder",
     "buttons": {
       "add_to_list": "Add to list",
@@ -209,11 +210,13 @@
     },
     "cards": {
       "details_title": "Details of {title}",
+      "info": "Info",
       "mark_as_watched": "Mark as watched",
       "more_options": "More options",
       "most_listened_album": "Most listened album",
       "most_listened_artist": "Most listened artist",
       "most_listened_playlist": "Most listened playlist",
+      "play": "Play",
       "position": "{current} of {total}",
       "watch": "Watch",
       "watch_title": "Watch {title}"

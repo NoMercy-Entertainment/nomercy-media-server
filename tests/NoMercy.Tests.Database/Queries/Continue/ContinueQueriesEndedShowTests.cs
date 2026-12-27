@@ -32,16 +32,25 @@ public sealed class ContinueQueriesEndedShowTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    private Ulid PlaceFile(int episodeId)
+    private void Watchlist()
     {
         using MediaContext context = _database.CreateDbContext();
+        context.WatchListItems.Add(new() { UserId = BudgetDatabase.Caller, TvId = ShowId });
+        context.SaveChanges();
+    }
+
+    private Ulid PlaceFile(int episodeId, int? lastEpisodeNumber = null)
+    {
+        using MediaContext context = _database.CreateDbContext();
+        Ulid id = Ulid.NewUlid();
         VideoFile file = new()
         {
-            Id = Ulid.NewUlid(),
+            Id = id,
             EpisodeId = episodeId,
+            LastEpisodeNumber = lastEpisodeNumber,
             Folder = "/s",
             HostFolder = "/s",
-            Filename = $"placed-{episodeId}.mkv",
+            Filename = $"placed-{episodeId}-{id}.mkv",
             Languages = "en",
             Quality = "1080p",
             Share = "s",
@@ -52,7 +61,7 @@ public sealed class ContinueQueriesEndedShowTests : IDisposable
         return file.Id;
     }
 
-    private void Play(Ulid file, int seconds, int day)
+    private void Play(Ulid file, int seconds, int day, bool removed = false)
     {
         using MediaContext context = _database.CreateDbContext();
         context.UserData.Add(
@@ -63,6 +72,7 @@ public sealed class ContinueQueriesEndedShowTests : IDisposable
                 VideoFileId = file,
                 Type = "tv",
                 Time = seconds,
+                RemovedFromContinueWatching = removed,
                 LastPlayedDate = $"2026-12-{day:D2}T10:00:00.0000000Z",
             }
         );
@@ -73,17 +83,70 @@ public sealed class ContinueQueriesEndedShowTests : IDisposable
         new ContinueQueries(_database.Viewing()).ForViewer(default);
 
     [Fact]
-    public async Task A_show_whose_last_playable_episode_is_finished_leaves_the_row()
+    public async Task A_show_whose_last_episode_is_finished_leaves_the_row()
     {
-        Play(PlaceFile(FirstEpisode), FinishedAt, day: 1);
+        Play(PlaceFile(SecondEpisode), FinishedAt, day: 1);
 
         (await Rows()).Should().BeEmpty();
     }
 
     [Fact]
-    public async Task A_show_whose_last_playable_episode_is_half_way_stays()
+    public async Task A_listed_later_episode_without_a_file_keeps_the_show()
     {
+        Play(PlaceFile(FirstEpisode), FinishedAt, day: 1);
+
+        (await Rows()).Should().ContainSingle().Which.StartsOn.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_finished_older_file_of_the_last_episode_keeps_the_show()
+    {
+        Ulid older = PlaceFile(SecondEpisode);
+        await Task.Delay(2);
+        PlaceFile(SecondEpisode);
+        Play(older, FinishedAt, day: 1);
+
+        (await Rows()).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_finished_file_that_runs_into_the_last_episode_keeps_the_show()
+    {
+        Play(PlaceFile(FirstEpisode, lastEpisodeNumber: 2), FinishedAt, day: 1);
+
+        (await Rows()).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_listed_title_never_played_gets_a_card()
+    {
+        Watchlist();
+
+        (await Rows()).Should().ContainSingle().Which.TitleId.Should().Be(ShowId);
+    }
+
+    [Fact]
+    public async Task A_listed_title_with_a_hidden_play_gets_no_fresh_card()
+    {
+        Watchlist();
+        Play(PlaceFile(FirstEpisode), EpisodeSeconds / 2, day: 1, removed: true);
+
+        (await Rows()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_listed_title_that_was_played_shows_once()
+    {
+        Watchlist();
         Play(PlaceFile(FirstEpisode), EpisodeSeconds / 2, day: 1);
+
+        (await Rows()).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_show_whose_last_episode_is_half_way_stays()
+    {
+        Play(PlaceFile(SecondEpisode), EpisodeSeconds / 2, day: 1);
 
         (await Rows()).Should().ContainSingle();
     }

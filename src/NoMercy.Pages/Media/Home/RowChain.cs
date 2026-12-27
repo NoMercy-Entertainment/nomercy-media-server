@@ -17,7 +17,7 @@ namespace NoMercy.Pages.Media.Home;
 /// The skip links between the home's rows, as on today's home: the rows form a circle that runs
 /// through the continue row. A row left out of the page is never named.
 /// </summary>
-internal sealed record RowChain(IReadOnlyList<string> Rows, bool HasContinue)
+internal sealed record RowChain(List<string> Rows, bool HasContinue)
 {
     public const string ContinueId = "continue";
 
@@ -39,7 +39,7 @@ internal sealed record RowChain(IReadOnlyList<string> Rows, bool HasContinue)
             return Rows.Count == 0 ? (null, null) : (Rows[^1], Rows[0]);
 
         string? around = HasContinue ? ContinueId : null;
-        int index = Rows.ToList().IndexOf(id);
+        int index = Rows.IndexOf(id);
         if (index < 0)
             return (null, null);
 

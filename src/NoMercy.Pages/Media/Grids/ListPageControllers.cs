@@ -25,7 +25,7 @@ namespace NoMercy.Pages.Media.Grids;
 
 /// <summary>The genres as a Rune page, beside today's GET /genres.</summary>
 [Tags("Media")]
-[Page("pages/genres")]
+[Page("pages/genres", Title = "library.base.genres")]
 public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListRow>
 {
     private const string GenreKind = "genre";
@@ -61,7 +61,12 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
 [Page("pages/person")]
 public class PeoplePageController(PeopleQueries people) : ListGridPage<PersonRow>
 {
+    // Today's page holds its first 200 people: ten asks of twenty.
+    private const int TodaysFirstPeople = 200;
+
     protected override string GridId => "people";
+
+    protected override int PartSize => TodaysFirstPeople;
 
     protected override Task<List<PersonRow>> All() => people.Listed(Aborted);
 

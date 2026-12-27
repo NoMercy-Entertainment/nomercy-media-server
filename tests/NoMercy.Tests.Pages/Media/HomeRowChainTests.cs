@@ -59,24 +59,17 @@ public sealed class HomeRowChainTests
         Assert.Null(rows[^1].NextId);
     }
 
+    // Today's phone home asks for the lolomo layout, which has no library rows.
     [Theory]
     [InlineData(Screen.Phone)]
     [InlineData(Screen.Tablet)]
-    public async Task A_phone_and_a_tablet_have_the_library_rows_too(Screen screen)
+    public async Task A_phone_and_a_tablet_link_genre_rows_only(Screen screen)
     {
-        ShowForAttribute fits = typeof(HomePageController)
-            .GetMethod(nameof(HomePageController.LatestInLibraries))!
-            .GetCustomAttributes(typeof(ShowForAttribute), false)
-            .Cast<ShowForAttribute>()
-            .Single();
-        ClientInfo client = new(
-            new(Guid.NewGuid().ToString(), new HashSet<string>()),
-            new(screen, Input.Touch, new HashSet<string>()),
-            "en",
-            "US"
-        );
+        HomePageController page = HomePageSlotTests.PageFor(screen, PageDatabases.Liker);
 
-        Assert.True(fits.Fits(client));
-        Assert.Single(await HomePageSlotTests.PageFor(screen).LatestInLibraries());
+        NMCarousel first = await page.ContinueWatching();
+
+        Assert.StartsWith("genre_", first.NextId);
+        Assert.StartsWith("genre_", first.PreviousId);
     }
 }
