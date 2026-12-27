@@ -34,21 +34,6 @@ public sealed class ChapterRescanQueue(
         ];
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        var shows = await context
-            .Episodes.AsNoTracking()
-            .Where(e => episodeIds.Contains(e.Id))
-            .Select(e => new { e.TvId, e.Tv.LibraryId })
-            .Distinct()
-            .ToListAsync(ct);
-        var movies = await context
-            .Movies.AsNoTracking()
-            .Where(m => movieIds.Contains(m.Id))
-            .Select(m => new { m.Id, m.LibraryId })
-            .ToListAsync(ct);
-
-        foreach (var show in shows)
-            dispatcher.DispatchJob<FileRescanJob>(show.TvId, show.LibraryId);
-        foreach (var movie in movies)
-            dispatcher.DispatchJob<FileRescanJob>(movie.Id, movie.LibraryId);
+        await FileRescans.ForFilesAsync(dispatcher, context, episodeIds, movieIds, ct);
     }
 }

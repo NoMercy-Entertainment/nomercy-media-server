@@ -366,6 +366,9 @@ public static partial class ServiceConfiguration
         services.AddHostedService<JwksRefreshService>();
         services.AddSingleton<SqliteWalCheckpointer>();
         services.AddHostedService<WalCheckpointService>();
+        // Before the scans: they must meet rows that hold the right path.
+        services.AddSingleton<IRootedHostFolderRepair, RootedHostFolderRepair>();
+        services.AddHostedService<RootedHostFolderRepairStartupService>();
         services.AddHostedService<LibraryStartupScanService>();
         services.AddLibraryFileWatcher();
 

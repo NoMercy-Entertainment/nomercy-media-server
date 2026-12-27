@@ -181,6 +181,37 @@ public sealed class FileLogicStoreVideoItemTests : IDisposable
             .Be((stored.Id, "chapters", "/chapters.vtt"));
     }
 
+    [SkippableFact]
+    public async Task A_rescan_adopts_a_slashless_row_and_reads_its_subtitles()
+    {
+        Skip.If(OperatingSystem.IsWindows(), "A drive path has no leading slash to lose.");
+        await ScanAsync();
+        Ulid firstId;
+        string rooted;
+        await using (MediaContext old = new(_options))
+        {
+            VideoFile file = await old.VideoFiles.SingleAsync();
+            firstId = file.Id;
+            rooted = file.HostFolder;
+            rooted.Should().Be(Path.Combine(_root, "Movies", MovieFolderName));
+            file.HostFolder = rooted.TrimStart('/');
+            file.Subtitles = "[]";
+            await old.SaveChangesAsync();
+        }
+        Directory.CreateDirectory(Path.Combine(rooted, "subtitles"));
+        await File.WriteAllTextAsync(
+            Path.Combine(rooted, "subtitles", "Paper.Lanterns.2019.eng.full.vtt"),
+            "WEBVTT"
+        );
+
+        await ScanAsync();
+
+        await using MediaContext ctx = new(_options);
+        VideoFile stored = await ctx.VideoFiles.AsNoTracking().SingleAsync();
+        (stored.Id, stored.HostFolder).Should().Be((firstId, rooted));
+        stored.Subtitles.Should().Contain("\"language\":\"eng\"");
+    }
+
     [Fact]
     public async Task A_write_the_database_refuses_fails_the_scan()
     {

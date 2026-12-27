@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
+using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
@@ -19,6 +21,67 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 /// <summary>Starts the file rescans of a library or a special; the old routes and the dashboard pages both call it.</summary>
 public static class FileRescans
 {
+    /// <summary>One <see cref="FileRescanJob"/> per show and per movie the files belong to.</summary>
+    public static async Task ForFilesAsync(
+        IJobDispatcher jobDispatcher,
+        MediaContext context,
+        IReadOnlyCollection<int> episodeIds,
+        IReadOnlyCollection<int> movieIds,
+        CancellationToken ct
+    )
+    {
+        foreach ((int id, Ulid libraryId) in await TitlesAsync(context, episodeIds, movieIds, ct))
+            jobDispatcher.DispatchJob<FileRescanJob>(id, libraryId);
+    }
+
+    /// <summary>Rescans unchanged files whose stored facts were read wrong; never starts an encode.</summary>
+    public static async Task ReReadFilesAsync(
+        IJobDispatcher jobDispatcher,
+        MediaContext context,
+        IReadOnlyCollection<int> episodeIds,
+        IReadOnlyCollection<int> movieIds,
+        CancellationToken ct
+    )
+    {
+        foreach ((int id, Ulid libraryId) in await TitlesAsync(context, episodeIds, movieIds, ct))
+            jobDispatcher.DispatchJob(
+                new FileRescanJob
+                {
+                    Id = id,
+                    LibraryId = libraryId,
+                    SkipScannedEvent = true,
+                }
+            );
+    }
+
+    private static async Task<List<(int Id, Ulid LibraryId)>> TitlesAsync(
+        MediaContext context,
+        IReadOnlyCollection<int> episodeIds,
+        IReadOnlyCollection<int> movieIds,
+        CancellationToken ct
+    )
+    {
+        var shows = await context
+            .Episodes.AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(episode => episodeIds.Contains(episode.Id))
+            .Select(episode => new { episode.TvId, episode.Tv.LibraryId })
+            .Distinct()
+            .ToListAsync(ct);
+        var movies = await context
+            .Movies.AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(movie => movieIds.Contains(movie.Id))
+            .Select(movie => new { movie.Id, movie.LibraryId })
+            .ToListAsync(ct);
+
+        return
+        [
+            .. shows.Select(show => (show.TvId, show.LibraryId)),
+            .. movies.Select(movie => (movie.Id, movie.LibraryId)),
+        ];
+    }
+
     /// <summary>
     /// A music library has no movies or shows and its file matching runs over its own folders,
     /// so it dispatches one <see cref="LibraryScanJob"/>: the video path would delete its records.

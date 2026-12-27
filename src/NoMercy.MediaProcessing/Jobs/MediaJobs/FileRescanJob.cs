@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -56,6 +56,9 @@ public class FileRescanJob : AbstractMediaJob
     public override string QueueName => "file";
     public override int Priority => 10;
 
+    // A re-read of unchanged files: the scanned event would let auto-encode start.
+    public bool SkipScannedEvent { get; set; }
+
     public override async Task Handle()
     {
         Log.LogInformation(
@@ -103,20 +106,37 @@ public class FileRescanJob : AbstractMediaJob
                     QueryKey = type switch
                     {
                         "music" => [type],
-                        _ => [type, Id.ToString()],
+                        _ =>
+                        [
+                            type,
+                            Id.ToString(),
+                        ],
                     },
                 }
             );
 
             await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
+                new LibraryRefreshedEvent
+                {
+                    QueryKey =
+                    [
+                        "libraries",
+                        LibraryId.ToString(),
+                    ],
+                }
             );
 
             await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
-
-            await EventBusProvider.Current.PublishAsync(
-                new MediaFilesScannedEvent { MediaId = Id, LibraryId = LibraryId }
-            );
+            await PublishScannedAsync(EventBusProvider.Current);
         }
     }
+
+    private Task PublishScannedAsync(IEventBus eventBus) =>
+        SkipScannedEvent switch
+        {
+            true => Task.CompletedTask,
+            false => eventBus.PublishAsync(
+                new MediaFilesScannedEvent { MediaId = Id, LibraryId = LibraryId }
+            ),
+        };
 }

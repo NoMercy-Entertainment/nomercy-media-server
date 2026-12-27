@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Storage.Drivers.Local;
+
 namespace NoMercy.Storage;
 
 public static class StorageScopeExtensions
@@ -43,5 +45,21 @@ public static class StorageScopeExtensions
         {
             return storage.Driver.GetFullPath(scopeRelativePath);
         }
+    }
+
+    // The key a scanned path is read and stored under. Local storage opens the absolute
+    // path, so a rooted library folder keeps its root; a remote driver takes no root.
+    public static string RebaseToFolderRoot(
+        this IStorage storage,
+        string scannedPath,
+        string folderPath
+    )
+    {
+        string key = StoragePathHelpers.RebaseToFolderRoot(scannedPath, folderPath);
+        return storage switch
+        {
+            LocalStorage => HostFolderPath.RestoreRoot(key, folderPath) ?? key,
+            _ => key,
+        };
     }
 }

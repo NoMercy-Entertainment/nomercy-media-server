@@ -21,6 +21,7 @@ using NoMercy.Events.FileWatcher;
 using NoMercy.MediaProcessing.EventHandlers;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Storage;
+using NoMercy.Storage.Drivers.Local;
 
 namespace NoMercy.Tests.MediaProcessing.EventHandlers;
 
@@ -163,7 +164,65 @@ public sealed class FileWatcherEventHandlerPathTests : IDisposable
         row.Folder.Should().Be("/Show/Season 2");
     }
 
-    private FileWatcherEventHandler Handler()
+    [Fact]
+    public async Task A_rename_on_local_storage_moves_a_slashless_row_to_the_rooted_folder()
+    {
+        await SeedAsync(Row(SeasonStored, "/Show.S01E02.mkv"));
+
+        await Handler(LocalFactory)
+            .OnFileRenamed(
+                new()
+                {
+                    OldFullPath = $"{SeasonOnDisk}/Show.S01E02.mkv",
+                    NewFullPath = $"{SeasonOnDisk}/Show.S01E02.Title.mkv",
+                    LibraryId = _libraryId,
+                    LibraryType = MediaTypes.TvMediaType,
+                },
+                CancellationToken.None
+            );
+
+        VideoFile row = (await RowsAsync()).Should().ContainSingle().Subject;
+        (row.HostFolder, row.Filename, row.Folder)
+            .Should()
+            .Be((SeasonOnDisk, "/Show.S01E02.Title.mkv", "/Show/Season 1"));
+    }
+
+    [Theory]
+    [InlineData(SeasonStored)]
+    [InlineData(SeasonOnDisk)]
+    public async Task A_delete_on_local_storage_finds_both_stored_forms(string stored)
+    {
+        await SeedAsync(Row(stored, "/Show.S01E01.mkv"));
+
+        await Handler(LocalFactory)
+            .OnFileDeleted(
+                new()
+                {
+                    FullPath = $"{SeasonOnDisk}/Show.S01E01.mkv",
+                    LibraryId = _libraryId,
+                    LibraryType = MediaTypes.TvMediaType,
+                },
+                CancellationToken.None
+            );
+
+        (await RowsAsync()).Should().BeEmpty();
+    }
+
+    private static IStorageFactory LocalFactory(IStorageDriver driver)
+    {
+        Mock.Get(driver)
+            .Setup(d => d.GetFullPath(It.IsAny<string>()))
+            .Returns((string path) => path);
+        Mock<IStorageFactory> factory = new();
+        factory
+            .Setup(f => f.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
+            .Returns(new LocalStorage(driver, new([], driver)));
+        return factory.Object;
+    }
+
+    private FileWatcherEventHandler Handler(
+        Func<IStorageDriver, IStorageFactory>? storageFactory = null
+    )
     {
         Mock<IDbContextFactory<MediaContext>> contexts = new();
         contexts
@@ -176,7 +235,7 @@ public sealed class FileWatcherEventHandlerPathTests : IDisposable
             NullLogger<FileWatcherEventHandler>.Instance,
             new Mock<IEventBus>().Object,
             driver,
-            OnlineRootStorage.Factory(driver),
+            (storageFactory ?? OnlineRootStorage.Factory)(driver),
             contexts.Object
         );
     }
