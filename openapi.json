@@ -9677,6 +9677,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -9725,6 +9732,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -19369,6 +19383,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -19409,6 +19430,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -19461,6 +19489,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -19501,6 +19536,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -19553,6 +19595,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -19593,6 +19642,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -19645,6 +19701,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -19685,6 +19748,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -19737,6 +19807,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -19777,6 +19854,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -19829,6 +19913,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -19869,6 +19960,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -20101,6 +20199,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -20141,6 +20246,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -20193,6 +20305,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -20233,6 +20352,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -20285,6 +20411,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -20325,6 +20458,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -20377,6 +20517,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -20417,6 +20564,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -20547,6 +20701,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -20587,6 +20748,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -20639,6 +20807,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -20679,6 +20854,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -20731,6 +20913,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -20771,6 +20960,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -24040,6 +24236,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -24087,6 +24290,13 @@
           },
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -24147,6 +24357,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -24195,6 +24412,13 @@
           },
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -24255,6 +24479,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -24303,6 +24534,13 @@
           },
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -24363,6 +24601,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -24417,6 +24662,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -24463,6 +24715,13 @@
             }
           },
           {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -24503,6 +24762,13 @@
         "parameters": [
           {
             "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -30294,6 +30560,10 @@
             "nullable": true
           },
           "route": {
+            "type": "string",
+            "nullable": true
+          },
+          "slot": {
             "type": "string",
             "nullable": true
           }
