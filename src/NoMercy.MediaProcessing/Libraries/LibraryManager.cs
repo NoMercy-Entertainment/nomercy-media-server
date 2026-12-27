@@ -114,7 +114,7 @@ public class LibraryManager(
         List<Folder> targets = scanTargets;
 
         int depth = GetDepth();
-        ConcurrentBag<ScannedMusicFolder> scannedMusicFolders = [];
+        ConcurrentBag<Folder> scannedMusicFolders = [];
 
         await Parallel.ForEachAsync(
             targets,
@@ -129,7 +129,7 @@ public class LibraryManager(
                         int audioCount = await ScanAudioFolder(folder, depth);
                         Interlocked.Add(ref itemsFound, audioCount);
                         if (audioCount > 0)
-                            scannedMusicFolders.Add(new(folder));
+                            scannedMusicFolders.Add(folder);
                         break;
                     case MediaTypes.AnimeMediaType:
                     case MediaTypes.TvMediaType:
@@ -183,18 +183,12 @@ public class LibraryManager(
         return null;
     }
 
-    // OnlyUnder null = the whole folder was listed.
-    private sealed record ScannedMusicFolder(
-        Folder Folder,
-        IReadOnlyCollection<string>? OnlyUnder = null
-    );
-
     // Only folders the scan just listed are reconciled: an empty listing means an unreadable
     // share, and then every file would look gone.
-    private async Task PruneMissingTracks(IEnumerable<ScannedMusicFolder> scannedFolders)
+    private async Task PruneMissingTracks(IEnumerable<Folder> scannedFolders)
     {
         MusicTrackReconciler reconciler = new(mediaContext, logger, recordingIdentifier);
-        foreach ((Folder folder, IReadOnlyCollection<string>? onlyUnder) in scannedFolders)
+        foreach (Folder folder in scannedFolders)
         {
             await BackgroundWork.WaitWhilePausedAsync();
             try
@@ -208,7 +202,6 @@ public class LibraryManager(
                     folder.Id,
                     ResolveScanRoot(folderStorage, folder.Path),
                     folderStorage.Driver,
-                    onlyUnder,
                     force: true
                 );
             }
@@ -219,19 +212,19 @@ public class LibraryManager(
         }
     }
 
-    public async Task<bool> ProcessNewLibraryItems(
+    public async Task ProcessNewLibraryItems(
         Ulid id,
         Ulid? folderId = null,
-        DateTime? changedSince = null
+        bool newItemsOnly = false
     )
     {
         _library = await libraryRepository.GetLibraryWithFolders(id);
         if (_library is null)
-            return false;
+            return;
 
         List<Folder>? scanTargets = SelectScanTargets(_library, folderId);
         if (scanTargets is null)
-            return false;
+            return;
 
         Stopwatch stopwatch = Stopwatch.StartNew();
         int itemsFound = 0;
@@ -261,8 +254,7 @@ public class LibraryManager(
         List<Folder> targets = scanTargets;
 
         int depth = GetDepth();
-        ConcurrentBag<ScannedMusicFolder> scannedMusicFolders = [];
-        bool isEveryFolderListed = targets.Count > 0;
+        ConcurrentBag<Folder> scannedMusicFolders = [];
 
         await Parallel.ForEachAsync(
             targets,
@@ -271,28 +263,30 @@ public class LibraryManager(
             {
                 await BackgroundWork.WaitWhilePausedAsync(ct);
                 logger.LogInformation("Scanning for new items in {Path}", folder.Path);
-                (int Found, bool IsListed) scanned = _library.Type switch
+                switch (_library.Type)
                 {
-                    MediaTypes.MusicMediaType => await ScanNewAudioFolder(
-                        folder,
-                        depth,
-                        existingFolders,
-                        scannedMusicFolders,
-                        changedSince
-                    ),
-                    MediaTypes.AnimeMediaType
-                    or MediaTypes.TvMediaType
-                    or MediaTypes.MovieMediaType => await ScanNewVideoFolder(
-                        folder,
-                        depth,
-                        existingFolders,
-                        changedSince
-                    ),
-                    _ => (0, false),
-                };
-                Interlocked.Add(ref itemsFound, scanned.Found);
-                if (!scanned.IsListed)
-                    isEveryFolderListed = false;
+                    case MediaTypes.MusicMediaType:
+                        int audioCount = await ScanNewAudioFolder(
+                            folder,
+                            depth,
+                            existingFolders,
+                            scannedMusicFolders,
+                            newItemsOnly
+                        );
+                        Interlocked.Add(ref itemsFound, audioCount);
+                        break;
+                    case MediaTypes.AnimeMediaType:
+                    case MediaTypes.TvMediaType:
+                    case MediaTypes.MovieMediaType:
+                        int videoCount = await ScanNewVideoFolder(
+                            folder,
+                            depth,
+                            existingFolders,
+                            newItemsOnly
+                        );
+                        Interlocked.Add(ref itemsFound, videoCount);
+                        break;
+                }
             }
         );
 
@@ -314,7 +308,6 @@ public class LibraryManager(
         }
 
         logger.LogInformation("Scan for new items done — {ItemsFound} new items found", itemsFound);
-        return isEveryFolderListed;
     }
 
     // The IStorage facade's GetFullPath joins the configured backend root:
@@ -368,7 +361,7 @@ public class LibraryManager(
         }
     }
 
-    internal static string TailKey(string path, int segments) =>
+    private static string TailKey(string path, int segments) =>
         LibraryRepository.NormalizeAlbumPath(
             string.Join(
                 '/',
@@ -376,11 +369,11 @@ public class LibraryManager(
             )
         );
 
-    private async Task<(int Found, bool IsListed)> ScanNewVideoFolder(
+    private async Task<int> ScanNewVideoFolder(
         Folder folder,
         int depth,
         HashSet<string> existingFolders,
-        DateTime? changedSince
+        bool newItemsOnly
     )
     {
         // Mount at configured root; MediaScan walks via absolute paths.
@@ -393,14 +386,8 @@ public class LibraryManager(
         // that does not exist -> "0 subfolders". ResolveScanRoot falls back to the
         // driver only for remote backends, whose driver embeds its own export.
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
-        if (changedSince is { } since)
-            mediaScan.OnlyFolders(
-                NewItemFolders.NewTitles(
-                    existingFolders,
-                    () => folderStorage.Driver.GetLastWriteTimeUtc(scanRoot),
-                    since
-                )
-            );
+        if (newItemsOnly)
+            mediaScan.OnlyFolders(NewItemFolders.UnknownTitles(existingFolders));
         ConcurrentBag<MediaFolderExtend> rootFolders = await mediaScan.Process(scanRoot, depth);
 
         List<MediaFolderExtend> newFolders =
@@ -440,15 +427,15 @@ public class LibraryManager(
             "Found {Count} new subfolders (skipped {Count2} existing)",
             [newFolders.Count, rootFolders.Count - newFolders.Count]
         );
-        return (newFolders.Count, mediaScan.RootHadEntries);
+        return newFolders.Count;
     }
 
-    private async Task<(int Found, bool IsListed)> ScanNewAudioFolder(
+    private async Task<int> ScanNewAudioFolder(
         Folder folder,
         int depth,
         HashSet<string> existingFolders,
-        ConcurrentBag<ScannedMusicFolder> scannedFolders,
-        DateTime? changedSince
+        ConcurrentBag<Folder> scannedFolders,
+        bool newItemsOnly
     )
     {
         // Mount at configured root; MediaScan walks via absolute paths.
@@ -461,15 +448,10 @@ public class LibraryManager(
         // that does not exist -> "0 subfolders". ResolveScanRoot falls back to the
         // driver only for remote backends, whose driver embeds its own export.
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
-        if (changedSince is { } since)
-            mediaScan.OnlyFolders(
-                NewItemFolders.ChangedArtists(
-                    existingFolders,
-                    depth,
-                    () => folderStorage.Driver.GetLastWriteTimeUtc(scanRoot),
-                    since
-                )
-            );
+        // Every artist is listed. Taking the folders from the parent listing saves a round trip
+        // and three time reads for each one; album folders are only names in that listing.
+        if (newItemsOnly)
+            mediaScan.OnlyFolders(_ => true);
         List<MediaFolderExtend> rootFolders =
         [
             // One level deeper than the folders that get dispatched: their children are
@@ -479,10 +461,9 @@ public class LibraryManager(
             ),
         ];
 
-        if (rootFolders.Count > 0)
-            scannedFolders.Add(
-                new(folder, changedSince is null ? null : [.. rootFolders.Select(f => f.Path)])
-            );
+        // A new-names scan reads no album folder, so it cannot tell which tracks are gone.
+        if (!newItemsOnly && rootFolders.Count > 0)
+            scannedFolders.Add(folder);
 
         List<MediaFolderExtend> newFolders =
         [
@@ -523,7 +504,7 @@ public class LibraryManager(
             "Found {Count} new subfolders (skipped {Count2} existing)",
             [newFolders.Count, rootFolders.Count - newFolders.Count]
         );
-        return (newFolders.Count, mediaScan.RootHadEntries);
+        return newFolders.Count;
     }
 
     private async Task<int> ScanVideoFolder(Folder folder, int depth)

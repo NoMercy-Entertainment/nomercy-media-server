@@ -22,9 +22,6 @@ public class CountingStorageDriver : DispatchProxy
 
     public ConcurrentQueue<(string Method, string Path)> Calls { get; } = new();
 
-    /// <summary>Listing this folder throws, as a NAS that dropped does.</summary>
-    public string? FailingPath { get; set; }
-
     public static (IStorageDriver Driver, CountingStorageDriver Counter) Wrap(IStorageDriver inner)
     {
         IStorageDriver proxy = Create<IStorageDriver, CountingStorageDriver>();
@@ -52,13 +49,6 @@ public class CountingStorageDriver : DispatchProxy
 
         if (args is [string path, ..] && targetMethod.Name != nameof(IStorageDriver.GetFullPath))
             Calls.Enqueue((targetMethod.Name, path));
-
-        if (
-            args is [string listed, ..]
-            && listed == FailingPath
-            && targetMethod.Name.StartsWith("Enumerate", StringComparison.Ordinal)
-        )
-            throw new IOException("The share is not reachable");
 
         try
         {

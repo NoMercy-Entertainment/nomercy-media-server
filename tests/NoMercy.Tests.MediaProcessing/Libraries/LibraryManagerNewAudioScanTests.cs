@@ -233,21 +233,24 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
         DispatchedRelativeFolders().Should().BeEmpty();
     }
 
-    private static DateTime WhileTheServerWasOff => DateTime.UtcNow.AddHours(-1);
+    private Task ScanNewItemsAsync() =>
+        BuildManager().ProcessNewLibraryItems(_library.Id, newItemsOnly: true);
 
-    private void AgeArtist(string letter, string artist) =>
-        Directory.SetLastWriteTimeUtc(
-            Path.Combine(_musicRoot, letter, artist),
-            DateTime.UtcNow.AddDays(-30)
-        );
+    private void AgeEveryFolder()
+    {
+        foreach (
+            string folder in Directory
+                .GetDirectories(_musicRoot, "*", SearchOption.AllDirectories)
+                .Append(_musicRoot)
+        )
+            Directory.SetLastWriteTimeUtc(folder, DateTime.UtcNow.AddDays(-30));
+    }
 
     private void AddImportedArtists(params (string Letter, string Artist)[] artists)
     {
         foreach ((string letter, string artist) in artists)
-        {
             AddAlbum(letter, artist, "[2001] Album", imported: true);
-            AgeArtist(letter, artist);
-        }
+        AgeEveryFolder();
     }
 
     private Guid SeedTrack(string letter, string artist, string fileName)
@@ -271,59 +274,29 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
         _context.Tracks.AsNoTracking().Single(track => track.Id == trackId).MissingSince;
 
     [Fact]
-    public async Task ProcessNewLibraryItems_ChangedSinceAndUnchangedLibrary_ListsOnlyRootAndLetters()
+    public async Task ProcessNewLibraryItems_NewItemsOnlyAndUnchangedLibrary_ListsNoAlbumFolder()
     {
         AddImportedArtists(("A", "Artist One"), ("A", "Artist Two"), ("B", "Artist Three"));
 
-        await BuildManager()
-            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+        await ScanNewItemsAsync();
 
-        _counter.ListedUnder(_musicRoot).Should().Equal(".", "A", "B");
+        _counter
+            .ListedUnder(_musicRoot)
+            .Should()
+            .Equal(".", "A", "A/Artist One", "A/Artist Two", "B", "B/Artist Three");
         DispatchedRelativeFolders().Should().BeEmpty();
     }
 
     [Fact]
-    public async Task ProcessNewLibraryItems_ArtistChangedSince_DispatchesItAndLeavesTheOthersClosed()
+    public async Task ProcessNewLibraryItems_NewAlbumUnderAKnownArtistWithOldTimes_IsDispatched()
     {
         AddImportedArtists(("A", "Artist One"), ("A", "Artist Two"));
         AddAlbum("A", "Artist One", "[2005] New Album", imported: false);
+        AgeEveryFolder();
 
-        await BuildManager()
-            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+        await ScanNewItemsAsync();
 
         DispatchedRelativeFolders().Should().Equal("A/Artist One");
-        _counter
-            .ListedUnder(_musicRoot)
-            .Should()
-            .NotContain(folder => folder.StartsWith("A/Artist Two"));
-    }
-
-    [Fact]
-    public async Task ProcessNewLibraryItems_UnknownArtistWithAnOldTime_IsDispatched()
-    {
-        AddImportedArtists(("A", "Artist One"));
-        AddAlbum("B", "Moved Here", "[1990] Album", imported: false);
-        AgeArtist("B", "Moved Here");
-
-        await BuildManager()
-            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
-
-        DispatchedRelativeFolders().Should().Equal("B/Moved Here");
-    }
-
-    [Fact]
-    public async Task ProcessNewLibraryItems_UnknownArtistInAnUnchangedLetter_StaysClosed()
-    {
-        AddImportedArtists(("A", "Artist One"));
-        Directory.CreateDirectory(Path.Combine(_musicRoot, "B", "Empty Artist", "Empty Album"));
-        AgeArtist("B", "Empty Artist");
-        Directory.SetLastWriteTimeUtc(Path.Combine(_musicRoot, "B"), DateTime.UtcNow.AddDays(-30));
-        Directory.SetLastWriteTimeUtc(_musicRoot, DateTime.UtcNow.AddDays(-30));
-
-        await BuildManager()
-            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
-
-        _counter.ListedUnder(_musicRoot).Should().Equal(".", "A", "B");
     }
 
     [Fact]
@@ -331,34 +304,28 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
     {
         AddImportedArtists(("A", "Artist One"));
         AddAlbum("C", "Moved Artist", "[1999] Album", imported: false);
-        AgeArtist("C", "Moved Artist");
-        Directory.SetLastWriteTimeUtc(Path.Combine(_musicRoot, "C"), DateTime.UtcNow.AddDays(-30));
+        AgeEveryFolder();
 
-        await BuildManager()
-            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+        await ScanNewItemsAsync();
 
         DispatchedRelativeFolders().Should().Equal("C/Moved Artist");
     }
 
     [Fact]
-    public async Task ProcessNewLibraryItems_ChangedSince_MarksGoneTracksOfChangedArtistsOnly()
+    public async Task ProcessNewLibraryItems_NewItemsOnlyAndAFileGone_MarksNoTrackMissing()
     {
-        AddImportedArtists(("A", "Artist One"), ("A", "Artist Two"));
+        AddImportedArtists(("A", "Artist One"));
         SeedTrack("A", "Artist One", "01 Track.mp3");
-        Guid goneFromChanged = SeedTrack("A", "Artist One", "02 Gone.mp3");
-        SeedTrack("A", "Artist Two", "01 Track.mp3");
-        Guid goneFromUnchanged = SeedTrack("A", "Artist Two", "02 Gone.mp3");
+        Guid gone = SeedTrack("A", "Artist One", "02 Gone.mp3");
         Directory.SetLastWriteTimeUtc(Path.Combine(_musicRoot, "A", "Artist One"), DateTime.UtcNow);
 
-        await BuildManager()
-            .ProcessNewLibraryItems(_library.Id, changedSince: WhileTheServerWasOff);
+        await ScanNewItemsAsync();
 
-        MissingSince(goneFromChanged).Should().NotBeNull();
-        MissingSince(goneFromUnchanged).Should().BeNull();
+        MissingSince(gone).Should().BeNull();
     }
 
     [Fact]
-    public async Task ProcessNewLibraryItems_NoChangedSince_ListsEveryArtistAndAlbumFolder()
+    public async Task ProcessNewLibraryItems_FullScan_ListsEveryArtistAndAlbumFolder()
     {
         AddImportedArtists(("A", "Artist One"), ("B", "Artist Two"));
 

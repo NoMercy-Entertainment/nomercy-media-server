@@ -15,10 +15,5 @@ public interface ILibraryManager : IDisposable, IAsyncDisposable
 {
     public Task ProcessLibrary(Ulid id, Ulid? folderId = null);
 
-    // True only when every folder of the library was listed.
-    public Task<bool> ProcessNewLibraryItems(
-        Ulid id,
-        Ulid? folderId = null,
-        DateTime? changedSince = null
-    );
+    public Task ProcessNewLibraryItems(Ulid id, Ulid? folderId = null, bool newItemsOnly = false);
 }

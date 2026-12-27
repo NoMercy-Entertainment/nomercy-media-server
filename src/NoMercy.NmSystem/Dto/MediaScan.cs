@@ -261,8 +261,7 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
 
     private async Task<ConcurrentBag<MediaFolderExtend>> ScanFoldersOnlyAsync(
         string folderPath,
-        int depth,
-        int level = 1
+        int depth
     )
     {
         folderPath = _driver.GetFullPath(folderPath.ToUtf8());
@@ -275,7 +274,7 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
             ConcurrentBag<MediaFolderExtend> folders = [];
 
             await Parallel.ForEachAsync(
-                FoldersIn(folderPath, level),
+                FoldersIn(folderPath),
                 SystemParallelism.Options,
                 async (listed, cancellationToken) =>
                 {
@@ -342,7 +341,7 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
 
                             SubFolders =
                                 depth - 1 > 0
-                                    ? await ScanFoldersOnlyAsync(directory, depth - 1, level + 1)
+                                    ? await ScanFoldersOnlyAsync(directory, depth - 1)
                                     : [],
                         }
                     );

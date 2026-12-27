@@ -19,16 +19,13 @@ using NoMercy.MediaProcessing.Jobs.MediaJobs;
 namespace NoMercy.MediaProcessing.Libraries;
 
 /// <summary>
-/// Scans every library once after the server has started, so files that another machine
-/// added while this server was down reach the database. Per library it opens only the folders
-/// that are new or changed since a scan last listed all of them.
+/// Scans every library once after the server has started, for title and album folders the
+/// library does not know. Other changes wait for a full scan. It keeps no state and no timer.
 /// </summary>
 public sealed class LibraryStartupScanService(
     IHostApplicationLifetime lifetime,
     IDbContextFactory<MediaContext> contextFactory,
     JobDispatcher jobDispatcher,
-    LibraryAutoRefreshState scanState,
-    TimeProvider clock,
     ILogger<LibraryStartupScanService> logger
 ) : BackgroundService
 {
@@ -59,27 +56,13 @@ public sealed class LibraryStartupScanService(
             .Select(library => library.Id)
             .ToListAsync(cancellationToken);
 
-        int fullScans = 0;
-        // This overload never announces the scan to clients.
         foreach (Ulid libraryId in libraryIds)
-        {
-            DateTime? changedSince = scanState.ChangesSince(libraryId);
+            // This overload never announces the scan to clients.
             jobDispatcher.DispatchJob(
-                new LibraryScanJob { LibraryId = libraryId, ChangedSince = changedSince }
+                new LibraryScanJob { LibraryId = libraryId, NewItemsOnly = true }
             );
-            // Only a full scan counts for the auto-refresh interval.
-            if (changedSince is not null)
-                continue;
 
-            scanState.RecordFullScan(libraryId, clock.GetUtcNow());
-            fullScans++;
-        }
-
-        logger.LogInformation(
-            "Queued a startup scan for {Count} library(ies), {FullScans} of them full",
-            libraryIds.Count,
-            fullScans
-        );
+        logger.LogInformation("Queued a startup scan for {Count} library(ies)", libraryIds.Count);
     }
 
     private async Task WaitForApplicationStartedAsync(CancellationToken cancellationToken)
