@@ -20,6 +20,33 @@ public static class PersonRows
     /// <summary>How many people a crew row holds, as today's info page.</summary>
     public const int CrewLimit = 50;
 
+    /// <summary>For a read that keeps every person: the page sorts them before it cuts.</summary>
+    public const int NoLimit = int.MaxValue;
+
+    /// <summary>One card per name, the people with a picture first, sorted and then cut.</summary>
+    public static List<PersonRow> Arranged(
+        this IEnumerable<PersonRow> people,
+        PeopleOrder order,
+        int limit
+    )
+    {
+        IOrderedEnumerable<PersonRow> pictured = people
+            .DistinctBy(person => person.Name, StringComparer.Ordinal)
+            .OrderBy(person => string.IsNullOrEmpty(person.Profile));
+        IOrderedEnumerable<PersonRow> sorted = order switch
+        {
+            PeopleOrder.Role => pictured.ThenBy(person => person.Order ?? 0),
+            PeopleOrder.Picture => pictured.ThenBy(person => person.Profile, StringComparer.Ordinal),
+            PeopleOrder.Name => pictured.ThenBy(person => person.Name, StringComparer.Ordinal),
+            PeopleOrder.RoleThenName => pictured
+                .ThenBy(person => person.Order ?? int.MaxValue)
+                .ThenBy(person => person.Name.ToLowerInvariant(), StringComparer.Ordinal),
+            _ => throw new ArgumentOutOfRangeException(nameof(order)),
+        };
+
+        return [.. sorted.Take(limit)];
+    }
+
     /// <summary>Each person once, with their first credit: first the people with a picture, then the others.</summary>
     public static List<PersonRow> EachOnce(this IEnumerable<PersonRow> people, int limit) =>
         [

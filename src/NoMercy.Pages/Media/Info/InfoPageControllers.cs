@@ -120,7 +120,9 @@ public class InfoPageController(
     public async Task<NMCarousel?> Cast(string kind, string id) =>
         CardRows.People(
             RowKind.Cast,
-            await infoPageProvider.Cast(kind, RouteId.Number(id), Aborted)
+            (await infoPageProvider.Cast(kind, RouteId.Number(id), Aborted)).CastOfTitle(
+                ClientInfo.Device.Screen
+            )
         );
 
     [Slot]
@@ -128,7 +130,9 @@ public class InfoPageController(
     public async Task<NMCarousel?> Crew(string kind, string id) =>
         CardRows.People(
             RowKind.Crew,
-            await infoPageProvider.Crew(kind, RouteId.Number(id), Aborted)
+            (await infoPageProvider.Crew(kind, RouteId.Number(id), Aborted)).CrewOfTitle(
+                ClientInfo.Device.Screen
+            )
         );
 
     // The TV page ends at the crew, as today: the picture and related rows are for the other screens.

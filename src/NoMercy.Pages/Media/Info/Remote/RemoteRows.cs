@@ -28,8 +28,8 @@ internal static class RemoteRows
         new()
         {
             Hero = HeroOf(source, country),
-            Cast = CastOf(source.Cast).EachOnce(PersonRows.CastLimit),
-            Crew = CrewOf(source.Crew).EachOnce(PersonRows.CrewLimit),
+            Cast = CastOf(source.Cast).EachOnce(PersonRows.NoLimit),
+            Crew = CrewOf(source.Crew).EachOnce(PersonRows.NoLimit),
             WriterAndDirector =
             [
                 .. FirstWith(source.Crew, WriterJob)
@@ -112,12 +112,22 @@ internal static class RemoteRows
         cast.Where(person => !string.IsNullOrEmpty(person.Name))
             .OrderBy(person => person.Order ?? int.MaxValue)
             .ThenBy(person => person.Name, StringComparer.Ordinal)
-            .Select(person => RowOf(person.Id, person.Name, person.ProfilePath, person.Character));
+            .Select(person =>
+                RowOf(person.Id, person.Name, person.ProfilePath, person.Character) with
+                {
+                    Order = person.Order,
+                }
+            );
 
     private static IEnumerable<PersonRow> CrewOf(IEnumerable<TmdbCrew> crew) =>
         crew.OrderBy(person => person.Order ?? int.MaxValue)
             .ThenBy(person => person.Name, StringComparer.Ordinal)
-            .Select(person => RowOf(person.Id, person.Name, person.ProfilePath, person.Job));
+            .Select(person =>
+                RowOf(person.Id, person.Name, person.ProfilePath, person.Job) with
+                {
+                    Order = person.Order,
+                }
+            );
 
     private static PersonRow RowOf(int id, string? name, string? profile, string? credit) =>
         new(id, name ?? string.Empty, profile, ColorPalette: null, Credit: credit);

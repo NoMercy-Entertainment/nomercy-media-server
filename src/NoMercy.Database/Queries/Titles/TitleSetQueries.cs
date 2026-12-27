@@ -23,8 +23,6 @@ namespace NoMercy.Database.Queries.Titles;
 /// </summary>
 public abstract class TitleSetQueries(ViewerContexts contexts)
 {
-    // How many people a row holds, as today's collection page.
-    private const int PeopleLimit = 50;
     private const string English = "en";
 
     /// <summary>How many posters, and how many backdrops, each title of the set gives.</summary>
@@ -57,7 +55,7 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
                         set.MovieIds.Contains(cast.MovieId) || set.ShowIds.Contains(cast.TvId)
                     )
                     .ByRole()
-                    .EachOnce(PeopleLimit, ct),
+                    .EachOnce(PersonRows.NoLimit, ct),
             ct
         );
 
@@ -71,7 +69,7 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
                         set.MovieIds.Contains(crew.MovieId) || set.ShowIds.Contains(crew.TvId)
                     )
                     .ByJob()
-                    .EachOnce(PeopleLimit, ct),
+                    .EachOnce(PersonRows.NoLimit, ct),
             ct
         );
 

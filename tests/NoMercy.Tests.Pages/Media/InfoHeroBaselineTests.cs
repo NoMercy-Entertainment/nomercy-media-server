@@ -35,9 +35,6 @@ public class InfoHeroBaselineTests
     private const string MovieKind = MediaTypes.MovieMediaType;
     private const string TvKind = MediaTypes.TvMediaType;
 
-    // The watch list and the lists of the viewer stand before the items of a manager.
-    private const int ListItems = 2;
-
     private static readonly string[] ManagerRights =
     [
         MediaPermissionKeys.MoviesManage,
@@ -57,8 +54,7 @@ public class InfoHeroBaselineTests
     private static UiAction Control(NMInfoHero hero, string id) =>
         hero.Actions!.Single(action => action.Id == id);
 
-    private static ActionData ListsOf(NMInfoHero hero) =>
-        Control(hero, "manage").Action.Items!.Single(item => item.Id == "add-to-list").Action;
+    private static ActionData ListsOf(NMInfoHero hero) => Control(hero, "add-to-list").Action;
 
     private static List<NMTags> TagLists(NMInfoHero hero) =>
         [.. hero.Info.Select(item => item.Props).OfType<NMTags>()];
@@ -70,17 +66,14 @@ public class InfoHeroBaselineTests
         [.. row?.Items.Select(item => Assert.IsType<NMCard>(item.Props)) ?? []];
 
     [Fact]
-    public async Task InfoHero_ForAViewer_KeepsTheRowShortAndPutsTheListsInTheMenu()
+    public async Task InfoHero_ForAViewer_ShowsTheListsAsButtonsAndNoMenu()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
-        UiAction menu = Control(hero, "manage");
 
         Assert.Equal(
-            ["play", "trailer", "share", "like", "manage"],
+            ["play", "trailer", "share", "like", "watch-list", "add-to-list"],
             hero.Actions!.Select(action => action.Id)
         );
-        Assert.Equal("components.cards.more_options", menu.Title!.Key);
-        Assert.Equal(["watch-list", "add-to-list"], menu.Action.Items!.Select(item => item.Id));
     }
 
     [Fact]
@@ -91,28 +84,18 @@ public class InfoHeroBaselineTests
             rights: MediaPermissionKeys.LibraryManage
         );
 
-        Assert.Equal(
-            ["watch-list", "add-to-list"],
-            Control(hero, "manage").Action.Items!.Select(item => item.Id)
-        );
+        Assert.DoesNotContain(hero.Actions!, action => action.Id == "manage");
     }
 
     [Theory]
-    [InlineData(false, "components.buttons.add_to_watchlist", "bookmarkAdd", true)]
-    [InlineData(true, "components.buttons.remove_from_watchlist", "bookmark", false)]
-    public void WatchListItem_NamesWhatAPressDoes(
-        bool isOnList,
-        string title,
-        string icon,
-        bool adds
-    )
+    [InlineData(false, "bookmarkAdd")]
+    [InlineData(true, "bookmark")]
+    public void WatchList_ShowsTheStateInItsIconAndItsToggle(bool isOnList, string icon)
     {
-        UiAction item = TitleActions.WatchListItem(new("/movie/9", UriKind.Relative), isOnList);
+        UiAction button = TitleActions.WatchList(new("/movie/9", UriKind.Relative), isOnList);
 
-        Assert.Equal((title, icon), (item.Title!.Key, item.Icon));
-        Assert.Null(item.IsOn);
-        Assert.Equal("/movie/9/watch-list", item.Action.Target);
-        Assert.Equal(new Dictionary<string, bool> { ["add"] = adds }, item.Action.Body);
+        Assert.Equal((icon, (bool?)isOnList), (button.Icon, button.IsOn));
+        Assert.Equal("/movie/9/watch-list", button.Action.Target);
     }
 
     [Fact]
@@ -132,12 +115,14 @@ public class InfoHeroBaselineTests
         LibraryMenuRow films = new(BudgetDatabase.FilmsId, "Films", MovieKind, 0);
         LibraryMenuRow classics = new(BudgetDatabase.DecoyId, "Classics", MovieKind, 1);
 
-        UiAction? add = TitleActions.AddToLibrary(
+        UiAction? add = TitleRecordActions.AddToLibrary(
             new("/movie/9", UriKind.Relative),
-            [films, classics]
+            [films, classics],
+            MovieKind
         );
 
         Assert.Equal(("add-to-library", "menu"), (add?.Id, add?.Action.Kind));
+        Assert.Equal(TitleRecordActions.AddMovieTitle, add?.Title?.Key);
         Assert.Equal(
             [
                 ("Films", $"/movie/9/add?libraryId={films.Id}"),
@@ -150,15 +135,15 @@ public class InfoHeroBaselineTests
     [Theory]
     [InlineData(Screen.Phone)]
     [InlineData(Screen.Tablet)]
-    public async Task InfoHero_ManagerItemsOffTheDesktop_AreTodaysFour(Screen screen)
+    public async Task InfoHero_OfAManagerOffTheDesktop_HasNoMenu(Screen screen)
     {
         InfoPageController page = InfoPages.On(Source, screen, user: null, ManagerRights);
 
         NMInfoHero? hero = await page.InfoHero(TvKind, $"{InfoBaselineCatalog.ShowId}");
 
-        Assert.Equal(
-            ["rescan", "refresh", "delete", "edit"],
-            Control(Assert.IsType<NMInfoHero>(hero), "manage").Action.Items?.Select(item => item.Id)
+        Assert.DoesNotContain(
+            Assert.IsType<NMInfoHero>(hero).Actions!,
+            action => action.Id == "manage"
         );
     }
 
@@ -168,12 +153,22 @@ public class InfoHeroBaselineTests
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId, rights: ManagerRights);
 
         ActionData menu = Control(hero, "manage").Action;
-        List<UiAction> items = [.. menu.Items!.Skip(ListItems)];
+        List<UiAction> items = [.. menu.Items!];
 
         Assert.Equal("menu", menu.Kind);
         Assert.Equal(
             ["rescan", "refresh", "add-to-library", "delete", "edit"],
             items.Select(item => item.Id)
+        );
+        Assert.Equal(
+            [
+                "library.base.rescan_files",
+                "library.base.refresh_metadata",
+                TitleRecordActions.AddMovieTitle,
+                TitleRecordActions.DeleteMovieTitle,
+                "library.base.edit_on_tmdb",
+            ],
+            items.Select(item => item.Title!.Key)
         );
         Assert.Equal(
             [
@@ -217,11 +212,11 @@ public class InfoHeroBaselineTests
             [
                 "/tv/2001/rescan",
                 "/tv/2001/refresh",
-                "/tv/2001/missing",
                 "/tv/2001",
+                "/tv/2001/missing",
                 "https://www.themoviedb.org/tv/2001/edit",
             ],
-            Control(hero, "manage").Action.Items!.Skip(ListItems).Select(item => item.Action.Target)
+            Control(hero, "manage").Action.Items!.Select(item => item.Action.Target)
         );
     }
 
@@ -655,10 +650,14 @@ public class InfoHeroBaselineTests
                 "components.cards.mark_as_watched",
                 "components.buttons.share",
                 "components.buttons.add_to_list",
-                "nav.manage",
+                "components.cards.more_options",
                 "library.base.rescan_files",
                 "library.base.refresh_metadata",
-                "common.delete",
+                "library.base.add_movie",
+                "library.base.add_tv",
+                "library.base.delete_movie",
+                "library.base.delete_tv",
+                "library.base.show_missing_episodes",
                 "library.base.edit_on_tmdb",
                 "library.base.external_links",
             }

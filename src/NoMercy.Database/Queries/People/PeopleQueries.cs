@@ -21,7 +21,8 @@ public sealed record PersonRow(
     string? Profile,
     string? ColorPalette,
     bool HasDied = false,
-    string? Credit = null
+    string? Credit = null,
+    int? Order = null
 );
 
 /// <summary>The people with a cast credit in a title the user sees.</summary>

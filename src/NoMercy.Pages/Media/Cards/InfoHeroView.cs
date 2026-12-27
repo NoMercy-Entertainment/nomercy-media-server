@@ -125,7 +125,7 @@ public static class InfoHeroView
         );
     }
 
-    // Only the desktop menu adds to a library and lists the missing episodes, as today.
+    // The order of today's desktop menu; only a show has a page of missing episodes.
     private static UiAction[] ManagerItems(
         InfoHeroRow hero,
         Uri link,
@@ -133,17 +133,18 @@ public static class InfoHeroView
         HeroViewer viewer
     )
     {
-        UiAction? missing = (kind, viewer.ManagesOnDesktop) switch
+        UiAction? missing = kind switch
         {
-            (MediaTypes.TvMediaType, true) => TitleActions.MissingEpisodes(link),
+            MediaTypes.TvMediaType => TitleRecordActions.MissingEpisodes(link),
             _ => null,
         };
         UiAction?[] items =
         [
             .. TitleActions.ReloadItems(link),
-            TitleActions.AddToLibrary(link, viewer.Libraries),
+            TitleRecordActions.AddToLibrary(link, viewer.Libraries, kind),
+            TitleRecordActions.Delete(link, kind),
             missing,
-            .. TitleActions.RecordItems(kind, hero.Title.Id, link),
+            TitleRecordActions.TmdbEdit(kind, hero.Title.Id),
         ];
 
         return [.. items.OfType<UiAction>()];

@@ -19,14 +19,13 @@ public static class TitleSetActions
 {
     public const string EditMetadataTitle = "library.base.edit_metadata";
 
-    private const string CollectionKind = "collection";
-
     /// <summary>A collection comes from TMDB: it can be read again there, and is edited there.</summary>
     public static UiAction[] OfCollection(string id, Uri link) =>
         [
             .. TitleActions.ReloadItems(link),
-            TitleActions.AddAll(link),
-            .. TitleActions.RecordItems(CollectionKind, RouteId.Number(id), link),
+            TitleRecordActions.AddAll(link),
+            TitleRecordActions.Delete(link, TitleRecordActions.CollectionKind),
+            TitleRecordActions.TmdbEdit(TitleRecordActions.CollectionKind, RouteId.Number(id)),
         ];
 
     /// <summary>A special is made on this server: the dashboard edits and deletes it.</summary>
@@ -38,7 +37,8 @@ public static class TitleSetActions
         return
         [
             TitleActions.Rescan(link),
-            TitleActions.Delete(record),
+            // Today's special page is the collection page, and says so here.
+            TitleRecordActions.Delete(record, TitleRecordActions.CollectionKind),
             TitleActions.Edit(record).WithTitle(EditMetadataTitle),
         ];
     }

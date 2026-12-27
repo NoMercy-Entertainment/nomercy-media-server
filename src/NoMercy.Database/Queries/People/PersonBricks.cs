@@ -23,6 +23,7 @@ internal static class PersonBricks
     {
         public required Person Person { get; init; }
         public string? Text { get; init; }
+        public int? Order { get; init; }
     }
 
     private static readonly Expression<Func<PersonCredit, PersonRow>> Card =
@@ -32,7 +33,8 @@ internal static class PersonBricks
             credit.Person.Profile,
             credit.Person._colorPalette,
             credit.Person.DeathDay != null,
-            credit.Text
+            credit.Text,
+            credit.Order
         );
 
     public static IQueryable<PersonRow> AsCards(this IQueryable<Person> people) =>
@@ -44,7 +46,12 @@ internal static class PersonBricks
             .OrderBy(cast => cast.Role.Order == null)
             .ThenBy(cast => cast.Role.Order)
             .ThenBy(cast => cast.Id)
-            .Select(cast => new PersonCredit { Person = cast.Person, Text = cast.Role.Character });
+            .Select(cast => new PersonCredit
+            {
+                Person = cast.Person,
+                Text = cast.Role.Character,
+                Order = cast.Role.Order,
+            });
 
     /// <summary>The credits by the order of the job, then as stored; a job without an order comes last.</summary>
     public static IQueryable<PersonCredit> ByJob(this IQueryable<Crew> crews) =>
@@ -52,7 +59,12 @@ internal static class PersonBricks
             .OrderBy(crew => crew.Job.Order == null)
             .ThenBy(crew => crew.Job.Order)
             .ThenBy(crew => crew.Id)
-            .Select(crew => new PersonCredit { Person = crew.Person, Text = crew.Job.Task });
+            .Select(crew => new PersonCredit
+            {
+                Person = crew.Person,
+                Text = crew.Job.Task,
+                Order = crew.Job.Order,
+            });
 
     /// <summary>The credits as a row of people, each once.</summary>
     public static async Task<List<PersonRow>> EachOnce(

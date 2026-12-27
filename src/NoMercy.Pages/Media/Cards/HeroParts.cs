@@ -53,8 +53,8 @@ public static class HeroParts
     }
 
     /// <summary>
-    /// The watch list, then <paramref name="lists"/>, then what a manager does. The desktop row stays short:
-    /// there they all stand in one menu.
+    /// The watch list button; on the desktop also <paramref name="lists"/> and the menu of what a manager
+    /// does. Today's phone head has neither.
     /// </summary>
     public static UiAction[] ListButtons(
         Screen screen,
@@ -68,25 +68,18 @@ public static class HeroParts
 
         return (screen, managerItems) switch
         {
+            (Screen.Desktop, []) =>
+            [
+                watchList,
+                .. lists,
+            ],
             (Screen.Desktop, _) =>
             [
-                TitleActions.More([
-                    TitleActions.WatchListItem(link, isOnList),
-                    .. lists,
-                    .. managerItems,
-                ]),
-            ],
-            (_, []) =>
-            [
                 watchList,
                 .. lists,
+                TitleActions.More(managerItems),
             ],
-            _ =>
-            [
-                watchList,
-                .. lists,
-                TitleActions.Manage(managerItems),
-            ],
+            _ => [watchList],
         };
     }
 }
