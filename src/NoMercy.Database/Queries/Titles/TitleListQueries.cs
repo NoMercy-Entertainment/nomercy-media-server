@@ -84,10 +84,13 @@ public sealed class TitleListQueries(ViewerContexts contexts)
             .Select(movie => movie.Id)
             .ToListAsync(ct);
 
-        return InOrder(await TitleLists.CardsOf(context, movieIds, [], language, ct), movieIds, []);
+        return InOrder(
+            await TitleLists.CardsOf(context, movieIds, [], language, ct),
+            [.. movieIds.Select(id => new TitlePick(id, null))]
+        );
     }
 
-    /// <summary>The titles of a special: its movies, then its shows, each in the order of its items.</summary>
+    /// <summary>The titles of a special in its own order, movies and shows mixed; a show stands at its first episode.</summary>
     public async Task<List<TitleCardRow>> OfSpecial(
         Ulid specialId,
         string? language,
@@ -95,41 +98,34 @@ public sealed class TitleListQueries(ViewerContexts contexts)
     )
     {
         await using MediaContext context = await contexts.Open(ct);
-        List<SpecialPick> items = await context
+        List<TitlePick> items = await context
             .Set<SpecialItem>()
             .Where(item => item.SpecialId == specialId)
             .OrderBy(item => item.Order)
             .ThenBy(item => item.Id)
-            .Select(item => new SpecialPick(item.MovieId, (int?)item.Episode!.TvId))
+            .Select(item => new TitlePick(item.MovieId, (int?)item.Episode!.TvId))
             .AsNoTracking()
             .ToListAsync(ct);
-        List<int> movieIds =
-        [
-            .. items.Select(pick => pick.MovieId).OfType<int>().Distinct().Order(),
-        ];
-        List<int> tvIds = [.. items.Select(pick => pick.TvId).OfType<int>().Distinct().Order()];
+        List<TitlePick> picks = [.. items.Distinct()];
+        List<int> movieIds = [.. picks.Select(pick => pick.MovieId).OfType<int>()];
+        List<int> tvIds = [.. picks.Select(pick => pick.TvId).OfType<int>()];
 
-        return InOrder(
-            await TitleLists.CardsOf(context, movieIds, tvIds, language, ct),
-            movieIds,
-            tvIds
-        );
+        return InOrder(await TitleLists.CardsOf(context, movieIds, tvIds, language, ct), picks);
     }
 
-    private sealed record SpecialPick(int? MovieId, int? TvId);
+    /// <summary>One title by its id: a movie or a show, never both.</summary>
+    private sealed record TitlePick(int? MovieId, int? TvId);
 
-    private static List<TitleCardRow> InOrder(
-        List<TitleCardRow> cards,
-        List<int> movieIds,
-        List<int> tvIds
-    ) =>
+    private static List<TitleCardRow> InOrder(List<TitleCardRow> cards, List<TitlePick> picks) =>
         [
             .. cards.OrderBy(card =>
-                (card.Kind == MediaTypes.MovieMediaType) switch
-                {
-                    true => movieIds.IndexOf(card.Id),
-                    false => movieIds.Count + tvIds.IndexOf(card.Id),
-                }
+                picks.IndexOf(
+                    (card.Kind == MediaTypes.MovieMediaType) switch
+                    {
+                        true => new(card.Id, null),
+                        false => new(null, card.Id),
+                    }
+                )
             ),
         ];
 }

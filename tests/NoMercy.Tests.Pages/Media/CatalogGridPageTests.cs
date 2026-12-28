@@ -315,23 +315,15 @@ public class CatalogGridPageTests
     }
 
     [Fact]
-    public async Task Special_HoldsTheItemsOfTodaysEndpoint()
+    public async Task Special_HoldsItsTitlesInItsOwnOrder_AsTodaysEndpoint()
     {
-        SpecialCatalogQueries repository = new(Database);
-        SpecialDetailDto? detail = await repository.GetSpecialDetailAsync(
+        SpecialDetailDto? detail = await new SpecialCatalogQueries(Database).GetSpecialDetailAsync(
             Caller,
             GridPageCatalog.SpecialId
         );
-        SpecialItemProjections items = await repository.GetSpecialItemProjectionsAsync(
-            Caller,
-            detail!.Items.Where(item => item.MovieId.HasValue).Select(item => item.MovieId!.Value),
-            detail.Items.Where(item => item.EpisodeId.HasValue).Select(item => item.TvId),
-            "US"
-        );
         List<string> today =
         [
-            .. items.Movies.Select(movie => movie.Id.ToString()),
-            .. items.Tvs.Select(show => show.Id.ToString()),
+            .. detail!.Items.Select(item => $"{item.MovieId ?? item.TvId}").Distinct(),
         ];
         SpecialPageController page = new(Lists, new SpecialInfoQueries(Database.Viewing()))
         {
@@ -340,7 +332,8 @@ public class CatalogGridPageTests
 
         NMGrid? grid = await page.Grid(GridPageCatalog.SpecialId.ToString());
 
-        Assert.Equal(3, today.Count);
+        // A film, a show, a film: the shows do not wait for the last film.
+        Assert.Equal(["302", "2001", "301"], today);
         Assert.Equal(today, GridPageDatabases.Ids(grid));
     }
 
