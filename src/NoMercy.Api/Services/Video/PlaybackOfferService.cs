@@ -30,8 +30,11 @@ public sealed class PlaybackOfferService(
     /// <summary>A longer list goes without offers; the player asks per item then.</summary>
     public const int LongestListWithOffers = 25;
 
-    // An answer to /watch waits at most this long for master playlists on a slow storage.
-    private static readonly TimeSpan MastersTimeLimit = TimeSpan.FromSeconds(1);
+    // An answer to /watch waits at most this long for its offers; without them it plays as before.
+    private static readonly TimeSpan OfferTimeLimit = TimeSpan.FromSeconds(2);
+
+    // Half of it goes to master playlists on a slow storage, so the offer is still built after them.
+    private static readonly TimeSpan MastersTimeLimit = OfferTimeLimit / 2;
 
     public async Task AddOffersAsync(
         IReadOnlyCollection<VideoPlaylistResponseDto> items,
@@ -41,12 +44,40 @@ public sealed class PlaybackOfferService(
         if (items.Count is 0 or > LongestListWithOffers)
             return;
 
-        Dictionary<Ulid, PlaybackOffer> offers = await FindAsync(
+        Dictionary<Ulid, PlaybackOffer> offers = await FindInTimeAsync(
             [.. items.Select(item => item.VideoId).Distinct()],
             ct
         );
         foreach (VideoPlaylistResponseDto item in items)
             item.Offer = offers.GetValueOrDefault(item.VideoId);
+    }
+
+    // The offer is an extra of the watch answer, so it never fails or holds up that answer.
+    private async Task<Dictionary<Ulid, PlaybackOffer>> FindInTimeAsync(
+        IReadOnlyCollection<Ulid> videoFileIds,
+        CancellationToken ct
+    )
+    {
+        using CancellationTokenSource timeLimit = CancellationTokenSource.CreateLinkedTokenSource(
+            ct
+        );
+        timeLimit.CancelAfter(OfferTimeLimit);
+        CancellationToken limited = timeLimit.Token;
+        try
+        {
+            // On its own thread: SQLite answers on the calling thread.
+            return await Task.Run(() => FindAsync(videoFileIds, limited), limited)
+                .WaitAsync(limited);
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(
+                exception,
+                "No offers for {VideoFileIds}; the items play without them",
+                videoFileIds
+            );
+            return [];
+        }
     }
 
     /// <returns>The offer of each file by its id. A file about which nothing certain can be said is left out.</returns>

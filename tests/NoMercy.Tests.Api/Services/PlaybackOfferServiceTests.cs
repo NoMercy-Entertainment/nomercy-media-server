@@ -51,10 +51,6 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
     internal static PlaybackOfferService MakeServiceOn(IStorage storage, params VideoFile[] files)
     {
-        HardwareCapabilities hardware = new(Gpus: [], CpuCores: 8);
-        SpeedIndex speeds = new(
-            new() { [new(VideoCodecType.H264, "libx264", 1920, null)] = new(120, 5, default) }
-        );
         Mock<IVideoFileRepository> repository = new();
         repository
             .Setup(videoFiles =>
@@ -64,6 +60,18 @@ public sealed class PlaybackOfferServiceTests : IDisposable
                 )
             )
             .ReturnsAsync([.. files]);
+        return MakeServiceOn(storage, repository.Object);
+    }
+
+    private static PlaybackOfferService MakeServiceOn(
+        IStorage storage,
+        IVideoFileRepository repository
+    )
+    {
+        HardwareCapabilities hardware = new(Gpus: [], CpuCores: 8);
+        SpeedIndex speeds = new(
+            new() { [new(VideoCodecType.H264, "libx264", 1920, null)] = new(120, 5, default) }
+        );
         return new(
             new(
                 new(
@@ -73,7 +81,7 @@ public sealed class PlaybackOfferServiceTests : IDisposable
                 )
             ),
             new(storage),
-            repository.Object,
+            repository,
             NullLogger<PlaybackOfferService>.Instance
         );
     }
@@ -134,6 +142,62 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
         items[0].Offer?.FileId.Should().Be(playlist.Id.ToString());
         items[0].Offer.Should().NotBeNull();
+    }
+
+    private PlaybackOfferService MakeServiceOnDatabase(Task<List<VideoFile>> answer)
+    {
+        Mock<IVideoFileRepository> repository = new();
+        repository
+            .Setup(videoFiles =>
+                videoFiles.ListItemFilesAsync(
+                    It.IsAny<IReadOnlyCollection<Ulid>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(answer);
+        return MakeServiceOn(_storage.Object, repository.Object);
+    }
+
+    [Fact]
+    public async Task AddOffers_DatabaseThatFails_LeavesTheAnswerWithoutOffers()
+    {
+        VideoPlaylistResponseDto[] items = MakeItems(MakeProbedFile(movieId: 1));
+        PlaybackOfferService service = MakeServiceOnDatabase(
+            Task.FromException<List<VideoFile>>(new InvalidOperationException("database is locked"))
+        );
+
+        await service.AddOffersAsync(items, CancellationToken.None);
+
+        items[0].Offer.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task AddOffers_DatabaseThatDoesNotAnswer_DoesNotHoldTheAnswer()
+    {
+        VideoPlaylistResponseDto[] items = MakeItems(MakeProbedFile(movieId: 1));
+        TaskCompletionSource<List<VideoFile>> never = new();
+
+        await MakeServiceOnDatabase(never.Task)
+            .AddOffersAsync(items, CancellationToken.None)
+            .WaitAsync(Patience);
+
+        items[0].Offer.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task AddOffers_RequestThatIsGone_IsCancelled()
+    {
+        using CancellationTokenSource request = new();
+        TaskCompletionSource<List<VideoFile>> never = new();
+        Task adding = MakeServiceOnDatabase(never.Task)
+            .AddOffersAsync(MakeItems(MakeProbedFile(movieId: 1)), request.Token);
+
+        await request.CancelAsync();
+
+        await adding
+            .Invoking(task => task.WaitAsync(Patience))
+            .Should()
+            .ThrowAsync<OperationCanceledException>();
     }
 
     [Fact]
