@@ -11,6 +11,7 @@
 
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Database.Models.Media;
+using NoMercy.Encoder.Codecs.MadeFile;
 using NoMercy.Encoder.LiveTranscode.Offers;
 using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
@@ -28,7 +29,7 @@ public sealed class PlaybackFactsProbe(
     private const string TransportPlaylist = "hls_ts";
 
     // A remote file up to this size is copied here for ffprobe; a larger one is read in parts.
-    private const long LargestRemoteCopyBytes = 512L * 1024 * 1024;
+    private const long LargestRemoteCopyBytes = 8L * 1024 * 1024;
 
     /// <returns>Null when the file is remote, too large to copy, and not served by this server.</returns>
     public async Task<ProbedFacts?> ProbeAsync(PlaybackFactsFile file, CancellationToken ct)
@@ -47,10 +48,11 @@ public sealed class PlaybackFactsProbe(
     {
         string path = storage.CombinePath(file.HostFolder, file.Filename.TrimStart('/'));
         long size = await storage.SizeAsync(path, ct);
-        bool isTooLargeToCopy = storage is not LocalStorage && size > LargestRemoteCopyBytes;
-        ProbedSource? source = isTooLargeToCopy
-            ? await ProbeServedAsync(file, ct)
-            : await sourceProbe.ProbeAsync(storage, path, initPath: null, ct);
+        ProbedSource? source =
+            !IsTooLargeToCopy(storage, size)
+                ? await sourceProbe.ProbeAsync(storage, path, initPath: null, ct)
+            : file.ServedPath is { } servedPath ? await ProbeServedAsync(servedPath, ct)
+            : null;
         if (source is null)
             return null;
 
@@ -90,12 +92,12 @@ public sealed class PlaybackFactsProbe(
         );
     }
 
-    /// <summary>Lets ffprobe read only the parts it needs, from this server's own file route.</summary>
-    private async Task<ProbedSource?> ProbeServedAsync(PlaybackFactsFile file, CancellationToken ct)
-    {
-        if (file.ServedPath is not { } servedPath)
-            return null;
+    private static bool IsTooLargeToCopy(IStorage storage, long size) =>
+        storage is not LocalStorage && size > LargestRemoteCopyBytes;
 
+    /// <summary>Lets ffprobe read only the parts it needs, from this server's own file route.</summary>
+    private async Task<ProbedSource> ProbeServedAsync(string servedPath, CancellationToken ct)
+    {
         string key = ingestKeys.IssueForProbe(servedPath);
         try
         {
@@ -134,7 +136,9 @@ public sealed class PlaybackFactsProbe(
             ProbedSource source = await ProbePiecesAsync(storage, pieces, ct);
             video.Facts = source.Video is null ? null : source.Video with { BitrateKbps = null };
             video.VariantUri = variant.Uri;
-            video.CodecTag = variant.CodecTag;
+            video.CodecTag =
+                variant.CodecTag
+                ?? RenditionCodecText.Read(storage, pieces.Folder, pieces.Playlist);
             video.TotalKbps = variant.TotalKbps;
             sounds.RemoveAll(sound => sound.IsSourceFile && sound.FileName == video.FileName);
             sounds.AddRange(ListSoundInside(video.FileName, WithoutBitrate(source.Sounds)));
@@ -155,11 +159,31 @@ public sealed class PlaybackFactsProbe(
         && sound.Facts is null
         && PlaybackFactsFile.IsPlaylistName(sound.FileName);
 
-    private Task<ProbedSource> ProbePiecesAsync(
+    private async Task<ProbedSource> ProbePiecesAsync(
         IStorage storage,
         RenditionPieces pieces,
         CancellationToken ct
-    ) => sourceProbe.ProbeAsync(storage, pieces.Segment, pieces.Init, ct);
+    )
+    {
+        bool isTooLarge =
+            storage is not LocalStorage
+            && IsTooLargeToCopy(storage, await storage.SizeAsync(pieces.Segment, ct));
+        if (!isTooLarge)
+            return await sourceProbe.ProbeAsync(storage, pieces.Segment, pieces.Init, ct);
+
+        return await ProbeServedAsync(
+            pieces.ServedPlaylist
+                ?? throw new InvalidOperationException(
+                    $"'{pieces.Segment}' is remote, too large to copy, and not served"
+                ),
+            ct
+        );
+    }
+
+    private static string? ServedPlaylistOf(PlaybackFactsFile file, IHash rendition) =>
+        file.ServedPath is { } servedPath
+            ? $"{servedPath[..servedPath.LastIndexOf('/')]}/{rendition.FileName.TrimStart('/')}"
+            : null;
 
     private static async Task<RenditionPieces> FindPiecesAsync(
         IStorage storage,
@@ -170,7 +194,8 @@ public sealed class PlaybackFactsProbe(
     {
         string path = storage.CombinePath(file.HostFolder, rendition.FileName.TrimStart('/'));
         string folder = StoragePathHelpers.GetParent(path) ?? file.HostFolder;
-        HlsFirstPieces pieces = HlsFirstPieces.Read(await storage.ReadAllTextAsync(path, ct));
+        string playlist = await storage.ReadAllTextAsync(path, ct);
+        HlsFirstPieces pieces = HlsFirstPieces.Read(playlist);
         if (pieces.Segment is null)
             throw new InvalidOperationException($"The playlist '{path}' lists no pieces");
 
@@ -178,7 +203,10 @@ public sealed class PlaybackFactsProbe(
             storage.CombinePath(folder, Uri.UnescapeDataString(pieces.Segment)),
             pieces.Init is null
                 ? null
-                : storage.CombinePath(folder, Uri.UnescapeDataString(pieces.Init))
+                : storage.CombinePath(folder, Uri.UnescapeDataString(pieces.Init)),
+            folder,
+            playlist.Split('\n'),
+            ServedPlaylistOf(file, rendition)
         );
     }
 
@@ -198,5 +226,11 @@ public sealed class PlaybackFactsProbe(
             Facts = facts,
         });
 
-    private sealed record RenditionPieces(string Segment, string? Init);
+    private sealed record RenditionPieces(
+        string Segment,
+        string? Init,
+        string Folder,
+        string[] Playlist,
+        string? ServedPlaylist
+    );
 }

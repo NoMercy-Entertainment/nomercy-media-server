@@ -88,27 +88,76 @@ public sealed class PlaybackFactsBackgroundService(
             await backgroundPause.DelayAsync(schedule.BusyDelay, ct);
     }
 
+    private async Task<bool> ProbeAndSaveAsync(UnprobedFile unprobed, CancellationToken timeout)
+    {
+        if (await store.FindAsync(unprobed.MetadataId, timeout) is not { } file)
+            return false;
+
+        if (await ProbeWhileIdleAsync(file, timeout) is { } facts)
+            return await store.SaveAsync(file, facts, timeout);
+
+        logger.LogInformation(
+            "Playback facts: {MetadataId} is remote, too large to copy for a probe, and not served",
+            unprobed.MetadataId
+        );
+        return false;
+    }
+
+    private async Task<ProbedFacts?> ProbeWhileIdleAsync(
+        PlaybackFactsFile file,
+        CancellationToken timeout
+    )
+    {
+        using CancellationTokenSource probing = CancellationTokenSource.CreateLinkedTokenSource(
+            timeout
+        );
+        Task watching = CancelWhenPlaybackStartsAsync(probing);
+        try
+        {
+            return await probe.ProbeAsync(file, probing.Token);
+        }
+        finally
+        {
+            await probing.CancelAsync();
+            await watching;
+        }
+    }
+
+    private async Task CancelWhenPlaybackStartsAsync(CancellationTokenSource probing)
+    {
+        try
+        {
+            while (!playback.IsActive)
+                await Task.Delay(schedule.PlaybackCheckDelay, probing.Token);
+            await probing.CancelAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // The probe ended first.
+        }
+    }
+
     private async Task<bool> TryProbeAsync(UnprobedFile unprobed, CancellationToken ct)
     {
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(schedule.FileTimeout);
         try
         {
-            if (await store.FindAsync(unprobed.MetadataId, timeout.Token) is not { } file)
-                return false;
-
-            if (await probe.ProbeAsync(file, timeout.Token) is { } facts)
-                return await store.SaveAsync(file, facts, timeout.Token);
-
-            logger.LogInformation(
-                "Playback facts: {MetadataId} is remote, too large to copy for a probe, and not served",
-                unprobed.MetadataId
-            );
-            return false;
+            return await ProbeAndSaveAsync(unprobed, timeout.Token);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
+        }
+        catch (OperationCanceledException)
+            when (playback.IsActive && !timeout.IsCancellationRequested)
+        {
+            _tried.Remove(unprobed);
+            logger.LogDebug(
+                "Playback facts: the probe of {MetadataId} stopped for playback",
+                unprobed.MetadataId
+            );
+            return false;
         }
         catch (Exception exception)
         {

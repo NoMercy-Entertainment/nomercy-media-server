@@ -16,6 +16,7 @@ using NoMercy.Encoder.Startup;
 using NoMercy.MediaProcessing.Files.PlaybackFacts;
 using NoMercy.NmSystem.Lifecycle;
 using NoMercy.NmSystem.Monitoring;
+using NoMercy.Tests.Common.MadeFile;
 
 namespace NoMercy.Tests.MediaProcessing.Files.PlaybackFacts;
 
@@ -211,6 +212,46 @@ public sealed class PlaybackFactsBackgroundServiceTests : IDisposable
             .ContainSingle(input => input.StartsWith("concat:"))
             .Which.Should()
             .MatchRegex(@"^concat:.*init\.mp4\|.*piece 0\.m4s$");
+    }
+
+    [Fact]
+    public async Task EncodedFilmWhoseMasterNamesNoCodecs_GetsTheCodecTagOfTheMadeFile()
+    {
+        Ulid film = AddEncodedFilm();
+        _library.WriteFile(
+            "film/film.m3u8",
+            Master.Replace(",CODECS=\"avc1.640028,mp4a.40.2\"", string.Empty)
+        );
+        _library.WriteBytes("film/video_1920x800/init.mp4", MadePieces.H264High31);
+
+        await RunOneRoundAsync();
+
+        _library.ReadRow(film).StoredVideos.Single().CodecTag.Should().Be("avc1.64001F");
+    }
+
+    [Fact]
+    public async Task PlaybackThatStarts_StopsTheRunningProbe()
+    {
+        Ulid movie = AddMovieFile("film");
+        bool isStopped = false;
+        _library.WhileProbing = async ct =>
+        {
+            _playback.Touch();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                isStopped = true;
+                throw;
+            }
+        };
+
+        await RunOneRoundAsync();
+
+        isStopped.Should().BeTrue();
+        _library.ReadRow(movie).StoredVideos.Should().BeEmpty();
     }
 
     [Fact]

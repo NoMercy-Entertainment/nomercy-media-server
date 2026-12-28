@@ -105,13 +105,25 @@ public sealed class ProbeLibrary : IDisposable
 
     public LiveIngestKeyStore IngestKeys { get; } = new();
 
+    /// <summary>What happens while ffprobe runs, before it answers.</summary>
+    public Func<CancellationToken, Task>? WhileProbing { get; set; }
+
     public PlaybackFactsStore Store { get; }
 
     public PlaybackFactsProbe Probe { get; }
 
-    private static IStorage MakeRemoteStorage(long fileSize)
+    // A remote library: its texts can be read, its media can only be asked for its size.
+    private static IStorage MakeRemoteStorage(IStorage disk, long fileSize)
     {
         Mock<IStorage> storage = new();
+        storage
+            .Setup(remote => remote.CombinePath(It.IsAny<string>(), It.IsAny<string>()))
+            .Returns((string folder, string name) => disk.CombinePath(folder, name));
+        storage
+            .Setup(remote =>
+                remote.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
+            )
+            .Returns((string path, CancellationToken ct) => disk.ReadAllTextAsync(path, ct));
         storage
             .Setup(remote => remote.SizeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(fileSize);
@@ -125,7 +137,7 @@ public sealed class ProbeLibrary : IDisposable
         Mock<IStorageFactory> storages = new();
         storages
             .Setup(factory => factory.For(_folderId, Driver.SystemLocalDriverId, string.Empty))
-            .Returns(remoteFileSize is { } size ? MakeRemoteStorage(size) : storage);
+            .Returns(remoteFileSize is { } size ? MakeRemoteStorage(storage, size) : storage);
         Mock<IProcessRunner> ffprobe = new();
         ffprobe
             .Setup(runner =>
@@ -136,9 +148,18 @@ public sealed class ProbeLibrary : IDisposable
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                (string _, string[] arguments, string? _, CancellationToken _) =>
-                    new(ExitCode: 0, Answer(arguments), StdErr: "", TimeSpan.Zero)
+            .Returns(
+                async (string _, string[] arguments, string? _, CancellationToken ct) =>
+                {
+                    if (WhileProbing is { } during)
+                        await during(ct);
+                    return new ProcessResult(
+                        ExitCode: 0,
+                        Answer(arguments),
+                        StdErr: "",
+                        TimeSpan.Zero
+                    );
+                }
             );
         return new(
             storages.Object,
@@ -162,7 +183,11 @@ public sealed class ProbeLibrary : IDisposable
 
         ProbedInputs.Add(input);
         if (isServed)
-            return File.ReadAllText(Path.Join(_root, servedPath[servedPath.IndexOf('/', 1)..]));
+        {
+            string served = Path.Join(_root, servedPath[servedPath.IndexOf('/', 1)..]);
+            // ffprobe answers for a served playlist with what its pieces hold.
+            return File.ReadAllText(served.EndsWith(".m3u8") ? $"{served}.probe" : served);
+        }
 
         return File.ReadAllText(input[(input.LastIndexOf('|') + 1)..].Replace("concat:", ""));
     }
@@ -183,6 +208,12 @@ public sealed class ProbeLibrary : IDisposable
         string path = Path.Combine(_root, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? _root);
         File.WriteAllText(path, content);
+    }
+
+    public void WriteBytes(string relativePath, byte[] content)
+    {
+        WriteFile(relativePath, "");
+        File.WriteAllBytes(Path.Combine(_root, relativePath), content);
     }
 
     public Ulid AddRow(

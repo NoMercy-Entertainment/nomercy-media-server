@@ -53,6 +53,45 @@ public sealed class PlaybackFactsProbeTests : IDisposable
             );
     }
 
+    [Fact]
+    public async Task RemoteFileOfAFewDozenMegabytes_IsNotCopiedWhole()
+    {
+        using ProbeLibrary library = new(remoteFileSize: 20L * 1024 * 1024);
+        library.WriteFile("film/film.mkv", ProbeLibrary.MovieFile);
+        Ulid row = library.AddRow("film", "/film.mkv", videos: [], sounds: []);
+        PlaybackFactsFile file = (await library.Store.FindAsync(row, CancellationToken.None))!;
+
+        await library.Probe.ProbeAsync(file, CancellationToken.None);
+
+        library.ProbedInputs.Should().ContainSingle().Which.Should().StartWith("http://");
+    }
+
+    [Fact]
+    public async Task LargePiecesOfARemotePlaylist_AreReadThroughTheServedPlaylist()
+    {
+        _library.WriteFile(
+            "film/film.m3u8",
+            "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x800\nvideo/video.m3u8\n"
+        );
+        _library.WriteFile(
+            "film/video/video.m3u8",
+            "#EXTM3U\n#EXT-X-MAP:URI=\"video.mp4\"\n#EXTINF:6.0,\nvideo.mp4\n"
+        );
+        _library.WriteFile("film/video/video.m3u8.probe", ProbeLibrary.MovieFile);
+        Ulid row = _library.AddRow(
+            "film",
+            "/film.m3u8",
+            [new() { Width = 1920, FileName = "/video/video.m3u8" }],
+            []
+        );
+        PlaybackFactsFile file = (await _library.Store.FindAsync(row, CancellationToken.None))!;
+
+        ProbedFacts? facts = await _library.Probe.ProbeAsync(file, CancellationToken.None);
+
+        facts?.Videos.Should().ContainSingle().Which.Facts?.Codec.Should().Be("H265");
+        _library.ProbedInputs.Should().ContainSingle().Which.Should().EndWith("/video/video.m3u8");
+    }
+
     [Theory]
     [InlineData(ProbeLibrary.MovieFile, false)]
     [InlineData("this is no answer of ffprobe", true)]

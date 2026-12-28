@@ -20,6 +20,9 @@ public sealed record PlaybackFactsSchedule
     /// <summary>The wait before it looks again whether playback or an encode ended.</summary>
     public TimeSpan BusyDelay { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>How often a running probe looks whether playback started.</summary>
+    public TimeSpan PlaybackCheckDelay { get; init; } = TimeSpan.FromSeconds(1);
+
     /// <summary>The wait before it looks for files that a scan added.</summary>
     public TimeSpan SweepDelay { get; init; } = TimeSpan.FromMinutes(15);
 
