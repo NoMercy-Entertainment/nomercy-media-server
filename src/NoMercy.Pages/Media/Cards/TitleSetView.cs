@@ -11,6 +11,7 @@
 
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
@@ -126,9 +127,18 @@ public static class TitleSetView
                 _ => facts.AppSeconds,
             },
             VoteAverage: 0,
-            Certification: facts.Certification,
+            Certification: CertificationOf(card, facts, screen),
             Have: card.HaveItems,
             Total: card.NumberOfItems,
             LastYear: facts.LastYear
         );
+
+    // Today's app shows no age rating of a special; its desktop page does.
+    private static string? CertificationOf(PageCard card, TitleSetFacts facts, Screen screen) =>
+        (screen, card.Kind) switch
+        {
+            (Screen.Desktop, _) => facts.Certification,
+            (_, MediaTypes.SpecialMediaType) => null,
+            _ => facts.Certification,
+        };
 }
