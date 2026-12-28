@@ -25,12 +25,46 @@ public sealed class OfferTargetBuilder(
 {
     private const string DolbyVision = "dolbyvision";
     private const string DolbyVisionWithoutBase = "5";
+    private const string DolbyVisionOnHdr10 = "8.1";
+    private const string DolbyVisionOnHlg = "8.4";
+    private const string Hdr10Plus = "hdr10plus";
     private const string SoundCodec = "Aac";
-    private const int OutputBitDepth = 8;
     private const int SoundKbps = 128;
-    private const int MaxSoundChannels = 2;
 
-    private static readonly VideoCodecType[] Codecs = [VideoCodecType.H264, VideoCodecType.H265];
+    private static readonly PictureKind[] StandardKinds =
+    [
+        new(VideoCodecType.H264),
+        new(VideoCodecType.H265),
+        new(VideoCodecType.Av1),
+    ];
+
+    private static readonly VideoCodecType[] TenBitCodecs =
+    [
+        VideoCodecType.H265,
+        VideoCodecType.Av1,
+    ];
+
+    /// <param name="TenBitRange">The range a 10-bit picture keeps; null = 8-bit SDR.</param>
+    private sealed record PictureKind(VideoCodecType Codec, string? TenBitRange = null)
+    {
+        public int BitDepth =>
+            TenBitRange is null ? SpeedIndex.PlainBitDepth : SpeedIndex.TenBitDepth;
+
+        public string Range => TenBitRange ?? OfferTarget.StandardRange;
+
+        public string Container =>
+            TenBitRange is null && Codec != VideoCodecType.Av1
+                ? OfferTarget.TransportStream
+                : OfferTarget.FragmentedMp4;
+
+        public string IdOf(LiveQuality quality) =>
+            TenBitRange switch
+            {
+                null => $"t:{Codec}:{quality.Id}",
+                OfferTarget.StandardRange => $"t:{Codec}:{quality.Id}:10bit",
+                _ => $"t:{Codec}:{quality.Id}:{TenBitRange}",
+            };
+    }
 
     /// <summary>False until the speed of this machine was measured: then nothing can be said about targets.</summary>
     public bool CanTell => speedIndexProvider.Current.Measurements.Count > 0;
@@ -46,46 +80,106 @@ public sealed class OfferTargetBuilder(
         )
             return [];
 
-        List<OfferSound> sound = usesOwnSound
-            ? picture.Sound
-            : [.. picture.Sound.Select(EncodeSound)];
-        int? soundKbps = usesOwnSound ? LargestKbps(sound) : SoundKbps;
+        // Beside fMP4 the server makes the sound again in fMP4 pieces, which hold fewer codecs than .ts.
+        bool fragmentsHoldSound = picture.Sound.TrueForAll(track =>
+            LivePieceFormat.FitsInFragments(track.Codec)
+        );
         return
         [
             .. FindQualities(source)
-                .Select(quality => new OfferTarget
-                {
-                    Id = $"t:{quality.Codec}:{quality.Id}",
-                    Container = OfferTarget.TransportStream,
-                    BitrateKbps =
-                        sound.Count == 0 ? quality.BitrateKbps : quality.BitrateKbps + soundKbps,
-                    VideoAction = OfferTarget.Encode,
-                    SoundAction = usesOwnSound ? OfferTarget.Copy : OfferTarget.Encode,
-                    Slow = quality.CanRealtime ? null : true,
-                    Video = EncodeVideo(source, quality),
-                    Sound = sound,
-                    Quality = quality,
-                }),
+                .Select(found =>
+                    MakeTarget(
+                        picture,
+                        found.Kind,
+                        found.Quality,
+                        keepsSound: usesOwnSound
+                            && (
+                                found.Kind.Container == OfferTarget.TransportStream
+                                || fragmentsHoldSound
+                            )
+                    )
+                ),
         ];
     }
 
+    private static OfferTarget MakeTarget(
+        OfferVersion picture,
+        PictureKind kind,
+        LiveQuality quality,
+        bool keepsSound
+    )
+    {
+        List<OfferSound> sound = keepsSound
+            ? picture.Sound
+            : [.. picture.Sound.Select(EncodeSound)];
+        int? soundKbps = keepsSound ? LargestKbps(sound) : SoundKbps;
+        return new()
+        {
+            Id = kind.IdOf(quality),
+            Container = kind.Container,
+            BitrateKbps = sound.Count == 0 ? quality.BitrateKbps : quality.BitrateKbps + soundKbps,
+            VideoAction = OfferTarget.Encode,
+            SoundAction = keepsSound ? OfferTarget.Copy : OfferTarget.Encode,
+            Slow = quality.CanRealtime ? null : true,
+            Video = picture.Video is { } source ? EncodeVideo(source, kind, quality) : null,
+            Sound = sound,
+            Quality = quality,
+        };
+    }
+
     // A machine that keeps up with nothing still plays slowly today; a refusal would take that away.
-    private List<LiveQuality> FindQualities(OfferVideo source)
+    private List<(PictureKind Kind, LiveQuality Quality)> FindQualities(OfferVideo source)
     {
         MediaInfo input = Describe(source);
         SpeedIndex speeds = speedIndexProvider.Current;
-        List<LiveQuality> inTime =
+        List<(PictureKind Kind, LiveQuality Quality)> inTime =
         [
-            .. Codecs.SelectMany(codec =>
-                qualitySelector
-                    .GetAvailableQualities(input, MakeClient(codec), speeds, budget)
-                    .Where(quality => quality.CanRealtime && quality.Codec == codec)
+            .. FindKinds(source)
+                .SelectMany(kind =>
+                    qualitySelector
+                        .GetAvailableQualities(
+                            input,
+                            MakeClient(kind.Codec),
+                            speeds with
+                            {
+                                BitDepth = kind.BitDepth,
+                            },
+                            budget
+                        )
+                        .Where(quality => quality.CanRealtime && quality.Codec == kind.Codec)
+                        .Select(quality => (kind, quality))
+                ),
+        ];
+        if (inTime.Count > 0)
+            return inTime;
+
+        PictureKind lightest = StandardKinds[0];
+        return
+        [
+            (
+                lightest,
+                qualitySelector.SelectOptimal(input, MakeClient(lightest.Codec), speeds, budget)
             ),
         ];
-        return inTime.Count > 0
-            ? inTime
-            : [qualitySelector.SelectOptimal(input, MakeClient(Codecs[0]), speeds, budget)];
     }
+
+    private static IEnumerable<PictureKind> FindKinds(OfferVideo source) =>
+        TenBitRangeOf(source) is { } range
+            ? [.. StandardKinds, .. TenBitCodecs.Select(codec => new PictureKind(codec, range))]
+            : StandardKinds;
+
+    /// <returns>The range that a 10-bit copy of this picture has, or null when that is not certain.</returns>
+    private static string? TenBitRangeOf(OfferVideo source) =>
+        source switch
+        {
+            { Range: OfferTarget.Hdr10Range or Hdr10Plus } => OfferTarget.Hdr10Range,
+            { Range: DolbyVision, HdrVersion: DolbyVisionOnHdr10 } => OfferTarget.Hdr10Range,
+            { Range: OfferTarget.HlgRange } => OfferTarget.HlgRange,
+            { Range: DolbyVision, HdrVersion: DolbyVisionOnHlg } => OfferTarget.HlgRange,
+            { Range: OfferTarget.StandardRange, BitDepth: >= SpeedIndex.TenBitDepth } =>
+                OfferTarget.StandardRange,
+            _ => null,
+        };
 
     private static ClientCapabilities MakeClient(VideoCodecType codec) =>
         new(SupportedVideoCodecs: [codec]);
@@ -105,7 +199,7 @@ public sealed class OfferTargetBuilder(
                     Width: source.Width,
                     Height: source.Height,
                     FrameRate: source.FrameRate ?? 0,
-                    BitDepth: source.BitDepth ?? OutputBitDepth,
+                    BitDepth: source.BitDepth ?? SpeedIndex.PlainBitDepth,
                     PixelFormat: "",
                     ColorPrimaries: null,
                     ColorTransfer: null,
@@ -120,7 +214,7 @@ public sealed class OfferTargetBuilder(
         );
 
     // The same sum as the scale filter of LiveFfmpegArgumentBuilder.
-    private static OfferVideo EncodeVideo(OfferVideo source, LiveQuality quality)
+    private static OfferVideo EncodeVideo(OfferVideo source, PictureKind kind, LiveQuality quality)
     {
         double shape = Convert.ToDouble(source.Width) / source.Height;
         List<string> unknown = [];
@@ -136,8 +230,8 @@ public sealed class OfferTargetBuilder(
             Height = ToEven(Math.Min(quality.Height, quality.Width / shape)),
             FrameRate = source.FrameRate,
             BitrateKbps = quality.BitrateKbps,
-            BitDepth = OutputBitDepth,
-            Range = source.Range is null ? null : OfferTarget.StandardRange,
+            BitDepth = kind.BitDepth,
+            Range = source.Range is null ? null : kind.Range,
             Unknown = unknown.Count > 0 ? unknown : null,
         };
     }
@@ -151,7 +245,7 @@ public sealed class OfferTargetBuilder(
             Codec = SoundCodec,
             Version = "lc",
             Channels = source.Channels is { } channels
-                ? Math.Min(channels, MaxSoundChannels)
+                ? Math.Min(channels, OfferTarget.MaxMadeChannels)
                 : null,
             BitrateKbps = SoundKbps,
             Language = source.Language,

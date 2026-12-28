@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Encoder.LiveTranscode.Offers;
@@ -72,6 +73,45 @@ public class ChosenTargetTests
 
         arguments.Should().ContainInConsecutiveOrder("-c:v", videoEncoder);
         arguments.Should().ContainInConsecutiveOrder("-c:a", soundEncoder);
+    }
+
+    [Theory]
+    [InlineData(2, 2, 2)]
+    [InlineData(6, 6, 6)]
+    [InlineData(6, 8, 6)]
+    // The offer does not know the count of an Atmos track.
+    [InlineData(null, 6, 6)]
+    public void Build_MadeSound_KeepsSurroundUpToSixChannels(
+        int? namedChannels,
+        int sourceChannels,
+        int expectedChannels
+    )
+    {
+        OfferTarget target = Make(Quality) with
+        {
+            Sound = [new() { Codec = "Aac", Channels = namedChannels }],
+        };
+        LiveRunInput input = new(
+            InputPath: "/made-up/Film.mkv",
+            OutputDirectory: "/made-up/live",
+            StartPosition: TimeSpan.Zero,
+            Quality: Quality,
+            SegmentDurationSeconds: 6,
+            Client: target.ToCapabilities(),
+            SourceInfo: LiveFfmpegRunnerTests.MakeMediaInfo(
+                isHdr: false,
+                audioChannels: sourceChannels
+            ),
+            Target: target
+        );
+
+        LiveFfmpegArgumentBuilder
+            .Build(input)
+            .Should()
+            .ContainInConsecutiveOrder(
+                "-ac",
+                expectedChannels.ToString(CultureInfo.InvariantCulture)
+            );
     }
 
     [Fact]

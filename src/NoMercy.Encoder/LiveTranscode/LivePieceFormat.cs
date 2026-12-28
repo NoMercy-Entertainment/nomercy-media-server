@@ -79,8 +79,11 @@ public sealed record LivePieceFormat
 
     /// <returns>False too when the codec of the track is not known.</returns>
     public static bool FitsInFragments(AudioStreamInfo? track) =>
-        track is not null
-        && PlaybackDecisionEngine.MapAudioCodec(track.Codec) is { } codec
+        track is not null && FitsInFragments(track.Codec);
+
+    /// <param name="codecName">As ffprobe or an offer writes it.</param>
+    public static bool FitsInFragments(string codecName) =>
+        PlaybackDecisionEngine.MapAudioCodec(codecName) is { } codec
         && ContainerCompatibility.SupportsAudio(Container.HlsFmp4, codec);
 
     /// <returns>The path of an init piece that is complete: ffmpeg closes it before the first piece of its run.</returns>

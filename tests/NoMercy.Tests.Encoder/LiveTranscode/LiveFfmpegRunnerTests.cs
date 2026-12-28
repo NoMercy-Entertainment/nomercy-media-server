@@ -531,7 +531,7 @@ public class LiveFfmpegRunnerTests
             MaxAudioChannels: maxAudioChannels
         );
 
-    private static MediaInfo MakeMediaInfo(bool isHdr, int audioChannels)
+    internal static MediaInfo MakeMediaInfo(bool isHdr, int audioChannels)
     {
         VideoStreamInfo video = new(
             Index: 0,

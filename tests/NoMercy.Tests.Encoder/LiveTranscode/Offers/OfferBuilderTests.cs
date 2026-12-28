@@ -197,7 +197,7 @@ public class OfferBuilderTests
             """;
 
     [Fact]
-    public void Build_SingleFile_EncodesEachSoundTrackToAtMostTwoChannels()
+    public void Build_SingleFile_EncodesEachSoundTrackToAtMostSixChannels()
     {
         PlaybackOffer? offer = Build(
             MakeSingleFile(
@@ -207,6 +207,12 @@ public class OfferBuilderTests
                 new()
                 {
                     Codec = "Dts",
+                    Channels = 8,
+                    Language = "eng",
+                },
+                new()
+                {
+                    Codec = "Eac3",
                     Channels = 6,
                     Language = "eng",
                 },
@@ -227,7 +233,7 @@ public class OfferBuilderTests
             .Targets[0]
             .Sound.Select(sound => (sound.Codec, sound.Channels, sound.Language))
             .Should()
-            .Equal(("Aac", 2, "eng"), ("Aac", 1, "jpn"));
+            .Equal(("Aac", 6, "eng"), ("Aac", 6, "eng"), ("Aac", 1, "jpn"));
     }
 
     [Fact]

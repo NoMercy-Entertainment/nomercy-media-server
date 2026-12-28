@@ -26,7 +26,8 @@ public sealed record OfferTarget
     public const string TransportStream = "hls_ts";
     public const string FragmentedMp4 = "hls_fmp4";
 
-    private const int StereoChannels = 2;
+    /// <summary>5.1: the most that an app asks today when it starts without a choice.</summary>
+    public const int MaxMadeChannels = 6;
 
     [JsonProperty("id")]
     public required string Id { get; init; }
@@ -70,6 +71,9 @@ public sealed record OfferTarget
         new(
             SupportsHdr: Video?.Range is not (null or StandardRange),
             SupportedVideoCodecs: [Quality.Codec],
-            MaxAudioChannels: Sound.Max(track => track.Channels) ?? StereoChannels
+            MaxAudioChannels: Math.Max(
+                Sound.Max(track => track.Channels) ?? MaxMadeChannels,
+                MaxMadeChannels
+            )
         );
 }
