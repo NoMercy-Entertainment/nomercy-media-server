@@ -28,8 +28,27 @@ public class PlaylistGenerator : IPlaylistGenerator
         string Language,
         string DisplayName,
         bool IsSourceDefault,
-        AudioOutputPlan Plan
+        AudioOutputPlan Plan,
+        VariantMetrics Metrics
     );
+
+    // A player may switch to any track of the group, so the version needs room for the heaviest.
+    private static VariantMetrics HeaviestAudio(List<AudioMediaEntry> entries, string? groupId)
+    {
+        List<VariantMetrics> group =
+        [
+            .. entries
+                .Where(entry => $"audio_{entry.Plan.CodecToken}" == groupId)
+                .Select(entry => entry.Metrics),
+        ];
+
+        return group.Count == 0
+            ? new(0, 0)
+            : new(
+                group.Max(metrics => metrics.PeakBandwidth),
+                group.Max(metrics => metrics.AverageBandwidth)
+            );
+    }
 
     /// <summary>
     /// Returns the minimum HLS version number required for the given combination
@@ -155,7 +174,8 @@ public class PlaylistGenerator : IPlaylistGenerator
                     Language: language,
                     DisplayName: GetAudioDisplayName(language),
                     IsSourceDefault: audio.IsSourceDefault,
-                    Plan: audio
+                    Plan: audio,
+                    Metrics: audMetrics
                 )
             );
         }
@@ -272,20 +292,7 @@ public class PlaylistGenerator : IPlaylistGenerator
             if (vidMetrics.PeakBandwidth == 0)
                 continue;
 
-            VariantMetrics audMetrics = new(0, 0);
-            if (primaryAudio is not null)
-            {
-                Dictionary<string, string> audioTokens = TemplateResolver.AudioTokens(
-                    primaryAudio.Language ?? "und",
-                    primaryAudio.CodecToken,
-                    primaryAudio.Channels
-                );
-                string audioResolved = TemplateResolver.Resolve(
-                    primaryAudio.PlaylistNameTemplate,
-                    audioTokens
-                );
-                audMetrics = audioMetrics.GetValueOrDefault(audioResolved, new(0, 0));
-            }
+            VariantMetrics audMetrics = HeaviestAudio(audioEntries, audioGroupId);
 
             int peakBandwidth = vidMetrics.PeakBandwidth + audMetrics.PeakBandwidth;
             int avgBandwidth = vidMetrics.AverageBandwidth + audMetrics.AverageBandwidth;
