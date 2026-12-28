@@ -20,6 +20,7 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts) : TitleSetQue
 {
     protected override int PicturesPerTitle => int.MaxValue;
     protected override bool AveragesLength => true;
+    protected override bool ListsKeywords => true;
 
     protected override TitleSet? SetOf(MediaContext context, string id)
     {

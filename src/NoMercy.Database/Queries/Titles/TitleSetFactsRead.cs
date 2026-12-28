@@ -24,6 +24,7 @@ internal static class TitleSetFactsRead
         TitleSet set,
         RatingRules rules,
         bool averagesLength,
+        bool listsKeywords,
         CancellationToken ct
     )
     {
@@ -57,7 +58,11 @@ internal static class TitleSetFactsRead
                 .Select(title => title.Rating)
                 .FirstOrDefault(),
             Genres: await Genres(context, set, ct),
-            Keywords: await Keywords(context, set).AsNoTracking().ToListAsync(ct)
+            Keywords: listsKeywords switch
+            {
+                true => await Keywords(context, set).AsNoTracking().ToListAsync(ct),
+                false => [],
+            }
         );
     }
 

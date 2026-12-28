@@ -35,6 +35,9 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
     /// <summary>Whether today's page shows the average length of a title, not the total.</summary>
     protected virtual bool AveragesLength => false;
 
+    /// <summary>Whether today's page lists the keywords of the titles.</summary>
+    protected virtual bool ListsKeywords => false;
+
     protected Viewer Viewer => contexts.Viewer;
 
     /// <summary>The set with this id; null when the text is no id of its kind.</summary>
@@ -129,6 +132,7 @@ public abstract class TitleSetQueries(ViewerContexts contexts)
                 set,
                 new RatingRules(Viewer.Country),
                 AveragesLength,
+                ListsKeywords,
                 ct
             ),
             await set.Likes.ContainsAsync(Viewer.UserId, ct),

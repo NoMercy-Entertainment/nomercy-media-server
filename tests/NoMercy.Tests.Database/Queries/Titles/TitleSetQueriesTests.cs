@@ -58,7 +58,9 @@ public class TitleSetQueriesTests
         context.AddRange(
             new Genre { Id = 28, Name = "Action" },
             new GenreMovie { GenreId = 28, MovieId = Early },
-            new GenreMovie { GenreId = 28, MovieId = Late }
+            new GenreMovie { GenreId = 28, MovieId = Late },
+            new Keyword { Id = 31, Name = "robot" },
+            new KeywordMovie { KeywordId = 31, MovieId = Late }
         );
         SeedCollection(context);
         SeedSpecial(context);
@@ -190,6 +192,17 @@ public class TitleSetQueriesTests
             (head?.Facts.FirstYear, head?.Facts.LastYear, head?.Facts.DurationSeconds)
         );
         Assert.Equal(["Action"], head?.Facts.Genres.Select(genre => genre.Name));
+    }
+
+    /// <summary>Today's answer of a special carries no keywords; one with many titles would list hundreds.</summary>
+    [Fact]
+    public async Task Head_OfACollectionListsTheKeywords_OfASpecialNone()
+    {
+        TitleSetHead? collection = await Collections().Head($"{CollectionId}", default);
+        TitleSetHead? special = await Specials().Head($"{SpecialId}", default);
+
+        Assert.Equal(["robot"], collection?.Facts.Keywords.Select(keyword => keyword.Name));
+        Assert.Empty(special!.Facts.Keywords);
     }
 
     [Fact]
