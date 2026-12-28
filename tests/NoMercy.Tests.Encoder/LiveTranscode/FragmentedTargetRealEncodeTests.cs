@@ -96,6 +96,7 @@ public sealed class FragmentedTargetRealEncodeTests(ITestOutputHelper output) : 
     [SkippableTheory]
     [InlineData("aac", "aac", 1024)]
     [InlineData("ac3", "ac3", 1536)]
+    [InlineData("eac3", "eac3", 1536)]
     [InlineData("libmp3lame", "aac", 1024)]
     public async Task OwnSoundOfTheFilm_StartsWithThePictureAfterASeek(
         string filmEncoder,
