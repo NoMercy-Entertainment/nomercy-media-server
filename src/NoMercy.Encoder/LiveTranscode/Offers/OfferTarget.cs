@@ -40,6 +40,10 @@ public sealed record OfferTarget
     [JsonProperty("sound_action")]
     public required string SoundAction { get; init; }
 
+    /// <summary>True when the server makes it slower than it plays, else null: false is not in the contract.</summary>
+    [JsonProperty("slow")]
+    public bool? Slow { get; init; }
+
     [JsonProperty("video")]
     public OfferVideo? Video { get; init; }
 

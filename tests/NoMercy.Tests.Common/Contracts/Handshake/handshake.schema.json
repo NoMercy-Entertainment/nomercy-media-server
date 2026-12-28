@@ -203,6 +203,7 @@
         "bitrate_kbps": { "type": "integer", "minimum": 1 },
         "video_action": { "enum": ["copy", "encode"] },
         "sound_action": { "enum": ["copy", "encode"] },
+        "slow": { "const": true, "description": "The server makes it slower than it plays. Only sent when no target runs in real time" },
         "video": { "$ref": "#/$defs/video" },
         "sound": { "type": "array", "items": { "$ref": "#/$defs/sound" } }
       },

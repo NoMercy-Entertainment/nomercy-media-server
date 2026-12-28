@@ -243,7 +243,7 @@ public class OfferBuilderTests
     }
 
     [Fact]
-    public void Build_MachineTooSlowForAnyTarget_OffersTheLightestOne()
+    public void Build_MachineTooSlowForAnyTarget_OffersTheLightestOneAndSaysItIsSlow()
     {
         SpeedIndex slow = new(
             new()
@@ -255,7 +255,9 @@ public class OfferBuilderTests
 
         PlaybackOffer? offer = MakeBuilder(slow).Build(MakeEncodedFilm(Hdr10Facts), []);
 
-        offer!.Targets.Should().ContainSingle().Which.Id.Should().Be("t:H264:480p");
+        OfferTarget target = offer!.Targets.Should().ContainSingle().Subject;
+        target.Id.Should().Be("t:H264:480p");
+        JObject.FromObject(target).Value<bool?>("slow").Should().BeTrue();
         offer.NoTargetsReason.Should().BeNull();
     }
 

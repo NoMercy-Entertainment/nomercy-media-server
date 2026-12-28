@@ -63,6 +63,7 @@ public sealed class OfferTargetBuilder(
                         sound.Count == 0 ? quality.BitrateKbps : quality.BitrateKbps + soundKbps,
                     VideoAction = OfferTarget.Encode,
                     SoundAction = usesOwnSound ? OfferTarget.Copy : OfferTarget.Encode,
+                    Slow = quality.CanRealtime ? null : true,
                     Video = EncodeVideo(source, quality),
                     Sound = sound,
                 }),

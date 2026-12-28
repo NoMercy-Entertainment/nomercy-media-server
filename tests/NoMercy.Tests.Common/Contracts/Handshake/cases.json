@@ -182,6 +182,17 @@
         { "id": "t:H264:1080p", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
       ]
     },
+    "av1_only_slow_server": {
+      "contract": 1,
+      "offer_id": "o24",
+      "file_id": "01JGFILE000000000000000024",
+      "versions": [
+        { "id": "v:av1", "url": "/share/q/master.m3u8", "container": "hls_fmp4", "bitrate_kbps": 4000, "video": { "codec": "Av1", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H264:480p", "container": "hls_ts", "bitrate_kbps": 1628, "video_action": "encode", "sound_action": "encode", "slow": true, "video": { "codec": "H264", "width": 854, "height": 480, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
     "hevc_10_and_8_bit": {
       "contract": 1,
       "offer_id": "o4",
@@ -465,6 +476,17 @@
         "action": "transcode",
         "id": "t:H264:1080p",
         "choice": { "offer_id": "o3", "target_id": "t:H264:1080p", "because": { "part": "video_decoder", "reason": "no_decoder_chip" } },
+        "verdicts": { "v:av1": { "video_decoder": { "answer": "plays", "reason": "no_decoder_chip" } } }
+      }
+    },
+    {
+      "name": "AV1 on a phone without an AV1 chip, and a server that converts slower than it plays: the rough version goes first",
+      "device": "phone_chrome",
+      "offer": "av1_only_slow_server",
+      "expect": {
+        "ranked": ["v:av1", "t:H264:480p"],
+        "action": "direct",
+        "id": "v:av1",
         "verdicts": { "v:av1": { "video_decoder": { "answer": "plays", "reason": "no_decoder_chip" } } }
       }
     },
