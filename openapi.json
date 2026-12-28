@@ -22070,13 +22070,6 @@
             }
           },
           {
-            "name": "after",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -22119,13 +22112,6 @@
             "name": "libraryId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "after",
-            "in": "query",
             "schema": {
               "type": "string"
             }
