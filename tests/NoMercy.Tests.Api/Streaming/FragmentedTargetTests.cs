@@ -110,6 +110,44 @@ public sealed partial class FragmentedTargetTests(NoMercyApiFactory factory)
     }
 
     [Fact]
+    public async Task OwnSoundOfTheFilm_IsMadeInFragmentsAndNeverTakenFromItsPlaylists()
+    {
+        OfferTarget target = MakeTarget() with { SoundAction = OfferTarget.Copy };
+        using LiveStartHost host = MakeHost(target);
+        GiveSoundPlaylists(host);
+
+        string session = await StartAsync(host);
+
+        string master = await host.Viewer.GetStringAsync($"{session}/master.m3u8");
+        MatchCollection sounds = SoundAddress().Matches(master);
+        sounds.Select(sound => sound.Groups["language"].Value).Should().Equal("eng", "jpn");
+        foreach (string address in sounds.Select(sound => sound.Groups["address"].Value))
+        {
+            address.Should().StartWith(LiveStartHost.SessionsUrl);
+            string playlist = await host.Viewer.GetStringAsync(address);
+            playlist.Should().Contain("#EXT-X-MAP").And.NotContain(".ts");
+        }
+    }
+
+    [Fact]
+    public async Task OwnSoundOfTheFilm_StaysTheFilmsOwnBesideATransportStream()
+    {
+        OfferTarget plain = MakeTarget() with
+        {
+            Container = "hls_ts",
+            SoundAction = OfferTarget.Copy,
+        };
+        using LiveStartHost host = MakeHost(plain);
+        GiveSoundPlaylists(host);
+
+        string session = await StartAsync(host);
+
+        string master = await host.Viewer.GetStringAsync($"{session}/master.m3u8");
+        master.Should().Contain("/audio_eng_aac/audio_eng_aac.m3u8");
+        host.Sessions.ActiveSessionIds.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task QualityChange_DropsTheInitPieceAndNamesANewOne()
     {
         using LiveStartHost host = MakeHost();

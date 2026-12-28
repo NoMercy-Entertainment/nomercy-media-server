@@ -94,6 +94,48 @@ public sealed class FragmentedTargetRealEncodeTests(ITestOutputHelper output) : 
     }
 
     [SkippableTheory]
+    [InlineData("aac", "aac", 1024)]
+    [InlineData("ac3", "ac3", 1536)]
+    [InlineData("libmp3lame", "aac", 1024)]
+    public async Task OwnSoundOfTheFilm_StartsWithThePictureAfterASeek(
+        string filmEncoder,
+        string madeCodec,
+        double samplesPerFrame
+    )
+    {
+        string? ffmpeg = NoMercyFfmpegProbe.ResolveFfmpegPath();
+        string? ffprobe = NoMercyFfmpegProbe.ResolveFfprobePath(ffmpeg);
+        Skip.If(ffmpeg is null || ffprobe is null, "nomercy-ffmpeg is not installed");
+        string film = await MakeFilmWithSoundPlaylistAsync(ffmpeg, filmEncoder);
+        string filmCodec = filmEncoder == "libmp3lame" ? "mp3" : filmEncoder;
+        LiveRunInput picture = FragmentedTargetTests.MakeInput(
+            FragmentedTargetTests.MakeTarget(VideoCodecType.H264, "libx264", "sdr") with
+            {
+                SoundAction = OfferTarget.Copy,
+            },
+            FragmentedTargetTests.WithSound(FragmentedTargetTests.PlainFilm, filmCodec) with
+            {
+                FilePath = film,
+            }
+        ) with
+        {
+            StartPosition = SeekPosition,
+            VideoOnly = true,
+        };
+        LiveRunInput sound = picture with { VideoOnly = false, AudioRenditionOnly = true };
+
+        JToken madePicture = await MakeAndProbeAsync(ffmpeg, ffprobe, picture, "picture");
+        JToken madeSound = await MakeAndProbeAsync(ffmpeg, ffprobe, sound, "sound");
+
+        double pictureStart = ReadStart(madePicture);
+        double soundStart = ReadStart(madeSound);
+        output.WriteLine($"{filmCodec} in .ts: picture {pictureStart}, sound {soundStart}");
+        madeSound.Value<string>("codec_name").Should().Be(madeCodec);
+        pictureStart.Should().BeApproximately(SeekPosition.TotalSeconds, 0.1);
+        soundStart.Should().BeApproximately(pictureStart, samplesPerFrame / SampleRate);
+    }
+
+    [SkippableTheory]
     [InlineData(VideoCodecType.H264, "libx264", "sdr", 1920, 1080, 8000)]
     [InlineData(VideoCodecType.H265, "libx265", "hdr10", 1920, 1080, 8000)]
     [InlineData(VideoCodecType.Av1, "libsvtav1", "hdr10", 1920, 1080, 8000)]

@@ -377,9 +377,24 @@ internal static class LiveFfmpegArgumentBuilder
         AppendSound(args, input, copiesSound);
     }
 
-    // One track as a playlist of its own, always AAC: each player takes that.
-    private static void AppendAudioRendition(List<string> args, LiveRunInput input) =>
-        AppendSound(args, input, copiesSound: false);
+    // One track as a playlist of its own. The film's own sound stays as it is when fMP4
+    // can hold it; every other track becomes AAC, which each player takes.
+    private static void AppendAudioRendition(List<string> args, LiveRunInput input)
+    {
+        AudioStreamInfo? sound = SelectedAudio(input);
+        bool copiesSound =
+            input.Target is { SoundAction: OfferTarget.Copy }
+            && LivePieceFormat.FitsInFragments(sound);
+        AppendSound(args, input, copiesSound);
+        if (!copiesSound)
+            return;
+
+        // Else a copy after a seek starts at the film's own piece, up to seconds too early.
+        args.AddRange(["-copypriorss", "0"]);
+        // AAC in .ts has a header on each frame, which fMP4 does not take.
+        if (string.Equals(sound?.Codec, "aac", StringComparison.OrdinalIgnoreCase))
+            args.AddRange(["-bsf:a", "aac_adtstoasc"]);
+    }
 
     private static void AppendSound(List<string> args, LiveRunInput input, bool copiesSound)
     {

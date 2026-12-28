@@ -402,8 +402,9 @@ public class LiveTranscodeService(
             resolved.File,
             preferredLanguages[0]
         );
+        // Beside an fMP4 picture they lie 1.4 s off, so that sound goes in fMP4 pieces too.
         bool useFileRenditions = plan.Target is { } target
-            ? target.SoundAction == OfferTarget.Copy
+            ? target.SoundAction == OfferTarget.Copy && !LivePieceFormat.Of(target).HasInitPiece
             : fileRenditions.Count > 0;
 
         // A raw source (a lossless remux, disc rip — no pre-encoded renditions) with

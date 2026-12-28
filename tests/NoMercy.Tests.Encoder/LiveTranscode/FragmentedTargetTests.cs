@@ -98,6 +98,36 @@ public class FragmentedTargetTests
     }
 
     [Theory]
+    [InlineData("aac", "copy")]
+    [InlineData("ac3", "copy")]
+    [InlineData("eac3", "copy")]
+    [InlineData("dts", "aac")]
+    [InlineData("truehd", "aac")]
+    public void Build_OwnSoundOfTheFilm_IsCopiedWhenItFitsInFragments(
+        string filmCodec,
+        string soundEncoder
+    )
+    {
+        LiveRunInput input = MakeInput(
+            MakeTarget(VideoCodecType.H265, "libx265", "hdr10") with
+            {
+                SoundAction = OfferTarget.Copy,
+            },
+            WithSound(HdrFilm, "opus", filmCodec)
+        ) with
+        {
+            AudioRenditionOnly = true,
+            AudioStreamIndex = 1,
+        };
+
+        string[] arguments = LiveFfmpegArgumentBuilder.Build(input);
+
+        arguments.Should().ContainInConsecutiveOrder("-map", "0:a:1?");
+        arguments.Should().ContainInConsecutiveOrder("-c:a", soundEncoder);
+        arguments.Contains("-b:a").Should().Be(soundEncoder == "aac");
+    }
+
+    [Theory]
     [InlineData("hls_ts", VideoCodecType.Av1, "libsvtav1")]
     [InlineData("hls_fmp4", VideoCodecType.H265, "hevc_videotoolbox")]
     public void Build_WhatCannotBeMade_IsAnErrorAndNeverAnotherPicture(
