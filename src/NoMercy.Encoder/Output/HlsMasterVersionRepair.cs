@@ -40,7 +40,11 @@ public partial class HlsMasterVersionRepair(IStorage storage)
     [GeneratedRegex("(?<=[:,])BANDWIDTH=[0-9]+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PeakBandwidth();
 
-    [GeneratedRegex(",CODECS=\"[^\"]*\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        ",CODECS=\"(?<list>[^\"]*)\"",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex Codecs();
 
     /// <summary>Returns the same instance when no line changes, so a caller can skip the write.</summary>
