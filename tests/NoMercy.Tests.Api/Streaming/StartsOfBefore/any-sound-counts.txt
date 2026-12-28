@@ -1,0 +1,2 @@
+200
+{"session_id":"","playlist_url":"","quality_id":"","quality_label":"","selected_variant":null,"expires_at":null,"mode":"direct","direct_stream_url":"/share/Film #1 (2020)/Film #1.mkv","direct_play_reason":"File is compatible with client capabilities"}

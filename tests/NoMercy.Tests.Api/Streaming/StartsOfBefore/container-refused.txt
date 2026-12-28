@@ -1,0 +1,29 @@
+{"session_id":"X","playlist_url":"/api/v1/streaming/live/sessions/X/master.m3u8","quality_id":"1080p","quality_label":"1080p","selected_variant":{"codec":"H264","width":1920,"height":1080,"bitrate_kbps":8000},"expires_at":"X","mode":"live","direct_stream_url":null,"direct_play_reason":null}
+-hide_banner -nostats -loglevel error -i /made-up/Film #1 (2020)/Film #1.mkv -map 0:v:0 -c:v copy -an -f hls -hls_time 4 -hls_list_size 0 -start_number 0 -hls_playlist_type event -hls_flags independent_segments+temp_file -hls_segment_filename Xlts-X/seg_%05d.ts Xlts-X/index.m3u8 -progress pipe:1
+-hide_banner -nostats -loglevel error -i /made-up/Film #1 (2020)/Film #1.mkv -vn -map 0:a:0? -c:a aac -b:a 128k -ac 2 -f hls -hls_time 4 -hls_list_size 0 -start_number 0 -hls_playlist_type event -hls_flags independent_segments+temp_file -hls_segment_filename Xlts-X/seg_%05d.ts Xlts-X/index.m3u8 -progress pipe:1
+-hide_banner -nostats -loglevel error -i /made-up/Film #1 (2020)/Film #1.mkv -vn -map 0:a:1? -c:a aac -b:a 128k -ac 2 -f hls -hls_time 4 -hls_list_size 0 -start_number 0 -hls_playlist_type event -hls_flags independent_segments+temp_file -hls_segment_filename Xlts-X/seg_%05d.ts Xlts-X/index.m3u8 -progress pipe:1
+#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-INDEPENDENT-SEGMENTS
+
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",LANGUAGE="eng",NAME="English",AUTOSELECT=YES,DEFAULT=YES,URI="/api/v1/streaming/live/sessions/X/playlist.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",LANGUAGE="jpn",NAME="Japanese",AUTOSELECT=YES,DEFAULT=NO,URI="/api/v1/streaming/live/sessions/X/playlist.m3u8"
+
+#EXT-X-STREAM-INF:BANDWIDTH=8128000,RESOLUTION=1920x1080,VIDEO-RANGE=SDR,AUDIO="audio"
+playlist.m3u8
+#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-TARGETDURATION:4
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXTINF:4.000,
+/api/v1/streaming/live/sessions/X/segment/0/0.ts
+#EXTINF:4.000,
+/api/v1/streaming/live/sessions/X/segment/0/1.ts
+#EXTINF:4.000,
+/api/v1/streaming/live/sessions/X/segment/0/2.ts
+#EXTINF:4.000,
+/api/v1/streaming/live/sessions/X/segment/0/3.ts
+#EXTINF:2.000,
+/api/v1/streaming/live/sessions/X/segment/0/4.ts
+#EXT-X-ENDLIST

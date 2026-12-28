@@ -1,0 +1,2 @@
+503
+{"type":"/docs/errors/service-unavailable","title":"Service Unavailable.","status":503,"detail":"Maximum concurrent live sessions reached","instance":"/api/v1/streaming/live/sessions","traceId":"X"}

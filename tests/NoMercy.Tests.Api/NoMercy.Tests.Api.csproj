@@ -43,5 +43,6 @@
   <ItemGroup>
     <None Include="Nm\fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Media\WatchAnswers\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Streaming\StartsOfBefore\*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
