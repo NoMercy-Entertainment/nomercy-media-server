@@ -43,16 +43,15 @@ internal static class RelatedTitles
             })
             .ToListAsync(ct);
 
-    /// <summary>The stored movies the viewer can play. Adult movies stay out.</summary>
+    /// <summary>The recommended movies the viewer can play. Adult movies stay out.</summary>
     public static async Task<List<TitleCardRow>> OfMovie(
         MediaContext context,
-        RelatedKind related,
         int id,
         string? language,
         CancellationToken ct
     )
     {
-        List<int> stored = await Stored(context, related)
+        List<int> stored = await Relations(context.Recommendations)
             .Where(row => row.MovieFromId == id)
             .OrderBy(row => row.Id)
             .Select(row => row.MediaId)

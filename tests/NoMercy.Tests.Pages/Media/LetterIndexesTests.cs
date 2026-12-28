@@ -1,6 +1,7 @@
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Grids;
+using NoMercy.Rune;
 using Xunit;
 
 namespace NoMercy.Tests.Pages.Media;
@@ -20,12 +21,21 @@ public class LetterIndexesTests
     ) => Assert.Equal(letter, LetterIndexes.LetterOf(sortTitle, title));
 
     [Theory]
-    [InlineData(10, true)]
-    [InlineData(11, false)]
-    public void IsShort_AtTenLettersOrFewer(int count, bool expected) =>
+    [InlineData(Screen.Tablet, 10, true)]
+    [InlineData(Screen.Tablet, 11, false)]
+    [InlineData(Screen.Phone, 10, false)]
+    [InlineData(Screen.Desktop, 2, false)]
+    public void IsLeftOut_OnlyOnATabletWithTenLettersOrFewer(
+        Screen screen,
+        int count,
+        bool expected
+    ) =>
         Assert.Equal(
             expected,
-            LetterIndexes.IsShort([.. Enumerable.Range(0, count).Select(at => at.ToString())])
+            LetterIndexes.IsLeftOut(
+                screen,
+                [.. Enumerable.Range(0, count).Select(at => at.ToString())]
+            )
         );
 
     [Fact]

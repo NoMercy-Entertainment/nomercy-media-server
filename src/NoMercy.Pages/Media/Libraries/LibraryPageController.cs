@@ -48,7 +48,7 @@ public class LibraryPageController(
     {
         IReadOnlyCollection<string> held = await libraries.Letters(libraryId, Aborted);
 
-        if (IsHandScreen && LetterIndexes.IsShort(held))
+        if (LetterIndexes.IsLeftOut(ClientInfo.Device.Screen, held))
             return null;
 
         return LetterIndexes.Of($"/libraries/{libraryId}", held);
@@ -56,7 +56,8 @@ public class LibraryPageController(
 
     private Task<List<TitleCardRow>>? _firstPart;
 
-    private int PartSize => NMGrid.PartSize(ClientInfo.Device.Screen);
+    // A library comes whole: a letter can only jump to a card that is there, and a TV has no next part.
+    private const int PartSize = int.MaxValue;
 
     private Task<List<TitleCardRow>> Part(Ulid libraryId, TitleCursor cursor) =>
         libraries.Titles(libraryId, PartSize, cursor, Aborted);

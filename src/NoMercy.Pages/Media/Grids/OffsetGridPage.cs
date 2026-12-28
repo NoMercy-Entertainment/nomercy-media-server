@@ -86,7 +86,7 @@ public abstract class OffsetGridPage : MediaPage
 
         List<string> held = [.. page.Letters.Distinct()];
 
-        return LetterIndexes.IsShort(held) switch
+        return LetterIndexes.IsLeftOut(ClientInfo.Device.Screen, held) switch
         {
             true => null,
             false => LetterIndexes.OnPage(page.Route, held),

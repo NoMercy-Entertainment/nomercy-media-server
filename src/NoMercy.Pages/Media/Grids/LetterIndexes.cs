@@ -12,6 +12,7 @@
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Grids;
 
@@ -25,7 +26,9 @@ public static class LetterIndexes
     // Today a phone and a tablet hide the bar while this many letters or fewer have a card (Indexer.kt).
     private const int ShortList = 10;
 
-    public static bool IsShort(IReadOnlyCollection<string> held) => held.Count <= ShortList;
+    /// <summary>A phone gets a short bar too: its kit hides it and keeps the room at the edge of the cards, as today.</summary>
+    public static bool IsLeftOut(Screen screen, IReadOnlyCollection<string> held) =>
+        screen == Screen.Tablet && held.Count <= ShortList;
 
     /// <summary>A page with no page per letter: a press jumps to the card, the link names the page.</summary>
     public static NMLetterIndex OnPage(string page, IReadOnlyCollection<string> held) =>

@@ -289,7 +289,7 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
                 .ToListAsync(ct)
         );
 
-    /// <summary>The related titles as today's page lists them: every stored show, but only the movies the viewer can play.</summary>
+    /// <summary>The related titles as today's page lists them: every stored show, the recommended movies the viewer can play, no similar movies.</summary>
     public Task<List<TitleCardRow>> Related(
         RelatedKind related,
         string kind,
@@ -297,10 +297,16 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
         CancellationToken ct
     ) =>
         Read(ct, context =>
-            kind switch
+            (kind, related) switch
             {
-                MediaTypes.TvMediaType => RelatedTitles.OfShow(context, related, id, ct),
-                _ => RelatedTitles.OfMovie(context, related, id, Language, ct),
+                (MediaTypes.TvMediaType, _) => RelatedTitles.OfShow(context, related, id, ct),
+                (_, RelatedKind.Recommendations) => RelatedTitles.OfMovie(
+                    context,
+                    id,
+                    Language,
+                    ct
+                ),
+                _ => Task.FromResult<List<TitleCardRow>>([]),
             }
         );
 

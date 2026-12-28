@@ -79,16 +79,18 @@ public class LibrariesPageSlotTests
         OneLibrary(screen, empty: true);
 
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
+        OneLibraryOf(
+            empty switch
+            {
+                true => NoTitles,
+                false => OneFilmOneShow,
+            },
+            screen
+        );
+
+    private static LibraryPageController OneLibraryOf(BudgetDatabase source, Screen screen) =>
         new(
-            new LibraryQueries(
-                (
-                    empty switch
-                    {
-                        true => NoTitles,
-                        false => OneFilmOneShow,
-                    }
-                ).Viewing()
-            ),
+            new LibraryQueries(source.Viewing()),
             new(Mock.Of<NoMercy.Events.IEventBus>()),
             new TwoLibraries()
         )
@@ -184,12 +186,18 @@ public class LibrariesPageSlotTests
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/F", letters[6].Link);
     }
 
-    // The made-up library has titles under two letters; today a phone hides the bar at ten or fewer.
+    // The made-up library has titles under two letters. A phone's kit hides such a bar and keeps its room.
     [Theory]
-    [InlineData(Screen.Phone)]
-    [InlineData(Screen.Tablet)]
-    public async Task Index_OfAShortLibraryOnAHandScreen_IsLeftOut(Screen screen) =>
-        Assert.Null(await OneLibrary(screen).Index(LibrariesGoldenTests.FilmsId));
+    [InlineData(Screen.Phone, true)]
+    [InlineData(Screen.Tablet, false)]
+    public async Task Index_OfAShortLibrary_IsSentToAPhoneAndNotToATablet(
+        Screen screen,
+        bool sent
+    ) =>
+        Assert.Equal(
+            sent,
+            await OneLibrary(screen).Index(LibrariesGoldenTests.FilmsId) is not null
+        );
 
     [Theory]
     [InlineData(Screen.Phone, true)]
@@ -436,27 +444,23 @@ public class LibrariesPageSlotTests
     public async Task Grid_OfAnEmptyLibrary_IsEmpty() =>
         Assert.Null(await OneLibrary(Screen.Phone, empty: true).Grid(LibrariesGoldenTests.FilmsId));
 
-    // One part holds the kit grid's part size; a full part names where the next one starts.
     [Fact]
-    public async Task Grid_ALibraryBiggerThanOnePart_ContinuesAfterTheMark()
+    public async Task Grid_OfABigLibrary_ComesWhole()
     {
-        int partSize = NMGrid.PartSize(Screen.Desktop);
-        using BudgetDatabase big = new(movies: partSize, shows: 1);
-        LibraryPageController page = new(
-            new LibraryQueries(big.Viewing()),
-            new(Mock.Of<NoMercy.Events.IEventBus>()),
-            new TwoLibraries()
-        )
-        {
-            ControllerContext = ContextFor(Screen.Desktop),
-        };
+        NMGrid? grid = await OneLibraryOf(BigLibrary, Screen.Desktop)
+            .Grid(LibrariesGoldenTests.FilmsId);
 
-        NMGrid first = Assert.IsType<NMGrid>(await page.Grid(LibrariesGoldenTests.FilmsId));
-        NMGrid? next = await page.Grid(LibrariesGoldenTests.FilmsId, ((IHasNext)first).After);
+        Assert.Equal(501, grid?.Items.Count);
+        Assert.Null(((IHasNext)grid!).After);
+    }
 
-        Assert.Equal(partSize, first.Items.Count);
-        Assert.Equal("Show 0001", Assert.IsType<NMCard>(Assert.Single(next!.Items).Props).Title);
-        Assert.Null(((IHasNext)next).After);
+    [Fact]
+    public async Task Letters_OfABigLibraryOnATv_HoldEveryTitle()
+    {
+        IEnumerable<NMCarousel> rows = await OneLibraryOf(BigLibrary, Screen.Tv)
+            .Letters(LibrariesGoldenTests.FilmsId);
+
+        Assert.Equal(501, rows.Sum(row => row.Items.Count));
     }
 
     // Today's letter route is a grid of the titles of one letter, by title.

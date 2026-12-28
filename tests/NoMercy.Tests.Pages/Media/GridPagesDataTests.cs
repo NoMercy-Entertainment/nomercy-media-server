@@ -17,6 +17,7 @@ using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Grids;
@@ -84,7 +85,9 @@ public class GridPagesDataTests
         Assert.Equal("library.base.no_titles_yet", empty?.Title?.Key);
         Assert.Null(empty?.Message);
         Assert.Equal(GenresPageController.NoIcon, empty?.Icon);
-        Assert.Null(await bare.LetterBar());
+        NMLetterIndex? bar = await bare.LetterBar();
+        List<LetterEntry> letters = Assert.IsType<List<LetterEntry>>(bar?.Letters);
+        Assert.DoesNotContain(letters, letter => letter.Enabled is true);
     }
 
     [Fact]
