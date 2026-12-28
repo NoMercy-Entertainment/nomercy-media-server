@@ -17,6 +17,7 @@ using NoMercy.Api.Hubs;
 using NoMercy.Api.Plugins;
 using NoMercy.Api.Security;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.Video;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.Authorization.LiveIngest;
@@ -677,6 +678,8 @@ public static partial class ServiceConfiguration
         // (validate), so its state must outlive any request scope.
         services.AddSingleton<ILiveIngestKeyStore, LiveIngestKeyStore>();
         services.AddScoped<ILiveTranscodeService, LiveTranscodeService>();
+        services.AddScoped<LibraryFileLocator>();
+        services.AddScoped<PlaybackOfferService>();
         // Singleton: it remembers each live session's start across requests so
         // the end entry, written when any teardown path fires, can match it.
         services.AddSingleton<ILiveSessionActivity, LiveSessionActivityRecorder>();

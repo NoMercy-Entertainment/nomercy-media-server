@@ -33,6 +33,12 @@ public interface IVideoFileRepository
         CancellationToken ct = default
     );
 
+    /// <summary>These files and the other playable files of their movies and episodes, with metadata, the newest first.</summary>
+    Task<List<VideoFile>> ListItemFilesAsync(
+        IReadOnlyCollection<Ulid> ids,
+        CancellationToken ct = default
+    );
+
     /// <summary>Whether <paramref name="folderId"/> is a library folder row.</summary>
     Task<bool> IsLibraryFolderAsync(Ulid folderId, CancellationToken ct = default);
 

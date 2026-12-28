@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Middleware;
+using NoMercy.Api.Services.Video;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
@@ -63,6 +64,8 @@ public class LiveTranscodeService(
         mediaAnalyzer,
         Path.Combine(AppFiles.CachePath, "analysis")
     );
+
+    private LibraryFileLocator FileLocator => new(storage, servedFolders, storageFactory);
 
     public IReadOnlyList<LiveSessionDto> ListSessions(Guid userId, bool includeAll)
     {
@@ -172,7 +175,10 @@ public class LiveTranscodeService(
             videoFileId,
             ct
         );
-        if (masterKbps is { } lightest && (maxKbps is null || (lightest > 0 && lightest <= maxKbps)))
+        if (
+            masterKbps is { } lightest
+            && (maxKbps is null || (lightest > 0 && lightest <= maxKbps))
+        )
             return DirectPlayResult(
                 videoFileId,
                 resolved.File,
@@ -385,7 +391,7 @@ public class LiveTranscodeService(
         if (!file.Filename.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        (IStorage masterStorage, string masterPath) = ResolveMasterStorage(file);
+        (IStorage masterStorage, string masterPath) = FileLocator.Locate(file);
         if (string.IsNullOrEmpty(masterPath))
             return null;
 
@@ -415,24 +421,6 @@ public class LiveTranscodeService(
                 Decide(variant, clientCaps, videoFileId).Action == PlaybackAction.DirectPlay
             )
             .Min(variant => (long?)variant.OverallBitRateKbps);
-    }
-
-    // A library file's HostFolder is a driver-scope key, not a path the plain local
-    // storage can open; read through the folder's own driver, as the static serve does.
-    private (IStorage Storage, string Path) ResolveMasterStorage(VideoFile file)
-    {
-        if (
-            servedFolders is not null
-            && storageFactory is not null
-            && Ulid.TryParse(file.Share, out Ulid folderId)
-            && servedFolders.TryGet(folderId, out FolderRef folderRef)
-        )
-            return (
-                storageFactory.For(folderId, folderRef.DriverId, folderRef.SubPath),
-                $"{file.Folder}{file.Filename}".TrimStart('/')
-            );
-
-        return (storage, storage.CombinePath(file.HostFolder, file.Filename));
     }
 
     // Above this a reported link speed is treated as a client bug, not a limit.
@@ -538,14 +526,15 @@ public class LiveTranscodeService(
                 speedIndexProvider.Current,
                 budget
             );
-            LiveQuality? fit = available.Length == 0
-                ? null
-                : qualitySelector.SelectForBandwidth(
-                    available,
-                    (int)Math.Floor(limitKbps),
-                    1.0,
-                    available[0]
-                );
+            LiveQuality? fit =
+                available.Length == 0
+                    ? null
+                    : qualitySelector.SelectForBandwidth(
+                        available,
+                        (int)Math.Floor(limitKbps),
+                        1.0,
+                        available[0]
+                    );
 
             // The lightest rung comes back when none fits; it still beats a heavier file.
             if (fit is not null && fit.BitrateKbps < fileKbps)

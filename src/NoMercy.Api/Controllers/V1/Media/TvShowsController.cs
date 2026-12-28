@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
+using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
@@ -44,6 +45,7 @@ public class TvShowsController(
     ITvShowMetadataProvider tvShowMetadataProvider,
     IEventBus eventBus,
     IMediaTypeClassifier mediaTypeClassifier,
+    PlaybackOfferService offerService,
     ILogger<TvShowsController> logger
 ) : BaseController
 {
@@ -166,6 +168,7 @@ public class TvShowsController(
         [
             .. episodes.Concat(extras).Where(episode => episode.Id != 0),
         ];
+        await offerService.AddOffersAsync(result, ct);
 
         return Ok(result);
     }

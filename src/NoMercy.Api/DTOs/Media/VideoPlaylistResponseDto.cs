@@ -15,6 +15,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Encoder.LiveTranscode.Offers;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
@@ -116,6 +117,10 @@ public class VideoPlaylistResponseDto
     [JsonProperty("episode_id")]
     public int? EpisodeId { get; set; }
 
+    /// <summary>What the player can choose from. Only a /watch answer has it; the hubs send items without it.</summary>
+    [JsonProperty("offer", NullValueHandling = NullValueHandling.Ignore)]
+    public PlaybackOffer? Offer { get; set; }
+
     public VideoPlaylistResponseDto() { }
 
     /// <summary>
@@ -161,8 +166,6 @@ public class VideoPlaylistResponseDto
         if (episode.Tv is null)
             throw new InvalidOperationException($"Episode {episode.Id} has no parent show.");
 
-        string baseFolder = $"/{videoFile.Share}{videoFile.Folder}".EncodePath();
-
         string? logo = episode
             .Tv.Images.OrderByDescending(image => image.VoteAverage)
             .FirstOrDefault(image => image.Type == "logo")
@@ -177,7 +180,6 @@ public class VideoPlaylistResponseDto
             ? $"{tvTitle} %S{episode.SeasonNumber} %E{episode.EpisodeNumber} - {title}"
             : title;
 
-        Subs subs = Subtitles(videoFile);
         Id = episode.Id;
         Title = specialTitle;
         Description = overview;
@@ -195,7 +197,7 @@ public class VideoPlaylistResponseDto
         Image = episode.Still;
         Logo = logo;
         ColorPalette = episode.Tv.ColorPalette;
-        ApplyVideoFile(videoFile, baseFolder, subs);
+        ApplyVideoFile(videoFile);
         Season = index is not null ? 0 : episode.SeasonNumber;
         Episode = index ?? episode.EpisodeNumber;
         SeasonName = episode.Season.Title;
@@ -259,12 +261,10 @@ public class VideoPlaylistResponseDto
             .Images.OrderByDescending(image => image.VoteAverage)
             .FirstOrDefault(image => image.Type == "logo")
             ?.FilePath;
-        string baseFolder = $"/{videoFile.Share}{videoFile.Folder}".EncodePath();
 
         string title = movie.Translations.FirstOrDefault()?.Title ?? movie.Title;
         string? overview = movie.Translations.FirstOrDefault()?.Overview ?? movie.Overview;
 
-        Subs subs = Subtitles(videoFile);
         Id = movie.Id;
         Title = title;
         Description = overview;
@@ -281,7 +281,7 @@ public class VideoPlaylistResponseDto
         Image = movie.Backdrop;
         Logo = logo;
         ColorPalette = movie.ColorPalette;
-        ApplyVideoFile(videoFile, baseFolder, subs);
+        ApplyVideoFile(videoFile);
         ContentRating = movie
             .CertificationMovies.Where(certificationMovie =>
                 RatingClass.IsShownIn(certificationMovie.Certification, country)
@@ -298,8 +298,9 @@ public class VideoPlaylistResponseDto
     }
 
     /// <summary>What playing the file needs: its sources, tracks, metadata and the viewer's progress.</summary>
-    private void ApplyVideoFile(VideoFile videoFile, string baseFolder, Subs subs)
+    private void ApplyVideoFile(VideoFile videoFile)
     {
+        string baseFolder = MakeFolderUrl(videoFile);
         UserData? userData = videoFile.UserData.FirstOrDefault();
         Progress = userData?.LastPlayedDate is not null
             ? new ProgressDto
@@ -308,12 +309,12 @@ public class VideoPlaylistResponseDto
                 Date = DateTime.Parse(userData.LastPlayedDate),
             }
             : null;
-        File = $"{baseFolder}{videoFile.Filename.EncodePath()}";
+        File = MakeFileUrl(videoFile);
         Sources =
         [
             new()
             {
-                Src = $"{baseFolder}{videoFile.Filename.EncodePath()}",
+                Src = File,
                 Type = videoFile.Filename.Contains(".mp4") ? "video/mp4" : "application/x-mpegURL",
                 Languages =
                     JsonConvert
@@ -324,6 +325,36 @@ public class VideoPlaylistResponseDto
             },
         ];
 
+        Tracks = ListTracks(videoFile);
+        Chapters = videoFile.Metadata?.Chapters ?? [];
+        Fonts =
+            videoFile
+                .Metadata?.Fonts?.Select(font => new IFont
+                {
+                    FileName = $"{baseFolder}{font.FileName.EncodePath()}",
+                    FileHash = font.FileHash,
+                    FileSize = font.FileSize,
+                })
+                .ToList()
+            ?? [];
+
+        Audio = videoFile.Metadata?.Audio ?? [];
+        Captions = videoFile.Metadata?.Subtitles ?? [];
+        Qualities = videoFile.Metadata?.Video ?? [];
+    }
+
+    /// <summary>The path a client plays the file from.</summary>
+    internal static string MakeFileUrl(VideoFile videoFile) =>
+        $"{MakeFolderUrl(videoFile)}{videoFile.Filename.EncodePath()}";
+
+    private static string MakeFolderUrl(VideoFile videoFile) =>
+        $"/{videoFile.Share}{videoFile.Folder}".EncodePath();
+
+    /// <summary>The subtitles, chapters, fonts and previews of a file.</summary>
+    internal static List<VideoTrack> ListTracks(VideoFile videoFile)
+    {
+        string baseFolder = MakeFolderUrl(videoFile);
+        Subs subs = Subtitles(videoFile);
         List<VideoTrack> fontsTrack = videoFile.Metadata?.Fonts is { Count: > 0 }
             ? [new() { File = $"{baseFolder}/fonts.json", Kind = "fonts" }]
             : [];
@@ -340,7 +371,7 @@ public class VideoPlaylistResponseDto
             ]
             : [];
 
-        Tracks = NormalizePreviewTracks(
+        return NormalizePreviewTracks(
             videoFile
                 .Tracks.Select(t => new VideoTrack
                 {
@@ -357,22 +388,6 @@ public class VideoPlaylistResponseDto
             videoFile.Metadata,
             baseFolder
         );
-
-        Chapters = videoFile.Metadata?.Chapters ?? [];
-        Fonts =
-            videoFile
-                .Metadata?.Fonts?.Select(font => new IFont
-                {
-                    FileName = $"{baseFolder}{font.FileName.EncodePath()}",
-                    FileHash = font.FileHash,
-                    FileSize = font.FileSize,
-                })
-                .ToList()
-            ?? [];
-
-        Audio = videoFile.Metadata?.Audio ?? [];
-        Captions = videoFile.Metadata?.Subtitles ?? [];
-        Qualities = videoFile.Metadata?.Video ?? [];
     }
 
     private record Subs
