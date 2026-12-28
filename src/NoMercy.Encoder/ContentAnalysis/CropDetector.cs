@@ -61,8 +61,11 @@ public partial class CropDetector(
     // stream-copy. HDR sources therefore need a higher limit. Measured on a
     // real 2160p HDR10 source: limit=24 → crop=3840:2160:0:0 (wrong),
     // limit=128 → crop=3616:1608:224:276 (the actual scope frame).
-    private const int SdrCropDetectLimit = 24;
-    private const int HdrCropDetectLimit = 128;
+    //
+    // A share of the range, never a plain code value: ffmpeg scales a share to the
+    // bit depth, and black is 16 in 8-bit video but 64 in 10-bit.
+    private const string SdrCropDetectLimit = "24/255";
+    private const string HdrCropDetectLimit = "128/1023";
 
     private static string CropDetectFilter(bool sourceIsHdr) =>
         $"cropdetect=limit={(sourceIsHdr switch { true => HdrCropDetectLimit, false => SdrCropDetectLimit })}:round=4:reset=0";

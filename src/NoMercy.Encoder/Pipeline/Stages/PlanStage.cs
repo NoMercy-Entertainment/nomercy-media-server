@@ -63,6 +63,10 @@ public class PlanStage(
     // cropping disables stream-copy on every rung it touches.
     private const int CropBarThresholdPx = 100;
 
+    // A smaller picture gets a smaller threshold: 100 of 480 lines is a fifth of it.
+    private static int CropBarThreshold(int length, int fullHdLength) =>
+        Math.Min(CropBarThresholdPx, CropBarThresholdPx * length / fullHdLength);
+
     // Stateless — the resolver holds no configuration, so PlanStage owns one
     // instance rather than threading it through DI like the interface-backed
     // dependencies above (matches how PlanStageHelpers / PlanStageDisambiguation
@@ -779,12 +783,14 @@ public class PlanStage(
             // be removed even at the cost of the copy.
             int barsHorizontal = sourceStream.Width - crop.Width;
             int barsVertical = sourceStream.Height - crop.Height;
+            int thresholdHorizontal = CropBarThreshold(sourceStream.Width, fullHdLength: 1920);
+            int thresholdVertical = CropBarThreshold(sourceStream.Height, fullHdLength: 1080);
 
-            if (barsHorizontal <= CropBarThresholdPx && barsVertical <= CropBarThresholdPx)
+            if (barsHorizontal <= thresholdHorizontal && barsVertical <= thresholdVertical)
             {
                 logger.LogInformation(
                     "[{CorrelationId}] Crop detected ({W}x{H}+{X}+{Y}) but bars "
-                        + "({BarsH}px h / {BarsV}px v) are within the {Threshold}px tolerance "
+                        + "({BarsH}px h / {BarsV}px v) are within {ThresholdH}px h / {ThresholdV}px v "
                         + "— leaving frame uncropped so copyable rungs stay copyable.",
                     correlationId,
                     crop.Width,
@@ -793,18 +799,20 @@ public class PlanStage(
                     crop.Y,
                     barsHorizontal,
                     barsVertical,
-                    CropBarThresholdPx
+                    thresholdHorizontal,
+                    thresholdVertical
                 );
                 return null;
             }
 
             logger.LogInformation(
                 "[{CorrelationId}] Crop forced: bars {BarsH}px h / {BarsV}px v exceed "
-                    + "{Threshold}px → {W}x{H}+{X}+{Y}. Re-encode required (stream-copy cannot crop).",
+                    + "{ThresholdH}px h / {ThresholdV}px v → {W}x{H}+{X}+{Y}. Re-encode required (stream-copy cannot crop).",
                 correlationId,
                 barsHorizontal,
                 barsVertical,
-                CropBarThresholdPx,
+                thresholdHorizontal,
+                thresholdVertical,
                 crop.Width,
                 crop.Height,
                 crop.X,
