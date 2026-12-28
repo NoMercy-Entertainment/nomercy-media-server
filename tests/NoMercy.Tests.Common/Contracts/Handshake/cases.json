@@ -607,6 +607,18 @@
       }
     },
     {
+      "name": "The processor is busy with other work: the 1080p version goes first, and the reason is not heat",
+      "device": "chrome_desktop",
+      "offer": "av1_1080p_and_1440p",
+      "now": [{ "reason": "device_busy", "property": "load", "source": 2560, "device": 1920 }],
+      "expect": {
+        "ranked": ["v:av1-1080", "v:av1-1440"],
+        "action": "direct",
+        "id": "v:av1-1080",
+        "verdicts": { "v:av1-1440": { "video_decoder": { "answer": "no", "reason": "device_busy", "scope": "property", "lasts": "now", "property": "load", "source": 2560, "device": 1920 } } }
+      }
+    },
+    {
       "name": "Power saving on a laptop: the 1080p version goes before the 1440p version",
       "device": "chrome_desktop",
       "offer": "av1_1080p_and_1440p",

@@ -33,7 +33,7 @@
     },
     "now_code": {
       "description": "Restrictions that come and go. Never remembered.",
-      "enum": ["device_hot", "power_saving", "low_memory", "decoders_in_use", "screen_hdcp_missing", "turned_off_by_user", "output_in_use", "line_too_slow"]
+      "enum": ["device_hot", "device_busy", "power_saving", "low_memory", "decoders_in_use", "screen_hdcp_missing", "turned_off_by_user", "output_in_use", "line_too_slow"]
     },
     "codec_code": { "enum": ["video_codec_missing", "sound_codec_missing"] },
     "property_code": {
