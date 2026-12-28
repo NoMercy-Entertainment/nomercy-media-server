@@ -29,11 +29,15 @@ public class HardwareBenchmarkController(IHardwareBenchmark benchmark) : BaseCon
     public IActionResult GetCachedIndex()
     {
         SpeedIndex index = benchmark.GetCachedIndex();
+        // The dashboard shows one row per encoder and size, without a bit depth.
+        IEnumerable<KeyValuePair<SpeedKey, SpeedMeasurement>> shown = index.Measurements.Where(
+            measurement => measurement.Key.BitDepth == SpeedIndex.PlainBitDepth
+        );
         BenchmarkProgress? progress = benchmark.CurrentProgress;
         return Ok(
             new
             {
-                measurements = index.Measurements.Select(kvp => new
+                measurements = shown.Select(kvp => new
                 {
                     codec = kvp.Key.Codec.ToString(),
                     encoder = kvp.Key.Encoder,

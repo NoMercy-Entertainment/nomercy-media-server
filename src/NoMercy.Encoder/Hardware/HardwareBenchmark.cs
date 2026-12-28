@@ -16,6 +16,7 @@ using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Execution;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Progress;
+using NoMercy.Encoder.Startup;
 using NoMercy.NmSystem.Lifecycle;
 
 namespace NoMercy.Encoder.Hardware;
@@ -40,7 +41,8 @@ public class HardwareBenchmark(
     EncoderOptions options,
     ILogger<HardwareBenchmark> logger,
     IAnalysisProgressObserver? progress = null,
-    IResourceMonitor? resourceMonitor = null
+    IResourceMonitor? resourceMonitor = null,
+    IEncoderActivityProbe? activityProbe = null
 ) : IHardwareBenchmark
 {
     // Standard benchmark tiers for every target.
@@ -112,6 +114,10 @@ public class HardwareBenchmark(
     private const int FastEncoderMaxFrames = 300;
     private const int SlowEncoderMaxFrames = 60;
 
+    // Half a probe: the 8-bit one of the same size already ran, and a run must stay short.
+    private const double TenBitSourceSeconds = 5.0;
+    private const int TenBitMaxFrames = 150;
+
     // Recalibrate once a month by default. Hardware / driver updates can
     // change real throughput noticeably.
     private static readonly TimeSpan RecalibrationInterval = TimeSpan.FromDays(30);
@@ -131,8 +137,9 @@ public class HardwareBenchmark(
     ///       length (300/60 frames over 10s/2s source). Existing v1 caches
     ///       are CPU-only and noisy; force a recalibration so the speed
     ///       index reflects real-world throughput.
+    ///   3 — HEVC and AV1 are measured in 10-bit too.
     /// </summary>
-    public const int BenchmarkSchemaVersion = 2;
+    public const int BenchmarkSchemaVersion = 3;
 
     private SpeedIndex _cache = new(new());
 
@@ -195,7 +202,17 @@ public class HardwareBenchmark(
         return DateTime.UtcNow - lastCalibrated.Value > RecalibrationInterval;
     }
 
-    public async Task<SpeedIndex> CalibrateAsync(CancellationToken ct)
+    public bool HasSkippedSizes => GetCachedIndex().Skipped.Count > 0;
+
+    public Task<SpeedIndex> CalibrateAsync(CancellationToken ct) => RunAsync(ListProbes, ct);
+
+    public Task<SpeedIndex> MeasureSkippedAsync(CancellationToken ct) =>
+        RunAsync(ListSkippedProbes, ct);
+
+    private async Task<SpeedIndex> RunAsync(
+        Func<List<(CalibrationTarget Target, int Width, int Height)>> listProbes,
+        CancellationToken ct
+    )
     {
         Interlocked.Increment(ref _activeCalls);
         try
@@ -204,7 +221,7 @@ public class HardwareBenchmark(
             try
             {
                 _progress = new(0, 0, 0, "starting", DateTime.UtcNow);
-                return await CalibrateInternalAsync(ct).ConfigureAwait(false);
+                return await MeasureAllAsync(listProbes(), ct).ConfigureAwait(false);
             }
             finally
             {
@@ -217,7 +234,39 @@ public class HardwareBenchmark(
         }
     }
 
-    private async Task<SpeedIndex> CalibrateInternalAsync(CancellationToken ct)
+    private List<(CalibrationTarget Target, int Width, int Height)> ListProbes()
+    {
+        List<(CalibrationTarget Target, int Width, int Height)> probes = [];
+        foreach (CalibrationTarget candidate in SelectCandidates())
+        {
+            foreach ((int width, int height) in TiersForTarget(candidate))
+            {
+                probes.Add((candidate, width, height));
+                if (IsLiveTenBitEncoder(candidate))
+                    probes.Add(
+                        (candidate with { BitDepth = SpeedIndex.TenBitDepth }, width, height)
+                    );
+            }
+        }
+        return probes;
+    }
+
+    private List<(CalibrationTarget Target, int Width, int Height)> ListSkippedProbes()
+    {
+        IReadOnlyList<SpeedKey> skipped = GetCachedIndex().Skipped;
+        return
+        [
+            .. ListProbes().Where(probe => skipped.Contains(MakeKey(probe.Target, probe.Width))),
+        ];
+    }
+
+    private static SpeedKey MakeKey(CalibrationTarget target, int width) =>
+        new(target.Codec, target.Encoder.FfmpegName, width, target.Device?.Name, target.BitDepth);
+
+    private async Task<SpeedIndex> MeasureAllAsync(
+        List<(CalibrationTarget Target, int Width, int Height)> probes,
+        CancellationToken ct
+    )
     {
         // Seed the live results dict with whatever's in the cache so probes
         // that fail this run don't make existing rows disappear from the
@@ -225,30 +274,33 @@ public class HardwareBenchmark(
         // matching key; failed probes leave the previous reading in place
         // until the next full run.
         Dictionary<SpeedKey, SpeedMeasurement> results = new(GetCachedIndex().Measurements);
+        List<SpeedKey> skipped = [];
 
         IAnalysisProgressObserver observer = progress ?? NullAnalysisProgressObserver.Instance;
         string jobId = Guid.NewGuid().ToString("N");
 
-        // Enumerate all (target, tier) pairs once upfront so we can compute
-        // percent-complete as each probe finishes.
-        List<(CalibrationTarget Target, int Width, int Height)> allWork = [];
-        foreach (CalibrationTarget candidate in SelectCandidates())
-        {
-            foreach ((int w, int h) in TiersForTarget(candidate))
-                allWork.Add((candidate, w, h));
-        }
-
-        int total = allWork.Count;
+        int total = probes.Count;
         int completed = 0;
 
         observer.Report(jobId, "benchmark", 0, "starting");
 
-        foreach ((CalibrationTarget target, int tierWidth, int tierHeight) in allWork)
+        foreach ((CalibrationTarget target, int tierWidth, int tierHeight) in probes)
         {
             ct.ThrowIfCancellationRequested();
 
             try
             {
+                SpeedKey key = MakeKey(target, tierWidth);
+                if (IsTooSlowForTenBit(key, results))
+                {
+                    results.Remove(key);
+                    continue;
+                }
+                if (key.BitDepth == SpeedIndex.TenBitDepth && activityProbe is { IsBusy: true })
+                {
+                    skipped.Add(key);
+                    continue;
+                }
                 if (ShouldSkipForMemory(target, tierWidth, tierHeight))
                     continue;
 
@@ -265,12 +317,6 @@ public class HardwareBenchmark(
                 if (measured is null)
                     continue;
 
-                SpeedKey key = new(
-                    target.Codec,
-                    target.Encoder.FfmpegName,
-                    tierWidth,
-                    target.Device?.Name
-                );
                 results[key] = measured;
 
                 // Publish the partial index immediately so the dashboard's
@@ -278,14 +324,18 @@ public class HardwareBenchmark(
                 // its next refetch interval. Without this, _cache only
                 // updates after the entire ~10 min run completes and the
                 // user watches a stale table for the whole benchmark.
-                _cache = new(new(results));
+                _cache = _cache with
+                {
+                    Measurements = new(results),
+                };
 
                 logger.LogInformation(
-                    "Benchmarked {Encoder}{DeviceTag} @ {W}x{H}: {Fps:F1} fps ({Speed:F2}x)",
+                    "Benchmarked {Encoder}{DeviceTag} @ {W}x{H} in {BitDepth}-bit: {Fps:F1} fps ({Speed:F2}x)",
                     target.Encoder.FfmpegName,
                     target.Device is null ? " (CPU)" : $" on {target.Device.Name}",
                     tierWidth,
                     tierHeight,
+                    target.BitDepth,
                     measured.Fps,
                     measured.SpeedMultiplier
                 );
@@ -309,7 +359,8 @@ public class HardwareBenchmark(
             {
                 completed++;
                 double pct = total > 0 ? (double)completed / total * 100.0 : 100.0;
-                string stage = $"{target.Encoder.FfmpegName} {tierWidth}x{tierHeight}";
+                string stage =
+                    $"{target.Encoder.FfmpegName} {tierWidth}x{tierHeight} {target.BitDepth}-bit";
                 observer.Report(jobId, "benchmark", pct, stage);
                 _progress = new(pct, completed, total, stage, DateTime.UtcNow);
             }
@@ -318,10 +369,30 @@ public class HardwareBenchmark(
         observer.Report(jobId, "benchmark", 100, "done");
         _progress = new(100, completed, total, "done", DateTime.UtcNow);
 
-        SpeedIndex index = new(results);
+        SpeedIndex index = new(results) { Skipped = skipped };
         store.Save(index);
         _cache = index;
         return index;
+    }
+
+    // Only what the live transcode makes in 10-bit; it never picks a slow encoder.
+    private static bool IsLiveTenBitEncoder(CalibrationTarget target) =>
+        target.Codec is VideoCodecType.H265 or VideoCodecType.Av1
+        && target.Encoder.PixelFormat10Bit.Length > 0
+        && !SlowSoftwareEncoders.Contains(target.Encoder.FfmpegName);
+
+    // 10-bit is not faster than 8-bit, so a size that is too slow in 8-bit needs no probe.
+    private static bool IsTooSlowForTenBit(
+        SpeedKey key,
+        Dictionary<SpeedKey, SpeedMeasurement> measurements
+    )
+    {
+        if (key.BitDepth != SpeedIndex.TenBitDepth)
+            return false;
+
+        SpeedKey plain = key with { BitDepth = SpeedIndex.PlainBitDepth };
+        double plainSpeed = measurements.GetValueOrDefault(plain)?.SpeedMultiplier ?? 0;
+        return plainSpeed < SpeedIndex.RealtimeSpeed;
     }
 
     /// <summary>
@@ -388,8 +459,13 @@ public class HardwareBenchmark(
     /// librav1e) get a 2-sec source capped at 60 frames so a single tier
     /// doesn't block the entire calibration for multiple minutes.
     /// </summary>
-    internal static (double SourceSeconds, int MaxFrames) CalibrationProfile(EncoderInfo encoder)
+    internal static (double SourceSeconds, int MaxFrames) CalibrationProfile(
+        EncoderInfo encoder,
+        int bitDepth = SpeedIndex.PlainBitDepth
+    )
     {
+        if (bitDepth == SpeedIndex.TenBitDepth)
+            return (TenBitSourceSeconds, TenBitMaxFrames);
         if (SlowSoftwareEncoders.Contains(encoder.FfmpegName))
             return (SlowEncoderSourceSeconds, SlowEncoderMaxFrames);
         return (FastEncoderSourceSeconds, FastEncoderMaxFrames);
@@ -545,5 +621,6 @@ public record CalibrationTarget(
     VideoCodecType Codec,
     EncoderInfo Encoder,
     GpuDevice? Device,
-    int VendorIndex
+    int VendorIndex,
+    int BitDepth = SpeedIndex.PlainBitDepth
 );

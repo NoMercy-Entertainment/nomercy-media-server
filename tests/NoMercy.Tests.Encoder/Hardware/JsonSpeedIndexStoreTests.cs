@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Newtonsoft.Json.Linq;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Hardware;
@@ -108,11 +109,7 @@ public class JsonSpeedIndexStoreTests : IDisposable
                     8.0,
                     measuredAt
                 ),
-                [new(VideoCodecType.H265, "libx265", 1280, null)] = new(
-                    60.0,
-                    2.0,
-                    measuredAt
-                ),
+                [new(VideoCodecType.H265, "libx265", 1280, null)] = new(60.0, 2.0, measuredAt),
             }
         );
 
@@ -137,6 +134,53 @@ public class JsonSpeedIndexStoreTests : IDisposable
         // the same UTC second.
         fresh.LastCalibratedAt.Should().NotBeNull();
         fresh.LoadedSchemaVersion.Should().Be(HardwareBenchmark.BenchmarkSchemaVersion);
+    }
+
+    [Fact]
+    public void Save_BothBitDepths_KeepsThemApartAndEndsWithEightBitForAnOlderServer()
+    {
+        string cache = Path.Combine(_tempDir, "depths.json");
+        SpeedKey plain = new(VideoCodecType.H265, "libx265", 1280, null);
+        SpeedKey tenBit = plain with { BitDepth = 10 };
+        SpeedIndex measured = new(
+            new() { [plain] = new(60, 2, default), [tenBit] = new(45, 1.5, default) }
+        )
+        {
+            Skipped = [tenBit with { Width = 3840 }],
+        };
+
+        BuildStore(cache).Save(measured);
+
+        SpeedIndex? loaded = BuildStore(cache).Load();
+        loaded!.Skipped.Should().Equal(tenBit with { Width = 3840 });
+        loaded!.Measurements[plain].Fps.Should().Be(60);
+        loaded.Measurements[tenBit].Fps.Should().Be(45);
+        // An older server reads no bit depth, and there the last entry of a size wins.
+        JObject
+            .Parse(File.ReadAllText(cache))["Entries"]
+            ?.Last?.Value<double>("Fps")
+            .Should()
+            .Be(60);
+    }
+
+    [Fact]
+    public void Load_FileOfAnOlderServer_ReadsItsEntriesAsEightBit()
+    {
+        string cache = Path.Combine(_tempDir, "version-2.json");
+        File.WriteAllText(
+            cache,
+            """
+            {
+              "CalibratedAt": "2026-05-22T12:00:00Z", "SchemaVersion": 2,
+              "Entries": [{"Codec": 1, "Encoder": "libx265", "Width": 1280, "DeviceName": null,
+                           "Fps": 60.0, "SpeedMultiplier": 2.0, "MeasuredAt": "2026-05-22T12:00:00Z"}]
+            }
+            """
+        );
+
+        SpeedIndex? loaded = BuildStore(cache).Load();
+
+        loaded!.Measurements.Keys.Should().ContainSingle().Which.BitDepth.Should().Be(8);
     }
 
     [Fact]

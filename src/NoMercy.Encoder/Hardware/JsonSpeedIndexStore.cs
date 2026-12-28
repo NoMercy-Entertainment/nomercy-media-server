@@ -52,11 +52,14 @@ public class JsonSpeedIndexStore(
             Dictionary<SpeedKey, SpeedMeasurement> map = new();
             foreach (SpeedEntryDto entry in dto.Entries)
             {
-                map[new(entry.Codec, entry.Encoder, entry.Width, entry.DeviceName)] = new(
-                    entry.Fps,
-                    entry.SpeedMultiplier,
-                    entry.MeasuredAt
+                SpeedKey key = new(
+                    entry.Codec,
+                    entry.Encoder,
+                    entry.Width,
+                    entry.DeviceName,
+                    entry.BitDepth ?? SpeedIndex.PlainBitDepth
                 );
+                map[key] = new(entry.Fps, entry.SpeedMultiplier, entry.MeasuredAt);
             }
 
             _lastCalibratedAt = dto.CalibratedAt;
@@ -65,7 +68,7 @@ public class JsonSpeedIndexStore(
             // and trip the version-mismatch invalidation in
             // HardwareBenchmark.NeedsRecalibration on the next boot.
             _loadedSchemaVersion = dto.SchemaVersion;
-            return new(map);
+            return new(map) { Skipped = dto.Skipped ?? [] };
         }
         catch (Exception ex)
         {
@@ -95,17 +98,21 @@ public class JsonSpeedIndexStore(
             SpeedIndexDto dto = new(
                 CalibratedAt: now,
                 SchemaVersion: HardwareBenchmark.BenchmarkSchemaVersion,
+                // 8-bit last: an older server reads no bit depth and keeps the last entry of a size.
                 Entries: index
-                    .Measurements.Select(kvp => new SpeedEntryDto(
+                    .Measurements.OrderByDescending(measurement => measurement.Key.BitDepth)
+                    .Select(kvp => new SpeedEntryDto(
                         Codec: kvp.Key.Codec,
                         Encoder: kvp.Key.Encoder,
                         Width: kvp.Key.Width,
                         DeviceName: kvp.Key.DeviceName,
                         Fps: kvp.Value.Fps,
                         SpeedMultiplier: kvp.Value.SpeedMultiplier,
-                        MeasuredAt: kvp.Value.MeasuredAt
+                        MeasuredAt: kvp.Value.MeasuredAt,
+                        BitDepth: kvp.Key.BitDepth
                     ))
-                    .ToArray()
+                    .ToArray(),
+                Skipped: index.Skipped
             );
 
             string tmp = path + ".tmp";
@@ -133,7 +140,8 @@ public class JsonSpeedIndexStore(
     private sealed record SpeedIndexDto(
         DateTime CalibratedAt,
         SpeedEntryDto[] Entries,
-        int? SchemaVersion = null
+        int? SchemaVersion = null,
+        IReadOnlyList<SpeedKey>? Skipped = null
     );
 
     private sealed record SpeedEntryDto(
@@ -143,6 +151,7 @@ public class JsonSpeedIndexStore(
         string? DeviceName,
         double Fps,
         double SpeedMultiplier,
-        DateTime MeasuredAt
+        DateTime MeasuredAt,
+        int? BitDepth = null
     );
 }

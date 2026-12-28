@@ -20,7 +20,8 @@ namespace NoMercy.Encoder.Startup;
 /// <summary>
 /// Periodically checks whether the hardware speed index needs recalibration
 /// and kicks off <see cref="IHardwareBenchmark.CalibrateAsync"/> when the age
-/// threshold (30 days) or a driver-change signal fires.
+/// threshold (30 days) or a driver-change signal fires. Between two runs it
+/// measures only the sizes that the last run left out because the server was busy.
 ///
 /// Runs independently of <see cref="HardwareBenchmarkBackgroundService"/> which
 /// handles the first-boot / driver-change-on-boot case. This service handles
@@ -143,8 +144,9 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
         if (driverChanged)
             _driverChangePending = true;
         bool ageExceeded = IsAgeExceeded();
+        bool needsFullRun = _driverChangePending || ageExceeded;
 
-        if (!_driverChangePending && !ageExceeded)
+        if (!needsFullRun && !_benchmark.HasSkippedSizes)
         {
             _logger.LogDebug(
                 "Recalibration check: speed index is fresh and driver unchanged — nothing to do"
@@ -152,12 +154,20 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
             return;
         }
 
-        string reason = _driverChangePending
-            ? "driver change detected"
-            : "speed index age exceeded 30 days";
+        string reason = (_driverChangePending, ageExceeded) switch
+        {
+            (true, _) => "driver change detected",
+            (_, true) => "speed index age exceeded 30 days",
+            _ => "sizes left out while the server was busy",
+        };
         _logger.LogInformation("Recalibration triggered: {Reason}", reason);
 
-        bool triggered = await WaitForIdleAndRunAsync(reason, ct).ConfigureAwait(false);
+        bool triggered = await WaitForIdleAndRunAsync(
+                reason,
+                needsFullRun ? _benchmark.CalibrateAsync : _benchmark.MeasureSkippedAsync,
+                ct
+            )
+            .ConfigureAwait(false);
 
         if (!triggered)
         {
@@ -197,7 +207,11 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
         return DateTime.UtcNow - lastCalibrated.Value > RecalibrationAge;
     }
 
-    private async Task<bool> WaitForIdleAndRunAsync(string reason, CancellationToken ct)
+    private async Task<bool> WaitForIdleAndRunAsync(
+        string reason,
+        Func<CancellationToken, Task<SpeedIndex>> measureAsync,
+        CancellationToken ct
+    )
     {
         DateTime deferralStart = DateTime.UtcNow;
 
@@ -232,7 +246,7 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
         {
             BackgroundWork.MarkFlow(_backgroundPause, ct);
             _logger.LogInformation("Starting hardware recalibration ({Reason})", reason);
-            SpeedIndex result = await _benchmark.CalibrateAsync(ct).ConfigureAwait(false);
+            SpeedIndex result = await measureAsync(ct).ConfigureAwait(false);
             _logger.LogInformation(
                 "Hardware recalibration finished — {Count} measurements captured",
                 result.Measurements.Count

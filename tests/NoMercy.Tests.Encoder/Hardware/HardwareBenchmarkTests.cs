@@ -660,9 +660,10 @@ public class HardwareBenchmarkTests
 
         await sut.CalibrateAsync(CancellationToken.None);
 
-        // 3 fast software encoders x 4 tiers + 3 other software encoders x 3 tiers.
-        started.Should().HaveCount(21);
-        started.Count(a => a.Contains("size=3840x2160")).Should().Be(3);
+        // 3 fast software encoders x 4 tiers + 3 other software encoders x 3 tiers,
+        // and libx265 and libsvtav1 once more in 10-bit.
+        started.Should().HaveCount(29);
+        started.Count(a => a.Contains("size=3840x2160")).Should().Be(5);
     }
 
     [Fact]
@@ -675,7 +676,7 @@ public class HardwareBenchmarkTests
 
         await sut.CalibrateAsync(CancellationToken.None);
 
-        started.Should().HaveCount(21);
+        started.Should().HaveCount(29);
     }
 
     [Fact]
