@@ -10,12 +10,16 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Models.Music;
+using NoMercy.NmSystem.Dto;
 
 namespace NoMercy.MediaProcessing.Recordings;
 
 public interface IRecordingRepository
 {
     Task Store(Track recording, bool update = false);
+
+    /// <summary>Keeps what the scan's probe told about the sound of the track's file.</summary>
+    Task StoreSoundFacts(Guid trackId, MediaFile mediaFile);
 
     /// <summary>
     /// Points every Track row addressing the given file at <paramref name="to"/>; returns the row count.

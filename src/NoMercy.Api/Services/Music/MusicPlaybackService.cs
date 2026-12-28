@@ -21,6 +21,7 @@ using NoMercy.Events;
 using NoMercy.Events.Playback;
 using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Monitoring;
 
 namespace NoMercy.Api.Services.Music;
 
@@ -142,6 +143,12 @@ public class MusicPlaybackService
         }
     }
 
+    // A player that buffered the whole track asks for no file, so the background work would start.
+    private void MarkSomeoneListens() =>
+        (
+            _serviceProvider.GetService(typeof(MediaActivityMonitor)) as MediaActivityMonitor
+        )?.Touch();
+
     internal void StartPlaybackTimer(User user)
     {
         if (!_stateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
@@ -171,6 +178,8 @@ public class MusicPlaybackService
                         return;
                     if (!playerState.PlayState || playerState.CurrentItem is null)
                         return;
+
+                    MarkSomeoneListens();
 
                     if (
                         IsActiveDeviceStale(playerState, DateTime.UtcNow)

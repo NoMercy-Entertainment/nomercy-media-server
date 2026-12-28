@@ -19,6 +19,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Music;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.MediaProcessing.Files.PlaybackFacts;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Music;
 using NoMercy.NmSystem;
@@ -787,6 +788,7 @@ public partial class MusicLogic : IAsyncDisposable
         };
 
         string? file = FileMatch(musicBrainzRelease, musicBrainzMedia, insert);
+        string? probedJson = null;
 
         if (file is not null)
         {
@@ -824,6 +826,7 @@ public partial class MusicLogic : IAsyncDisposable
                 return null;
             }
 
+            probedJson = ffProbeData.Json;
             insert.Filename = filename;
             insert.Quality = (int)Math.Floor(ffProbeData.Format.BitRate / 1000.0);
             insert.Duration = HmsRegex().Replace(ffProbeData.Duration.ToString(@"hh\:mm\:ss"), "");
@@ -885,6 +888,14 @@ public partial class MusicLogic : IAsyncDisposable
                         }
                 )
                 .RunAsync();
+            if (probedJson is not null)
+                await TrackFactsRows.SaveScannedAsync(
+                    mediaContext,
+                    insert.Id,
+                    probedJson,
+                    new FileInfo(file!).Length,
+                    CancellationToken.None
+                );
         }
         catch (Exception e)
         {

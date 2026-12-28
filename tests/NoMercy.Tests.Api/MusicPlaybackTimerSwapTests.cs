@@ -15,6 +15,7 @@ using NoMercy.Api.Services.Music;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Messaging;
+using NoMercy.NmSystem.Monitoring;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -46,10 +47,38 @@ public class MusicPlaybackTimerSwapTests
         return new(track, "US");
     }
 
-    private static (
-        MusicPlaybackService Service,
-        MusicPlayerStateManager StateManager
-    ) MakeService()
+    [Fact]
+    public async Task PlayingMusic_CountsAsSomeoneListening()
+    {
+        MediaActivityMonitor activity = new();
+        Mock<IServiceProvider> services = new();
+        services
+            .Setup(provider => provider.GetService(typeof(MediaActivityMonitor)))
+            .Returns(activity);
+        (MusicPlaybackService service, MusicPlayerStateManager stateManager) = MakeService(
+            services.Object
+        );
+        User user = new() { Id = Guid.NewGuid(), Name = "Test User" };
+        MusicPlayerState state = new()
+        {
+            PlayState = true,
+            CurrentItem = MakeTrack(),
+            CurrentList = new("/music/albums/test", UriKind.Relative),
+        };
+        stateManager.UpdateState(user.Id, state);
+
+        service.StartPlaybackTimer(user);
+        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!activity.IsActive && DateTime.UtcNow < deadline)
+            await Task.Delay(50);
+        service.RemoveTimer(user.Id);
+
+        activity.IsActive.Should().BeTrue("background work rests while someone listens");
+    }
+
+    private static (MusicPlaybackService Service, MusicPlayerStateManager StateManager) MakeService(
+        IServiceProvider? services = null
+    )
     {
         MusicPlayerStateManager stateManager = new();
         Mock<IClientMessenger> messenger = new();
@@ -66,7 +95,7 @@ public class MusicPlaybackTimerSwapTests
 
         MusicPlaybackService service = new(
             stateManager,
-            Mock.Of<IServiceProvider>(),
+            services ?? Mock.Of<IServiceProvider>(),
             messenger.Object,
             new MusicActiveDeviceRegistry()
         );

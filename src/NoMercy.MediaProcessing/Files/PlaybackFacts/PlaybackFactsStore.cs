@@ -14,6 +14,7 @@ using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Models.Music;
 
 namespace NoMercy.MediaProcessing.Files.PlaybackFacts;
 
@@ -24,9 +25,13 @@ public sealed class PlaybackFactsStore(IDbContextFactory<MediaContext> contextFa
     public async Task<List<UnprobedFile>> ListUnprobedAsync(CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        IQueryable<Track> tracks = TrackFactsRows.WithFile(context);
         var rows = context
             .Metadata.AsNoTracking()
-            .Where(metadata => context.VideoFiles.Any(file => file.MetadataId == metadata.Id))
+            .Where(metadata =>
+                context.VideoFiles.Any(file => file.MetadataId == metadata.Id)
+                || tracks.Any(track => track.MetadataId == metadata.Id)
+            )
             .OrderByDescending(metadata => metadata.UpdatedAt)
             .Select(metadata => new
             {
@@ -70,12 +75,12 @@ public sealed class PlaybackFactsStore(IDbContextFactory<MediaContext> contextFa
             .VideoFiles.AsNoTracking()
             .Include(videoFile => videoFile.Metadata)
             .FirstOrDefaultAsync(videoFile => videoFile.MetadataId == metadataId, ct);
-        if (file?.Metadata is null || !Ulid.TryParse(file.Share, out Ulid folderId))
+        if (file is null)
+            return await FindTrackFileAsync(context, metadataId, ct);
+        if (file.Metadata is null || !Ulid.TryParse(file.Share, out Ulid folderId))
             return null;
 
-        Folder? folder = await context
-            .Folders.AsNoTracking()
-            .FirstOrDefaultAsync(candidate => candidate.Id == folderId, ct);
+        Folder? folder = await FindFolderAsync(context, folderId, ct);
         return folder is null
             ? null
             : new()
@@ -91,6 +96,56 @@ public sealed class PlaybackFactsStore(IDbContextFactory<MediaContext> contextFa
                 VideoColumn = file.Metadata._video,
                 AudioColumn = file.Metadata._audio,
             };
+    }
+
+    private static async Task<PlaybackFactsFile?> FindTrackFileAsync(
+        MediaContext context,
+        Ulid metadataId,
+        CancellationToken ct
+    )
+    {
+        Track? track = await TrackFactsRows
+            .WithFile(context)
+            .Include(candidate => candidate.Metadata)
+            .FirstOrDefaultAsync(candidate => candidate.MetadataId == metadataId, ct);
+        if (track is null || await FindFolderAsync(context, track.FolderId, ct) is not { } folder)
+            return null;
+
+        return new()
+        {
+            MetadataId = metadataId,
+            FolderId = folder.Id,
+            DriverId = folder.DriverId,
+            HostFolder = track.HostFolder!,
+            Filename = track.Filename!,
+            ServedPath = track.Folder is null
+                ? null
+                : $"/{track.FolderId}{track.Folder}{track.Filename}",
+            VideoColumn = track.Metadata._video,
+            AudioColumn = track.Metadata._audio,
+        };
+    }
+
+    private static Task<Folder?> FindFolderAsync(
+        MediaContext context,
+        Ulid folderId,
+        CancellationToken ct
+    ) =>
+        context
+            .Folders.AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.Id == folderId, ct);
+
+    public async Task<List<Guid>> ListTracksWithoutRowAsync(CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        return await TrackFactsRows.ListWithoutRowAsync(context, ct);
+    }
+
+    public async Task LinkTracksAsync(IReadOnlyList<Guid> trackIds, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        foreach (Guid trackId in trackIds)
+            await TrackFactsRows.LinkAsync(context, trackId, ct);
     }
 
     public async Task<bool> SaveAsync(

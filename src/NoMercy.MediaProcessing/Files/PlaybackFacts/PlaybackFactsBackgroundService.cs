@@ -56,6 +56,7 @@ public sealed class PlaybackFactsBackgroundService(
 
     private async Task SweepAsync(CancellationToken ct)
     {
+        await LinkNewTracksAsync(ct);
         await WaitUntilIdleAsync(ct);
         List<UnprobedFile> files = await store.ListUnprobedAsync(ct);
         int saved = 0;
@@ -68,6 +69,16 @@ public sealed class PlaybackFactsBackgroundService(
 
         if (saved > 0)
             logger.LogInformation("Playback facts: probed {Count} files", saved);
+    }
+
+    // In parts, so a large music library does not write while someone starts to listen.
+    private async Task LinkNewTracksAsync(CancellationToken ct)
+    {
+        foreach (Guid[] part in (await store.ListTracksWithoutRowAsync(ct)).Chunk(100))
+        {
+            await WaitUntilIdleAsync(ct);
+            await store.LinkTracksAsync(part, ct);
+        }
     }
 
     private async Task WaitUntilIdleAsync(CancellationToken ct)

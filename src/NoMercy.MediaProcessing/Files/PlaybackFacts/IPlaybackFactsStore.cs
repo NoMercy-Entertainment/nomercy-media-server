@@ -17,6 +17,11 @@ public interface IPlaybackFactsStore
     /// <returns>Every file with a missing fact, the last changed first.</returns>
     Task<List<UnprobedFile>> ListUnprobedAsync(CancellationToken ct);
 
+    /// <returns>Each music track whose file has no row for its facts yet.</returns>
+    Task<List<Guid>> ListTracksWithoutRowAsync(CancellationToken ct);
+
+    Task LinkTracksAsync(IReadOnlyList<Guid> trackIds, CancellationToken ct);
+
     /// <returns>Null when the file is gone, or stands in no library folder.</returns>
     Task<PlaybackFactsFile?> FindAsync(Ulid metadataId, CancellationToken ct);
 

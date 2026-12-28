@@ -138,6 +138,47 @@ public sealed class PlaybackFactsBackgroundServiceTests : IDisposable
         row.UpdatedAt.Should().Be(changedAt);
     }
 
+    private const string FlacWithCover = """
+        {"streams": [
+            {"codec_type": "audio", "codec_name": "flac", "channels": 2, "sample_rate": "44100",
+             "bits_per_raw_sample": "16"},
+            {"codec_type": "video", "codec_name": "mjpeg", "disposition": {"attached_pic": 1}}
+        ],
+         "format": {"format_name": "flac", "duration": "200.0", "bit_rate": "900000"}}
+        """;
+
+    [Fact]
+    public async Task TrackFromAnOldScan_GetsItsSoundFacts()
+    {
+        Guid track = _library.AddTrack("album", "/song.flac", FlacWithCover);
+
+        await RunOneRoundAsync();
+
+        Metadata? row = _library.ReadTrackRow(track);
+        row?.Type.Should().Be(MediaType.Music);
+        StoredVideo? file = row?.StoredVideos.Should().ContainSingle().Subject;
+        (file?.IsSourceFile, file?.Container, file?.TotalKbps, file?.Facts)
+            .Should()
+            .Be((true, "flac", 900, null));
+        SoundFacts? sound = row?.StoredAudios.Should().ContainSingle().Subject.Facts;
+        (sound?.Codec, sound?.Channels, sound?.SampleRateHz, sound?.BitDepth)
+            .Should()
+            .Be(("Flac", 2, 44100, 16));
+    }
+
+    [Fact]
+    public async Task ProbedTrack_IsNotProbedAgain()
+    {
+        _library.AddTrack("album", "/song.flac", FlacWithCover);
+        await RunOneRoundAsync();
+        int readsOfOneProbe = _library.ProbedInputs.Count;
+
+        await RunOneRoundAsync();
+
+        readsOfOneProbe.Should().BePositive();
+        _library.ProbedInputs.Should().HaveCount(readsOfOneProbe);
+    }
+
     [Fact]
     public async Task Hdr10PlusOnTheFirstFrame_IsStoredAsTheRange()
     {

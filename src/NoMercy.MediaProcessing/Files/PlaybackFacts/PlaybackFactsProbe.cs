@@ -54,25 +54,39 @@ public sealed class PlaybackFactsProbe(
         if (source is null)
             return null;
 
+        return FactsOfSingleFile(
+            file.Filename,
+            size,
+            source,
+            file.Videos.Where(video => !video.IsSourceFile),
+            file.Sounds.Where(sound => !sound.IsSourceFile)
+        );
+    }
+
+    public static ProbedFacts FactsOfSingleFile(
+        string filename,
+        long size,
+        ProbedSource source,
+        IEnumerable<StoredVideo> otherVideos,
+        IEnumerable<StoredAudio> otherSounds
+    )
+    {
         StoredVideo entry = new()
         {
             IsSourceFile = true,
-            FileName = file.Filename,
+            FileName = filename,
             FileSize = size,
             Container = ContainerNameReader.Read(
                 source.Ffprobe,
-                file.Filename,
+                filename,
                 hasPicture: source.Video is not null
             ),
             TotalKbps = SourceFactsReader.ReadTotalKbps(source.Ffprobe),
             Facts = source.Video,
         };
         return new(
-            [.. file.Videos.Where(video => !video.IsSourceFile), entry],
-            [
-                .. file.Sounds.Where(sound => !sound.IsSourceFile),
-                .. ListSoundInside(file.Filename, source.Sounds),
-            ]
+            [.. otherVideos, entry],
+            [.. otherSounds, .. ListSoundInside(filename, source.Sounds)]
         );
     }
 

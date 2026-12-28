@@ -217,6 +217,39 @@ public sealed class ProbeLibrary : IDisposable
         return metadata.Id;
     }
 
+    /// <summary>A track as a scan of before left it: a file in the library and no facts.</summary>
+    public Guid AddTrack(string folder, string fileName, string content)
+    {
+        WriteFile($"{folder}{fileName}", content);
+        Guid id = Guid.NewGuid();
+        using MediaContext context = new(_options);
+        context.Tracks.Add(
+            new()
+            {
+                Id = id,
+                Name = "Synthetic Track",
+                FolderId = _folderId,
+                Folder = $"/{folder}",
+                HostFolder = Path.Combine(_root, folder),
+                Filename = fileName,
+                LibraryFolder = null!,
+                Metadata = null!,
+            }
+        );
+        context.SaveChanges();
+        return id;
+    }
+
+    public Metadata? ReadTrackRow(Guid trackId)
+    {
+        using MediaContext context = new(_options);
+        return context
+            .Tracks.AsNoTracking()
+            .Include(track => track.Metadata)
+            .Single(track => track.Id == trackId)
+            .Metadata;
+    }
+
     public Metadata ReadRow(Ulid metadataId)
     {
         using MediaContext context = new(_options);
