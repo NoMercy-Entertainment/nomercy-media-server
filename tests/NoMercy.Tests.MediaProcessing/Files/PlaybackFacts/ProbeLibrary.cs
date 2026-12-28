@@ -117,8 +117,8 @@ public sealed class ProbeLibrary : IDisposable
     {
         Mock<IStorage> storage = new();
         storage
-            .Setup(remote => remote.CombinePath(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns((string folder, string name) => disk.CombinePath(folder, name));
+            .Setup(remote => remote.CombinePath(It.IsAny<string>(), It.IsAny<string[]>()))
+            .Returns((string folder, string[] names) => disk.CombinePath(folder, names));
         storage
             .Setup(remote =>
                 remote.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
