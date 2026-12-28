@@ -15,7 +15,7 @@ namespace NoMercy.Encoder.ContentAnalysis;
 
 /// <summary>
 /// Crop results keyed by source file identity (path, size, modified time), shared
-/// by every bundle of an encode so the 3-minute cropdetect scan runs once.
+/// by every bundle of an encode so the cropdetect scan runs once.
 /// </summary>
 public sealed class CropResultCache
 {

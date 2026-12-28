@@ -41,17 +41,13 @@ public interface ICropDetector
 /// detector itself to know about persistence.
 /// </para>
 /// <para>
-/// <see cref="SampleFramesAnalyzed"/> is the number of cropdetect observations
-/// that contributed to the picked rectangle — equals the count for the
-/// most-frequent <c>crop=W:H:X:Y</c> stderr line.
+/// The rectangle holds the picture of every sample. <see cref="SampleFramesAnalyzed"/>
+/// is the number of cropdetect observations that saw exactly that rectangle.
 /// </para>
 /// <para>
-/// <see cref="Confidence"/> is the fraction of cropdetect observations that
-/// agreed with the picked rectangle (0..1). 1.0 means every observation saw
-/// the same crop; lower values mean the source had inconsistent black-bar
-/// behaviour. Below the <c>MinObservations</c> threshold the detector
-/// already returns <see cref="ShouldCrop"/>=false, so this field is only
-/// useful for callers that want to surface "low-confidence" crops in the UI.
+/// <see cref="Confidence"/> is the fraction of all observations that saw it (0..1).
+/// It is low, or 0, when the bars differ over the file; the rectangle is still safe
+/// to cut then, because nothing outside it ever held picture.
 /// </para>
 /// </summary>
 public record CropResult(

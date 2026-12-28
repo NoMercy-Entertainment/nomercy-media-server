@@ -9,8 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Progress;
@@ -20,12 +22,9 @@ using NoMercy.Storage;
 namespace NoMercy.Encoder.ContentAnalysis;
 
 /// <summary>
-/// Detects black-bar cropping by running FFmpeg's <c>cropdetect</c> filter on a
-/// short sample near the middle of the input and picking the most frequent
-/// <c>crop=W:H:X:Y</c> line from stderr.
-///
-/// The middle of the file is sampled (not the opening logo or credits) so a
-/// single black frame at the start does not skew the detection.
+/// Finds black bars by running FFmpeg's <c>cropdetect</c> filter on short samples
+/// spread over the whole input. Only what is black in every sample counts as a bar,
+/// so picture that fills the frame in one part of the file is never cut.
 /// </summary>
 public partial class CropDetector(
     EncoderOptions options,
@@ -38,15 +37,23 @@ public partial class CropDetector(
 {
     private readonly CropResultCache _resultCache = resultCache ?? new();
 
-    // Minimum number of observations before we trust a crop value. Protects
+    // Minimum number of observations before a sample is trusted. Protects
     // against one-off black frames producing spurious crops.
     private const int MinObservations = 5;
 
-    // Sample window per spec — 180s starting 60s into the file. Shorter
-    // windows (the previous 60s) misclassified scope-aspect content whose
-    // letterbox settled only after long fade-ins.
-    private const int StartOffsetSeconds = 60;
-    private static readonly TimeSpan ScanDuration = TimeSpan.FromSeconds(180);
+    // Leaves out studio logos and credits, which can fill a frame the film does not.
+    private const double FirstShare = 0.10;
+    private const double LastShare = 0.85;
+    private const int ShortSourceSeconds = 600;
+
+    private const int SampleSpacingSeconds = 30;
+    private const int MaxSamples = 120;
+    private const int FramesPerSample = 12;
+    private const int MaxParallelSamples = 4;
+
+    private sealed record SourceFacts(bool IsHdr, double? DurationSeconds);
+
+    private sealed record ScanOutcome(CropArea? Picture, Dictionary<string, int> Observations);
 
     // round=4 forces detected crop dimensions to multiples of 4. Multiples
     // of 2 (the previous default) tripped a handful of HEVC encoders that
@@ -98,7 +105,7 @@ public partial class CropDetector(
         CropResult fresh = await ScanAsync(inputPath, sourceVideoFileId, sourceIsHdr, ct)
             .ConfigureAwait(false);
 
-        if (key is { } storeKey && fresh.Confidence > 0)
+        if (key is { } storeKey && fresh.Width > 0)
             _resultCache.Set(storeKey, fresh);
 
         return fresh;
@@ -128,26 +135,136 @@ public partial class CropDetector(
     {
         await using LocalPathLease inputLease = storage.AcquireLocalPath(inputPath);
 
-        // Callers that already analysed the source (PlanStage) pass the known
-        // HDR flag so no extra probe runs. Callers that don't (the on-demand
-        // content-analysis API) pass null and we probe the transfer here so
-        // the limit is still transfer-correct instead of silently SDR.
-        bool isHdr =
-            sourceIsHdr ?? await ProbeIsHdrAsync(inputLease.Path, ct).ConfigureAwait(false);
+        SourceFacts facts = await ProbeSourceAsync(inputLease.Path, ct).ConfigureAwait(false);
+        if (facts.DurationSeconds is not { } duration)
+        {
+            logger.LogWarning("No duration for {Input}, so no black bars are cut.", inputPath);
+            return Uncropped(sourceVideoFileId, observations: []);
+        }
 
-        string[] args =
+        string jobId = sourceVideoFileId?.ToString("N") ?? Guid.NewGuid().ToString("N");
+        IAnalysisProgressObserver observer = progress ?? NullAnalysisProgressObserver.Instance;
+        observer.Report(jobId, "crop", 0, "scanning");
+
+        ScanOutcome outcome = await ScanSamplesAsync(
+                inputLease.Path,
+                SampleStarts(duration),
+                sourceIsHdr ?? facts.IsHdr,
+                ct
+            )
+            .ConfigureAwait(false);
+
+        observer.Report(jobId, "crop", 100, "done");
+
+        return outcome.Picture is { } picture
+            ? Cropped(sourceVideoFileId, picture, outcome.Observations)
+            : Uncropped(sourceVideoFileId, outcome.Observations);
+    }
+
+    private static double[] SampleStarts(double durationSeconds)
+    {
+        bool isShort = durationSeconds < ShortSourceSeconds;
+        double first = isShort ? 0 : durationSeconds * FirstShare;
+        double last = isShort ? durationSeconds : durationSeconds * LastShare;
+        double covered = last - first;
+        int count = Math.Clamp((int)(covered / SampleSpacingSeconds), 1, MaxSamples);
+
+        return [.. Enumerable.Range(0, count).Select(index => first + covered * index / count)];
+    }
+
+    private async Task<ScanOutcome> ScanSamplesAsync(
+        string localPath,
+        double[] starts,
+        bool isHdr,
+        CancellationToken ct
+    )
+    {
+        CropArea? picture = null;
+        Dictionary<string, int> observations = [];
+
+        foreach (double[] batch in starts.Chunk(MaxParallelSamples))
+        {
+            Dictionary<string, int>?[] samples = await Task.WhenAll(
+                    batch.Select(start => ScanSampleAsync(localPath, start, isHdr, ct))
+                )
+                .ConfigureAwait(false);
+
+            foreach (Dictionary<string, int>? sample in samples)
+            {
+                // A part that cannot be read may hold picture where the rest has bars.
+                if (sample is null)
+                    return new(Picture: null, observations);
+
+                foreach ((string crop, int count) in sample)
+                    observations[crop] = observations.GetValueOrDefault(crop) + count;
+
+                if (PictureOf(sample) is { } seen)
+                    picture = picture is null ? seen : picture.Include(seen);
+            }
+
+            if (picture is { X: 0, Y: 0 })
+                break;
+        }
+
+        return new(picture, observations);
+    }
+
+    /// <summary>What cropdetect reports for one short sample; null when ffmpeg fails.</summary>
+    private async Task<Dictionary<string, int>?> ScanSampleAsync(
+        string localPath,
+        double startSeconds,
+        bool isHdr,
+        CancellationToken ct
+    )
+    {
+        Dictionary<string, int> observations = [];
+        ProcessResult result = await processRunner
+            .RunAsync(
+                options.FfmpegPath,
+                SampleArgs(localPath, startSeconds, isHdr),
+                onStdOut: null,
+                onStdErr: line =>
+                {
+                    Match match = CropRegex().Match(line);
+                    if (!match.Success)
+                        return;
+
+                    string crop = match.Groups["crop"].Value;
+                    observations[crop] = observations.GetValueOrDefault(crop) + 1;
+                },
+                workingDirectory: null,
+                cancellationToken: ct
+            )
+            .ConfigureAwait(false);
+
+        if (result.IsSuccess)
+            return observations;
+
+        logger.LogWarning(
+            "cropdetect returned exit code {ExitCode} at {Start} s, so no black bars are cut.",
+            result.ExitCode,
+            startSeconds
+        );
+        return null;
+    }
+
+    private static string[] SampleArgs(string localPath, double startSeconds, bool isHdr) =>
         [
             "-hide_banner",
-            // Ahead of -i, or it lands on the output and the decoder — the whole
-            // cost of a cropdetect scan — runs on every core the host has.
+            // Ahead of -i, or it lands on the output and the decoder runs on every core.
             "-threads",
             EncodeThreadBudget.AuxiliaryPass.ToString(),
+            // Starts at the key frame before the point, so nothing is decoded only to reach it.
+            "-noaccurate_seek",
             "-ss",
-            StartOffsetSeconds.ToString(),
+            startSeconds.ToString("F3", CultureInfo.InvariantCulture),
             "-i",
-            inputLease.Path,
-            "-t",
-            ((int)ScanDuration.TotalSeconds).ToString(),
+            localPath,
+            "-frames:v",
+            FramesPerSample.ToString(),
+            "-an",
+            "-sn",
+            "-dn",
             "-vf",
             CropDetectFilter(isHdr),
             "-filter_threads",
@@ -157,155 +274,71 @@ public partial class CropDetector(
             "-",
         ];
 
-        Dictionary<string, int> observations = [];
+    private static CropArea? PictureOf(Dictionary<string, int> sample)
+    {
+        if (sample.Count == 0)
+            return null;
 
-        string jobId = sourceVideoFileId?.ToString("N") ?? Guid.NewGuid().ToString("N");
-        IAnalysisProgressObserver observer = progress ?? NullAnalysisProgressObserver.Instance;
-        observer.Report(jobId, "crop", 0, "scanning");
+        (string crop, int count) = sample.MaxBy(observation => observation.Value);
+        return count < MinObservations ? null : CropArea.Parse(crop);
+    }
 
-        ProcessResult result = await processRunner.RunAsync(
-            options.FfmpegPath,
-            args,
-            onStdOut: null,
-            onStdErr: line =>
-            {
-                Match match = CropRegex().Match(line);
-                if (!match.Success)
-                    return;
-
-                string crop = match.Groups["crop"].Value;
-                observations[crop] = observations.GetValueOrDefault(crop) + 1;
-            },
-            workingDirectory: null,
-            cancellationToken: ct
+    private static CropResult Uncropped(
+        Guid? sourceVideoFileId,
+        Dictionary<string, int> observations
+    )
+    {
+        int count = observations.Count == 0 ? 0 : observations.Values.Max();
+        return new(
+            0,
+            0,
+            0,
+            0,
+            ShouldCrop: false,
+            SourceVideoFileId: sourceVideoFileId,
+            SampleFramesAnalyzed: count,
+            Confidence: ShareOf(count, observations)
         );
+    }
 
-        observer.Report(jobId, "crop", 100, "done");
-
-        int totalObservations = observations.Values.Sum();
-
-        if (!result.IsSuccess)
-        {
-            logger.LogWarning(
-                "cropdetect returned exit code {ExitCode}. Skipping crop.",
-                result.ExitCode
-            );
-            return new(
-                0,
-                0,
-                0,
-                0,
-                ShouldCrop: false,
-                SourceVideoFileId: sourceVideoFileId,
-                SampleFramesAnalyzed: totalObservations,
-                Confidence: 0
-            );
-        }
-
-        if (observations.Count == 0)
-        {
-            logger.LogDebug("cropdetect observed no crop values for {Input}", inputPath);
-            return new(
-                0,
-                0,
-                0,
-                0,
-                ShouldCrop: false,
-                SourceVideoFileId: sourceVideoFileId,
-                SampleFramesAnalyzed: 0,
-                Confidence: 0
-            );
-        }
-
-        KeyValuePair<string, int> top = observations.OrderByDescending(kv => kv.Value).First();
-        string bestCrop = top.Key;
-        int count = top.Value;
-
-        double confidence = totalObservations > 0 ? (double)count / totalObservations : 0;
-
-        if (count < MinObservations)
-        {
-            logger.LogDebug(
-                "cropdetect top result {Crop} has only {Count} observations; not cropping",
-                bestCrop,
-                count
-            );
-            return new(
-                0,
-                0,
-                0,
-                0,
-                ShouldCrop: false,
-                SourceVideoFileId: sourceVideoFileId,
-                SampleFramesAnalyzed: count,
-                Confidence: confidence
-            );
-        }
-
-        // crop=W:H:X:Y — parse the four parts.
-        string[] parts = bestCrop.Split(':');
-        if (parts.Length != 4)
-            return new(
-                0,
-                0,
-                0,
-                0,
-                ShouldCrop: false,
-                SourceVideoFileId: sourceVideoFileId,
-                SampleFramesAnalyzed: count,
-                Confidence: confidence
-            );
-
-        if (
-            !int.TryParse(parts[0], out int width)
-            || !int.TryParse(parts[1], out int height)
-            || !int.TryParse(parts[2], out int x)
-            || !int.TryParse(parts[3], out int y)
-        )
-        {
-            return new(
-                0,
-                0,
-                0,
-                0,
-                ShouldCrop: false,
-                SourceVideoFileId: sourceVideoFileId,
-                SampleFramesAnalyzed: count,
-                Confidence: confidence
-            );
-        }
-
+    private CropResult Cropped(
+        Guid? sourceVideoFileId,
+        CropArea picture,
+        Dictionary<string, int> observations
+    )
+    {
+        int count = observations.GetValueOrDefault(picture.ToCropValue());
+        double confidence = ShareOf(count, observations);
         logger.LogInformation(
             "cropdetect → {Width}x{Height} at ({X},{Y}) ({Count} obs, confidence {Confidence:P0})",
-            width,
-            height,
-            x,
-            y,
+            picture.W,
+            picture.H,
+            picture.X,
+            picture.Y,
             count,
             confidence
         );
 
-        // Do not crop when the detected rectangle matches the full frame.
-        bool shouldCrop = x > 0 || y > 0;
-
         return new(
-            width,
-            height,
-            x,
-            y,
-            ShouldCrop: shouldCrop,
+            picture.W,
+            picture.H,
+            picture.X,
+            picture.Y,
+            ShouldCrop: picture is not { X: 0, Y: 0 },
             SourceVideoFileId: sourceVideoFileId,
             SampleFramesAnalyzed: count,
             Confidence: confidence
         );
     }
 
+    private static double ShareOf(int count, Dictionary<string, int> observations) =>
+        count == 0 ? 0 : (double)count / observations.Values.Sum();
+
     /// <summary>
-    /// Probes the first video stream's colour transfer to decide whether the
-    /// source is HDR (PQ / HLG). Best-effort: any failure returns false so the
-    /// detector falls back to the SDR limit rather than failing the analysis.
+    /// Reads the length and the color transfer of the source. Best-effort: a failure
+    /// gives no length, and then nothing is cut.
     /// </summary>
-    private async Task<bool> ProbeIsHdrAsync(string localPath, CancellationToken ct)
+    private async Task<SourceFacts> ProbeSourceAsync(string localPath, CancellationToken ct)
     {
         try
         {
@@ -316,9 +349,9 @@ public partial class CropDetector(
                 "-select_streams",
                 "v:0",
                 "-show_entries",
-                "stream=color_transfer",
+                "stream=color_transfer:format=duration",
                 "-of",
-                "default=noprint_wrappers=1:nokey=1",
+                "default=noprint_wrappers=1",
                 localPath,
             ];
 
@@ -327,19 +360,32 @@ public partial class CropDetector(
                 .ConfigureAwait(false);
 
             if (!probe.IsSuccess)
-                return false;
+                return new(IsHdr: false, DurationSeconds: null);
 
-            string transfer = probe.StdOut.Trim().ToLowerInvariant();
-            return HdrTransfers.Contains(transfer);
+            Dictionary<string, string> values = probe
+                .StdOut.Split('\n', StringSplitOptions.TrimEntries)
+                .Select(line => line.Split('=', 2))
+                .Where(pair => pair.Length == 2)
+                .GroupBy(pair => pair[0])
+                .ToDictionary(group => group.Key, group => group.First()[1]);
+
+            bool hasDuration = double.TryParse(
+                values.GetValueOrDefault("duration"),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double duration
+            );
+            return new(
+                IsHdr: HdrTransfers.Contains(
+                    values.GetValueOrDefault("color_transfer", string.Empty)
+                ),
+                DurationSeconds: hasDuration && duration > 0 ? duration : null
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogDebug(
-                ex,
-                "HDR transfer probe failed for {Input}; assuming SDR crop threshold",
-                localPath
-            );
-            return false;
+            logger.LogDebug(ex, "The source probe failed for {Input}", localPath);
+            return new(IsHdr: false, DurationSeconds: null);
         }
     }
 

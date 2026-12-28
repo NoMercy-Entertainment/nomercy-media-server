@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Newtonsoft.Json.Linq;
 
 namespace NoMercy.Encoder.Analysis;
@@ -28,7 +29,33 @@ public enum DvBlCompatibility
     Sdr,
 }
 
-public record CropArea(int W, int H, int X, int Y);
+/// <summary>The part of a frame that holds picture.</summary>
+public record CropArea(int W, int H, int X, int Y)
+{
+    /// <summary>Reads the <c>W:H:X:Y</c> of a cropdetect line; null for an empty picture.</summary>
+    public static CropArea? Parse(string crop)
+    {
+        int[] sides =
+        [
+            .. crop.Split(':').Select(side => int.Parse(side, CultureInfo.InvariantCulture)),
+        ];
+
+        return sides is [> 0, > 0, _, _] ? new(sides[0], sides[1], sides[2], sides[3]) : null;
+    }
+
+    public string ToCropValue() => string.Create(CultureInfo.InvariantCulture, $"{W}:{H}:{X}:{Y}");
+
+    /// <summary>The smallest area that holds the picture of both.</summary>
+    public CropArea Include(CropArea other)
+    {
+        int left = Math.Min(X, other.X);
+        int top = Math.Min(Y, other.Y);
+        int right = Math.Max(X + W, other.X + other.W);
+        int bottom = Math.Max(Y + H, other.Y + other.H);
+
+        return new(right - left, bottom - top, left, top);
+    }
+}
 
 public record AttachmentInfo(int Index, string Codec, string? Filename, string? MimeType);
 
