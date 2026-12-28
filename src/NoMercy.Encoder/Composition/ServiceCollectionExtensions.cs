@@ -423,6 +423,7 @@ public static class ServiceCollectionExtensions
         // hard tab-close / navigation disposes it after a short grace window,
         // instead of leaking against the concurrency cap until the idle reaper.
         services.AddSingleton<ILiveSessionPresenceTracker, LiveSessionPresenceTracker>();
+        services.AddTransient<IUnwatchedSessionFinder, UnwatchedSessionFinder>();
         services.AddTransient<ILiveQualitySelector, LiveQualitySelector>();
         services.AddTransient<OfferTargetBuilder>();
         services.AddTransient<OfferBuilder>();

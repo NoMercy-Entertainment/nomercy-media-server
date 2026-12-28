@@ -32,6 +32,10 @@ public class LiveSessionLimits
     /// </summary>
     public int DisconnectGraceSeconds { get; set; } = 15;
 
+    /// <summary>A session without a piece request for this many seconds is not being watched.</summary>
+    /// <remarks>Longer than a player with a full buffer waits before it asks for the next piece.</remarks>
+    public int WatchedPieceSeconds { get; set; } = 60;
+
     /// <summary>
     /// Buffer thresholds used by <see cref="BufferManager"/> to decide whether to
     /// suspend, resume, or drop quality on a live transcode. All in seconds of

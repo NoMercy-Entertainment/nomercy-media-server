@@ -39,4 +39,7 @@ public interface ILiveSessionPresenceTracker
     /// disposal once the grace window elapses without a reconnect re-subscribing.
     /// </summary>
     void OnConnectionClosed(string connectionId);
+
+    /// <summary>True while an open connection watches <paramref name="sessionId"/>.</summary>
+    bool IsWatched(string sessionId);
 }

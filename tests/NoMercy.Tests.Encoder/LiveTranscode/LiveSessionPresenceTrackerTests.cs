@@ -87,6 +87,21 @@ public class LiveSessionPresenceTrackerTests
     }
 
     [Fact]
+    public void IsWatched_OnlyWhileAConnectionIsOpen()
+    {
+        (_, LiveSessionPresenceTracker tracker, string sessionId) = Build(graceSeconds: 60);
+        tracker.IsWatched(sessionId).Should().BeFalse();
+
+        tracker.OnSubscribed(ConnA, sessionId);
+        tracker.OnSubscribed(ConnB, sessionId);
+        tracker.OnConnectionClosed(ConnA);
+        tracker.IsWatched(sessionId).Should().BeTrue();
+
+        tracker.OnConnectionClosed(ConnB);
+        tracker.IsWatched(sessionId).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ConnectionClosed_AfterGraceWindow_DisposesSession()
     {
         (LiveStreamingService service, LiveSessionPresenceTracker tracker, string sessionId) =
