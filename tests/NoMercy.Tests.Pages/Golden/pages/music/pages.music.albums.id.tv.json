@@ -5,6 +5,7 @@
     "albums",
     "<Sunrise>"
   ],
+  "title": "Sunrise",
   "slots": [
     {
       "key": [
@@ -12,9 +13,9 @@
         "music",
         "albums",
         "<Sunrise>",
-        "TvTracks"
+        "HeadedTracks"
       ],
-      "link": "/pages/music/albums/<Sunrise>/TvTracks",
+      "link": "/pages/music/albums/<Sunrise>/HeadedTracks",
       "update": [
         {
           "when": "changed",
@@ -25,6 +26,7 @@
         {
           "component": "NMTrackList",
           "props": {
+            "pageTitle": "Sunrise",
             "columns": [
               "albumRoom",
               "releaseDate"
@@ -49,9 +51,9 @@
                 "trackCount": 3,
                 "duration": 580.0,
                 "link": "/music/albums/<Sunrise>",
-                "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMMusicHead:album/<Sunrise>",
+                "id": "/pages/music/albums/<Sunrise>/HeadedTracks#tracks/NMMusicHead:album/<Sunrise>",
                 "shows": "album/<Sunrise>",
-                "target": "/pages/music/albums/<Sunrise>/TvTracks?only=album%2F<Sunrise>"
+                "target": "/pages/music/albums/<Sunrise>/HeadedTracks?only=album%2F<Sunrise>"
               }
             },
             "items": [
@@ -77,9 +79,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMTrackRow:track/<FirstSong>",
+                  "id": "/pages/music/albums/<Sunrise>/HeadedTracks#tracks/NMTrackRow:track/<FirstSong>",
                   "shows": "track/<FirstSong>",
-                  "target": "/pages/music/albums/<Sunrise>/TvTracks?only=track%2F<FirstSong>",
+                  "target": "/pages/music/albums/<Sunrise>/HeadedTracks?only=track%2F<FirstSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -221,9 +223,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMTrackRow:track/<SecondSong>",
+                  "id": "/pages/music/albums/<Sunrise>/HeadedTracks#tracks/NMTrackRow:track/<SecondSong>",
                   "shows": "track/<SecondSong>",
-                  "target": "/pages/music/albums/<Sunrise>/TvTracks?only=track%2F<SecondSong>",
+                  "target": "/pages/music/albums/<Sunrise>/HeadedTracks?only=track%2F<SecondSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -365,9 +367,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks/NMTrackRow:track/<DiscTwoOpener>",
+                  "id": "/pages/music/albums/<Sunrise>/HeadedTracks#tracks/NMTrackRow:track/<DiscTwoOpener>",
                   "shows": "track/<DiscTwoOpener>",
-                  "target": "/pages/music/albums/<Sunrise>/TvTracks?only=track%2F<DiscTwoOpener>",
+                  "target": "/pages/music/albums/<Sunrise>/HeadedTracks?only=track%2F<DiscTwoOpener>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -488,9 +490,9 @@
                 }
               }
             ],
-            "id": "/pages/music/albums/<Sunrise>/TvTracks#tracks",
+            "id": "/pages/music/albums/<Sunrise>/HeadedTracks#tracks",
             "shows": "album/<Sunrise>",
-            "target": "/pages/music/albums/<Sunrise>/TvTracks?only=album%2F<Sunrise>",
+            "target": "/pages/music/albums/<Sunrise>/HeadedTracks?only=album%2F<Sunrise>",
             "actions": [
               {
                 "id": "music.list.play",

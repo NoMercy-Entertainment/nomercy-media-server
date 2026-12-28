@@ -24,6 +24,9 @@ public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
     public const string ArtistsUnder = "artists";
     public const string AlbumsUnder = "albums";
 
+    /// <summary>The artists and then the album on a phone and a tablet, the artists elsewhere, as today.</summary>
+    public const string BothUnder = "both";
+
     public const string AlbumType = "album";
     public const string ArtistType = "artist";
     public const string PlaylistType = "playlist";
@@ -33,7 +36,7 @@ public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
     public IReadOnlyList<string> Columns { get; private init; } = [AlbumColumn, ReleaseDateColumn];
 
     /// <summary>The line under the name of a track.</summary>
-    public string Under { get; private init; } = ArtistsUnder;
+    public string Under { get; private init; } = BothUnder;
 
     /// <summary>An album or an artist: the user can like it and add it to the queue.</summary>
     public bool IsRecord { get; private init; }
@@ -45,6 +48,7 @@ public sealed record MusicTrackList(string Type, Guid Id, Uri Link)
         new(AlbumType, id, AlbumPage($"{id}"))
         {
             Columns = [AlbumRoomColumn, ReleaseDateColumn],
+            Under = ArtistsUnder,
             IsRecord = true,
         };
 

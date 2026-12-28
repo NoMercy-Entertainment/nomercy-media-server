@@ -80,10 +80,10 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicTracksPage(
             { } row => ArtistPanels.Of(await Facts(row, IdOf(id))),
         };
 
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Cast)]
+    [ShowFor(Screen.Cast)]
     public override Task<NMMusicHead?> Head(string id) => base.Head(id);
 
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Cast)]
+    [ShowFor(Screen.Cast)]
     public override Task<NMTrackList?> Tracks(string id) => base.Tracks(id);
 
     // Today's phone app shows no card rows under the tracks of an artist.

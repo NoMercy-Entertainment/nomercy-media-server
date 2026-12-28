@@ -13,43 +13,9 @@
         "music",
         "artists",
         "<MainArtist>",
-        "Head"
+        "HeadedTracks"
       ],
-      "link": "/pages/music/artists/<MainArtist>/Head",
-      "update": [
-        {
-          "when": "changed",
-          "data": "Library"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMMusicHead",
-          "props": {
-            "kind": {
-              "key": "common.artist"
-            },
-            "title": "Aria North",
-            "year": 2010,
-            "trackCount": 4,
-            "duration": 700.0,
-            "link": "/music/artists/<MainArtist>",
-            "id": "/pages/music/artists/<MainArtist>/Head#NMMusicHead:artist/<MainArtist>",
-            "shows": "artist/<MainArtist>",
-            "target": "/pages/music/artists/<MainArtist>/Head?only=artist%2F<MainArtist>"
-          }
-        }
-      ]
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "artists",
-        "<MainArtist>",
-        "Tracks"
-      ],
-      "link": "/pages/music/artists/<MainArtist>/Tracks",
+      "link": "/pages/music/artists/<MainArtist>/HeadedTracks",
       "update": [
         {
           "when": "changed",
@@ -60,11 +26,28 @@
         {
           "component": "NMTrackList",
           "props": {
+            "pageTitle": "Aria North",
             "columns": [
               "album",
               "releaseDate"
             ],
             "under": "albums",
+            "head": {
+              "component": "NMMusicHead",
+              "props": {
+                "kind": {
+                  "key": "common.artist"
+                },
+                "title": "Aria North",
+                "year": 2010,
+                "trackCount": 4,
+                "duration": 700.0,
+                "link": "/music/artists/<MainArtist>",
+                "id": "/pages/music/artists/<MainArtist>/HeadedTracks#tracks/NMMusicHead:artist/<MainArtist>",
+                "shows": "artist/<MainArtist>",
+                "target": "/pages/music/artists/<MainArtist>/HeadedTracks?only=artist%2F<MainArtist>"
+              }
+            },
             "items": [
               {
                 "component": "NMTrackRow",
@@ -93,9 +76,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<GuestSpot>",
+                  "id": "/pages/music/artists/<MainArtist>/HeadedTracks#tracks/NMTrackRow:track/<GuestSpot>",
                   "shows": "track/<GuestSpot>",
-                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<GuestSpot>",
+                  "target": "/pages/music/artists/<MainArtist>/HeadedTracks?only=track%2F<GuestSpot>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -237,9 +220,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": true,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<FirstSong>",
+                  "id": "/pages/music/artists/<MainArtist>/HeadedTracks#tracks/NMTrackRow:track/<FirstSong>",
                   "shows": "track/<FirstSong>",
-                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<FirstSong>",
+                  "target": "/pages/music/artists/<MainArtist>/HeadedTracks?only=track%2F<FirstSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -381,9 +364,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<SecondSong>",
+                  "id": "/pages/music/artists/<MainArtist>/HeadedTracks#tracks/NMTrackRow:track/<SecondSong>",
                   "shows": "track/<SecondSong>",
-                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<SecondSong>",
+                  "target": "/pages/music/artists/<MainArtist>/HeadedTracks?only=track%2F<SecondSong>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -525,9 +508,9 @@
                   },
                   "cover": "/images/music/cover.jpg",
                   "favorite": false,
-                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow:track/<DiscTwoOpener>",
+                  "id": "/pages/music/artists/<MainArtist>/HeadedTracks#tracks/NMTrackRow:track/<DiscTwoOpener>",
                   "shows": "track/<DiscTwoOpener>",
-                  "target": "/pages/music/artists/<MainArtist>/Tracks?only=track%2F<DiscTwoOpener>",
+                  "target": "/pages/music/artists/<MainArtist>/HeadedTracks?only=track%2F<DiscTwoOpener>",
                   "actions": [
                     {
                       "id": "music.track.play",
@@ -648,9 +631,9 @@
                 }
               }
             ],
-            "id": "/pages/music/artists/<MainArtist>/Tracks#tracks",
+            "id": "/pages/music/artists/<MainArtist>/HeadedTracks#tracks",
             "shows": "artist/<MainArtist>",
-            "target": "/pages/music/artists/<MainArtist>/Tracks?only=artist%2F<MainArtist>",
+            "target": "/pages/music/artists/<MainArtist>/HeadedTracks?only=artist%2F<MainArtist>",
             "actions": [
               {
                 "id": "music.list.play",

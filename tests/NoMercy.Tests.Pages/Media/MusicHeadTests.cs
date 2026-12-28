@@ -205,13 +205,14 @@ public class MusicHeadTests
     public void MusicPage_DrawsItsHeadThenItsTracksAboveItsOtherRows(Type page)
     {
         Assert.Equal(["Head", "Tracks", "NothingToShow"], SlotsOf(page, Screen.Desktop).Take(3));
-        Assert.Equal(["TvTracks", "NothingToShow"], SlotsOf(page, Screen.Tv).Take(2));
+        Assert.Equal(["HeadedTracks", "NothingToShow"], SlotsOf(page, Screen.Tv).Take(2));
+        Assert.Equal(["HeadedTracks", "NothingToShow"], SlotsOf(page, Screen.Phone).Take(2));
     }
 
     [Theory]
     [InlineData(Screen.Desktop, new[] { "Banner", "Panels", "NothingToShow" })]
-    [InlineData(Screen.Phone, new[] { "Head", "Tracks", "NothingToShow" })]
-    [InlineData(Screen.Tv, new[] { "TvTracks", "NothingToShow" })]
+    [InlineData(Screen.Phone, new[] { "HeadedTracks", "NothingToShow" })]
+    [InlineData(Screen.Tv, new[] { "HeadedTracks", "NothingToShow" })]
     public void ArtistPage_DrawsTheHeadAndTracksOfItsScreenFirst(Screen screen, string[] slots)
     {
         Assert.Equal(slots, SlotsOf(typeof(ArtistPageController), screen).Take(slots.Length));

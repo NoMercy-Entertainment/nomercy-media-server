@@ -68,7 +68,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         && ClientInfo.Account.Can(right);
 
     [Slot(Order = AbovePageSlots)]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
+    [ShowFor(Screen.Desktop, Screen.Cast)]
     [NotFoundWhenEmpty]
     [UpdateOn<Library>]
     [Words(
@@ -80,6 +80,26 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
     )]
     public virtual async Task<NMMusicHead?> Head(string id)
     {
+        if (await Read(id) is not { } read)
+            return null;
+
+        return MayEdit switch
+        {
+            true => read.Head.WithActions(MusicListActions.Edit(read.Row, read.List)),
+            false => read.Head,
+        };
+    }
+
+    private sealed record HeadRead(
+        MusicHeadRow Row,
+        MusicTrackList List,
+        List<MusicTrackLine> Lines,
+        NMMusicHead Head
+    );
+
+    // The page takes the name of what it shows; nothing for an id that names nothing.
+    private async Task<HeadRead?> Read(string id)
+    {
         Guid listId = IdOf(id);
         if (await HeadRow(listId) is not { } row)
             return null;
@@ -87,18 +107,14 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         NameAfter(MusicHeads.NameOf(row));
 
         MusicTrackList list = ListOf(listId);
-        NMMusicHead head = MusicHeads.Of(row, list, await Lines(listId));
+        List<MusicTrackLine> lines = await Lines(listId);
 
-        return MayEdit switch
-        {
-            true => head.WithActions(MusicListActions.Edit(row, list)),
-            false => head,
-        };
+        return new(row, list, lines, MusicHeads.Of(row, list, lines));
     }
 
-    /// <summary>A TV shows the head and the tracks beside each other, so both are one slot.</summary>
+    /// <summary>The head and the tracks as one slot: beside each other on a TV, one scroll with a name bar on a phone.</summary>
     [Slot(Order = AbovePageSlots)]
-    [ShowFor(Screen.Tv)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv)]
     [NotFoundWhenEmpty]
     [UpdateOn<Library>]
     [Words(
@@ -106,22 +122,25 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         MusicHeads.ArtistKind,
         MusicHeads.PlaylistKind,
         MusicHeads.GenreKind,
-        MusicListActions.PlayTitle
+        MusicListActions.PlayTitle,
+        MusicListActions.FavoriteTitle,
+        MusicListActions.UnfavoriteTitle
     )]
-    public virtual async Task<NMTrackList?> TvTracks(string id)
-    {
-        Guid listId = IdOf(id);
-        if (await HeadRow(listId) is not { } row)
-            return null;
-
-        MusicTrackList list = ListOf(listId);
-        List<MusicTrackLine> lines = await Lines(listId);
-
-        return MusicTrackRows.OnTv(list, row, lines, MusicHeads.Of(row, list, lines));
-    }
+    public virtual async Task<NMTrackList?> HeadedTracks(string id) =>
+        await Read(id) switch
+        {
+            null => null,
+            { } read => MusicTrackRows.Headed(
+                read.List,
+                read.Row,
+                read.Lines,
+                read.Head,
+                IsHandScreen
+            ),
+        };
 
     [Slot(Order = AbovePageSlots)]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
+    [ShowFor(Screen.Desktop, Screen.Cast)]
     [UpdateOn<Library>]
     [Words(
         MusicListActions.PlayTitle,
@@ -129,12 +148,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
         MusicListActions.UnfavoriteTitle
     )]
     public virtual async Task<NMTrackList?> Tracks(string id) =>
-        MusicTrackRows.List(
-            ListOf(IdOf(id)),
-            await HeadRow(IdOf(id)),
-            await Lines(IdOf(id)),
-            IsHandScreen
-        );
+        MusicTrackRows.List(ListOf(IdOf(id)), await HeadRow(IdOf(id)), await Lines(IdOf(id)));
 
     [Slot(Order = AbovePageSlots)]
     [UpdateOn<Library>]
@@ -180,7 +194,7 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicTracksPag
     public override Task<NMTrackList?> Tracks(string id) => base.Tracks(id);
 
     [UpdateOn<Playlist>]
-    public override Task<NMTrackList?> TvTracks(string id) => base.TvTracks(id);
+    public override Task<NMTrackList?> HeadedTracks(string id) => base.HeadedTracks(id);
 
     [UpdateOn<Playlist>]
     public override Task<NMEmptyState?> NothingToShow(string id) => base.NothingToShow(id);
@@ -192,7 +206,7 @@ public class PlaylistPageController(MusicDetailQueries queries) : MusicTracksPag
 public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetailPage(queries)
 {
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
+    [ShowFor(Screen.Desktop, Screen.Cast)]
     [UpdateOn<MusicLike>]
     [Words(MusicHeads.TrackKind, MusicHeads.LikedTitle)]
     public async Task<NMMusicHead> Head() =>
@@ -202,19 +216,31 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
         );
 
     [Slot]
-    [ShowFor(Screen.Tv)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv)]
     [UpdateOn<MusicLike>]
-    [Words(MusicHeads.TrackKind, MusicHeads.LikedTitle, MusicListActions.PlayTitle)]
-    public async Task<NMTrackList> TvTracks()
+    [Words(
+        MusicHeads.TrackKind,
+        MusicHeads.LikedTitle,
+        MusicListActions.PlayTitle,
+        MusicListActions.FavoriteTitle,
+        MusicListActions.UnfavoriteTitle
+    )]
+    public async Task<NMTrackList> HeadedTracks()
     {
         MusicTrackList list = MusicTrackList.Favorites(UserId);
         List<MusicTrackLine> lines = await Queries.LikedTracks(UserId, Aborted);
 
-        return MusicTrackRows.OnTv(list, row: null, lines, MusicHeads.Liked(list, lines));
+        return MusicTrackRows.Headed(
+            list,
+            row: null,
+            lines,
+            MusicHeads.Liked(list, lines),
+            IsHandScreen
+        );
     }
 
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
+    [ShowFor(Screen.Desktop, Screen.Cast)]
     [UpdateOn<MusicLike>]
     [Words(
         MusicListActions.PlayTitle,
@@ -225,8 +251,7 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
         MusicTrackRows.List(
             MusicTrackList.Favorites(UserId),
             head: null,
-            await Queries.LikedTracks(UserId, Aborted),
-            IsHandScreen
+            await Queries.LikedTracks(UserId, Aborted)
         );
 
     [Slot]

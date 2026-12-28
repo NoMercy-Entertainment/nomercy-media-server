@@ -64,7 +64,7 @@
               "album",
               "releaseDate"
             ],
-            "under": "artists",
+            "under": "both",
             "items": [
               {
                 "component": "NMTrackRow",

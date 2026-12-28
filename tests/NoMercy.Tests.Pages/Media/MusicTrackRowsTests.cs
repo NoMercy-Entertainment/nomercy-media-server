@@ -121,19 +121,19 @@ public class MusicTrackRowsTests
             {
                 MusicTrackList.Playlist(Guid.Empty),
                 "album,releaseDate",
-                "artists",
+                "both",
                 "music.list.play,share"
             },
             {
                 MusicTrackList.Genre(Guid.Empty),
                 "album,releaseDate",
-                "artists",
+                "both",
                 "music.list.play,share"
             },
             {
                 MusicTrackList.Favorites(Guid.Empty),
                 "album,releaseDate",
-                "artists",
+                "both",
                 "music.list.play,share"
             },
         };

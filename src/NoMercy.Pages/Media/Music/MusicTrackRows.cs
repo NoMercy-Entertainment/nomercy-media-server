@@ -25,28 +25,37 @@ public static class MusicTrackRows
     public static NMTrackList? List(
         MusicTrackList source,
         MusicHeadRow? head,
-        IReadOnlyList<MusicTrackLine> lines,
-        bool isHandheld = false
+        IReadOnlyList<MusicTrackLine> lines
     ) =>
         lines.Count switch
         {
             0 => null,
-            _ => Listed(source, head, lines, isHandheld),
+            _ => Listed(source, head, lines, isHandheld: false),
         };
 
-    /// <summary>The whole page of a TV: the head stands beside the rows, also when there are none.</summary>
-    public static NMTrackList OnTv(
+    /// <summary>The head and its rows as one part, also when there are no rows: the page of a TV, a phone and a tablet.</summary>
+    public static NMTrackList Headed(
         MusicTrackList source,
         MusicHeadRow? row,
         IReadOnlyList<MusicTrackLine> lines,
-        NMMusicHead head
-    ) => Listed(source, row, lines).WithHead(head);
+        NMMusicHead head,
+        bool isHandheld
+    )
+    {
+        NMTrackList list = Listed(source, row, lines, isHandheld).WithHead(head);
+
+        return head.Title switch
+        {
+            null => list,
+            { } name => list.WithPageTitle(name),
+        };
+    }
 
     private static NMTrackList Listed(
         MusicTrackList source,
         MusicHeadRow? head,
         IReadOnlyList<MusicTrackLine> lines,
-        bool isHandheld = false
+        bool isHandheld
     )
     {
         NMTrackList list = new NMTrackList()

@@ -159,43 +159,60 @@ public class MusicDetailPageTests
         Assert.Null(await page.Tracks(id));
     }
 
-    [Fact]
-    public async Task TvTracks_HoldTheHeadBesideTheSameTracks()
+    [Theory]
+    [InlineData(Screen.Tv)]
+    [InlineData(Screen.Phone)]
+    public async Task HeadedTracks_HoldTheHeadAndTheSameTracks(Screen screen)
     {
-        AlbumPageController page = Page(new AlbumPageController(Queries), Screen.Tv);
+        AlbumPageController page = Page(new AlbumPageController(Queries), screen);
         string id = MusicDetailDatabases.Sunrise.ToString();
 
-        NMTrackList? onTv = await page.TvTracks(id);
+        NMTrackList? headed = await page.HeadedTracks(id);
         NMMusicHead? head = await page.Head(id);
 
-        Assert.Equal(head?.Title?.Key, Assert.IsType<NMMusicHead>(onTv?.Head?.Props).Title?.Key);
-        Assert.Equal(Shape(RowsOf(await page.Tracks(id))), Shape(RowsOf(onTv)));
+        Assert.Equal(head?.Title?.Key, Assert.IsType<NMMusicHead>(headed?.Head?.Props).Title?.Key);
+        Assert.Equal(Shape(RowsOf(await page.Tracks(id))), Shape(RowsOf(headed)));
     }
 
     [Fact]
-    public async Task TvTracks_OfAnUnknownAlbum_AreNotThere()
+    public async Task HeadedTracks_OfAnUnknownAlbum_AreNotThere()
     {
-        AlbumPageController page = Page(new AlbumPageController(Queries), Screen.Tv);
+        AlbumPageController page = Page(new AlbumPageController(Queries), Screen.Phone);
 
-        Assert.Null(await page.TvTracks(Guid.NewGuid().ToString()));
+        Assert.Null(await page.HeadedTracks(Guid.NewGuid().ToString()));
+    }
+
+    // Today's TrackRow.kt: an album names its artists, an artist the albums, any other list both.
+    [Fact]
+    public void Under_NamesWhatThePageDoesNotSayItself()
+    {
+        Guid id = Guid.NewGuid();
+
+        Assert.Equal(MusicTrackList.ArtistsUnder, MusicTrackList.Album(id).Under);
+        Assert.Equal(MusicTrackList.AlbumsUnder, MusicTrackList.Artist(id).Under);
+        Assert.Equal(MusicTrackList.BothUnder, MusicTrackList.Genre(id).Under);
+        Assert.Equal(MusicTrackList.BothUnder, MusicTrackList.Playlist(id).Under);
+        Assert.Equal(MusicTrackList.BothUnder, MusicTrackList.Favorites(id).Under);
     }
 
     [Fact]
-    public void OnTv_WithoutTracks_KeepsTheHeadAndHasNothingToPlay()
+    public void Headed_WithoutTracks_KeepsTheHeadAndHasNothingToPlay()
     {
         MusicTrackList source = MusicTrackList.Favorites(Caller);
 
-        NMTrackList list = MusicTrackRows.OnTv(
+        NMTrackList list = MusicTrackRows.Headed(
             source,
             row: null,
             lines: [],
-            MusicHeads.Liked(source, [])
+            MusicHeads.Liked(source, []),
+            isHandheld: false
         );
 
         Assert.Equal(
             MusicHeads.LikedTitle,
             Assert.IsType<NMMusicHead>(list.Head?.Props).Title?.Key
         );
+        Assert.Equal(MusicHeads.LikedTitle, list.PageTitle?.Key);
         Assert.Empty(list.Items);
         Assert.Empty(list.Actions ?? []);
     }
@@ -351,7 +368,7 @@ public class MusicDetailPageTests
     {
         Assert.Empty(SlotsChangedBy(typeof(AlbumPageController), "MusicLike"));
         Assert.Equal(
-            ["Head", "NothingToShow", "Tracks", "TvTracks"],
+            ["Head", "HeadedTracks", "NothingToShow", "Tracks"],
             SlotsChangedBy(typeof(LikedTracksPageController), "MusicLike")
         );
     }
@@ -360,7 +377,7 @@ public class MusicDetailPageTests
     public void PlaylistChange_RefreshesThePlaylistHeadAndTracks()
     {
         Assert.Equal(
-            ["Head", "NothingToShow", "Tracks", "TvTracks"],
+            ["Head", "HeadedTracks", "NothingToShow", "Tracks"],
             SlotsChangedBy(typeof(PlaylistPageController), "Playlist")
         );
     }
