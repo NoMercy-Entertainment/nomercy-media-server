@@ -22,13 +22,15 @@ namespace NoMercy.NmSystem.Monitoring;
 /// field, read and written via <see cref="Interlocked"/> so callers never
 /// block on a lock for what is effectively a hot path (every media serve).
 /// </summary>
-public class MediaActivityMonitor
+public class MediaActivityMonitor(TimeProvider? time = null)
 {
     private const long NeverTouched = 0;
 
     private static readonly TimeSpan ActiveWindow = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(3);
 
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
     private long _lastTouchedTicks = NeverTouched;
 
     /// <summary>
@@ -36,7 +38,15 @@ public class MediaActivityMonitor
     /// </summary>
     public void Touch()
     {
-        Interlocked.Exchange(ref _lastTouchedTicks, DateTime.UtcNow.Ticks);
+        Interlocked.Exchange(ref _lastTouchedTicks, _time.GetUtcNow().UtcTicks);
+    }
+
+    /// <summary>Called per sent block, so one long request stays counted as playback.</summary>
+    public void KeepActive()
+    {
+        long now = _time.GetUtcNow().UtcTicks;
+        if (now - Interlocked.Read(ref _lastTouchedTicks) >= KeepAliveInterval.Ticks)
+            Interlocked.Exchange(ref _lastTouchedTicks, now);
     }
 
     /// <summary>
@@ -52,7 +62,7 @@ public class MediaActivityMonitor
                 return false;
 
             DateTime lastTouched = new(lastTouchedTicks, DateTimeKind.Utc);
-            return DateTime.UtcNow - lastTouched < ActiveWindow;
+            return _time.GetUtcNow().UtcDateTime - lastTouched < ActiveWindow;
         }
     }
 
@@ -64,11 +74,11 @@ public class MediaActivityMonitor
     /// </summary>
     public async Task WaitForIdleAsync(TimeSpan maxWait, CancellationToken ct)
     {
-        DateTime deadline = DateTime.UtcNow + maxWait;
+        DateTimeOffset deadline = _time.GetUtcNow() + maxWait;
 
         while (IsActive)
         {
-            TimeSpan remaining = deadline - DateTime.UtcNow;
+            TimeSpan remaining = deadline - _time.GetUtcNow();
             if (remaining <= TimeSpan.Zero)
                 return;
 
