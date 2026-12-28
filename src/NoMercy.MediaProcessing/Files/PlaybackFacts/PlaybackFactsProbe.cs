@@ -1,0 +1,162 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database.Models.Media;
+using NoMercy.Encoder.LiveTranscode.Offers;
+using NoMercy.Storage;
+using NoMercy.Storage.Drivers.Local;
+
+namespace NoMercy.MediaProcessing.Files.PlaybackFacts;
+
+/// <summary>Finds the playback facts of one library file: a single file, or the renditions of a playlist.</summary>
+public sealed class PlaybackFactsProbe(IStorageFactory storageFactory, SourceProbe sourceProbe)
+{
+    private const string FragmentedPlaylist = "hls_fmp4";
+    private const string TransportPlaylist = "hls_ts";
+
+    // A remote file is copied here before ffprobe can read it.
+    private const long LargestRemoteCopyBytes = 512L * 1024 * 1024;
+
+    /// <returns>Null when the file is remote and too large to copy for a probe.</returns>
+    public async Task<ProbedFacts?> ProbeAsync(PlaybackFactsFile file, CancellationToken ct)
+    {
+        IStorage storage = storageFactory.For(file.FolderId, file.DriverId, string.Empty);
+        return file.IsPlaylist
+            ? await ProbePlaylistAsync(storage, file, ct)
+            : await ProbeSingleFileAsync(storage, file, ct);
+    }
+
+    private async Task<ProbedFacts?> ProbeSingleFileAsync(
+        IStorage storage,
+        PlaybackFactsFile file,
+        CancellationToken ct
+    )
+    {
+        string path = storage.CombinePath(file.HostFolder, file.Filename.TrimStart('/'));
+        long size = await storage.SizeAsync(path, ct);
+        if (storage is not LocalStorage && size > LargestRemoteCopyBytes)
+            return null;
+
+        ProbedSource source = await sourceProbe.ProbeAsync(storage, path, initPath: null, ct);
+        StoredVideo entry = new()
+        {
+            IsSourceFile = true,
+            FileName = file.Filename,
+            FileSize = size,
+            Container = ContainerNameReader.Read(
+                source.Ffprobe,
+                file.Filename,
+                hasPicture: source.Video is not null
+            ),
+            TotalKbps = SourceFactsReader.ReadTotalKbps(source.Ffprobe),
+            Facts = source.Video,
+        };
+        return new(
+            [.. file.Videos.Where(video => !video.IsSourceFile), entry],
+            [
+                .. file.Sounds.Where(sound => !sound.IsSourceFile),
+                .. ListSoundInside(file.Filename, source.Sounds),
+            ]
+        );
+    }
+
+    private async Task<ProbedFacts?> ProbePlaylistAsync(
+        IStorage storage,
+        PlaybackFactsFile file,
+        CancellationToken ct
+    )
+    {
+        string masterPath = storage.CombinePath(file.HostFolder, file.Filename.TrimStart('/'));
+        List<HlsMasterVariant> variants = HlsMasterVariantReader.Read(
+            await storage.ReadAllTextAsync(masterPath, ct)
+        );
+        List<StoredVideo> videos = file.Videos;
+        List<StoredAudio> sounds = file.Sounds;
+        foreach (StoredVideo video in videos.FindAll(video => !video.IsProbed))
+        {
+            RenditionPieces pieces = await FindPiecesAsync(storage, file, video, ct);
+            video.Container = pieces.Init is null ? TransportPlaylist : FragmentedPlaylist;
+            HlsMasterVariant? variant = variants.Find(listed =>
+                OfferVersionReader.IsSameFile(video, listed.Uri)
+            );
+            // A picture that the master does not list cannot be played, so it needs no facts.
+            if (variant is null)
+                continue;
+
+            ProbedSource source = await ProbePiecesAsync(storage, pieces, ct);
+            video.Facts = source.Video is null ? null : source.Video with { BitrateKbps = null };
+            video.VariantUri = variant.Uri;
+            video.CodecTag = variant.CodecTag;
+            video.TotalKbps = variant.TotalKbps;
+            sounds.RemoveAll(sound => sound.IsSourceFile && sound.FileName == video.FileName);
+            sounds.AddRange(ListSoundInside(video.FileName, WithoutBitrate(source.Sounds)));
+        }
+
+        foreach (StoredAudio sound in sounds.FindAll(IsUnprobedPlaylist))
+        {
+            RenditionPieces pieces = await FindPiecesAsync(storage, file, sound, ct);
+            ProbedSource source = await ProbePiecesAsync(storage, pieces, ct);
+            sound.Facts = WithoutBitrate(source.Sounds).FirstOrDefault() ?? new();
+        }
+
+        return new(videos, sounds);
+    }
+
+    public static bool IsUnprobedPlaylist(StoredAudio sound) =>
+        !sound.IsSourceFile
+        && sound.Facts is null
+        && PlaybackFactsFile.IsPlaylistName(sound.FileName);
+
+    private Task<ProbedSource> ProbePiecesAsync(
+        IStorage storage,
+        RenditionPieces pieces,
+        CancellationToken ct
+    ) => sourceProbe.ProbeAsync(storage, pieces.Segment, pieces.Init, ct);
+
+    private static async Task<RenditionPieces> FindPiecesAsync(
+        IStorage storage,
+        PlaybackFactsFile file,
+        IHash rendition,
+        CancellationToken ct
+    )
+    {
+        string path = storage.CombinePath(file.HostFolder, rendition.FileName.TrimStart('/'));
+        string folder = StoragePathHelpers.GetParent(path) ?? file.HostFolder;
+        HlsFirstPieces pieces = HlsFirstPieces.Read(await storage.ReadAllTextAsync(path, ct));
+        if (pieces.Segment is null)
+            throw new InvalidOperationException($"The playlist '{path}' lists no pieces");
+
+        return new(
+            storage.CombinePath(folder, Uri.UnescapeDataString(pieces.Segment)),
+            pieces.Init is null
+                ? null
+                : storage.CombinePath(folder, Uri.UnescapeDataString(pieces.Init))
+        );
+    }
+
+    // The bit rate of the first seconds says nothing about the whole.
+    private static IEnumerable<SoundFacts> WithoutBitrate(List<SoundFacts> sounds) =>
+        sounds.Select(sound => sound with { BitrateKbps = null });
+
+    private static IEnumerable<StoredAudio> ListSoundInside(
+        string fileName,
+        IEnumerable<SoundFacts> sounds
+    ) =>
+        sounds.Select(facts => new StoredAudio
+        {
+            IsSourceFile = true,
+            FileName = fileName,
+            Language = facts.Language ?? "",
+            Facts = facts,
+        });
+
+    private sealed record RenditionPieces(string Segment, string? Init);
+}

@@ -12,6 +12,7 @@
 using System.Text.Json.Nodes;
 using Moq;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Hardware;
@@ -239,6 +240,53 @@ public class OfferBuilderTests
         offer!.Versions.Should().ContainSingle();
         offer.Targets.Should().BeEmpty();
         offer.NoTargetsReason.Should().Be("server_cannot_make");
+    }
+
+    [Fact]
+    public void Build_MachineTooSlowForAnyTarget_OffersTheLightestOne()
+    {
+        SpeedIndex slow = new(
+            new()
+            {
+                [new(VideoCodecType.H264, "libx264", 1920, null)] = new(2, 0.08, default),
+                [new(VideoCodecType.H265, "libx265", 1920, null)] = new(1, 0.04, default),
+            }
+        );
+
+        PlaybackOffer? offer = MakeBuilder(slow).Build(MakeEncodedFilm(Hdr10Facts), []);
+
+        offer!.Targets.Should().ContainSingle().Which.Id.Should().Be("t:H264:480p");
+        offer.NoTargetsReason.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("mov,mp4,m4a,3gp,3g2,mj2", "isom", "film.mp4", true, "mp4")]
+    [InlineData("mov,mp4,m4a,3gp,3g2,mj2", "qt  ", "film.mov", true, "mov")]
+    [InlineData("mov,mp4,m4a,3gp,3g2,mj2", "M4A ", "song.m4a", false, "m4a")]
+    [InlineData("matroska,webm", null, "film.mkv", true, "mkv")]
+    [InlineData("matroska,webm", null, "film.WEBM", true, "webm")]
+    [InlineData("mpegts", null, "film.m2ts", true, "m2ts")]
+    [InlineData("mpegts", null, "film.ts", true, "ts")]
+    [InlineData("flac", null, "song.flac", false, "flac")]
+    [InlineData("nut", null, "film.nut", true, "other")]
+    public void ContainerNameReader_NamesTheContainerAsTheContractDoes(
+        string format,
+        string? brand,
+        string fileName,
+        bool hasPicture,
+        string expected
+    )
+    {
+        JObject ffprobe = new()
+        {
+            ["format"] = new JObject
+            {
+                ["format_name"] = format,
+                ["tags"] = new JObject { ["major_brand"] = brand },
+            },
+        };
+
+        ContainerNameReader.Read(ffprobe, fileName, hasPicture).Should().Be(expected);
     }
 
     [Fact]

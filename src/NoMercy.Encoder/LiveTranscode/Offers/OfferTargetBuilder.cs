@@ -16,7 +16,7 @@ using NoMercyQueue.Core.Resources;
 
 namespace NoMercy.Encoder.LiveTranscode.Offers;
 
-/// <summary>Lists what the live transcode really makes of a picture, and only what keeps up with playback.</summary>
+/// <summary>Lists what the live transcode really makes of a picture: what keeps up with playback, else the lightest.</summary>
 public sealed class OfferTargetBuilder(
     ILiveQualitySelector qualitySelector,
     ISpeedIndexProvider speedIndexProvider,
@@ -54,8 +54,7 @@ public sealed class OfferTargetBuilder(
         int? soundKbps = usesOwnSound ? LargestKbps(sound) : SoundKbps;
         return
         [
-            .. Codecs
-                .SelectMany(codec => FindQualities(source, codec))
+            .. FindQualities(source)
                 .Select(quality => new OfferTarget
                 {
                     Id = $"t:{quality.Codec}:{quality.Id}",
@@ -70,9 +69,29 @@ public sealed class OfferTargetBuilder(
         ];
     }
 
-    private IEnumerable<LiveQuality> FindQualities(OfferVideo source, VideoCodecType codec)
+    // A machine that keeps up with nothing still plays slowly today; a refusal would take that away.
+    private List<LiveQuality> FindQualities(OfferVideo source)
     {
-        MediaInfo input = new(
+        MediaInfo input = Describe(source);
+        SpeedIndex speeds = speedIndexProvider.Current;
+        List<LiveQuality> inTime =
+        [
+            .. Codecs.SelectMany(codec =>
+                qualitySelector
+                    .GetAvailableQualities(input, MakeClient(codec), speeds, budget)
+                    .Where(quality => quality.CanRealtime && quality.Codec == codec)
+            ),
+        ];
+        return inTime.Count > 0
+            ? inTime
+            : [qualitySelector.SelectOptimal(input, MakeClient(Codecs[0]), speeds, budget)];
+    }
+
+    private static ClientCapabilities MakeClient(VideoCodecType codec) =>
+        new(SupportedVideoCodecs: [codec]);
+
+    private static MediaInfo Describe(OfferVideo source) =>
+        new(
             FilePath: "",
             Format: "",
             Duration: TimeSpan.Zero,
@@ -99,15 +118,6 @@ public sealed class OfferTargetBuilder(
             SubtitleStreams: [],
             Chapters: []
         );
-        return qualitySelector
-            .GetAvailableQualities(
-                input,
-                new(SupportedVideoCodecs: [codec]),
-                speedIndexProvider.Current,
-                budget
-            )
-            .Where(quality => quality.CanRealtime && quality.Codec == codec);
-    }
 
     // The same sum as the scale filter of LiveFfmpegArgumentBuilder.
     private static OfferVideo EncodeVideo(OfferVideo source, LiveQuality quality)
