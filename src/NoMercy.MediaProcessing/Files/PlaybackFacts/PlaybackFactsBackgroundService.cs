@@ -90,7 +90,7 @@ public sealed class PlaybackFactsBackgroundService(
                 return await store.SaveAsync(file, facts, timeout.Token);
 
             logger.LogInformation(
-                "Playback facts: {MetadataId} is remote and too large to copy for a probe",
+                "Playback facts: {MetadataId} is remote, too large to copy for a probe, and not served",
                 unprobed.MetadataId
             );
             return false;

@@ -85,6 +85,9 @@ public sealed class PlaybackFactsStore(IDbContextFactory<MediaContext> contextFa
                 DriverId = folder.DriverId,
                 HostFolder = file.HostFolder,
                 Filename = file.Filename,
+                ServedPath = file.Folder is null
+                    ? null
+                    : $"/{file.Share}{file.Folder}{file.Filename}",
                 VideoColumn = file.Metadata._video,
                 AudioColumn = file.Metadata._audio,
             };

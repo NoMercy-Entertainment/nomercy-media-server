@@ -103,6 +103,10 @@ public class LiveTranscodeIngestKeyTests
             return key;
         }
 
+        public string IssueForProbe(string servedPath) => _inner.IssueForProbe(servedPath);
+
+        public bool IsForProbe(string key) => _inner.IsForProbe(key);
+
         public void BindSession(string key, string sessionId) => _inner.BindSession(key, sessionId);
 
         public bool TryValidate(string key, string requestPath) =>

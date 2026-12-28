@@ -12,6 +12,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using NoMercy.Authorization.LiveIngest;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Storage;
@@ -32,6 +33,18 @@ namespace NoMercy.Tests.MediaProcessing.Files.PlaybackFacts;
 /// </summary>
 public sealed class ProbeLibrary : IDisposable
 {
+    /// <summary>What ffprobe says about a film in HDR10 with DTS-HD MA sound.</summary>
+    public const string MovieFile = """
+        {"streams": [
+            {"codec_type": "video", "codec_name": "hevc", "profile": "Main 10", "width": 1920, "height": 800,
+             "pix_fmt": "yuv420p10le", "color_transfer": "smpte2084", "avg_frame_rate": "24000/1001",
+             "duration": "1000.0"},
+            {"codec_type": "audio", "codec_name": "dts", "profile": "DTS-HD MA", "channels": 6,
+             "tags": {"language": "eng"}}
+        ],
+         "format": {"format_name": "matroska,webm", "duration": "1000.0", "bit_rate": "9500000"}}
+        """;
+
     private const string Hdr10PlusFrame = """
         {"frames": [{"side_data_list": [
             {"side_data_type": "H.26[45] User Data Unregistered SEI message"},
@@ -52,7 +65,8 @@ public sealed class ProbeLibrary : IDisposable
     private readonly DbContextOptions<MediaContext> _options;
     private readonly Ulid _folderId = Ulid.NewUlid();
 
-    public ProbeLibrary()
+    /// <param name="remoteFileSize">Makes the library remote, with files of this many bytes.</param>
+    public ProbeLibrary(long? remoteFileSize = null)
     {
         Directory.CreateDirectory(_root);
         _connection.Open();
@@ -80,24 +94,38 @@ public sealed class ProbeLibrary : IDisposable
             .Setup(factory => factory.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new MediaContext(_options));
         Store = new PlaybackFactsStore(contexts.Object);
-        Probe = MakeProbe();
+        Probe = MakeProbe(remoteFileSize);
     }
 
     /// <summary>Every input that ffprobe got, in order.</summary>
     public List<string> ProbedInputs { get; } = [];
 
+    /// <summary>The key of every read from the server's own file route.</summary>
+    public List<string> ProbeKeys { get; } = [];
+
+    public LiveIngestKeyStore IngestKeys { get; } = new();
+
     public PlaybackFactsStore Store { get; }
 
     public PlaybackFactsProbe Probe { get; }
 
-    private PlaybackFactsProbe MakeProbe()
+    private static IStorage MakeRemoteStorage(long fileSize)
+    {
+        Mock<IStorage> storage = new();
+        storage
+            .Setup(remote => remote.SizeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(fileSize);
+        return storage.Object;
+    }
+
+    private PlaybackFactsProbe MakeProbe(long? remoteFileSize)
     {
         LocalStorageDriver driver = new();
         LocalStorage storage = new(driver, new StoragePathGuard([_root], driver));
         Mock<IStorageFactory> storages = new();
         storages
             .Setup(factory => factory.For(_folderId, Driver.SystemLocalDriverId, string.Empty))
-            .Returns(storage);
+            .Returns(remoteFileSize is { } size ? MakeRemoteStorage(size) : storage);
         Mock<IProcessRunner> ffprobe = new();
         ffprobe
             .Setup(runner =>
@@ -117,18 +145,37 @@ public sealed class ProbeLibrary : IDisposable
             new(
                 new MediaAnalyzer(ffprobe.Object, storage, Options),
                 new Hdr10PlusReader(ffprobe.Object, Options)
-            )
+            ),
+            IngestKeys
         );
     }
 
     private string Answer(string[] arguments)
     {
         string input = arguments[^1];
+        bool isServed = input.StartsWith("http://");
+        string servedPath = isServed ? Uri.UnescapeDataString(new Uri(input).AbsolutePath) : "";
+        if (isServed)
+            OpenServedFile(servedPath, arguments);
         if (arguments.Contains("-show_frames"))
             return input.Contains("plus") ? Hdr10PlusFrame : PlainFrame;
 
         ProbedInputs.Add(input);
+        if (isServed)
+            return File.ReadAllText(Path.Join(_root, servedPath[servedPath.IndexOf('/', 1)..]));
+
         return File.ReadAllText(input[(input.LastIndexOf('|') + 1)..].Replace("concat:", ""));
+    }
+
+    /// <summary>The server opens a file only for a live key, as FolderAccessMiddleware does.</summary>
+    private void OpenServedFile(string servedPath, string[] arguments)
+    {
+        string header = arguments[Array.IndexOf(arguments, "-headers") + 1];
+        string key = header.Replace($"{LiveIngestInput.KeyHeader}: ", "").TrimEnd();
+        if (!IngestKeys.TryValidate(key, servedPath) || !IngestKeys.IsForProbe(key))
+            throw new InvalidOperationException($"No probe key for '{servedPath}'");
+
+        ProbeKeys.Add(key);
     }
 
     public void WriteFile(string relativePath, string content)

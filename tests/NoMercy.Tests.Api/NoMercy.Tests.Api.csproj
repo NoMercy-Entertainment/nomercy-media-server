@@ -24,6 +24,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Moq" />
     <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Xunit.SkippableFact" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,6 +38,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\NoMercy.Tests.Plugins\TestSigningKey.cs" Link="Plugins\TestSigningKey.cs" />
+    <Compile Include="..\NoMercy.Tests.Encoder\Integration\NoMercyFfmpegProbe.cs" Link="Media\NoMercyFfmpegProbe.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Nm\fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />

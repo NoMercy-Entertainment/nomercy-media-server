@@ -28,6 +28,9 @@ public sealed record PlaybackFactsFile
 
     public required string Filename { get; init; }
 
+    /// <summary>The path that this server serves the file under. Null when it does not serve it.</summary>
+    public string? ServedPath { get; init; }
+
     public string? VideoColumn { get; init; }
 
     public string? AudioColumn { get; init; }

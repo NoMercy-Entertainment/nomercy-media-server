@@ -123,7 +123,8 @@ public class DynamicStaticFilesMiddleware(
             // Every playlist/segment/subtitle fetch counts as playback activity —
             // background NAS-heavy jobs (scans/imports/extras) defer while this
             // keeps landing, see MediaPlaybackActivityGate.
-            activityMonitor.Touch();
+            if (!FolderAccessMiddleware.IsProbe(context))
+                activityMonitor.Touch();
 
             // Time-to-first-byte on the server: everything before the stream loop
             // (factory resolve + Exists + presigned probe + Size + OpenRead).
@@ -305,11 +306,12 @@ public class DynamicStaticFilesMiddleware(
         string relativePath
     )
     {
-        byte[]? cachedBytes = PlaybackFileCache.IsCacheable(relativePath)
-            ? _playbackCache.Load(storage, folderId, relativePath)
+        byte[]? cachedBytes =
+            PlaybackFileCache.IsCacheable(relativePath)
+                ? _playbackCache.Load(storage, folderId, relativePath)
             : FontManifestEnricher.IsFontManifest(relativePath)
                 ? _fontManifests.Load(storage, folderId, relativePath)
-                : null;
+            : null;
         long fileLength = cachedBytes?.Length ?? storage.Size(relativePath);
 
         if (

@@ -22,7 +22,6 @@ using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Encoder.LiveTranscode.Protocol;
-using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
 using NoMercy.Storage;
@@ -1245,10 +1244,8 @@ public class LiveTranscodeService(
 
         string servedPath = BuildServedUrl(file);
         string ingestKey = ingestKeyStore.Issue(servedPath);
-        int httpPort = RuntimeServerSettings.Current.InternalServerPort + 1;
-        string url = $"http://127.0.0.1:{httpPort}{servedPath.EncodePath()}";
-        string[] headers = ["-headers", $"X-NoMercy-Ingest-Key: {ingestKey}\r\n"];
-        return (url, headers, ingestKey);
+        LiveIngestInput input = LiveIngestInput.Make(servedPath, ingestKey);
+        return (input.Url, input.Arguments, ingestKey);
     }
 
     private sealed record AuthorizedFile(

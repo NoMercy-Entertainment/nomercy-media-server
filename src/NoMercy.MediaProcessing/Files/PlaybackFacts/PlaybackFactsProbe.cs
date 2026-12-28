@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Authorization.LiveIngest;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.LiveTranscode.Offers;
 using NoMercy.Storage;
@@ -17,15 +18,19 @@ using NoMercy.Storage.Drivers.Local;
 namespace NoMercy.MediaProcessing.Files.PlaybackFacts;
 
 /// <summary>Finds the playback facts of one library file: a single file, or the renditions of a playlist.</summary>
-public sealed class PlaybackFactsProbe(IStorageFactory storageFactory, SourceProbe sourceProbe)
+public sealed class PlaybackFactsProbe(
+    IStorageFactory storageFactory,
+    SourceProbe sourceProbe,
+    ILiveIngestKeyStore ingestKeys
+)
 {
     private const string FragmentedPlaylist = "hls_fmp4";
     private const string TransportPlaylist = "hls_ts";
 
-    // A remote file is copied here before ffprobe can read it.
+    // A remote file up to this size is copied here for ffprobe; a larger one is read in parts.
     private const long LargestRemoteCopyBytes = 512L * 1024 * 1024;
 
-    /// <returns>Null when the file is remote and too large to copy for a probe.</returns>
+    /// <returns>Null when the file is remote, too large to copy, and not served by this server.</returns>
     public async Task<ProbedFacts?> ProbeAsync(PlaybackFactsFile file, CancellationToken ct)
     {
         IStorage storage = storageFactory.For(file.FolderId, file.DriverId, string.Empty);
@@ -42,10 +47,13 @@ public sealed class PlaybackFactsProbe(IStorageFactory storageFactory, SourcePro
     {
         string path = storage.CombinePath(file.HostFolder, file.Filename.TrimStart('/'));
         long size = await storage.SizeAsync(path, ct);
-        if (storage is not LocalStorage && size > LargestRemoteCopyBytes)
+        bool isTooLargeToCopy = storage is not LocalStorage && size > LargestRemoteCopyBytes;
+        ProbedSource? source = isTooLargeToCopy
+            ? await ProbeServedAsync(file, ct)
+            : await sourceProbe.ProbeAsync(storage, path, initPath: null, ct);
+        if (source is null)
             return null;
 
-        ProbedSource source = await sourceProbe.ProbeAsync(storage, path, initPath: null, ct);
         StoredVideo entry = new()
         {
             IsSourceFile = true,
@@ -66,6 +74,24 @@ public sealed class PlaybackFactsProbe(IStorageFactory storageFactory, SourcePro
                 .. ListSoundInside(file.Filename, source.Sounds),
             ]
         );
+    }
+
+    /// <summary>Lets ffprobe read only the parts it needs, from this server's own file route.</summary>
+    private async Task<ProbedSource?> ProbeServedAsync(PlaybackFactsFile file, CancellationToken ct)
+    {
+        if (file.ServedPath is not { } servedPath)
+            return null;
+
+        string key = ingestKeys.IssueForProbe(servedPath);
+        try
+        {
+            LiveIngestInput input = LiveIngestInput.Make(servedPath, key);
+            return await sourceProbe.ProbeAsync(input.Url, input.Arguments, ct);
+        }
+        finally
+        {
+            ingestKeys.RevokeIfUnbound(key);
+        }
     }
 
     private async Task<ProbedFacts?> ProbePlaylistAsync(

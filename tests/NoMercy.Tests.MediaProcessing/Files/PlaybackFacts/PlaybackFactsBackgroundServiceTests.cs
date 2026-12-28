@@ -23,16 +23,6 @@ public sealed class PlaybackFactsBackgroundServiceTests : IDisposable
 {
     private const string PictureName = "/video_1920x800/video_1920x800.m3u8";
 
-    private const string MovieFile = """
-        {"streams": [
-            {"codec_type": "video", "codec_name": "hevc", "profile": "Main 10", "width": 1920, "height": 800,
-             "pix_fmt": "yuv420p10le", "color_transfer": "smpte2084", "avg_frame_rate": "24000/1001",
-             "duration": "1000.0"},
-            {"codec_type": "audio", "codec_name": "dts", "profile": "DTS-HD MA", "channels": 6,
-             "tags": {"language": "eng"}}
-        ],
-         "format": {"format_name": "matroska,webm", "duration": "1000.0", "bit_rate": "9500000"}}
-        """;
     private const string PicturePiece = """
         {"streams": [{"codec_type": "video", "codec_name": "h264", "width": 1920, "height": 800,
             "pix_fmt": "yuv420p", "bit_rate": "7000000", "duration": "6.0"}],
@@ -101,7 +91,7 @@ public sealed class PlaybackFactsBackgroundServiceTests : IDisposable
 
     private Ulid AddMovieFile(string folder)
     {
-        _library.WriteFile($"{folder}/film.mkv", MovieFile);
+        _library.WriteFile($"{folder}/film.mkv", ProbeLibrary.MovieFile);
         return _library.AddRow(folder, "/film.mkv", videos: [], sounds: []);
     }
 

@@ -16,7 +16,6 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Authorization;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Database.Models.Users;
-using NoMercy.NmSystem.Configuration;
 
 namespace NoMercy.Api.Middleware;
 
@@ -35,6 +34,11 @@ public class FolderAccessMiddleware(
     ILogger<FolderAccessMiddleware> logger
 )
 {
+    // Only a key that this server made for a probe sets it, so no client can hide its playback.
+    private static readonly object ProbeMark = new();
+
+    internal static bool IsProbe(HttpContext context) => context.Items.ContainsKey(ProbeMark);
+
     public async Task InvokeAsync(HttpContext context)
     {
         if (
@@ -156,14 +160,21 @@ public class FolderAccessMiddleware(
     private bool IsAuthorizedLoopbackIngest(HttpContext context)
     {
         if (
-            context.Connection.LocalPort != RuntimeServerSettings.Current.InternalServerPort + 1
+            context.Connection.LocalPort != LiveIngestInput.Port
             || context.Connection.RemoteIpAddress is not { } remoteIp
             || !IPAddress.IsLoopback(remoteIp)
         )
             return false;
 
-        string ingestKey = context.Request.Headers["X-NoMercy-Ingest-Key"].ToString();
-        return !string.IsNullOrEmpty(ingestKey)
-            && ingestKeyStore.TryValidate(ingestKey, context.Request.Path.Value ?? string.Empty);
+        string ingestKey = context.Request.Headers[LiveIngestInput.KeyHeader].ToString();
+        if (
+            string.IsNullOrEmpty(ingestKey)
+            || !ingestKeyStore.TryValidate(ingestKey, context.Request.Path.Value ?? string.Empty)
+        )
+            return false;
+
+        if (ingestKeyStore.IsForProbe(ingestKey))
+            context.Items[ProbeMark] = ProbeMark;
+        return true;
     }
 }

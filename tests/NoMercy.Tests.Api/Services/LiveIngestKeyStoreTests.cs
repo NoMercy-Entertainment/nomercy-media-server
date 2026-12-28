@@ -137,4 +137,21 @@ public sealed class LiveIngestKeyStoreTests
 
         store.TryValidate(key, path).Should().BeTrue();
     }
+
+    [Fact]
+    public void IssueForProbe_OpensTheFileAndIsKnownAsAProbeUntilItIsRevoked()
+    {
+        LiveIngestKeyStore store = new();
+        string path = "/01ABC/Anime/Show/Ep.mkv";
+        string probeKey = store.IssueForProbe(path);
+        string playbackKey = store.Issue(path);
+
+        store.TryValidate(probeKey, path).Should().BeTrue();
+        store.IsForProbe(probeKey).Should().BeTrue();
+        store.IsForProbe(playbackKey).Should().BeFalse();
+
+        store.RevokeIfUnbound(probeKey);
+
+        store.IsForProbe(probeKey).Should().BeFalse();
+    }
 }

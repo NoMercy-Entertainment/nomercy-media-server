@@ -41,10 +41,20 @@ public sealed class SourceProbe(IMediaAnalyzer analyzer, Hdr10PlusReader hdr10Pl
             : await storage.AcquireLocalPathAsync(initPath, ct);
         string input = init is null ? file.Path : $"concat:{init.Path}|{file.Path}";
         string[] arguments = init is null ? FileArguments : JoinedPiecesArguments;
+        return await ProbeAsync(input, arguments, ct);
+    }
 
+    /// <param name="input">A path or url that ffprobe opens itself.</param>
+    /// <param name="arguments">What ffprobe needs before the input.</param>
+    public async Task<ProbedSource> ProbeAsync(
+        string input,
+        string[] arguments,
+        CancellationToken ct
+    )
+    {
         MediaInfo info = await analyzer.AnalyzeAsync(input, arguments, ct);
         JObject ffprobe =
-            info.Ffprobe ?? throw new InvalidOperationException($"No ffprobe output for '{path}'");
+            info.Ffprobe ?? throw new InvalidOperationException($"No ffprobe output for '{input}'");
         VideoFacts? video = SourceFactsReader.ReadVideo(ffprobe);
         if (
             video is { Range: Hdr10 }
