@@ -209,10 +209,18 @@ public class IVideo : IHash
 
     [JsonProperty("bit_rate")]
     public long? BitRate { get; set; }
+
+    /// <summary>True for the file itself (mp4, mkv): no rendition, so it stays out of the quality list.</summary>
+    [JsonProperty("source_file", DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool IsSourceFile { get; set; }
 }
 
 public class IAudio : IHash
 {
+    /// <summary>True for a track inside the file itself, which stays out of the list of renditions.</summary>
+    [JsonProperty("source_file", DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool IsSourceFile { get; set; }
+
     [JsonProperty("language")]
     public string Language { get; set; } = null!;
 
