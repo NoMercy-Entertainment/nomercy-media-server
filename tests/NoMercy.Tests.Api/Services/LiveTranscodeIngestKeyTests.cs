@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
@@ -269,6 +270,8 @@ public class LiveTranscodeIngestKeyTests
                 Mock.Of<IDeviceCapabilityRegistry>(),
                 variants.Object,
                 _keys,
+                Mock.Of<ILiveTargetFinder>(),
+                Mock.Of<IUnwatchedSessionFinder>(),
                 NullLogger<LiveTranscodeService>.Instance
             );
         }

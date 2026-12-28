@@ -23,5 +23,7 @@ public record StartLiveSessionRequest(
     // the server default (English, then the file's default track).
     [property: JsonProperty("audio_language")] string? AudioLanguage = null,
     // Link speed the client measured or reports, in kbit/s. Null = unknown.
-    [property: JsonProperty("max_bitrate_kbps")] double? MaxBitrateKbps = null
+    [property: JsonProperty("max_bitrate_kbps")] double? MaxBitrateKbps = null,
+    // The target of the offer to make. Null = the server decides from client_caps.
+    [property: JsonProperty("choice")] LiveSessionChoiceDto? Choice = null
 );

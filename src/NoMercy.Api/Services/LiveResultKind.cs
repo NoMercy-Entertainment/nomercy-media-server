@@ -26,4 +26,5 @@ public enum LiveResultKind
     ServiceUnavailable,
     InternalError,
     EncoderError,
+    ChoiceRefused,
 }

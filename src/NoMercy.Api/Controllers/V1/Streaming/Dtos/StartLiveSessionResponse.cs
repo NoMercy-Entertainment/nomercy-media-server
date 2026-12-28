@@ -50,8 +50,12 @@ public record StartLiveSessionResponse(
 
     /// <summary>
     /// When Mode is "direct", explains why direct play was chosen.
-    /// Null for live/transcode sessions.
+    /// For a chosen target: the reason code of the choice. Null for other live sessions.
     /// </summary>
     [JsonProperty("direct_play_reason")]
     public string? DirectPlayReason { get; init; }
+
+    /// <summary>The target the session makes. Absent when the start had no choice.</summary>
+    [JsonProperty("target_id", NullValueHandling = NullValueHandling.Ignore)]
+    public string? TargetId { get; init; }
 }

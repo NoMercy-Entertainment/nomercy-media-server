@@ -16,6 +16,7 @@ using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Activity;
 using NoMercy.Data.Repositories;
@@ -367,6 +368,8 @@ public class LiveTranscodeActivityTests : IDisposable
                 Mock.Of<IDeviceCapabilityRegistry>(),
                 variants.Object,
                 _keys,
+                Mock.Of<ILiveTargetFinder>(),
+                Mock.Of<IUnwatchedSessionFinder>(),
                 NullLogger<LiveTranscodeService>.Instance,
                 activity: recorder
             );

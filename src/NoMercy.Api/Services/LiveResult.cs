@@ -8,6 +8,8 @@
 //
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
+using NoMercy.Encoder.LiveTranscode.Offers;
+
 namespace NoMercy.Api.Services;
 
 /// <inheritdoc cref="LiveResultKind" />
@@ -26,6 +28,20 @@ public sealed record LiveResult
 
     /// <summary>Error-shape payload carried by an <see cref="LiveResultKind.EncoderError"/>.</summary>
     public object? EncoderShape { get; init; }
+
+    /// <summary>The handshake code of a <see cref="LiveResultKind.ChoiceRefused"/>.</summary>
+    public string? RefusalCode { get; init; }
+
+    /// <summary>The offer of this moment, with a <see cref="LiveResultKind.ChoiceRefused"/>.</summary>
+    public PlaybackOffer? Offer { get; init; }
+
+    public static LiveResult Refused(string code, PlaybackOffer offer) =>
+        new()
+        {
+            Kind = LiveResultKind.ChoiceRefused,
+            RefusalCode = code,
+            Offer = offer,
+        };
 
     public static LiveResult Ok(object? payload) =>
         new() { Kind = LiveResultKind.Ok, Payload = payload };

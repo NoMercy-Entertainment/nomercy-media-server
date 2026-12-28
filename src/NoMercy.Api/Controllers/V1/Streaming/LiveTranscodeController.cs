@@ -17,6 +17,7 @@ using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
 using NoMercy.Authorization;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Encoder.LiveTranscode.Offers;
 
 namespace NoMercy.Api.Controllers.V1.Streaming;
 
@@ -201,6 +202,25 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
                 result.EncoderStatusCode,
                 result.EncoderShape
             ),
+            LiveResultKind.ChoiceRefused => ChoiceRefusedResponse(result),
             _ => InternalServerErrorResponse("Unexpected result"),
         };
+
+    private IActionResult ChoiceRefusedResponse(LiveResult result)
+    {
+        IActionResult response = result.RefusalCode switch
+        {
+            HandshakeCodes.OfferStale => ConflictResponse("The file changed. Choose again."),
+            HandshakeCodes.ServerBusy => ServiceUnavailableResponse(
+                "The server is busy with other viewers."
+            ),
+            _ => ServiceUnavailableResponse("This server cannot make another version."),
+        };
+        if (response is ObjectResult { Value: ProblemDetails problem })
+        {
+            problem.Extensions["code"] = result.RefusalCode;
+            problem.Extensions["offer"] = result.Offer;
+        }
+        return response;
+    }
 }

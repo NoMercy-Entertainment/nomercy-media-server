@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Middleware;
+using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Api.Services.Video;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
@@ -21,6 +22,7 @@ using NoMercy.Encoder.Devices;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Encoder.LiveTranscode.Offers;
 using NoMercy.Encoder.LiveTranscode.Protocol;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
@@ -47,6 +49,8 @@ public class LiveTranscodeService(
     IDeviceCapabilityRegistry capabilityRegistry,
     IDeviceAwareVariantSelector variantSelector,
     ILiveIngestKeyStore ingestKeyStore,
+    ILiveTargetFinder targetFinder,
+    IUnwatchedSessionFinder unwatchedSessions,
     ILogger<LiveTranscodeService> logger,
     ILiveSessionTransport? transport = null,
     ILiveSessionActivity? activity = null,
@@ -54,6 +58,8 @@ public class LiveTranscodeService(
     IStorageFactory? storageFactory = null
 ) : ILiveTranscodeService
 {
+    private const string FileNotFoundText = "Video file not found or you lack access";
+
     // How long a segment request blocks waiting for the encoder to produce the
     // requested (on-demand) segment before giving up, and how often it rechecks.
     private static readonly TimeSpan SegmentWaitTimeout = TimeSpan.FromSeconds(20);
@@ -107,46 +113,173 @@ public class LiveTranscodeService(
         if (!Ulid.TryParse(request.VideoFileId, out Ulid videoFileId))
             return LiveResult.BadRequest("video_file_id is not a valid identifier");
 
+        if (request.Choice is { OfferId: null or "" } or { TargetId: null or "" })
+            return LiveResult.BadRequest("choice.offer_id and choice.target_id are required");
+
         AuthorizedFile? resolved = await ResolveAuthorizedFileAsync(videoFileId, userId, ct);
         if (resolved is null)
-            return LiveResult.NotFound("Video file not found or you lack access");
+            return LiveResult.NotFound(FileNotFoundText);
 
+        LiveStart start = new(userId, request, deviceId, videoFileId, resolved);
         try
         {
-            return await StartResolvedSessionAsync(
-                userId,
-                request,
-                deviceId,
-                videoFileId,
-                resolved,
-                ct
-            );
+            return request.Choice is { } choice
+                ? await StartChoiceAsync(start, choice, ct)
+                : await StartResolvedSessionAsync(start, ct);
         }
         finally
         {
-            // The self-ingest key is minted before the start knows whether a
-            // transcode will run, and only a key bound to a session dies with that
-            // session. Direct play, a refused slot, a failed probe and a failed
-            // encoder start all end without one, so drop the key unless this start
-            // bound it; otherwise it unlocks the file's folder for its whole
-            // absolute lifetime.
-            if (resolved.IngestKey is not null)
-                ingestKeyStore.RevokeIfUnbound(resolved.IngestKey);
+            RevokeUnusedKey(resolved);
         }
+    }
+
+    // The self-ingest key is made before the start knows whether a transcode will run, and only
+    // a key bound to a session dies with it. Any other key would open the folder until it expires.
+    private void RevokeUnusedKey(AuthorizedFile source)
+    {
+        if (source.IngestKey is not null)
+            ingestKeyStore.RevokeIfUnbound(source.IngestKey);
+    }
+
+    private async Task<LiveResult> StartChoiceAsync(
+        LiveStart start,
+        LiveSessionChoiceDto choice,
+        CancellationToken ct
+    )
+    {
+        await EndReplacedSessionAsync(start.UserId, choice.ReplacesSessionId, ct);
+
+        LiveTargetAnswer answer = await targetFinder.FindAsync(start.VideoFileId, choice, ct);
+        if (answer.Offer is not { } offer)
+            return LiveResult.ServiceUnavailable("The server cannot tell now what it can make");
+        if (answer.Target is not { } target)
+            return LiveResult.Refused(answer.Refusal ?? HandshakeCodes.OfferStale, offer);
+        if (target.FileId is null)
+            return await StartTargetAsync(start, target, offer, ct);
+
+        Ulid fileId = Ulid.Parse(target.FileId);
+        AuthorizedFile? source = await ResolveAuthorizedFileAsync(fileId, start.UserId, ct);
+        if (source is null)
+            return LiveResult.NotFound(FileNotFoundText);
+
+        try
+        {
+            LiveStart otherFile = start with { VideoFileId = fileId, Source = source };
+            return await StartTargetAsync(otherFile, target, offer, ct);
+        }
+        finally
+        {
+            RevokeUnusedKey(source);
+        }
+    }
+
+    // The player judged the offer, so the target decides everything: the capabilities
+    // of the request are not read, and the file itself is never the answer.
+    private async Task<LiveResult> StartTargetAsync(
+        LiveStart start,
+        OfferTarget target,
+        PlaybackOffer offer,
+        CancellationToken ct
+    )
+    {
+        using ISessionReservation? reservation = await ReserveSlotForChoiceAsync(start.UserId, ct);
+        if (reservation is null)
+            return LiveResult.Refused(HandshakeCodes.ServerBusy, offer);
+
+        if (await TryAnalyzeAsync(start, ct) is not { } mediaInfo)
+            return LiveResult.Refused(HandshakeCodes.ServerCannotMake, offer);
+
+        LiveSessionChoiceReasonDto? because = start.Request.Choice?.Because;
+        logger.LogInformation(
+            "Live start of {VideoFileId} with target {TargetId}; the best version was refused by {Part}: {Reason} ({Property})",
+            start.VideoFileId,
+            target.Id,
+            HandshakeCodes.KnownPart(because?.Part),
+            HandshakeCodes.KnownReason(because?.Reason),
+            HandshakeCodes.KnownProperty(because?.Property)
+        );
+        LivePlan plan = new(mediaInfo, target.ToCapabilities(), target.Quality.Id, target);
+        LiveResult result = await StartEncoderAsync(start, reservation, plan, ct);
+        return result.Kind switch
+        {
+            LiveResultKind.ServiceUnavailable => LiveResult.Refused(
+                HandshakeCodes.ServerBusy,
+                offer
+            ),
+            LiveResultKind.EncoderError => LiveResult.Refused(
+                HandshakeCodes.ServerCannotMake,
+                offer
+            ),
+            _ => result,
+        };
+    }
+
+    private async Task<EncoderMediaInfo?> TryAnalyzeAsync(LiveStart start, CancellationToken ct)
+    {
+        try
+        {
+            return await storedAnalysis.GetOrAnalyzeAsync(
+                start.VideoFileId,
+                start.Source.File.UpdatedAt,
+                start.Source.InputPath,
+                start.Source.ExtraInputArgs,
+                ct
+            );
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Each storage driver and ffprobe itself have their own errors.
+            logger.LogWarning(
+                exception,
+                "{VideoFileId} could not be analyzed for the chosen target",
+                start.VideoFileId
+            );
+            return null;
+        }
+    }
+
+    private async Task EndReplacedSessionAsync(Guid userId, string? sessionId, CancellationToken ct)
+    {
+        if (sessionId is null)
+            return;
+
+        string? owner = sessionManager.GetOwnerUserId(sessionId);
+        if (owner is not null && !CallerOwnsSession(userId, sessionId))
+            logger.LogWarning(
+                "Ignored replaces_session_id {SessionId}: it is a session of another user",
+                sessionId
+            );
+        else
+            await EndSessionAsync(userId, sessionId, ct);
+    }
+
+    private async Task<ISessionReservation?> ReserveSlotForChoiceAsync(
+        Guid userId,
+        CancellationToken ct
+    )
+    {
+        sessionManager.PruneDeadSessions(streamingService.ActiveSessionIds);
+        ISessionReservation? reservation = sessionManager.TryReserve(userId.ToString());
+        if (reservation is not null || unwatchedSessions.Find(userId.ToString()) is not { } idle)
+            return reservation;
+
+        await EndSessionAsync(userId, idle, ct);
+        return sessionManager.TryReserve(userId.ToString());
     }
 
     // Everything after authorization: the playback decision, the encoder start and
     // the session's audio wiring. Binds the ingest key once a session exists; every
     // other exit leaves it unbound for StartSessionAsync to revoke.
-    private async Task<LiveResult> StartResolvedSessionAsync(
-        Guid userId,
-        StartLiveSessionRequest request,
-        string? deviceId,
-        Ulid videoFileId,
-        AuthorizedFile resolved,
-        CancellationToken ct
-    )
+    private async Task<LiveResult> StartResolvedSessionAsync(LiveStart start, CancellationToken ct)
     {
+        (
+            Guid userId,
+            StartLiveSessionRequest request,
+            string? deviceId,
+            Ulid videoFileId,
+            AuthorizedFile resolved
+        ) = start;
+
         // The slot is claimed here and held for the rest of this method. Seconds
         // pass before the session registers (the probe, the encoder spawn), and a
         // mere check let parallel starts for one user each see the same free slot
@@ -234,6 +367,26 @@ public class LiveTranscodeService(
                 "File is compatible with client capabilities"
             );
 
+        LivePlan plan = new(mediaInfo, clientCaps, request.PreferredQuality ?? fittingQuality);
+        return await StartEncoderAsync(start, reservation, plan, ct);
+    }
+
+    private async Task<LiveResult> StartEncoderAsync(
+        LiveStart start,
+        ISessionReservation reservation,
+        LivePlan plan,
+        CancellationToken ct
+    )
+    {
+        (
+            Guid userId,
+            StartLiveSessionRequest request,
+            string? deviceId,
+            _,
+            AuthorizedFile resolved
+        ) = start;
+        EncoderMediaInfo mediaInfo = plan.MediaInfo;
+
         // The client picks the audio track from the episode's own language list and
         // passes the ISO code. Absent (older client), fall back to English so a
         // Japanese-default file still opens in English.
@@ -249,7 +402,9 @@ public class LiveTranscodeService(
             resolved.File,
             preferredLanguages[0]
         );
-        bool useFileRenditions = fileRenditions.Count > 0;
+        bool useFileRenditions = plan.Target is { } target
+            ? target.SoundAction == OfferTarget.Copy
+            : fileRenditions.Count > 0;
 
         // A raw source (a lossless remux, disc rip — no pre-encoded renditions) with
         // its own audio: transcode video-only and spin up a per-language audio-only
@@ -262,15 +417,16 @@ public class LiveTranscodeService(
         LiveEncodeRequest liveRequest = new(
             InputPath: resolved.InputPath,
             CachedInfo: mediaInfo,
-            Client: clientCaps,
+            Client: plan.Capabilities,
             StartPosition: TimeSpan.FromSeconds(Math.Max(0, request.StartTimeSeconds)),
-            PreferredQuality: request.PreferredQuality ?? fittingQuality,
+            PreferredQuality: plan.QualityId,
             ExtraInputArgs: resolved.ExtraInputArgs,
             AudioStreamIndex: audioStreamIndex,
             // Video-only whenever audio comes from a separate track set (existing
             // renditions or per-language children); muxed only for the last-resort
             // single-track fallback.
-            VideoOnly: useFileRenditions || rawMultiAudio
+            VideoOnly: useFileRenditions || rawMultiAudio,
+            Target: plan.Target
         );
 
         ILiveSession session;
@@ -326,7 +482,7 @@ public class LiveTranscodeService(
         if (useMaster)
             streamingService.StampAudioRenditions(session.SessionId, masterRenditions);
 
-        return StartedResult(session, useMaster);
+        return StartedResult(session, useMaster, plan.Target, request.Choice?.Because);
     }
 
     /// <returns>The claimed slot, or null when the user is still at the live-session cap after evicting their stalest one.</returns>
@@ -588,7 +744,12 @@ public class LiveTranscodeService(
         return playbackDecision;
     }
 
-    private LiveResult StartedResult(ILiveSession session, bool useMaster)
+    private LiveResult StartedResult(
+        ILiveSession session,
+        bool useMaster,
+        OfferTarget? target,
+        LiveSessionChoiceReasonDto? because
+    )
     {
         string playlistUrl = useMaster
             ? $"/api/v1/streaming/live/sessions/{session.SessionId}/master.m3u8"
@@ -607,6 +768,8 @@ public class LiveTranscodeService(
             {
                 SelectedVariant = selectedVariant,
                 ExpiresAt = expiresAt,
+                DirectPlayReason = HandshakeCodes.KnownReason(because?.Reason),
+                TargetId = target?.Id,
             }
         );
     }
@@ -670,6 +833,7 @@ public class LiveTranscodeService(
         // runner generation produced it. (The route still carries the epoch for
         // URL-shape compatibility; it is intentionally not matched here.)
         _ = epoch;
+        runtime.MarkPieceRequest();
 
         // Pace transcoding from real client demand as a FALLBACK. A client that
         // reports its true position (LiveTranscodeHub.ReportPlayhead) owns the
@@ -1247,6 +1411,23 @@ public class LiveTranscodeService(
         LiveIngestInput input = LiveIngestInput.Make(servedPath, ingestKey);
         return (input.Url, input.Arguments, ingestKey);
     }
+
+    // Who asks for which file. Source holds the address the encoder reads.
+    private sealed record LiveStart(
+        Guid UserId,
+        StartLiveSessionRequest Request,
+        string? DeviceId,
+        Ulid VideoFileId,
+        AuthorizedFile Source
+    );
+
+    // What the encoder makes. Target is null when the server decided it.
+    private sealed record LivePlan(
+        EncoderMediaInfo MediaInfo,
+        ClientCapabilities Capabilities,
+        string? QualityId,
+        OfferTarget? Target = null
+    );
 
     private sealed record AuthorizedFile(
         VideoFile File,
