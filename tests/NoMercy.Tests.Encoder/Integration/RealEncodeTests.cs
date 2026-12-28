@@ -168,7 +168,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_HlsProfile_ProducesPlaylistAndSegments()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output");
         Directory.CreateDirectory(outputDir);
@@ -270,7 +270,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_ScalingProfile_ProducesDownscaledOutput()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-scale");
         Directory.CreateDirectory(outputDir);
@@ -373,7 +373,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_MultiOutputProfile_ProducesMultipleVariants()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-multi");
         Directory.CreateDirectory(outputDir);
@@ -483,7 +483,7 @@ public class RealEncodeTests : IAsyncLifetime
     public async Task EncodeAsync_ScalingProfile_ProducesCorrectResolution()
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-scale-160x90");
         Directory.CreateDirectory(outputDir);
@@ -585,7 +585,7 @@ public class RealEncodeTests : IAsyncLifetime
     {
         Skip.IfNot(_forkSupportsSpritevtt, ForkRequiredSkipReason);
         // Two-pass encodes are slower — give them a longer timeout.
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(5));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-twopass");
         Directory.CreateDirectory(outputDir);
@@ -1012,7 +1012,7 @@ public class RealEncodeTests : IAsyncLifetime
 
         string fixture = ResolveOrGenerateFixture("video-sd480p.mkv");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(10));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-sd480p");
         Directory.CreateDirectory(outputDir);
@@ -1114,7 +1114,7 @@ public class RealEncodeTests : IAsyncLifetime
 
         string fixture = ResolveOrGenerateFixture("video-1080p.mkv");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(15));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-1080p-anime");
         Directory.CreateDirectory(outputDir);
@@ -1217,7 +1217,7 @@ public class RealEncodeTests : IAsyncLifetime
 
         string fixture = ResolveOrGenerateFixture("video-hdr10.mkv");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(15));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-hdr");
         Directory.CreateDirectory(outputDir);
@@ -1323,7 +1323,7 @@ public class RealEncodeTests : IAsyncLifetime
 
         string fixture = ResolveOrGenerateFixture("audio-only.flac");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(5));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
 
         string outputDir = Path.Combine(_testDir, "output-audio-only");
         Directory.CreateDirectory(outputDir);

@@ -290,7 +290,7 @@ public class FfmpegMatrixOracleTests : IAsyncLifetime
             Profile: profile
         );
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(2));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
         IEncoder encoder = _serviceProvider.GetRequiredService<IEncoder>();
         EncodingResult result = await encoder.EncodeAsync(request, progress: null, cts.Token);
 
@@ -355,7 +355,7 @@ public class FfmpegMatrixOracleTests : IAsyncLifetime
             Profile: profile
         );
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(2));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
         IEncoder encoder = _serviceProvider.GetRequiredService<IEncoder>();
         EncodingResult result = await encoder.EncodeAsync(request, progress: null, cts.Token);
 
@@ -568,7 +568,7 @@ public class FfmpegMatrixOracleTests : IAsyncLifetime
             OutputDirectory: outputDir,
             Profile: profile
         );
-        using CancellationTokenSource cts = new(TimeSpan.FromMinutes(2));
+        using CancellationTokenSource cts = new(HangLimit.RealEncode);
         IEncoder encoder = _serviceProvider.GetRequiredService<IEncoder>();
         return await encoder.EncodeAsync(request, progress: null, cts.Token);
     }

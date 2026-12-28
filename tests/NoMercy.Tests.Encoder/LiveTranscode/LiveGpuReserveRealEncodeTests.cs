@@ -32,7 +32,7 @@ public class LiveGpuReserveRealEncodeTests
     {
         string? ffmpeg = NoMercyFfmpegProbe.ResolveFfmpegPath();
         Skip.If(ffmpeg is null, "nomercy-ffmpeg is not installed");
-        Skip.IfNot(await CanEncodeWithNvenc(ffmpeg!), "no NVENC device on this machine");
+        Skip.IfNot(await CanEncodeWithNvenc(ffmpeg!), "no NVENC device that answers in time");
 
         ResourceBudget budget = new(
             [new GpuDevice(GpuVendor.Nvidia, "GPU", 8192, 1, [VideoCodecType.H264])],
@@ -61,7 +61,16 @@ public class LiveGpuReserveRealEncodeTests
     private static async Task<bool> CanEncodeWithNvenc(string ffmpeg)
     {
         using Process probe = StartNvenc(ffmpeg, seconds: 1);
-        await probe.WaitForExitAsync().WaitAsync(EncodeDeadline);
+        try
+        {
+            await probe.WaitForExitAsync().WaitAsync(EncodeDeadline);
+        }
+        catch (TimeoutException)
+        {
+            probe.Kill(entireProcessTree: true);
+            return false;
+        }
+
         return probe.ExitCode == 0;
     }
 

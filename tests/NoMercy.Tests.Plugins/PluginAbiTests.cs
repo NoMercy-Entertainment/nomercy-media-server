@@ -84,6 +84,7 @@ public class PluginAbiTests
     [InlineData("13.1")]
     [InlineData("13.2")]
     [InlineData("13.3")]
+    [InlineData("13.4")]
     [InlineData("14.0")]
     public void APluginBuiltAgainstTwelveStillLoadsOnFourteen(string targetAbi)
     {

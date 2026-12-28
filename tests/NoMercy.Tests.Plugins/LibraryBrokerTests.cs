@@ -140,6 +140,39 @@ public class LibraryBrokerTests
     }
 
     [Fact]
+    public async Task TheFilesOfTheAskedFilmCrossBack()
+    {
+        PluginCallResponse response = await Ask(
+            new FakeCapabilities(null),
+            new RecordingLibrary(),
+            nameof(IPluginLibraryQuery.GetMovieFilesAsync),
+            """{"movieId":42}"""
+        );
+
+        List<PluginLibraryMovieFile>? files = System.Text.Json.JsonSerializer.Deserialize<
+            List<PluginLibraryMovieFile>
+        >(response.PayloadJson!, PluginWireJson.Options);
+
+        files.Should().Equal(new PluginLibraryMovieFile(42, "Films/Film.(2020)/Film.mkv", "1920"));
+    }
+
+    [Fact]
+    public async Task TheReleaseDateOfAFilmCrossesBackWithIt()
+    {
+        PluginCallResponse response = await Ask(
+            new FakeCapabilities(null),
+            new RecordingLibrary(),
+            nameof(IPluginLibraryQuery.GetMoviesAsync)
+        );
+
+        List<PluginLibraryMovie>? movies = System.Text.Json.JsonSerializer.Deserialize<
+            List<PluginLibraryMovie>
+        >(response.PayloadJson!, PluginWireJson.Options);
+
+        movies!.Should().ContainSingle().Which.ReleaseDate.Should().Be(new DateTime(2020, 10, 9));
+    }
+
+    [Fact]
     public async Task ALibraryMemberThatDoesNotCrossYet_SaysSoByName()
     {
         PluginCallResponse response = await Ask(
@@ -251,7 +284,24 @@ internal sealed class RecordingLibrary : IPluginLibraryQuery
         Queries++;
         LastLibraryId = libraryId;
 
-        return Task.FromResult<IReadOnlyList<PluginLibraryMovie>>([]);
+        return Task.FromResult<IReadOnlyList<PluginLibraryMovie>>([
+            new PluginLibraryMovie(42, "Film", 2020, "films", "/Film.(2020)", true)
+            {
+                ReleaseDate = new(2020, 10, 9),
+            },
+        ]);
+    }
+
+    public Task<IReadOnlyList<PluginLibraryMovieFile>> GetMovieFilesAsync(
+        int movieId,
+        CancellationToken ct = default
+    )
+    {
+        Queries++;
+
+        return Task.FromResult<IReadOnlyList<PluginLibraryMovieFile>>([
+            new(movieId, "Films/Film.(2020)/Film.mkv", "1920"),
+        ]);
     }
 
     public Task<IReadOnlyList<PluginLibraryEpisode>> GetEpisodesAsync(

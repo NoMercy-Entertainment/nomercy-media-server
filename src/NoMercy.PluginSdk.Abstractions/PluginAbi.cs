@@ -103,6 +103,8 @@ public static class PluginAbi
     // Additive: two init-only properties and two new types.
     // 13.3 added PluginClientFeatures.Video ("video", a new constant): the client
     // opens a plugin's watch address in its own video player.
+    // 13.4 added IPluginLibraryQuery.GetMovieFilesAsync (a default member) with
+    // PluginLibraryMovieFile, and PluginLibraryMovie.ReleaseDate (an init-only property).
     // 14.0 removed NMCarouselProps, NMCarouselExtensions and NmComponents.Carousel; Nm.Carousel()
     // returns the own set's NmOwnCarouselProps, with Nm.Container(), HomeCard() and Hero() new.
     // PluginDesign gained Node(id, NmOwnProps[, action]) and ComponentOf(NmOwnProps). Oldest 12.0.

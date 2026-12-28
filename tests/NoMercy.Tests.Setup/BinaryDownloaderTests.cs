@@ -110,6 +110,9 @@ public class BinaryDownloaderTests : IDisposable
         string destPath = Path.Combine(_tempDir, "slow.bin");
         GithubReleaseResponse release = BuildRelease("slow.bin", assetUrl, null);
         FakeHttpHandler handler = new();
+        FakeTimeProvider clock = new();
+        Binaries binaries = BuildBinaries(handler, clock: clock);
+        TimeSpan mostOfTheTimeout = binaries.DownloadIdleTimeout * 0.6;
         handler.RegisterStream(
             assetUrl,
             new TimedChunkStream(
@@ -118,15 +121,10 @@ public class BinaryDownloaderTests : IDisposable
                     Encoding.UTF8.GetBytes("two"),
                     Encoding.UTF8.GetBytes("three"),
                 ],
-                [
-                    TimeSpan.FromMilliseconds(80),
-                    TimeSpan.FromMilliseconds(80),
-                    TimeSpan.FromMilliseconds(80),
-                ]
+                [mostOfTheTimeout, mostOfTheTimeout, mostOfTheTimeout],
+                clock
             )
         );
-        Binaries binaries = BuildBinaries(handler);
-        binaries.DownloadIdleTimeout = TimeSpan.FromMilliseconds(150);
 
         await binaries.DownloadWithVerificationAsync(
             "https://api.github.com/test",
@@ -1260,7 +1258,12 @@ internal sealed class FakeHttpHandler : HttpMessageHandler
     }
 }
 
-internal sealed class TimedChunkStream(byte[][] chunks, TimeSpan[] delays) : Stream
+/// <summary>A body whose chunks arrive late: in real time, or at once on <paramref name="clock"/>.</summary>
+internal sealed class TimedChunkStream(
+    byte[][] chunks,
+    TimeSpan[] delays,
+    FakeTimeProvider? clock = null
+) : Stream
 {
     private int _index;
     private readonly CancellationTokenSource _release = new();
@@ -1302,7 +1305,13 @@ internal sealed class TimedChunkStream(byte[][] chunks, TimeSpan[] delays) : Str
             cancellationToken,
             _release.Token
         );
-        await Task.Delay(delays[_index], read.Token);
+        clock?.Advance(delays[_index]);
+        TimeSpan real = clock switch
+        {
+            null => delays[_index],
+            _ => TimeSpan.Zero,
+        };
+        await Task.Delay(real, read.Token);
         byte[] chunk = chunks[_index++];
         chunk.CopyTo(buffer);
         return chunk.Length;

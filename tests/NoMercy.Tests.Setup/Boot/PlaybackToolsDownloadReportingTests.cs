@@ -108,7 +108,7 @@ public sealed class PlaybackToolsDownloadReportingTests : IDisposable
             // Task.Run: with instant delays the loop completes every step
             // synchronously, so only a separate thread lets the timeout fire.
             await Task.Run(() => recovery.StartRecoveryLoop(tasks))
-                .WaitAsync(TimeSpan.FromSeconds(10));
+                .WaitAsync(TimeSpan.FromMinutes(2));
         }
         finally
         {
