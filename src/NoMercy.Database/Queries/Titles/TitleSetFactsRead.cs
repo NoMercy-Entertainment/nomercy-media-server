@@ -45,18 +45,20 @@ internal static class TitleSetFactsRead
             _ => total,
         };
 
+        // As today's apps pick: any rating of the viewer's country goes before a fallback one.
+        TitlePart? rated = titles
+            .Where(title => !string.IsNullOrEmpty(title.Rating))
+            .OrderByDescending(title => title.RatedHere)
+            .ThenBy(title => title.Date ?? DateTime.MaxValue)
+            .FirstOrDefault();
+
         return new(
             FirstYear: years.Min(),
             LastYear: years.Max(),
             DurationSeconds: total,
             AppSeconds: shown,
-            Certification: titles
-                .Where(title => !string.IsNullOrEmpty(title.Rating))
-                // As today's apps pick: any rating of the viewer's country goes before a fallback one.
-                .OrderByDescending(title => title.RatedHere)
-                .ThenBy(title => title.Date ?? DateTime.MaxValue)
-                .Select(title => title.Rating)
-                .FirstOrDefault(),
+            Certification: rated?.Rating,
+            IsRatedHere: rated?.RatedHere ?? false,
             Genres: await Genres(context, set, ct),
             Keywords: listsKeywords switch
             {

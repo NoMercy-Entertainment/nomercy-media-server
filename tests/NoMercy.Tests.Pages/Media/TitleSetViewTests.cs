@@ -19,18 +19,24 @@ using Xunit;
 
 namespace NoMercy.Tests.Pages.Media;
 
-/// <summary>The age rating in the hero of a set: today's app shows it for a collection, not for a special.</summary>
+/// <summary>The age rating in the hero of a set: today's app shows that of a special only when it is one of the viewer's country.</summary>
 [Trait("Category", "MediaPages")]
 public class TitleSetViewTests
 {
     private const string Rating = "PG-13";
 
     [Theory]
-    [InlineData(MediaTypes.SpecialMediaType, Screen.Phone, null)]
-    [InlineData(MediaTypes.SpecialMediaType, Screen.Tablet, null)]
-    [InlineData(MediaTypes.SpecialMediaType, Screen.Desktop, Rating)]
-    [InlineData("collection", Screen.Phone, Rating)]
-    public void InfoHero_HasTheAgeRatingOfTodaysScreen(string kind, Screen screen, string? expected)
+    [InlineData(MediaTypes.SpecialMediaType, Screen.Phone, false, null)]
+    [InlineData(MediaTypes.SpecialMediaType, Screen.Tablet, false, null)]
+    [InlineData(MediaTypes.SpecialMediaType, Screen.Phone, true, Rating)]
+    [InlineData(MediaTypes.SpecialMediaType, Screen.Desktop, false, Rating)]
+    [InlineData("collection", Screen.Phone, false, Rating)]
+    public void InfoHero_HasTheAgeRatingOfTodaysScreen(
+        string kind,
+        Screen screen,
+        bool isRatedHere,
+        string? expected
+    )
     {
         TitleSetHead head = new(
             new OverviewCardRow
@@ -40,7 +46,7 @@ public class TitleSetViewTests
                 HaveItems = 2,
                 NumberOfItems = 5,
             },
-            new TitleSetFacts(2019, 2020, 60, 60, Rating, Genres: [], Keywords: []),
+            new TitleSetFacts(2019, 2020, 60, 60, Rating, isRatedHere, Genres: [], Keywords: []),
             Liked: false,
             OnWatchList: false
         );

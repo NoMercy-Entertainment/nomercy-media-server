@@ -133,12 +133,12 @@ public static class TitleSetView
             LastYear: facts.LastYear
         );
 
-    // Today's app shows no age rating of a special; its desktop page does.
+    // Today's app rates a special only with a rating of the viewer's own country; its desktop page takes any.
     private static string? CertificationOf(PageCard card, TitleSetFacts facts, Screen screen) =>
-        (screen, card.Kind) switch
+        (screen, card.Kind, facts.IsRatedHere) switch
         {
-            (Screen.Desktop, _) => facts.Certification,
-            (_, MediaTypes.SpecialMediaType) => null,
+            (Screen.Desktop, _, _) => facts.Certification,
+            (_, MediaTypes.SpecialMediaType, false) => null,
             _ => facts.Certification,
         };
 }

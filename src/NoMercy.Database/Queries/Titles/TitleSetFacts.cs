@@ -13,6 +13,7 @@ namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>What the titles of a collection or a special add up to.</summary>
 /// <param name="Certification">The age rating of the first title that has one</param>
+/// <param name="IsRatedHere">Whether that rating is one of the viewer's own country</param>
 /// <param name="AppSeconds">The length today's phone app shows: a collection's average movie, else the total</param>
 /// <param name="Keywords">The keywords of the titles, each once, by name</param>
 public sealed record TitleSetFacts(
@@ -21,6 +22,7 @@ public sealed record TitleSetFacts(
     int DurationSeconds,
     int AppSeconds,
     string? Certification,
+    bool IsRatedHere,
     List<HeadTag> Genres,
     List<HeadTag> Keywords
 );
