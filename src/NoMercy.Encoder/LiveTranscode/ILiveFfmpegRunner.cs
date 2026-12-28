@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.LiveTranscode.Offers;
 
 namespace NoMercy.Encoder.LiveTranscode;
 
@@ -42,7 +43,10 @@ public record LiveRunInput(
     // stops there ("-t", not "-to" — see LiveFfmpegArgumentBuilder) instead of
     // re-encoding over it. Null runs to EOF, the pre-existing behavior. Resolved
     // by LiveGapPlanner from the session's on-disk segment coverage.
-    TimeSpan? StopPosition = null
+    TimeSpan? StopPosition = null,
+    // The target the player chose decides what is copied and what is encoded.
+    // Null = decided from Client.
+    OfferTarget? Target = null
 );
 
 /// <summary>

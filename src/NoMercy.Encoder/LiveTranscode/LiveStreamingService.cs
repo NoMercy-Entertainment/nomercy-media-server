@@ -100,6 +100,12 @@ public class LiveStreamingService(
             runtime.AudioRenditions = renditions;
     }
 
+    public void StampTarget(string sessionId, Offers.OfferTarget target)
+    {
+        if (_runtimes.TryGetValue(sessionId, out LiveRuntimeSession? runtime))
+            runtime.Target = target;
+    }
+
     public bool TryGetRuntime(string sessionId, out LiveRuntimeSession runtime)
     {
         return _runtimes.TryGetValue(sessionId, out runtime!);

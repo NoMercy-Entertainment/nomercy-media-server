@@ -18,7 +18,6 @@ namespace NoMercy.Encoder.LiveTranscode.Offers;
 /// <summary>Makes the offer of one item from its files. Reads no disk and no database.</summary>
 public sealed class OfferBuilder(OfferTargetBuilder targetBuilder)
 {
-    private const string CannotMake = "server_cannot_make";
     private const double SameLengthSeconds = 2;
     private const int OfferIdLength = 16;
 
@@ -57,7 +56,8 @@ public sealed class OfferBuilder(OfferTargetBuilder targetBuilder)
             Files = files.Count > 0 ? files : null,
             Versions = versions,
             Targets = targets,
-            NoTargetsReason = picture is not null && targets.Count == 0 ? CannotMake : null,
+            NoTargetsReason =
+                picture is not null && targets.Count == 0 ? HandshakeCodes.ServerCannotMake : null,
         };
     }
 

@@ -22,6 +22,7 @@ public static class HandshakeContract
 
     private static readonly JsonSchema OfferSchema = ReadDefinition("offer");
     private static readonly JsonSchema CaseFileSchema = ReadDefinition("case_file");
+    private static readonly JsonSchema StaleProblemSchema = ReadDefinition("stale_problem");
 
     public static JsonObject Cases { get; } = ReadResource(CasesFile);
 
@@ -30,6 +31,27 @@ public static class HandshakeContract
         FindErrors(OfferSchema, JsonNode.Parse(offerJson));
 
     public static List<string> FindCaseFileErrors() => FindErrors(CaseFileSchema, Cases);
+
+    /// <returns>What is wrong with the body of a refused choice. Empty when it is valid.</returns>
+    public static List<string> FindStaleProblemErrors(string problemJson) =>
+        FindErrors(StaleProblemSchema, JsonNode.Parse(problemJson));
+
+    /// <returns>Every word the contract allows for this definition, for example reason_code.</returns>
+    public static List<string> ReadWords(string name)
+    {
+        JsonNode definition =
+            ReadResource(SchemaFile)["$defs"]?[name]
+            ?? throw new InvalidOperationException($"{name} is not in {SchemaFile}.");
+        if (definition["enum"] is JsonArray words)
+            return [.. words.Select(word => $"{word}")];
+
+        return
+        [
+            .. definition["anyOf"]!
+                .AsArray()
+                .SelectMany(part => ReadWords($"{part?["$ref"]}"["#/$defs/".Length..])),
+        ];
+    }
 
     private static List<string> FindErrors(JsonSchema schema, JsonNode? json)
     {

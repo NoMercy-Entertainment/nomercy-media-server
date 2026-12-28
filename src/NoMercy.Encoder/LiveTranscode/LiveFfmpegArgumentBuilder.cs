@@ -12,6 +12,7 @@
 using System.Globalization;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
+using NoMercy.Encoder.LiveTranscode.Offers;
 using NoMercy.Encoder.Profiles;
 
 namespace NoMercy.Encoder.LiveTranscode;
@@ -165,6 +166,9 @@ internal static class LiveFfmpegArgumentBuilder
         if (!hasVideo)
             return PlaybackAction.TranscodeAudio;
 
+        if (input.Target is { } target)
+            return ToAction(target);
+
         if (input.SourceInfo is null || input.Client is null)
             return PlaybackAction.TranscodeVideo;
 
@@ -180,6 +184,16 @@ internal static class LiveFfmpegArgumentBuilder
         return decision.Action == PlaybackAction.DirectPlay
             ? PlaybackAction.TranscodeVideo
             : decision.Action;
+    }
+
+    private static PlaybackAction ToAction(OfferTarget target)
+    {
+        if (target.VideoAction != OfferTarget.Copy)
+            return PlaybackAction.TranscodeVideo;
+
+        return target.SoundAction == OfferTarget.Copy
+            ? PlaybackAction.Remux
+            : PlaybackAction.TranscodeAudio;
     }
 
     // True only when the argv re-encodes video; copy runs need no GPU slot.
@@ -341,7 +355,10 @@ internal static class LiveFfmpegArgumentBuilder
 
         // The decision accepts any playable audio stream, so the selected one
         // may still be a codec the client cannot decode: copy only a playable one.
-        if (action == PlaybackAction.Remux && SelectedAudioPlayable(input))
+        bool copiesSound = input.Target is { } target
+            ? target.SoundAction == OfferTarget.Copy
+            : action == PlaybackAction.Remux && SelectedAudioPlayable(input);
+        if (copiesSound)
         {
             args.Add("-c:a");
             args.Add("copy");

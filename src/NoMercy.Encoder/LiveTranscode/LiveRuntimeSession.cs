@@ -12,6 +12,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.LiveTranscode.Offers;
 
 namespace NoMercy.Encoder.LiveTranscode;
 
@@ -40,6 +41,9 @@ public sealed class LiveRuntimeSession : IAsyncDisposable
     /// alongside <see cref="CachedMediaInfo"/> for the same reason.
     /// </summary>
     public ClientCapabilities? ClientCapabilities { get; internal set; }
+
+    /// <summary>The target the player chose, or null when the server decided.</summary>
+    public OfferTarget? Target { get; internal set; }
 
     /// <summary>
     /// The file's own pre-encoded audio renditions, advertised in the session's

@@ -335,6 +335,10 @@ public class BufferAdaptiveService(
             return false;
 
         LiveQuality raiseTarget = available[raiseIndex];
+        // The player judged the size of its target; it did not judge a larger one.
+        if (runtime.Target is { } chosen && raiseTarget.Width > chosen.Quality.Width)
+            return false;
+
         logger.LogInformation(
             "BufferAdaptive: plan=network-raise session={SessionId} {From}→{To} bandwidth={Kbps}kbps clientBuffer={Buf:F1}s",
             session.SessionId,

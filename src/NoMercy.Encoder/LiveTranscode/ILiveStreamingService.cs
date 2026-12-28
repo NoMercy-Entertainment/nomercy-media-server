@@ -49,6 +49,9 @@ public interface ILiveStreamingService
     /// </summary>
     void StampAudioRenditions(string sessionId, IReadOnlyList<LiveAudioRendition> renditions);
 
+    /// <summary>Keeps the target the player chose with its session.</summary>
+    void StampTarget(string sessionId, Offers.OfferTarget target);
+
     bool TryGetRuntime(string sessionId, out LiveRuntimeSession runtime);
 
     Task RemoveAsync(string sessionId);

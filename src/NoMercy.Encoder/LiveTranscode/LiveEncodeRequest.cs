@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.LiveTranscode.Offers;
 
 namespace NoMercy.Encoder.LiveTranscode;
 
@@ -30,5 +31,8 @@ public record LiveEncodeRequest(
     // Drop audio entirely and transcode video only. Set when the source already
     // ships browser-ready HLS audio renditions the master playlist references, so
     // re-encoding audio would be wasted work and would defeat instant switching.
-    bool VideoOnly = false
+    bool VideoOnly = false,
+    // The target the player chose: it decides the quality and what is copied.
+    // Null = the server decides from Client and PreferredQuality.
+    OfferTarget? Target = null
 );

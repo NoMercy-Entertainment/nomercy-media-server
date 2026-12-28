@@ -529,6 +529,54 @@ public class BufferAdaptiveServiceTests
         session.CurrentQuality.Id.Should().Be("720p");
     }
 
+    [Theory]
+    [InlineData("480p")]
+    [InlineData("720p")]
+    public async Task EvaluateAll_RecoveredNetwork_RaisesNoHigherThanTheChosenTarget(string chosen)
+    {
+        LiveQuality[] available =
+        [
+            MakeQuality("1080p", 8000),
+            MakeQuality("720p", 4000) with
+            {
+                Width = 1280,
+            },
+            MakeQuality("480p", 2000) with
+            {
+                Width = 854,
+            },
+        ];
+        LiveStreamingService streamingService = NewStreamingService();
+        LiveSession session = new(Ulid.NewUlid().ToString(), available[2]);
+        session.SetState(LiveSessionState.Transcoding);
+        session.AttachRunnerFactory((_, _) => Task.CompletedTask);
+        streamingService.Register(session, TimeSpan.FromSeconds(4));
+        streamingService.StampRequestContext(
+            session.SessionId,
+            MakeMediaInfo(),
+            MakeClientCapabilities()
+        );
+        streamingService.StampTarget(
+            session.SessionId,
+            ChosenTargetTests.Make(available.Single(quality => quality.Id == chosen))
+        );
+        await PushBufferedSegmentAsync(
+            streamingService,
+            session,
+            new(0, TimeSpan.Zero, TimeSpan.FromSeconds(15), "/tmp/seg0.ts", 1000)
+        );
+        session.ReportClientBufferHealth(TimeSpan.FromSeconds(20), 15000);
+        BufferAdaptiveService service = BuildService(
+            streamingService,
+            BuildNetworkAwareSelectorMock(available, available[0]).Object
+        );
+
+        for (int i = 0; i < new BufferThresholds().RaiseSustainSweeps; i++)
+            await service.EvaluateAllAsync(CancellationToken.None);
+
+        session.CurrentQuality.Id.Should().Be(chosen);
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // Backward compatibility: a session with no fresh client-health report
     // (an old client that never calls ReportClientBufferHealth) falls back to

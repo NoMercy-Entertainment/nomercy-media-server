@@ -24,7 +24,6 @@ public sealed class OfferTargetBuilder(
 )
 {
     private const string Container = "hls_ts";
-    private const string OutputRange = "sdr";
     private const string DolbyVision = "dolbyvision";
     private const string DolbyVisionWithoutBase = "5";
     private const string SoundCodec = "Aac";
@@ -66,6 +65,7 @@ public sealed class OfferTargetBuilder(
                     Slow = quality.CanRealtime ? null : true,
                     Video = EncodeVideo(source, quality),
                     Sound = sound,
+                    Quality = quality,
                 }),
         ];
     }
@@ -138,7 +138,7 @@ public sealed class OfferTargetBuilder(
             FrameRate = source.FrameRate,
             BitrateKbps = quality.BitrateKbps,
             BitDepth = OutputBitDepth,
-            Range = source.Range is null ? null : OutputRange,
+            Range = source.Range is null ? null : OfferTarget.StandardRange,
             Unknown = unknown.Count > 0 ? unknown : null,
         };
     }

@@ -74,6 +74,8 @@ public class LiveEncoder(
         );
 
         streamingService.StampRequestContext(sessionId, request.CachedInfo, request.Client);
+        if (request.Target is not null)
+            streamingService.StampTarget(sessionId, request.Target);
 
         // Build the run-input factory so SeekAsync / ChangeQualityAsync can
         // restart the runner without coupling LiveSession to LiveFfmpegRunner.
@@ -125,7 +127,8 @@ public class LiveEncoder(
                 // factory fires (like a quality change) uses the new track.
                 AudioStreamIndex: session.CurrentAudioStreamIndex,
                 VideoOnly: request.VideoOnly,
-                StopPosition: plan.StopAt
+                StopPosition: plan.StopAt,
+                Target: request.Target
             );
 
             try
@@ -310,6 +313,9 @@ public class LiveEncoder(
 
     private LiveQuality ResolveQuality(LiveEncodeRequest request)
     {
+        if (request.Target is not null)
+            return request.Target.Quality;
+
         if (request.PreferredQuality is not null)
         {
             LiveQuality[] available = qualitySelector.GetAvailableQualities(

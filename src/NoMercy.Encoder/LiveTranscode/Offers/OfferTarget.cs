@@ -19,6 +19,9 @@ public sealed record OfferTarget
 {
     public const string Copy = "copy";
     public const string Encode = "encode";
+    public const string StandardRange = "sdr";
+
+    private const int StereoChannels = 2;
 
     [JsonProperty("id")]
     public required string Id { get; init; }
@@ -49,4 +52,16 @@ public sealed record OfferTarget
 
     [JsonProperty("sound")]
     public required List<OfferSound> Sound { get; init; }
+
+    /// <summary>What the encoder runs to make this target. The player does not get it.</summary>
+    [JsonIgnore]
+    public required LiveQuality Quality { get; init; }
+
+    /// <returns>A device that takes only this target, so a later quality change keeps its codec and range.</returns>
+    public ClientCapabilities ToCapabilities() =>
+        new(
+            SupportsHdr: Video?.Range is not (null or StandardRange),
+            SupportedVideoCodecs: [Quality.Codec],
+            MaxAudioChannels: Sound.Max(track => track.Channels) ?? StereoChannels
+        );
 }
