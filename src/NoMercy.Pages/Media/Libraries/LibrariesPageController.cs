@@ -112,7 +112,7 @@ public class LibrariesPageController(
         };
     }
 
-    // One row per library. A library with many titles opens on its letter page.
+    // One row per library.
     [Slot]
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Libraries() =>
@@ -120,7 +120,7 @@ public class LibrariesPageController(
             new NMCarousel()
                 .WithId($"library_{entry.Library.Id}")
                 .WithTitle(Words.Verbatim(entry.Library.Title))
-                .WithMoreLink(LibraryLinks.MoreLink(entry.Library.Id, entry.Library.Titles, !OnATv))
+                .WithMoreLink(LibraryLinks.Of(entry.Library.Id))
                 .WithItems(entry.Cards.Select(card => KitCards.Card(PageCard.From(card))))
         );
 

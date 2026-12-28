@@ -206,7 +206,7 @@ public class HomePageController(
         new(
             $"library_{library.Id}",
             new Text(LatestInTitle, new { library = library.Title }),
-            LibraryLinks.MoreLink(library.Id, library.Titles),
+            LibraryLinks.Of(library.Id),
             [.. cards.OrderByDescending(card => card.Added).Select(PageCard.From)]
         );
 

@@ -252,13 +252,13 @@ public class LibrariesPageSlotTests
         );
     }
 
-    // A library of more titles than the titles-per-page setting links to its letter page.
+    // More titles than the titles-per-page setting of the old routes; the page holds them all.
     [Fact]
-    public async Task Libraries_OnAPhone_ABigLibraryLinksToItsLetterPage()
+    public async Task Libraries_OnAPhone_ABigLibraryLinksToTheWholeLibrary()
     {
         NMCarousel row = Assert.Single(await Overview(Screen.Phone, BigLibrary).Libraries());
 
-        Assert.Equal($"/libraries/{Films}/letter/A", row.MoreLink);
+        Assert.Equal($"/libraries/{Films}", row.MoreLink);
     }
 
     // Today's /libraries/tv has every library and ends a row with a "Show All" card.

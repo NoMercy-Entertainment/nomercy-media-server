@@ -54,17 +54,12 @@ public class LibraryPageController(
         return LetterIndexes.Of($"/libraries/{libraryId}", held);
     }
 
-    private Task<List<TitleCardRow>>? _firstPart;
+    private Task<List<TitleCardRow>>? _titles;
 
-    // A library comes whole: a letter can only jump to a card that is there, and a TV has no next part.
-    private const int PartSize = int.MaxValue;
-
-    private Task<List<TitleCardRow>> Part(Ulid libraryId, TitleCursor cursor) =>
-        libraries.Titles(libraryId, PartSize, cursor, Aborted);
-
-    // Every slot of one request reads the same load: the first part of the titles.
+    // Every slot of one request reads the same load. A library comes whole: a letter can only
+    // jump to a card that is there, and a TV has no next part.
     private Task<List<TitleCardRow>> Titles(Ulid libraryId) =>
-        _firstPart ??= Part(libraryId, TitleCursor.Start);
+        _titles ??= libraries.Titles(libraryId, int.MaxValue, TitleCursor.Start, Aborted);
 
     // Words for a library with no title yet; empty when it has titles.
     [Slot]
@@ -139,27 +134,19 @@ public class LibraryPageController(
         );
     }
 
-    // The titles as a grid, as a phone, a tablet and a desktop ask today, one part at a time;
-    // the grid asks the next part through the page's own next link.
+    // The titles as a grid, as a phone, a tablet and a desktop ask today.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
-    public async Task<NMGrid?> Grid(Ulid libraryId, string? after = null)
+    public async Task<NMGrid?> Grid(Ulid libraryId)
     {
-        TitleCursor cursor = TitleCursor.FromMark(after);
-        Task<List<TitleCardRow>> load = (cursor == TitleCursor.Start) switch
-        {
-            true => Titles(libraryId),
-            false => Part(libraryId, cursor),
-        };
-        List<TitleCardRow> part = await load;
+        List<TitleCardRow> titles = await Titles(libraryId);
 
-        if (cursor == TitleCursor.Start && part.Count == 0)
+        if (titles.Count == 0)
             return null;
 
         return new NMGrid()
             .WithId("titles")
-            .WithItems(part.Select(row => KitCards.Card(PageCard.From(row))))
-            .WithMoreAfter(TitleCursor.MarkAfter(part, PartSize));
+            .WithItems(titles.Select(row => KitCards.Card(PageCard.From(row))));
     }
 }
