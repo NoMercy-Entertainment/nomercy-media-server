@@ -71,7 +71,7 @@ public partial class HlsMasterVersionRepair(IStorage storage)
                     .Select(uri => Measure(directory, uri))
                     .Where(track => track.PeakBandwidth > 0),
             ];
-            string repaired = Rewrite(lines[i], HlsVersionLine.Of(picture, sound));
+            string repaired = Rewrite(lines[i], picture, sound);
             changed |= repaired != lines[i];
             lines[i] = repaired;
         }
@@ -82,21 +82,28 @@ public partial class HlsMasterVersionRepair(IStorage storage)
     private VariantMetrics Measure(string directory, string uri) =>
         _analyzer.Measure(storage.CombinePath(directory, uri));
 
-    // An unknown codec keeps the attribute the line already had.
-    private static string Rewrite(string line, VariantMetrics version)
+    // A line gets no CODECS it did not have: a released player may then drop the version.
+    // A list of one names the picture alone. An unknown codec keeps the list as it was.
+    private static string Rewrite(
+        string line,
+        VariantMetrics picture,
+        IReadOnlyCollection<VariantMetrics> sound
+    )
     {
+        Match listed = Codecs().Match(line);
+        VariantMetrics version = HlsVersionLine.Of(
+            picture,
+            sound,
+            listed.Groups["list"].Value.Contains(',')
+        );
         string measured = PeakBandwidth()
             .Replace(
                 AverageBandwidth().Replace(line, string.Empty),
                 $"BANDWIDTH={version.PeakBandwidth},AVERAGE-BANDWIDTH={version.AverageBandwidth}"
             );
-        if (version.Codec is null)
-            return measured;
 
-        string codecs = $",CODECS=\"{version.Codec}\"";
-
-        return Codecs().IsMatch(measured)
-            ? Codecs().Replace(measured, codecs)
-            : AverageBandwidth().Replace(measured, match => match.Value + codecs);
+        return listed.Success && version.Codec is not null
+            ? Codecs().Replace(measured, $",CODECS=\"{version.Codec}\"")
+            : measured;
     }
 }

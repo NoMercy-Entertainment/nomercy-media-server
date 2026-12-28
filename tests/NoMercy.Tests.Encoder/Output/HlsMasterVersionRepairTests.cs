@@ -19,7 +19,7 @@ namespace NoMercy.Tests.Encoder.Output;
 public class HlsMasterVersionRepairTests : IDisposable
 {
     private const string VersionLine =
-        "#EXT-X-STREAM-INF:BANDWIDTH=100,AVERAGE-BANDWIDTH=90,RESOLUTION=1920x800,CODECS=\"avc1.640028\",AUDIO=\"audio_aac\"";
+        "#EXT-X-STREAM-INF:BANDWIDTH=100,AVERAGE-BANDWIDTH=90,RESOLUTION=1920x800,CODECS=\"avc1.640028,mp4a.40.2\",AUDIO=\"audio_aac\"";
 
     private static readonly string Master = string.Join(
         '\n',
@@ -40,13 +40,32 @@ public class HlsMasterVersionRepairTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, true);
 
-    private string Repair(byte[] picture)
+    private string Repair(byte[] picture, string? master = null)
     {
         MadeRendition.Write(_root, "video_SDR/video_SDR", picture, 600_000);
         MadeRendition.Write(_root, "audio_eng/audio_eng", MadePieces.AacLowComplexity, 6_000);
         MadeRendition.Write(_root, "audio_jpn/audio_jpn", MadePieces.AacHighEfficiency, 60_000);
 
-        return new HlsMasterVersionRepair(_storage).Repair(_root, Master);
+        return new HlsMasterVersionRepair(_storage).Repair(_root, master ?? Master);
+    }
+
+    [Fact]
+    public void Repair_VersionLineWithoutCodecs_GetsNone()
+    {
+        Repair(
+                MadePieces.H264High31,
+                Master.Replace(",CODECS=\"avc1.640028,mp4a.40.2\"", string.Empty)
+            )
+            .Should()
+            .NotContain("CODECS=");
+    }
+
+    [Fact]
+    public void Repair_VersionLineThatNamesThePictureAlone_KeepsTheSoundUnnamed()
+    {
+        Repair(MadePieces.H264High31, Master.Replace(",mp4a.40.2\"", "\""))
+            .Should()
+            .Contain(",CODECS=\"avc1.64001F\",");
     }
 
     [Fact]
@@ -62,7 +81,7 @@ public class HlsMasterVersionRepairTests : IDisposable
     [Fact]
     public void Repair_PictureFileThatNamesNoCodec_KeepsTheCodecsItHad()
     {
-        Repair(new byte[512]).Should().Contain(",CODECS=\"avc1.640028\",");
+        Repair(new byte[512]).Should().Contain(",CODECS=\"avc1.640028,mp4a.40.2\",");
     }
 
     [Fact]

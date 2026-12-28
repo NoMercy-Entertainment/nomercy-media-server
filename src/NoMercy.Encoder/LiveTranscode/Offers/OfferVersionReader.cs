@@ -97,7 +97,7 @@ public static class OfferVersionReader
                             Source = source,
                             Container = stored?.Container ?? UnknownContainer,
                             VariantUri = variant.Uri,
-                            CodecTag = variant.CodecTag,
+                            CodecTag = variant.CodecTag ?? stored?.CodecTag,
                             Video = stored is null ? facts : WithBitrate(facts, stored, source),
                             TotalKbps = ReadTotalKbps(source, stored) ?? variant.TotalKbps,
                             Sounds = [.. variant.Sound.Select(sound => ReadSound(source, sound))],

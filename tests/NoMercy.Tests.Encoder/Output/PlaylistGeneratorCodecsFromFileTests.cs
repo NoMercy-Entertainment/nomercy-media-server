@@ -19,7 +19,8 @@ using NoMercy.Tests.Encoder.Storage;
 
 namespace NoMercy.Tests.Encoder.Output;
 
-/// <summary>The CODECS of a version line is what its made files say, not what the plan asked for.</summary>
+// CODECS stands only where the server always wrote it: released players drop what they cannot
+// play by name. Its values come from the made files, not from the plan.
 public class PlaylistGeneratorCodecsFromFileTests : IDisposable
 {
     private readonly string _root = Path.Combine(
@@ -36,6 +37,18 @@ public class PlaylistGeneratorCodecsFromFileTests : IDisposable
 
     private static AudioOutputPlan Sound(string language, string codec, StreamAction action) =>
         new(codec, 192, 2, 48000, action, language, "0:a:0");
+
+    private static AudioOutputPlan Copied(string language, string sourceCodec) =>
+        new(
+            "copy",
+            0,
+            6,
+            48000,
+            StreamAction.Copy,
+            language,
+            "0:a:0",
+            SourceCodecName: sourceCodec
+        );
 
     private VariantMetrics Made(string playlistKey, byte[] initPiece) =>
         new HlsVariantAnalyzer(_storage).Measure(
@@ -71,21 +84,47 @@ public class PlaylistGeneratorCodecsFromFileTests : IDisposable
             )
         );
 
+        // One line per sound group; the last group is the one a test is about.
         return master
             .Split('\n')
-            .Single(line => line.StartsWith("#EXT-X-STREAM-INF:", StringComparison.Ordinal));
+            .Last(line => line.StartsWith("#EXT-X-STREAM-INF:", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void GenerateMasterPlaylist_CopiedStreams_NamesWhatTheFilesSay()
+    public void GenerateMasterPlaylist_CopiedPicture_WritesNoCodecs()
     {
         string line = VersionLine(
             Video("copy"),
             MadePieces.HevcMain10HighTier,
-            (Sound("eng", "eac3", StreamAction.Copy), MadePieces.Eac3)
+            (Sound("eng", "aac", StreamAction.Transcode), MadePieces.AacLowComplexity)
         );
 
-        line.Should().Contain(",CODECS=\"hvc1.2.4.H150.90,ec-3\",");
+        line.Should().NotContain("CODECS=");
+    }
+
+    [Fact]
+    public void GenerateMasterPlaylist_CopiedDolbyAsTheOnlySound_NamesThePictureAlone()
+    {
+        string line = VersionLine(
+            Video("libx264"),
+            MadePieces.H264High31,
+            (Copied("eng", "eac3"), MadePieces.Eac3)
+        );
+
+        line.Should().Contain(",CODECS=\"avc1.64001F\",");
+    }
+
+    [Fact]
+    public void GenerateMasterPlaylist_CopiedDolbyBesideEncodedSound_NamesTheCopy()
+    {
+        string line = VersionLine(
+            Video("libx264"),
+            MadePieces.H264High31,
+            (Sound("eng", "aac", StreamAction.Transcode), MadePieces.AacLowComplexity),
+            (Copied("eng", "eac3"), MadePieces.Eac3)
+        );
+
+        line.Should().Contain(",CODECS=\"avc1.64001F,ec-3\",");
     }
 
     [Fact]

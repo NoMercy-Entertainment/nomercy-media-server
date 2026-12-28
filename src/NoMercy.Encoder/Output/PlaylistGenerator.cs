@@ -263,13 +263,23 @@ public class PlaylistGenerator : IPlaylistGenerator
             if (vidMetrics.PeakBandwidth == 0)
                 continue;
 
+            AudioOutputPlan? primaryAudio = audioGroupId is null
+                ? plan.AudioOutputs.FirstOrDefault()
+                : plan.AudioOutputs.First(a => $"audio_{a.CodecToken}" == audioGroupId);
             VariantMetrics total = HlsVersionLine.Of(
-                vidMetrics,
+                HlsVersionLine.NamesPicture(video.EncoderName)
+                    ? vidMetrics
+                    : vidMetrics with
+                    {
+                        Codec = null,
+                    },
                 [
                     .. audioEntries
                         .Where(entry => $"audio_{entry.Plan.CodecToken}" == audioGroupId)
                         .Select(entry => entry.Metrics),
-                ]
+                ],
+                primaryAudio is not null
+                    && HlsVersionLine.NamesSound(primaryAudio, audioGroupIds.Count > 1)
             );
             string codecsAttr = total.Codec is null ? string.Empty : $",CODECS=\"{total.Codec}\"";
 

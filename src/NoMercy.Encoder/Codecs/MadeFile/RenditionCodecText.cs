@@ -18,7 +18,8 @@ namespace NoMercy.Encoder.Codecs.MadeFile;
 public static partial class RenditionCodecText
 {
     // The parameter sets and tables stand before the first frame, well inside this.
-    private const int TransportStreamProbeBytes = 512 * 1024;
+    // A byte-range rendition is one large file, so only its start is read.
+    private const int PieceStartBytes = 512 * 1024;
 
     [GeneratedRegex(
         "^#EXT-X-MAP:(?:.*,)?URI=\"(?<uri>[^\"]+)\"",
@@ -50,17 +51,22 @@ public static partial class RenditionCodecText
         directory.Length == 0 ? name : storage.CombinePath(directory, name);
 
     private static string? ReadInitPiece(IStorage storage, string path) =>
-        storage.Exists(path) ? Mp4CodecText.Read(storage.Read(path)) : null;
+        storage.Exists(path) ? Mp4CodecText.Read(ReadStart(storage, path)) : null;
 
     private static string? ReadFirstPiece(IStorage storage, string path)
     {
         if (!path.EndsWith(".ts", StringComparison.OrdinalIgnoreCase) || !storage.Exists(path))
             return null;
 
-        byte[] start = new byte[TransportStreamProbeBytes];
+        return TransportStreamCodecText.Read(ReadStart(storage, path));
+    }
+
+    private static byte[] ReadStart(IStorage storage, string path)
+    {
+        byte[] start = new byte[PieceStartBytes];
         using Stream piece = storage.OpenRead(path);
         int read = piece.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
 
-        return TransportStreamCodecText.Read(start.AsSpan(0, read));
+        return start[..read];
     }
 }
