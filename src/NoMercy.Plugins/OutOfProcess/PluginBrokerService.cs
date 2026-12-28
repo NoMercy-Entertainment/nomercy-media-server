@@ -385,8 +385,8 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, PluginCapabilityNames.LibraryRead) is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        LibraryCall call =
-            JsonSerializer.Deserialize<LibraryCall>(request.PayloadJson, Json) ?? new(null, 0, 0);
+        LibraryCall call = JsonSerializer.Deserialize<LibraryCall>(request.PayloadJson, Json)
+            ?? new(null, 0, 0);
 
         switch (request.Member)
         {
