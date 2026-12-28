@@ -303,6 +303,8 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "GET api/v{version:apiVersion}/streaming/live/sessions [LiveTranscode.ListSessions]",
         "GET api/v{version:apiVersion}/streaming/live/sessions/{sessionId}/master.m3u8 [LiveTranscode.GetMasterPlaylist]",
         "GET api/v{version:apiVersion}/streaming/live/sessions/{sessionId}/playlist.m3u8 [LiveTranscode.GetPlaylist]",
+        "GET api/v{version:apiVersion}/streaming/live/sessions/{sessionId}/segment/{epoch}/init.mp4 [LiveTranscode.GetInitPiece]",
+        "GET api/v{version:apiVersion}/streaming/live/sessions/{sessionId}/segment/{epoch}/{index:int}.m4s [LiveTranscode.GetSegment]",
         "GET api/v{version:apiVersion}/streaming/live/sessions/{sessionId}/segment/{epoch}/{index:int}.ts [LiveTranscode.GetSegment]",
         "GET api/v{version:apiVersion}/streaming/offers/files/{id:ulid}/tracks [PlaybackOffers.FileTracks]",
         "GET api/v{version:apiVersion}/streaming/offers/video/{id:ulid} [PlaybackOffers.VideoOffer]",
