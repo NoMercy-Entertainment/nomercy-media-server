@@ -538,7 +538,7 @@ public partial class FileManager
             Audio = audio,
             Previews = previews,
             Subtitles = subtitles,
-            Video = video,
+            Video = [.. video, .. ListSourceFile(item, fileName)],
             Chapters = chapters,
             ChapterFile = chaptersFileHashMap,
             Fonts = fonts,
@@ -547,6 +547,20 @@ public partial class FileManager
 
         return metadata;
     }
+
+    /// <summary>The entry that holds the playback facts of a single file. A playlist has its renditions for that.</summary>
+    private static List<IVideo> ListSourceFile(MediaFile item, string fileName) =>
+        fileName.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)
+            ? []
+            :
+            [
+                new()
+                {
+                    IsSourceFile = true,
+                    FileName = fileName.Replace("\\", "/"),
+                    FileSize = item.Size > 0 ? item.Size : null,
+                },
+            ];
 
     /// <summary>
     /// Rebuilds <c>{masterTitle}.m3u8</c> from the renditions actually on disk

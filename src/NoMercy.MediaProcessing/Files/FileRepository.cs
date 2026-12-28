@@ -118,6 +118,7 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             return metadata.Id;
         }
 
+        PlaybackFactsKeeper.KeepFacts(existing, metadata);
         existing.AudioTrackId = metadata.AudioTrackId;
         existing.Duration = metadata.Duration;
         existing.Filename = metadata.Filename;
