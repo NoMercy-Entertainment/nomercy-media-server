@@ -198,6 +198,33 @@ public class LiveFfmpegRunnerCapTests
         message.NewQuality.Encoder.Should().Be("libx264");
     }
 
+    [Theory]
+    [InlineData("hls_fmp4", 1)]
+    [InlineData("hls_ts", 0)]
+    public async Task RunAsync_FallsBackToSoftware_DropsOnlyPiecesThatNeedTheOldInitPiece(
+        string container,
+        int expectedDrops
+    )
+    {
+        Mock<INvencSessionCap> cap = new();
+        cap.Setup(limit => limit.EnforceForGpuEncode(It.IsAny<string>(), true))
+            .Throws(RuntimeErrors.GpuCapacityExhausted("RTX 3080", 3));
+        LiveFfmpegRunner runner = BuildRunner(cap.Object, storage: MakeNoopStorage());
+        LiveQuality quality = MakeHwQuality();
+        LiveSession session = new("cap-hw-fragments", quality);
+        int drops = 0;
+        session.AttachBufferResetCallback(() => drops++);
+        LiveRunInput input = MakeInput(quality, "/made-up/live") with
+        {
+            Target = ChosenTargetTests.Make(quality) with { Container = container },
+        };
+
+        await runner.RunAsync(input, session, CancellationToken.None);
+
+        session.CurrentQuality.Encoder.Should().Be("libx264");
+        drops.Should().Be(expectedDrops);
+    }
+
     // #646: the GPU lease wait is bounded; a viewer falls back to CPU.
     private static readonly TimeSpan LeaseDeadline = TimeSpan.FromSeconds(3);
 

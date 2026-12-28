@@ -79,7 +79,8 @@ public sealed class ChosenTargetOriginTests(NoMercyApiFactory factory)
 
     [Theory]
     [InlineData("hls_ts", null)]
-    [InlineData("hls_fmp4", HandshakeCodes.ServerCannotMake)]
+    [InlineData("hls_fmp4", null)]
+    [InlineData("mkv", HandshakeCodes.ServerCannotMake)]
     public void Judge_StartsOnlyTheContainerTheServerWrites(string container, string? refusal)
     {
         OfferTarget target = MakeTarget(fileId: null) with { Container = container };
@@ -88,6 +89,27 @@ public sealed class ChosenTargetOriginTests(NoMercyApiFactory factory)
 
         answer.Refusal.Should().Be(refusal);
         answer.Target.Should().Be(refusal is null ? target : null);
+    }
+
+    [Theory]
+    [InlineData("hls_ts", HandshakeCodes.ServerCannotMake)]
+    [InlineData("hls_fmp4", null)]
+    public void Judge_StartsAv1OnlyInFragments(string container, string? refusal)
+    {
+        OfferTarget target = MakeTarget(fileId: null) with
+        {
+            Container = container,
+            Video = new()
+            {
+                Codec = "Av1",
+                Width = 1920,
+                Height = 1080,
+            },
+        };
+
+        LiveTargetAnswer answer = LiveTargetFinder.Judge(Offer with { Targets = [target] }, Choice);
+
+        answer.Refusal.Should().Be(refusal);
     }
 
     private LiveStartHost MakeHost(LiveTargetAnswer answer)

@@ -791,6 +791,16 @@ public class LiveTranscodeService(
             BitrateKbps: quality.BitrateKbps,
             AudioRenditions: runtime.AudioRenditions
         );
+        if (runtime is { Target: { } target, PieceFormat.HasInitPiece: true })
+        {
+            LivePictureFormat picture = LivePictureFormat.Of(target);
+            request = request with
+            {
+                VideoRange = picture.PlaylistRange,
+                Codecs = picture.CodecsOf(target, quality),
+                FrameRate = target.Video?.FrameRate,
+            };
+        }
         string master = playlistBuilder.BuildMaster(request);
         return LiveResult.Ok(master);
     }
@@ -801,15 +811,16 @@ public class LiveTranscodeService(
             return SessionGoneOrNotFound(sessionId);
 
         runtime.TouchLastAccess();
-        string segmentUrlTemplate =
-            $"/api/v1/streaming/live/sessions/{sessionId}/segment/{runtime.CurrentEpoch}/{{index}}.ts";
+        string folderUrl = runtime.PieceFolderUrl;
+        string segmentUrlTemplate = $"{folderUrl}/{{index}}{runtime.PieceFormat.Extension}";
         LivePlaylistRequest request = new(
             SessionId: sessionId,
             Segments: runtime.SnapshotSegments(),
             TargetSegmentDuration: runtime.TargetSegmentDuration,
             IsComplete: runtime.IsComplete,
             SegmentUrlTemplate: segmentUrlTemplate,
-            TotalDuration: runtime.CachedMediaInfo?.Duration
+            TotalDuration: runtime.CachedMediaInfo?.Duration,
+            InitPieceUrl: runtime.PieceFormat.HasInitPiece ? $"{folderUrl}/init.mp4" : null
         );
         string playlist = playlistBuilder.Build(request);
         return LiveResult.Ok(playlist);
@@ -858,35 +869,58 @@ public class LiveTranscodeService(
         // right after a seek (the client's beforeSeek repositions the encoder
         // concurrently), or when the transcode momentarily trails real time.
         // Block for the file to land rather than 404, which hls.js treats as a
-        // fatal fragment-load error. Bounded so a genuinely dead encoder still
-        // returns instead of hanging the request forever.
-        // Deterministic on-disk path for this index, used as a fallback when the
-        // in-memory buffer does not have the segment. After a seek the buffer is
-        // cleared and the replacement runner writes segments to disk before the
-        // drainer re-indexes them — serving from disk decouples delivery from that
-        // bookkeeping so a produced segment is never withheld.
-        string? diskPath = runtime.ScratchDirectory is { Length: > 0 } scratch
-            ? storage.CombinePath(scratch, $"seg_{index:D5}.ts")
-            : null;
+        // fatal fragment-load error.
+        return await WaitForPieceAsync(
+            runtime,
+            () => FindPiece(runtime, index),
+            $"Segment {index}",
+            ct
+        );
+    }
 
+    public async Task<LiveResult> GetInitPieceAsync(
+        Guid userId,
+        string sessionId,
+        CancellationToken ct
+    )
+    {
+        if (!TryGetOwnedRuntime(userId, sessionId, out LiveRuntimeSession runtime))
+            return SessionGoneOrNotFound(sessionId);
+
+        if (
+            !runtime.PieceFormat.HasInitPiece
+            || runtime.ScratchDirectory is not { Length: > 0 } scratch
+        )
+            return LiveResult.NotFound("This session has no init piece");
+
+        runtime.MarkPieceRequest();
+        return await WaitForPieceAsync(
+            runtime,
+            () => LivePieceFormat.FindInitPiece(storage, scratch),
+            "The init piece",
+            ct
+        );
+    }
+
+    // Bounded, so a dead encoder still gives an answer.
+    private async Task<LiveResult> WaitForPieceAsync(
+        LiveRuntimeSession runtime,
+        Func<string?> findPath,
+        string name,
+        CancellationToken ct
+    )
+    {
+        LiveResult notReady = LiveResult.NotFound($"{name} is not ready yet");
         DateTime deadline = DateTime.UtcNow.Add(SegmentWaitTimeout);
         while (true)
         {
-            if (
-                runtime.TryGetSegment(index, out Segment segment)
-                && storage.Exists(segment.FilePath)
-            )
+            if (findPath() is { } path)
             {
                 runtime.TouchLastAccess();
-                Stream stream = storage.OpenRead(segment.FilePath);
-                return LiveResult.Ok(stream);
-            }
-
-            if (diskPath is not null && storage.Exists(diskPath))
-            {
-                runtime.TouchLastAccess();
-                Stream stream = storage.OpenRead(diskPath);
-                return LiveResult.Ok(stream);
+                return LiveResult.Ok(storage.OpenRead(path)) with
+                {
+                    MediaType = runtime.PieceFormat.MediaType,
+                };
             }
 
             // The client is asking for a segment the encoder has not produced. If
@@ -898,7 +932,7 @@ public class LiveTranscodeService(
                 runtime.Session.Resume();
 
             if (ct.IsCancellationRequested || DateTime.UtcNow >= deadline)
-                return LiveResult.NotFound($"Segment {index} is not ready yet");
+                return notReady;
 
             try
             {
@@ -906,11 +940,25 @@ public class LiveTranscodeService(
             }
             catch (OperationCanceledException)
             {
-                return LiveResult.NotFound($"Segment {index} is not ready yet");
+                return notReady;
             }
 
             runtime.TouchLastAccess();
         }
+    }
+
+    // On disk too: pieces of an earlier run stay there, and a new run writes them
+    // before the drainer has indexed them.
+    private string? FindPiece(LiveRuntimeSession runtime, int index)
+    {
+        if (runtime.TryGetSegment(index, out Segment segment) && storage.Exists(segment.FilePath))
+            return segment.FilePath;
+
+        if (runtime.ScratchDirectory is not { Length: > 0 } scratch)
+            return null;
+
+        string path = storage.CombinePath(scratch, runtime.PieceFormat.NameOf(index));
+        return storage.Exists(path) ? path : null;
     }
 
     public LiveResult ReportPosition(Guid userId, string sessionId, ReportPositionRequest request)
@@ -1023,7 +1071,7 @@ public class LiveTranscodeService(
         // after the first would re-encode content already sitting on disk. A target
         // that is genuinely absent — a forward jump past everything transcoded, or a
         // gap left by an earlier jump — falls through to a real re-spawn below.
-        if (SegmentAlreadyTranscoded(runtime, targetIndex))
+        if (FindPiece(runtime, targetIndex) is not null)
         {
             runtime.Session.ReportPlaybackPosition(
                 TimeSpan.FromSeconds(clampedSeconds),
@@ -1078,20 +1126,6 @@ public class LiveTranscodeService(
                 ? runtime.TargetSegmentDuration.TotalSeconds
                 : 6;
         return (int)(positionSeconds / segmentSeconds);
-    }
-
-    // Whether the segment at <paramref name="index"/> has already been produced
-    // and is servable right now — in the current runner's in-memory buffer, or on
-    // disk from any runner generation this session has spawned. Mirrors the two
-    // sources GetSegmentAsync serves from, so a fast seek only skips the re-spawn
-    // when the client is guaranteed to get the segment without one.
-    private bool SegmentAlreadyTranscoded(LiveRuntimeSession runtime, int index)
-    {
-        if (runtime.TryGetSegment(index, out Segment buffered) && storage.Exists(buffered.FilePath))
-            return true;
-
-        return runtime.ScratchDirectory is { Length: > 0 } scratch
-            && storage.Exists(storage.CombinePath(scratch, $"seg_{index:D5}.ts"));
     }
 
     public async Task<LiveResult> EndSessionAsync(

@@ -45,6 +45,9 @@ public interface ILiveTranscodeService
         CancellationToken ct
     );
 
+    /// <returns>The init piece that goes before every fMP4 piece of this session; not found for .ts pieces.</returns>
+    Task<LiveResult> GetInitPieceAsync(Guid userId, string sessionId, CancellationToken ct);
+
     LiveResult ReportPosition(Guid userId, string sessionId, ReportPositionRequest request);
 
     /// <summary>

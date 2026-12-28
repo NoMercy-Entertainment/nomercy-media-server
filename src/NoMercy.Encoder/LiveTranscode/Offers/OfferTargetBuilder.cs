@@ -23,7 +23,6 @@ public sealed class OfferTargetBuilder(
     IResourceBudget budget
 )
 {
-    private const string Container = "hls_ts";
     private const string DolbyVision = "dolbyvision";
     private const string DolbyVisionWithoutBase = "5";
     private const string SoundCodec = "Aac";
@@ -57,7 +56,7 @@ public sealed class OfferTargetBuilder(
                 .Select(quality => new OfferTarget
                 {
                     Id = $"t:{quality.Codec}:{quality.Id}",
-                    Container = Container,
+                    Container = OfferTarget.TransportStream,
                     BitrateKbps =
                         sound.Count == 0 ? quality.BitrateKbps : quality.BitrateKbps + soundKbps,
                     VideoAction = OfferTarget.Encode,

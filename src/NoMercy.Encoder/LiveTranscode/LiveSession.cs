@@ -135,6 +135,9 @@ public class LiveSession : ILiveSession
     // the software encoder instead of retrying the exhausted GPU slot.
     internal void SetQuality(LiveQuality quality) => CurrentQuality = quality;
 
+    /// <summary>Throws away every piece made so far, as a quality change does.</summary>
+    internal void DropPieces() => _bufferResetCallback?.Invoke();
+
     // Sets the audio track a subsequent (re)spawn maps. Called at session start
     // with the track resolved from the library's language preference.
     internal void SetAudioStreamIndex(int index) => Volatile.Write(ref _audioStreamIndex, index);

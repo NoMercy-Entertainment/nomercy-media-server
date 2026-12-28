@@ -38,7 +38,6 @@ public class LiveFfmpegRunner(
 ) : ILiveFfmpegRunner
 {
     internal const string PlaylistFileName = "index.m3u8";
-    internal const string SegmentPrefix = "seg_";
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan GpuLeaseWait = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan CpuLeaseWait = TimeSpan.FromMilliseconds(500);
@@ -344,6 +343,12 @@ public class LiveFfmpegRunner(
         };
 
         session.SetQuality(fallbackQuality);
+        // The init piece of the other encoder does not fit, so nothing of it may stay.
+        if (LivePieceFormat.Of(input.Target).HasInitPiece)
+        {
+            session.DropPieces();
+            input = input with { StopPosition = null };
+        }
 
         logger.LogWarning(
             "GPU unavailable for session {SessionId} — falling back to {Encoder}",
@@ -436,7 +441,7 @@ public class LiveFfmpegRunner(
         {
             string segmentFile = Path.Combine(
                 input.OutputDirectory,
-                $"{SegmentPrefix}{index:D5}.ts"
+                LivePieceFormat.Of(input.Target).NameOf(index)
             );
 
             if (seen.Contains(index))
@@ -537,11 +542,11 @@ public class LiveFfmpegRunner(
 
     private static int? ExtractIndex(string segmentLine)
     {
-        int prefixIdx = segmentLine.IndexOf(SegmentPrefix, StringComparison.Ordinal);
+        int prefixIdx = segmentLine.IndexOf(LivePieceFormat.PiecePrefix, StringComparison.Ordinal);
         if (prefixIdx < 0)
             return null;
 
-        int start = prefixIdx + SegmentPrefix.Length;
+        int start = prefixIdx + LivePieceFormat.PiecePrefix.Length;
         int end = segmentLine.IndexOf('.', start);
         if (end < 0)
             return null;

@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
+using NoMercy.Encoder.Codecs;
 
 namespace NoMercy.Encoder.LiveTranscode.Offers;
 
@@ -20,6 +21,10 @@ public sealed record OfferTarget
     public const string Copy = "copy";
     public const string Encode = "encode";
     public const string StandardRange = "sdr";
+    public const string Hdr10Range = "hdr10";
+    public const string HlgRange = "hlg";
+    public const string TransportStream = "hls_ts";
+    public const string FragmentedMp4 = "hls_fmp4";
 
     private const int StereoChannels = 2;
 
@@ -56,6 +61,9 @@ public sealed record OfferTarget
     /// <summary>What the encoder runs to make this target. The player does not get it.</summary>
     [JsonIgnore]
     public required LiveQuality Quality { get; init; }
+
+    public bool HasCodec(VideoCodecType codec) =>
+        string.Equals(Video?.Codec, codec.ToString(), StringComparison.OrdinalIgnoreCase);
 
     /// <returns>A device that takes only this target, so a later quality change keeps its codec and range.</returns>
     public ClientCapabilities ToCapabilities() =>

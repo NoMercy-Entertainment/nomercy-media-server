@@ -223,7 +223,7 @@ public class PlaybackDecisionEngine : IPlaybackDecisionEngine
             _ => null,
         };
 
-    private static AudioCodecType? MapAudioCodec(string codec) =>
+    internal static AudioCodecType? MapAudioCodec(string codec) =>
         codec.ToLowerInvariant() switch
         {
             "aac" => AudioCodecType.Aac,

@@ -51,7 +51,7 @@ internal static class LiveFfmpegArgumentBuilder
         string playlist = Path.Combine(input.OutputDirectory, LiveFfmpegRunner.PlaylistFileName);
         string segmentPattern = Path.Combine(
             input.OutputDirectory,
-            $"{LiveFfmpegRunner.SegmentPrefix}%05d.ts"
+            LivePieceFormat.Of(input.Target).NumberedName
         );
 
         List<string> args = ["-hide_banner", "-nostats", "-loglevel", "error"];
@@ -229,6 +229,15 @@ internal static class LiveFfmpegArgumentBuilder
         args.Add("-map");
         args.Add("0:v:0");
 
+        // Apple players take HEVC in fMP4 only under this name.
+        OfferTarget? fragmentedHevc =
+            input.Target is { Container: OfferTarget.FragmentedMp4 } target
+            && target.HasCodec(VideoCodecType.H265)
+                ? target
+                : null;
+        if (fragmentedHevc is not null)
+            args.AddRange(["-tag:v", "hvc1"]);
+
         // Remux and TranscodeAudio both mean the video codec is already
         // client-compatible — only the container or the audio track needs to
         // change, so re-encoding video would burn CPU for zero benefit. This is
@@ -262,11 +271,24 @@ internal static class LiveFfmpegArgumentBuilder
         {
             int maxrateKbps = (int)Math.Round(quality.BitrateKbps * 1.5);
             int bufsizeKbps = quality.BitrateKbps * 2;
+            // Above this the encoder writes High tier, and the master promises Main.
+            if (fragmentedHevc is not null)
+            {
+                int mainTierKbps = HlsCodecsStringBuilder.MaxHevcMainTierKbps(
+                    quality.Width,
+                    quality.Height,
+                    fragmentedHevc.Video?.FrameRate ?? 0
+                );
+                maxrateKbps = Math.Min(maxrateKbps, mainTierKbps);
+                bufsizeKbps = Math.Min(bufsizeKbps, mainTierKbps);
+            }
             args.Add("-maxrate");
             args.Add($"{maxrateKbps}k");
             args.Add("-bufsize");
             args.Add($"{bufsizeKbps}k");
         }
+
+        args.AddRange(LivePictureFormat.Of(input.Target).ProfileFor(quality));
 
         args.Add("-vf");
         args.Add(BuildVideoFilterChain(input));
@@ -293,8 +315,11 @@ internal static class LiveFfmpegArgumentBuilder
 
     private static string BuildVideoFilterChain(LiveRunInput input)
     {
-        bool needsTonemap =
-            input.Client is { SupportsHdr: false } && (input.SourceInfo?.IsHdr ?? false);
+        LivePictureFormat picture = LivePictureFormat.Of(input.Target);
+        bool wantsSdr = input.Target is null
+            ? input.Client is { SupportsHdr: false }
+            : !picture.KeepsHdr;
+        bool needsTonemap = wantsSdr && (input.SourceInfo?.IsHdr ?? false);
 
         // Fit inside the rung and keep the display shape in square pixels: a
         // player that applies a pixel ratio twice squashed a 2.4:1 film.
@@ -304,19 +329,16 @@ internal static class LiveFfmpegArgumentBuilder
             $"scale=w='2*round(min({width},{height}*dar)/2)'"
             + $":h='2*round(min({height},{width}/dar)/2)',setsar=1";
 
-        // Browser-safe 8-bit: a browser's software/H.264 decode path cannot
-        // play High-10/Main10. Force yuv420p on EVERY transcoded output, not
-        // only the HDR→SDR tonemap chain — without this, a 10-bit HEVC SDR
-        // source silently encodes as High-10 and simply fails to decode.
-        vfChain += needsTonemap
-            ? ",zscale=t=linear:npl=100,format=gbrpf32le"
+        if (needsTonemap)
+            vfChain +=
+                ",zscale=t=linear:npl=100,format=gbrpf32le"
                 + ",zscale=p=bt709"
                 + ",tonemap=tonemap=hable:desat=0"
-                + ",zscale=t=bt709:m=bt709:r=tv"
-                + ",format=yuv420p"
-            : ",format=yuv420p";
+                + ",zscale=t=bt709:m=bt709:r=tv";
 
-        return vfChain;
+        // Always named: a 10-bit source would else become High 10, which no browser
+        // plays. Only a target of the player asks for 10-bit.
+        return $"{vfChain},{picture.FiltersFor(input.Quality.Encoder)}";
     }
 
     /// <summary>
@@ -347,17 +369,26 @@ internal static class LiveFfmpegArgumentBuilder
 
     private static void AppendAudio(List<string> args, LiveRunInput input, PlaybackAction action)
     {
+        // The decision accepts any playable audio stream, so the selected one
+        // may still be a codec the client cannot decode: copy only a playable one.
+        bool copiesSound = input.Target is { } target
+            ? target.SoundAction == OfferTarget.Copy
+            : action == PlaybackAction.Remux && SelectedAudioPlayable(input);
+        AppendSound(args, input, copiesSound);
+    }
+
+    // One track as a playlist of its own, always AAC: each player takes that.
+    private static void AppendAudioRendition(List<string> args, LiveRunInput input) =>
+        AppendSound(args, input, copiesSound: false);
+
+    private static void AppendSound(List<string> args, LiveRunInput input, bool copiesSound)
+    {
         // Map the viewer's chosen audio track (resolved from the library language
         // preference, or switched at runtime). Trailing '?' keeps a video-only
         // source from failing when the index has no matching stream.
         args.Add("-map");
         args.Add($"0:a:{input.AudioStreamIndex.ToString(CultureInfo.InvariantCulture)}?");
 
-        // The decision accepts any playable audio stream, so the selected one
-        // may still be a codec the client cannot decode: copy only a playable one.
-        bool copiesSound = input.Target is { } target
-            ? target.SoundAction == OfferTarget.Copy
-            : action == PlaybackAction.Remux && SelectedAudioPlayable(input);
         if (copiesSound)
         {
             args.Add("-c:a");
@@ -368,28 +399,6 @@ internal static class LiveFfmpegArgumentBuilder
         // Clamp audio channel count to what the client supports. Read the channel
         // count off the SELECTED stream (a 5.1 English track next to a stereo
         // commentary must downmix from its own layout, not the first stream's).
-        int sourceChannels = SelectedAudioChannels(input);
-        int clientMax = input.Client?.MaxAudioChannels is > 0 ? input.Client.MaxAudioChannels : 2;
-        int outputChannels = Math.Min(sourceChannels, clientMax);
-
-        args.Add("-c:a");
-        args.Add("aac");
-        args.Add("-b:a");
-        args.Add("128k");
-        args.Add("-ac");
-        args.Add(outputChannels.ToString(CultureInfo.InvariantCulture));
-    }
-
-    // Audio-only rendition for one source language. Always transcodes to AAC (the
-    // reason this path exists is a source whose audio a browser can't play), with
-    // the channel count clamped to what the client supports — a 7.1 or Atmos bed
-    // folds down to the client's cap (stereo by default) since browsers can't
-    // render object audio and rarely decode 7.1 anyway.
-    private static void AppendAudioRendition(List<string> args, LiveRunInput input)
-    {
-        args.Add("-map");
-        args.Add($"0:a:{input.AudioStreamIndex.ToString(CultureInfo.InvariantCulture)}?");
-
         int sourceChannels = SelectedAudioChannels(input);
         int clientMax = input.Client?.MaxAudioChannels is > 0 ? input.Client.MaxAudioChannels : 2;
         int outputChannels = Math.Min(sourceChannels, clientMax);
@@ -424,6 +433,17 @@ internal static class LiveFfmpegArgumentBuilder
         args.Add("event");
         args.Add("-hls_flags");
         args.Add("independent_segments+temp_file");
+        // frag_discont keeps the start time out of the init piece, so the one the
+        // player holds fits every later run.
+        if (LivePieceFormat.Of(input.Target).HasInitPiece)
+            args.AddRange([
+                "-hls_segment_type",
+                "fmp4",
+                "-hls_fmp4_init_filename",
+                LivePieceFormat.InitNameOf(startIndex),
+                "-hls_segment_options",
+                "movflags=+frag_discont",
+            ]);
         args.Add("-hls_segment_filename");
         args.Add(segmentPattern);
     }
@@ -438,17 +458,14 @@ internal static class LiveFfmpegArgumentBuilder
     // the source analysis is missing or the index is out of range.
     private static int SelectedAudioChannels(LiveRunInput input)
     {
-        IReadOnlyList<AudioStreamInfo>? streams = input.SourceInfo?.AudioStreams;
-        if (streams is null || streams.Count == 0)
-            return 2;
+        if (SelectedAudio(input) is { } selected)
+            return selected.Channels;
 
-        int index =
-            input.AudioStreamIndex >= 0 && input.AudioStreamIndex < streams.Count
-                ? input.AudioStreamIndex
-                : 0;
-
-        return streams[index].Channels;
+        return input.SourceInfo?.AudioStreams is { Count: > 0 } streams ? streams[0].Channels : 2;
     }
+
+    private static AudioStreamInfo? SelectedAudio(LiveRunInput input) =>
+        input.SourceInfo?.AudioStreams.ElementAtOrDefault(input.AudioStreamIndex);
 
     private static int StartSegmentIndex(LiveRunInput input)
     {

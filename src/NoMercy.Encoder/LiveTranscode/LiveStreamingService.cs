@@ -371,7 +371,7 @@ public class LiveStreamingService(
 
         string sessionId = runtime.Session.SessionId;
         string relativeUrl =
-            $"/api/v1/streaming/live/sessions/{sessionId}/segment/{runtime.CurrentEpoch}/{segment.Index}.ts";
+            $"{runtime.PieceFolderUrl}/{segment.Index}{runtime.PieceFormat.Extension}";
 
         SegmentReadyMessage message = new(
             Index: segment.Index,

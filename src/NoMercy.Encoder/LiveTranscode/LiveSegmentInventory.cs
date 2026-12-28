@@ -17,8 +17,11 @@ namespace NoMercy.Encoder.LiveTranscode;
 public class LiveSegmentInventory(IStorage storage, ILogger<LiveSegmentInventory> logger)
     : ILiveSegmentInventory
 {
-    private const string SegmentGlob = "seg_*.ts";
-    private const string SegmentPrefix = "seg_";
+    private static readonly string[] PiecePatterns =
+    [
+        LivePieceFormat.TransportStream.SearchPattern,
+        LivePieceFormat.FragmentedMp4.SearchPattern,
+    ];
 
     public IReadOnlySet<int> Snapshot(string scratchDirectory)
     {
@@ -27,7 +30,7 @@ public class LiveSegmentInventory(IStorage storage, ILogger<LiveSegmentInventory
         IReadOnlyList<StorageEntry> entries;
         try
         {
-            entries = storage.List(scratchDirectory, SegmentGlob, recursive: false);
+            entries = List(scratchDirectory, PiecePatterns);
         }
         catch (Exception ex)
         {
@@ -57,7 +60,7 @@ public class LiveSegmentInventory(IStorage storage, ILogger<LiveSegmentInventory
         IReadOnlyList<StorageEntry> entries;
         try
         {
-            entries = storage.List(scratchDirectory, SegmentGlob, recursive: false);
+            entries = List(scratchDirectory, [.. PiecePatterns, LivePieceFormat.InitPattern]);
         }
         catch (Exception ex)
         {
@@ -85,16 +88,19 @@ public class LiveSegmentInventory(IStorage storage, ILogger<LiveSegmentInventory
         }
     }
 
+    private List<StorageEntry> List(string folder, string[] patterns) =>
+        [.. patterns.SelectMany(pattern => storage.List(folder, pattern, recursive: false))];
+
     private static int? ParseIndex(string fileName)
     {
-        if (!fileName.StartsWith(SegmentPrefix, StringComparison.Ordinal))
+        if (!fileName.StartsWith(LivePieceFormat.PiecePrefix, StringComparison.Ordinal))
             return null;
 
-        int dot = fileName.IndexOf('.', SegmentPrefix.Length);
+        int dot = fileName.IndexOf('.', LivePieceFormat.PiecePrefix.Length);
         if (dot < 0)
             return null;
 
-        string digits = fileName[SegmentPrefix.Length..dot];
+        string digits = fileName[LivePieceFormat.PiecePrefix.Length..dot];
         return int.TryParse(digits, out int value) ? value : null;
     }
 }

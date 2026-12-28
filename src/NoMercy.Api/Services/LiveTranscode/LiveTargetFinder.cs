@@ -11,6 +11,7 @@
 
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services.Video;
+using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Encoder.LiveTranscode.Offers;
 
 namespace NoMercy.Api.Services.LiveTranscode;
@@ -18,9 +19,6 @@ namespace NoMercy.Api.Services.LiveTranscode;
 /// <inheritdoc />
 public sealed class LiveTargetFinder(PlaybackOfferService offers) : ILiveTargetFinder
 {
-    // The live command and its route write only these pieces.
-    private const string PlayableContainer = "hls_ts";
-
     public async Task<LiveTargetAnswer> FindAsync(
         Ulid videoFileId,
         LiveSessionChoiceDto choice,
@@ -39,8 +37,8 @@ public sealed class LiveTargetFinder(PlaybackOfferService offers) : ILiveTargetF
         if (offer.OfferId != choice.OfferId || target is null)
             return new(offer, Refusal: HandshakeCodes.OfferStale);
 
-        return target.Container == PlayableContainer
-            ? new(offer, target)
-            : new(offer, Refusal: HandshakeCodes.ServerCannotMake);
+        return LivePieceFormat.Find(target) is null
+            ? new(offer, Refusal: HandshakeCodes.ServerCannotMake)
+            : new(offer, target);
     }
 }

@@ -206,6 +206,9 @@ public class LiveEncoder(
             isAudioRenditionChild: true
         );
         streamingService.StampRequestContext(sessionId, request.CachedInfo, request.Client);
+        // A .ts piece starts 1.4 s later than an fMP4 one, so sound and picture use one container.
+        if (request.Target is not null)
+            streamingService.StampTarget(sessionId, request.Target);
 
         async Task SpawnRunner(TimeSpan desiredPosition, CancellationToken runnerCt)
         {
@@ -247,7 +250,8 @@ public class LiveEncoder(
                 ExtraInputArgs: request.ExtraInputArgs,
                 AudioStreamIndex: session.CurrentAudioStreamIndex,
                 AudioRenditionOnly: true,
-                StopPosition: plan.StopAt
+                StopPosition: plan.StopAt,
+                Target: request.Target
             );
 
             try

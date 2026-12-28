@@ -77,6 +77,12 @@ public sealed class LiveRuntimeSession : IAsyncDisposable
     /// </summary>
     public string CurrentEpoch => Volatile.Read(ref _epoch).ToString(CultureInfo.InvariantCulture);
 
+    public LivePieceFormat PieceFormat => LivePieceFormat.Of(Target);
+
+    /// <summary>The address under which the player asks for the pieces and the init piece.</summary>
+    public string PieceFolderUrl =>
+        $"/api/v1/streaming/live/sessions/{Session.SessionId}/segment/{CurrentEpoch}";
+
     internal Task? DrainerTask { get; set; }
 
     public LiveRuntimeSession(

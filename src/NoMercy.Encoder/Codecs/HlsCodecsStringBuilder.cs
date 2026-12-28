@@ -403,6 +403,19 @@ public static class HlsCodecsStringBuilder
         return 62;
     }
 
+    /// <returns>The highest bitrate and buffer of the Main tier, which <see cref="ForHevc"/> always names.</returns>
+    public static int MaxHevcMainTierKbps(int width, int height, double frameRate) =>
+        MinHevcLevelIdc(width, height, frameRate) switch
+        {
+            90 => 6_000,
+            93 => 10_000,
+            120 => 12_000,
+            123 => 20_000,
+            150 => 25_000,
+            153 => 40_000,
+            _ => 60_000,
+        };
+
     private static int MinHevcLevelIdc(int width, int height, double frameRate)
     {
         // HEVC Annex A: constrained by luma picture size (MaxLumaPs, samples)

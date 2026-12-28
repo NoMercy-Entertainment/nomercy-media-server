@@ -39,7 +39,9 @@ public record LivePlaylistRequest(
     // progress bar and can seek anywhere — the Plex/Jellyfin model — instead of
     // only the segments produced so far. Null falls back to the produced-only
     // EVENT playlist for callers that don't know the duration.
-    TimeSpan? TotalDuration = null
+    TimeSpan? TotalDuration = null,
+    // Address of the init piece of fMP4 pieces. Null = .ts pieces, which need none.
+    string? InitPieceUrl = null
 );
 
 public record LiveMasterPlaylistRequest(
@@ -49,7 +51,11 @@ public record LiveMasterPlaylistRequest(
     int Width,
     int Height,
     int BitrateKbps,
-    IReadOnlyList<LiveAudioRendition> AudioRenditions
+    IReadOnlyList<LiveAudioRendition> AudioRenditions,
+    string VideoRange = "SDR",
+    // Null = not known; the player then reads the first piece.
+    string? Codecs = null,
+    double? FrameRate = null
 );
 
 /// <summary>
@@ -77,7 +83,7 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
         int targetDurationSeconds = Math.Max(1, (int)Math.Ceiling(MaxSegmentDuration(request)));
 
         sb.AppendLine("#EXTM3U");
-        sb.AppendLine("#EXT-X-VERSION:6");
+        AppendVersion(sb, request);
         sb.AppendLine(
             $"#EXT-X-TARGETDURATION:{targetDurationSeconds.ToString(CultureInfo.InvariantCulture)}"
         );
@@ -90,6 +96,7 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
         sb.AppendLine(
             request.IsComplete ? "#EXT-X-PLAYLIST-TYPE:VOD" : "#EXT-X-PLAYLIST-TYPE:EVENT"
         );
+        AppendInitPiece(sb, request);
 
         foreach (Segment segment in request.Segments)
         {
@@ -123,12 +130,13 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
 
         StringBuilder sb = new();
         sb.AppendLine("#EXTM3U");
-        sb.AppendLine("#EXT-X-VERSION:6");
+        AppendVersion(sb, request);
         sb.AppendLine(
             $"#EXT-X-TARGETDURATION:{targetDurationSeconds.ToString(CultureInfo.InvariantCulture)}"
         );
         sb.AppendLine("#EXT-X-MEDIA-SEQUENCE:0");
         sb.AppendLine("#EXT-X-PLAYLIST-TYPE:VOD");
+        AppendInitPiece(sb, request);
 
         for (int index = 0; index < segmentCount; index++)
         {
@@ -148,6 +156,16 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
 
         sb.AppendLine("#EXT-X-ENDLIST");
         return sb.ToString();
+    }
+
+    // Players expect version 7 for pieces in fMP4.
+    private static void AppendVersion(StringBuilder text, LivePlaylistRequest request) =>
+        text.AppendLine(request.InitPieceUrl is null ? "#EXT-X-VERSION:6" : "#EXT-X-VERSION:7");
+
+    private static void AppendInitPiece(StringBuilder text, LivePlaylistRequest request)
+    {
+        if (request.InitPieceUrl is not null)
+            text.AppendLine($"#EXT-X-MAP:URI=\"{request.InitPieceUrl}\"");
     }
 
     private static double MaxSegmentDuration(LivePlaylistRequest request)
@@ -186,16 +204,18 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
 
         // Bandwidth is the video target plus a nominal audio allowance; the exact
         // value only guides the client's ABR, which is moot here with one variant.
-        // CODECS is deliberately omitted: the live encoder's H.264 profile/level
-        // varies, and a mismatched CODECS makes hls.js reject the master, whereas
-        // a missing one lets it probe the first segment (the safer default the VOD
-        // PlaylistGenerator also takes for copy-mode streams).
+        // CODECS is left out for .ts: a mismatched one makes hls.js reject the master,
+        // a missing one lets it probe the first piece.
         int bandwidth = request.BitrateKbps * 1000 + 128_000;
         string audioAttr = hasAudioGroup ? $",AUDIO=\"{AudioGroupId}\"" : string.Empty;
+        string codecs = request.Codecs is null ? "" : $",CODECS=\"{request.Codecs}\"";
+        string frameRate = request.FrameRate is { } rate
+            ? $",FRAME-RATE={rate.ToString("F3", CultureInfo.InvariantCulture)}"
+            : "";
 
         sb.AppendLine(
             $"#EXT-X-STREAM-INF:BANDWIDTH={bandwidth.ToString(CultureInfo.InvariantCulture)},"
-                + $"RESOLUTION={request.Width}x{request.Height},VIDEO-RANGE=SDR{audioAttr}"
+                + $"RESOLUTION={request.Width}x{request.Height},VIDEO-RANGE={request.VideoRange}{codecs}{frameRate}{audioAttr}"
         );
         sb.AppendLine(request.VideoPlaylistUri);
 

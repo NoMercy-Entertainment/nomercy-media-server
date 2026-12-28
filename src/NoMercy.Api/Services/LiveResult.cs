@@ -23,6 +23,9 @@ public sealed record LiveResult
     /// <summary>Success payload for <see cref="LiveResultKind.Ok"/> (DTO, playlist string, or segment stream).</summary>
     public object? Payload { get; init; }
 
+    /// <summary>What the stream of a piece holds; null for every other answer.</summary>
+    public string? MediaType { get; init; }
+
     /// <summary>HTTP status code carried by an <see cref="LiveResultKind.EncoderError"/>.</summary>
     public int EncoderStatusCode { get; init; }
 
