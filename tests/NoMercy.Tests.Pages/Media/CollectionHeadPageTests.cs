@@ -137,8 +137,11 @@ public class CollectionHeadPageTests
         CollectionPageController page = Page(screen: Screen.Phone);
         string id = CollectionId.ToString();
 
+        NMCarousel? row = await page.Titles(id);
+
         Assert.Null(await page.Grid(id));
-        Assert.Equal(2, (await page.Titles(id))!.Items.Count());
+        Assert.Equal(2, row!.Items.Count());
+        Assert.Equal("large", row.CardSize);
     }
 
     // Today's phone app shows a collection's average movie length; the desktop page shows the total.

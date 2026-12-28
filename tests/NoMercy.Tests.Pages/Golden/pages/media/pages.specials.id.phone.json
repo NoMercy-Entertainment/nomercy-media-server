@@ -297,6 +297,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "cardSize": "large",
             "title": {
               "key": "library.base.collections"
             },

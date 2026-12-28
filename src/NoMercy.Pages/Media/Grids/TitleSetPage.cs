@@ -68,7 +68,9 @@ public abstract class TitleSetPage(TitleSetQueries sets) : DetailGridPage
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     [Words(TitlesRowTitle)]
     public async Task<NMCarousel?> Titles(string id) =>
-        CardRows.From(TitlesRowTitle, (await All(id)).Select(PageCard.From));
+        CardRows
+            .From(TitlesRowTitle, (await All(id)).Select(PageCard.From))
+            ?.WithCardSize(CarouselCardSize.Large);
 
     [Slot]
     [UpdateOn(When.PageLoad)]
