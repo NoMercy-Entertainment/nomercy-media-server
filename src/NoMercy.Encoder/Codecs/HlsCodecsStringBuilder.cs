@@ -372,7 +372,23 @@ public static class HlsCodecsStringBuilder
 
     /// <returns>The highest bitrate and buffer of the Main tier, which <see cref="ForHevc"/> always names.</returns>
     public static int MaxHevcMainTierKbps(int width, int height, double frameRate) =>
-        MinHevcLevelIdc(width, height, frameRate) switch
+        MainTierKbps(MinHevcLevelIdc(width, height, frameRate));
+
+    // 4K devices claim level 5.1, so that is the limit when no level is asked.
+    /// <returns>The Main tier limit; null for a picture that needs no level 5.0 or 5.1.</returns>
+    public static int? MaxHevc4KMainTierKbps(int width, int height, double frameRate, string? level)
+    {
+        int needed = MinHevcLevelIdc(width, height, frameRate);
+        if (needed is < 150 or > 153)
+            return null;
+
+        int asked = string.IsNullOrEmpty(level) ? 153 : ParseHevcLevel(level, tenBit: true);
+
+        return MainTierKbps(Math.Max(asked, needed));
+    }
+
+    private static int MainTierKbps(int levelIdc) =>
+        levelIdc switch
         {
             90 => 6_000,
             93 => 10_000,

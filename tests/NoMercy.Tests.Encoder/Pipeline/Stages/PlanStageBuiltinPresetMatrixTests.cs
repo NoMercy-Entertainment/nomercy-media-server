@@ -60,7 +60,7 @@ public class PlanStageBuiltinPresetMatrixTests
             plan.OutputPlan.VideoOutputs.Should().NotBeEmpty($"'{presetName}' declares video");
     }
 
-    private static PlanStage BuildStage()
+    internal static PlanStage BuildStage(string hevcEncoder = "libx265")
     {
         Mock<ICodecResolver> codecResolver = new();
         Mock<IHardwareCapabilities> hardware = new();
@@ -84,9 +84,9 @@ public class PlanStageBuiltinPresetMatrixTests
             .Returns(
                 (VideoCodecType codec, IHardwareCapabilities _, EncoderPreference _) =>
                     new(
-                        FfmpegEncoderName: SoftwareEncoderFor(codec),
+                        FfmpegEncoderName: EncoderFor(codec, hevcEncoder),
                         EncoderInfo: new(
-                            FfmpegName: SoftwareEncoderFor(codec),
+                            FfmpegName: EncoderFor(codec, hevcEncoder),
                             RequiredVendor: null,
                             Presets: ["medium"],
                             Profiles: ["main", "high", "main10"],
@@ -118,17 +118,17 @@ public class PlanStageBuiltinPresetMatrixTests
         );
     }
 
-    private static string SoftwareEncoderFor(VideoCodecType codec) =>
+    private static string EncoderFor(VideoCodecType codec, string hevcEncoder) =>
         codec switch
         {
-            VideoCodecType.H265 => "libx265",
+            VideoCodecType.H265 => hevcEncoder,
             VideoCodecType.Av1 => "libsvtav1",
             VideoCodecType.Vp9 => "libvpx-vp9",
             VideoCodecType.Copy => "copy",
             _ => "libx264",
         };
 
-    private static MediaInfo RichSource() =>
+    internal static MediaInfo RichSource() =>
         new(
             FilePath: "/media/rich.mkv",
             Format: "matroska",
