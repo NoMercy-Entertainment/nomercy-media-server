@@ -20,6 +20,7 @@ using NoMercy.MediaProcessing.Files;
 using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
 using NoMercy.Storage.Validation;
+using NoMercy.Tests.Common.MadeFile;
 
 namespace NoMercy.Tests.MediaProcessing.Files;
 
@@ -75,6 +76,7 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
         WriteVariant(hostDir, "audio_eng_eac3", segmentBytes: 60_000, extension: ".m4s");
         WriteInitMp4(hostDir, "video_3840x2160");
         WriteInitMp4(hostDir, "video_1920x1080_SDR");
+        WriteInitMp4(hostDir, "audio_eng_eac3");
         WriteSubtitle(hostDir, "eng", "full");
 
         SetupProbe(
@@ -524,6 +526,14 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
     )
     {
         string hostDir = OldEpisode("Wrong.Range.S01E01");
+        WriteVariant(hostDir, "video_640x480", segmentBytes: 300_000, extension: ".m4s");
+        WriteVariant(hostDir, "audio_eng", segmentBytes: 60_000, extension: ".m4s");
+        WriteInitMp4(
+            hostDir,
+            "video_640x480",
+            codec == "hevc" ? MadePieces.HevcMain10HighTier : MadePieces.H264High31
+        );
+        WriteInitMp4(hostDir, "audio_eng", MadePieces.AacLowComplexity);
         SetupProbe("video_640x480", codec, 640, 480, bitDepth, colorTransfer);
         await File.WriteAllTextAsync(
             Path.Combine(hostDir, "Wrong.Range.S01E01.m3u8"),
@@ -612,6 +622,41 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
                 "the repaired variant states it has no caption group"
             );
         master.Should().Contain("video_1920x1080_SDR/video_1920x1080_SDR.m3u8");
+    }
+
+    [Fact]
+    public async Task Scan_MasterRepairedAnyway_TakesItsBandwidthFromTheFiles()
+    {
+        string hostDir = Path.Combine(_tempRoot, "Repaired.Bandwidth.NoMercy");
+        Directory.CreateDirectory(hostDir);
+
+        WriteVariant(hostDir, "video_1920x1080_SDR", segmentBytes: 300_000, extension: ".m4s");
+        WriteVariant(hostDir, "audio_jpn_aac", segmentBytes: 60_000, extension: ".m4s");
+
+        string masterPath = Path.Combine(hostDir, "Repaired.Bandwidth.NoMercy.m3u8");
+        string staleMaster =
+            "#EXTM3U\n"
+            + "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"audio_aac\",URI=\"audio_jpn_aac/audio_jpn_aac.m3u8\"\n"
+            + "#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1920x1080,AUDIO=\"audio_aac\",SUBTITLES=\"subs\"\n"
+            + "video_1920x1080_SDR/video_1920x1080_SDR.m3u8\n";
+        await File.WriteAllTextAsync(masterPath, staleMaster);
+
+        LocalStorageDriver driver = new();
+        LocalStorage storage = new(driver, new StoragePathGuard([], driver));
+        FileManager manager = BuildFileManager();
+        List<IVideo> video = InvokeGetVideoHashList(manager, storage, hostDir);
+
+        await InvokeRebuildHlsMasterFromDiskAsync(
+            manager,
+            storage,
+            hostDir,
+            "/Repaired.Bandwidth.NoMercy.m3u8",
+            video
+        );
+
+        (await File.ReadAllTextAsync(masterPath))
+            .Should()
+            .Contain("#EXT-X-STREAM-INF:BANDWIDTH=480000,AVERAGE-BANDWIDTH=480000,RESOLUTION=");
     }
 
     [Fact]
@@ -710,13 +755,26 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
         byte[] segment = new byte[segmentBytes];
         File.WriteAllBytes(Path.Combine(variantDirectory, $"{dirName}_00000{extension}"), segment);
 
+        string initPiece = extension == ".m4s" ? "#EXT-X-MAP:URI=\"init.mp4\"\n" : string.Empty;
         string playlist =
-            $"#EXTM3U\n#EXTINF:6.000000,\n{dirName}_00000{extension}\n#EXT-X-ENDLIST\n";
+            $"#EXTM3U\n{initPiece}#EXTINF:6.000000,\n{dirName}_00000{extension}\n#EXT-X-ENDLIST\n";
         File.WriteAllText(Path.Combine(variantDirectory, $"{dirName}.m3u8"), playlist);
     }
 
     private static void WriteInitMp4(string hostDir, string dirName) =>
-        File.WriteAllBytes(Path.Combine(hostDir, dirName, "init.mp4"), new byte[512]);
+        WriteInitMp4(
+            hostDir,
+            dirName,
+            dirName switch
+            {
+                "video_3840x2160" => MadePieces.Hevc(2, 0x20, 150),
+                "video_1920x1080_SDR" => MadePieces.Hevc(1, 0x60, 120),
+                _ => MadePieces.Eac3,
+            }
+        );
+
+    private static void WriteInitMp4(string hostDir, string dirName, byte[] initPiece) =>
+        File.WriteAllBytes(Path.Combine(hostDir, dirName, "init.mp4"), initPiece);
 
     private static void WriteSubtitle(string hostDir, string language, string variant)
     {

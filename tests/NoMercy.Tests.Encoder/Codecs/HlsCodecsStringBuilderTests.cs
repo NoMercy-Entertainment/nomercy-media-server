@@ -112,31 +112,6 @@ public class HlsCodecsStringBuilderTests
         HlsCodecsStringBuilder.ForAv1(null, tenBit: true).Should().Be("av01.0.15M.10");
     }
 
-    // ── Audio codec strings ────────────────────────────────────────────────
-
-    [Theory]
-    [InlineData("aac", false, "mp4a.40.2")] // AAC-LC
-    [InlineData("aac", true, "mp4a.40.5")] // HE-AAC
-    [InlineData("libfdk_aac", false, "mp4a.40.2")]
-    [InlineData("libfdk_aac", true, "mp4a.40.5")]
-    [InlineData("ac3", false, "ac-3")]
-    [InlineData("eac3", false, "ec-3")]
-    [InlineData("libopus", false, "opus")]
-    [InlineData("opus", false, "opus")]
-    [InlineData("unknown_codec", false, "mp4a.40.2")] // Defaults to AAC-LC
-    public void AudioCodecString_KnownEncoders(string encoder, bool heAac, string expected)
-    {
-        HlsCodecsStringBuilder.AudioCodecString(encoder, heAac).Should().Be(expected);
-    }
-
-    [Fact]
-    public void AudioCodecString_Copy_ReturnsNullInsteadOfLying()
-    {
-        // Same reasoning as VideoCodecString_Copy — the source audio codec
-        // could be anything; defaulting to mp4a.40.2 (AAC-LC) misdeclares it.
-        HlsCodecsStringBuilder.AudioCodecString("copy").Should().BeNull();
-    }
-
     // ── VideoCodecString dispatch via classifier ────────────────────────────
 
     [Theory]
@@ -283,23 +258,10 @@ public class HlsCodecsStringBuilderTests
     [Fact]
     public void AudioConstants_ReturnSpecExactStrings()
     {
-        // Pin the exact strings — these are wire-format identifiers from
-        // the MP4 Registration Authority. Any drift breaks player parsers
-        // that string-match against well-known values.
+        // Pin the exact string — it is a wire-format identifier from the MP4
+        // Registration Authority. Any drift breaks player parsers that
+        // string-match against well-known values.
         HlsCodecsStringBuilder.ForAacLc().Should().Be("mp4a.40.2");
-        HlsCodecsStringBuilder.ForHeAac().Should().Be("mp4a.40.5");
-        HlsCodecsStringBuilder.ForAc3().Should().Be("ac-3");
-        HlsCodecsStringBuilder.ForEac3().Should().Be("ec-3");
-    }
-
-    [Fact]
-    public void AudioCodecString_CaseInsensitiveEncoderName()
-    {
-        // Encoder names land here as-is from PlaylistGenerator; the matcher
-        // must accept the canonical lowercase as well as upper/mixed case.
-        HlsCodecsStringBuilder.AudioCodecString("AAC", false).Should().Be("mp4a.40.2");
-        HlsCodecsStringBuilder.AudioCodecString("OPUS", false).Should().Be("opus");
-        HlsCodecsStringBuilder.AudioCodecString("EAC3", false).Should().Be("ec-3");
     }
 
     // ── Resolution-derived level floor ──────────────────────────────────────

@@ -14,6 +14,7 @@ using Moq;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Output;
 using NoMercy.Storage;
+using NoMercy.Tests.Common.MadeFile;
 using NoMercy.Tests.Encoder.Storage;
 
 namespace NoMercy.Tests.Encoder.Output;
@@ -70,8 +71,9 @@ public partial class HlsOnDiskPlanReconstructorTests : IDisposable
         WriteVariant("video_3840x2160", "video_3840x2160", segmentBytes: 900_000);
         WriteVariant("video_1920x1080_SDR", "video_1920x1080_SDR", segmentBytes: 300_000);
         WriteVariant("audio_eng_eac3", "audio_eng_eac3", segmentBytes: 60_000);
-        WriteInitMp4("video_3840x2160");
-        WriteInitMp4("video_1920x1080_SDR");
+        WriteInitMp4("video_3840x2160", MadePieces.Hevc(2, 0x20, 150));
+        WriteInitMp4("video_1920x1080_SDR", MadePieces.Hevc(1, 0x60, 120));
+        WriteInitMp4("audio_eng_eac3", MadePieces.Eac3);
         WriteSubtitle("eng", "full");
 
         SetupProbe(
@@ -218,6 +220,9 @@ public partial class HlsOnDiskPlanReconstructorTests : IDisposable
         WriteVariant("video_3840x1600", "video_3840x1600", segmentBytes: 900_000);
         WriteVariant("video_1920x800_SDR", "video_1920x800_SDR", segmentBytes: 300_000);
         WriteVariant("audio_eng_eac3", "audio_eng_eac3", segmentBytes: 60_000);
+        WriteInitMp4("video_3840x1600", MadePieces.Hevc(4, 0x08, 150));
+        WriteInitMp4("video_1920x800_SDR", MadePieces.H264High31);
+        WriteInitMp4("audio_eng_eac3", MadePieces.Eac3);
 
         SetupProbe(
             "video_3840x1600",
@@ -318,14 +323,15 @@ public partial class HlsOnDiskPlanReconstructorTests : IDisposable
         byte[] segment = new byte[segmentBytes];
         File.WriteAllBytes(Path.Combine(variantDirectory, $"{name}_00000.m4s"), segment);
 
-        string playlist = $"#EXTM3U\n#EXTINF:6.000000,\n{name}_00000.m4s\n#EXT-X-ENDLIST\n";
+        string playlist =
+            $"#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6.000000,\n{name}_00000.m4s\n#EXT-X-ENDLIST\n";
         File.WriteAllText(Path.Combine(variantDirectory, $"{name}.m3u8"), playlist);
     }
 
-    private void WriteInitMp4(string subDirectory)
+    private void WriteInitMp4(string subDirectory, byte[] initPiece)
     {
         string variantDirectory = Path.Combine(_outputDirectory, subDirectory);
-        File.WriteAllBytes(Path.Combine(variantDirectory, "init.mp4"), new byte[512]);
+        File.WriteAllBytes(Path.Combine(variantDirectory, "init.mp4"), initPiece);
     }
 
     private void WriteSubtitle(string language, string variant)

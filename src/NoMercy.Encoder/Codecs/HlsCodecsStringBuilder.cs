@@ -192,23 +192,8 @@ public static class HlsCodecsStringBuilder
     /// </summary>
     public static string ForAacLc() => "mp4a.40.2";
 
-    /// <summary>
-    /// Returns mp4a.40.5 for HE-AAC / AAC+ (SBR, AudioObjectType=5).
-    /// </summary>
-    public static string ForHeAac() => "mp4a.40.5";
-
-    /// <summary>
-    /// Returns ac-3 for Dolby Digital (AC-3).
-    /// </summary>
-    public static string ForAc3() => "ac-3";
-
-    /// <summary>
-    /// Returns ec-3 for Dolby Digital Plus (E-AC-3).
-    /// </summary>
-    public static string ForEac3() => "ec-3";
-
     // -----------------------------------------------------------------------
-    // Encoder-name dispatch helpers (used by PlaylistGenerator)
+    // Encoder-name dispatch helpers
     // -----------------------------------------------------------------------
 
     /// <summary>
@@ -251,24 +236,6 @@ public static class HlsCodecsStringBuilder
             VideoCodecType.Copy => null,
             // Fallback: treat as H.264 High 4.0
             _ => ForH264(profile ?? "high", level ?? "4.0", width, height, frameRate),
-        };
-    }
-
-    /// <summary>
-    /// Derives the CODECS string from FFmpeg encoder name for audio. Returns
-    /// null for stream copy — see <see cref="VideoCodecString"/> for why an
-    /// assumed value is worse than omitting the attribute.
-    /// </summary>
-    public static string? AudioCodecString(string encoderName, bool heAac = false)
-    {
-        return encoderName.ToLowerInvariant() switch
-        {
-            "aac" or "libfdk_aac" => heAac ? ForHeAac() : ForAacLc(),
-            "ac3" => ForAc3(),
-            "eac3" => ForEac3(),
-            "libopus" or "opus" => "opus",
-            "copy" => null,
-            _ => ForAacLc(),
         };
     }
 

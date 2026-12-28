@@ -668,6 +668,7 @@ public partial class FileManager
             if (ReferenceEquals(repaired, master))
                 return;
 
+            repaired = new HlsMasterVersionRepair(storage).Repair(hostFolder, repaired);
             await storage.WriteAllTextAsync(masterPath, repaired, CancellationToken.None);
             Logger.App(
                 $"[MasterRepair] {masterTitle}: removed a dangling subtitle group or an audio-only CODECS value",
