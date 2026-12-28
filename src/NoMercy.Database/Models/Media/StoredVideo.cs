@@ -25,4 +25,15 @@ public sealed class StoredVideo : IVideo
 
     [JsonProperty("total_kbps", NullValueHandling = NullValueHandling.Ignore)]
     public int? TotalKbps { get; set; }
+
+    /// <summary>The URI line of this picture in the master playlist. Null when the master does not list it.</summary>
+    [JsonProperty("variant_uri", NullValueHandling = NullValueHandling.Ignore)]
+    public string? VariantUri { get; set; }
+
+    /// <summary>The codec as the master playlist writes it, for example hvc1.2.4.L120.90.</summary>
+    [JsonProperty("codec_tag", NullValueHandling = NullValueHandling.Ignore)]
+    public string? CodecTag { get; set; }
+
+    [JsonIgnore]
+    public bool IsProbed => Container is not null;
 }

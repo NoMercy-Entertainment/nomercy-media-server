@@ -12,6 +12,7 @@
 using System.Globalization;
 using Newtonsoft.Json.Linq;
 using NoMercy.Database.Models.Media;
+using NoMercy.Encoder.Analysis;
 
 namespace NoMercy.Encoder.LiveTranscode.Offers;
 
@@ -91,7 +92,7 @@ public static class SourceFactsReader
         string? codec = Text(stream, "codec_name");
         string? pixelFormat = Text(stream, "pix_fmt");
         JToken? dolbyVision = DolbyVisionRecord(stream);
-        return new()
+        VideoFacts facts = new()
         {
             Codec = codec is null ? null : VideoCodecName(codec),
             Profile = Text(stream, "profile"),
@@ -106,6 +107,27 @@ public static class SourceFactsReader
             Interlaced = ReadInterlaced(Text(stream, "field_order")),
             BitrateKbps = ReadKbps(stream),
         };
+        return WithDisplaySize(facts, stream);
+    }
+
+    private static VideoFacts WithDisplaySize(VideoFacts facts, JToken stream)
+    {
+        if (facts is not { Width: { } width, Height: { } height })
+            return facts;
+
+        double pixelShape = ReadRatio(Text(stream, "sample_aspect_ratio"), ':') ?? 1;
+        int shownWidth = Convert.ToInt32(width * pixelShape);
+        bool isOnItsSide = Math.Abs(MediaAnalyzer.ParseRotation(stream) % 180) == 90;
+        (int displayWidth, int displayHeight) = isOnItsSide
+            ? (height, shownWidth)
+            : (shownWidth, height);
+        return displayWidth == width && displayHeight == height
+            ? facts
+            : facts with
+            {
+                DisplayWidth = displayWidth,
+                DisplayHeight = displayHeight,
+            };
     }
 
     public static List<SoundFacts> ReadSound(JObject ffprobe) =>
@@ -152,23 +174,23 @@ public static class SourceFactsReader
             ? bitsPerSecond / 1000
             : null;
 
-    private static double? ReadFrameRate(string? fraction)
+    private static double? ReadFrameRate(string? fraction) =>
+        ReadRatio(fraction, '/') is { } rate ? Math.Round(rate, 3) : null;
+
+    private static double? ReadRatio(string? ratio, char separator)
     {
-        string[] parts = fraction?.Split('/') ?? [];
-        bool isFraction =
+        string[] parts = ratio?.Split(separator) ?? [];
+        bool isRatio =
             parts.Length == 2
-            && int.TryParse(parts[0], out int frames)
-            && int.TryParse(parts[1], out int seconds)
-            && frames > 0
-            && seconds > 0;
-        if (!isFraction)
+            && int.TryParse(parts[0], out int top)
+            && int.TryParse(parts[1], out int bottom)
+            && top > 0
+            && bottom > 0;
+        if (!isRatio)
             return null;
 
-        return Math.Round(
-            double.Parse(parts[0], CultureInfo.InvariantCulture)
-                / double.Parse(parts[1], CultureInfo.InvariantCulture),
-            3
-        );
+        return double.Parse(parts[0], CultureInfo.InvariantCulture)
+            / double.Parse(parts[1], CultureInfo.InvariantCulture);
     }
 
     private static int? ReadBitDepth(string? pixelFormat)

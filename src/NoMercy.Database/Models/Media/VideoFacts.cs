@@ -33,6 +33,13 @@ public sealed record VideoFacts
     [JsonProperty("height")]
     public int? Height { get; init; }
 
+    /// <summary>The width on screen. Null when it equals <see cref="Width"/>: square pixels, not rotated.</summary>
+    [JsonProperty("display_width")]
+    public int? DisplayWidth { get; init; }
+
+    [JsonProperty("display_height")]
+    public int? DisplayHeight { get; init; }
+
     [JsonProperty("frame_rate")]
     public double? FrameRate { get; init; }
 

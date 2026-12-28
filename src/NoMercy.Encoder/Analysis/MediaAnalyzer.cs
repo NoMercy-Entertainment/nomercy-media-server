@@ -392,7 +392,7 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
         return tagged > 0 ? tagged : null;
     }
 
-    private static int ParseRotation(JToken stream)
+    internal static int ParseRotation(JToken stream)
     {
         if (stream["side_data_list"] is JArray sideData)
         {

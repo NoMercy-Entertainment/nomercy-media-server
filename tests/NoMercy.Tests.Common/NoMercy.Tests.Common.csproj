@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" />
     <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
 
@@ -17,6 +18,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources/MovieAppendsResponse.json" />
+    <!-- The playback handshake, shared byte for byte with the web and KMP players. -->
+    <EmbeddedResource Include="Contracts/Handshake/*.json" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

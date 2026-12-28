@@ -107,6 +107,31 @@ public class SourceFactsReaderTests
         (facts?.Range, facts?.HdrVersion).Should().Be(("dolbyvision", version));
     }
 
+    [Theory]
+    [InlineData("1:1", 0, null, null)]
+    [InlineData("0:1", 0, null, null)]
+    [InlineData("4:3", 0, 2560, 1080)]
+    [InlineData("1:1", -90, 1080, 1920)]
+    [InlineData("1:1", 180, null, null)]
+    public void ReadVideo_WidePixelsOrARotation_StatesTheSizeOnScreen(
+        string pixelShape,
+        int rotation,
+        int? displayWidth,
+        int? displayHeight
+    )
+    {
+        JObject ffprobe = JObject.Parse(InitSegment);
+        ffprobe["streams"]![0]!["sample_aspect_ratio"] = pixelShape;
+        ffprobe["streams"]![0]!["side_data_list"] = new JArray(
+            new JObject { ["side_data_type"] = "Display Matrix", ["rotation"] = rotation }
+        );
+
+        VideoFacts? facts = SourceFactsReader.ReadVideo(ffprobe);
+
+        (facts?.Width, facts?.Height).Should().Be((1920, 1080));
+        (facts?.DisplayWidth, facts?.DisplayHeight).Should().Be((displayWidth, displayHeight));
+    }
+
     [Fact]
     public void ReadVideo_OnlyCoverArt_IsNoPicture()
     {

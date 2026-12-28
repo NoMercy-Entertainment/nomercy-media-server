@@ -1,0 +1,968 @@
+{
+  "about": [
+    "Run by C#, TypeScript and Kotlin. A case passes when the ranked list, the choice and every named verdict are equal.",
+    "Every verdict of every version and target is compared. One that the case does not name must equal the verdict in 'plain'; with line_kbps that is 'line_measured'. The proof field is not compared.",
+    "A missing start_seconds in expect means 0. A transcode names its choice, the object that goes to the server.",
+    "'device' is what the host answers. measured_file names the file in the codec-matrix results the answers come from; null is made up.",
+    "The box the picture is drawn in is as tall as the tallest version. Without line_kbps the line is not measured."
+  ],
+  "plain": {
+    "container": { "answer": "plays_well", "reason": "system_says_yes" },
+    "video_decoder": { "answer": "plays_well", "reason": "system_says_smooth" },
+    "screen": { "answer": "plays_well", "reason": "screen_shows_range" },
+    "sound_decoder": { "answer": "plays_well", "reason": "system_says_smooth" },
+    "sound_output": { "answer": "plays_well", "reason": "output_plays" },
+    "line": { "answer": "not_known", "reason": "line_not_measured" },
+    "line_measured": { "answer": "plays_well", "reason": "line_fits" }
+  },
+  "devices": {
+    "no_hevc_browser": {
+      "measured_file": null,
+      "note": "Made up: a browser without an HEVC decoder.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4"],
+      "video": [{ "codec": "H264", "smooth": true, "chip": true }],
+      "screen": { "ranges": [], "maps_range": true },
+      "sound": [{ "codec": "Aac" }],
+      "output": { "type": "speaker" }
+    },
+    "safari_own_player": {
+      "measured_file": "hdr10-variants-2.json",
+      "note": "hevc-as-it-is: asked yes and smooth, then '3: Media failed to decode'. Screen without HDR.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4"],
+      "video": [{ "codec": "H264", "smooth": true, "chip": true }, { "codec": "H265", "smooth": true, "chip": true }],
+      "screen": { "ranges": [], "maps_range": false },
+      "sound": [{ "codec": "Aac" }, { "codec": "Flac" }],
+      "output": { "type": "speaker" }
+    },
+    "safari_hlsjs": {
+      "measured_file": "mac-safari.json",
+      "note": "av1-8bit-1080p60 yes; av1-8bit-1440p60 asked no. Playback of the 1440p clip worked, so a forced try may lift this no.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4"],
+      "video": [{ "codec": "H264", "smooth": true, "chip": true }, { "codec": "Av1", "max_side": 1920, "smooth": true, "chip": true }],
+      "screen": { "ranges": [], "maps_range": true },
+      "sound": [{ "codec": "Aac" }],
+      "output": { "type": "speaker" }
+    },
+    "chrome_desktop": {
+      "measured_file": "eagle-chrome.json",
+      "note": "hevc-hdr10-1080p24 asked yes on a screen without HDR. AV1 smooth without a chip.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4", "mkv"],
+      "video": [
+        { "codec": "H264", "smooth": true, "chip": true },
+        { "codec": "H265", "smooth": true, "chip": true },
+        { "codec": "Av1", "smooth": true, "chip": false }
+      ],
+      "screen": { "ranges": [], "maps_range": true },
+      "sound": [{ "codec": "Aac" }, { "codec": "Eac3" }, { "codec": "Flac" }],
+      "output": { "type": "speaker" }
+    },
+    "firefox_desktop": {
+      "measured_file": "eagle-firefox.json",
+      "note": "HEVC answers on Firefox for Windows are not trusted, so the system answer is left out.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4"],
+      "video": [{ "codec": "H264", "smooth": true, "chip": true }, { "codec": "H265" }],
+      "screen": { "ranges": [], "maps_range": true },
+      "sound": [{ "codec": "Aac" }],
+      "output": { "type": "speaker" }
+    },
+    "phone_chrome": {
+      "measured_file": "phone-chrome.json",
+      "note": "HEVC Main yes, Main10 no. AV1 smooth without a chip, and it stutters. H.264 1440p60 yes, 2160p30 no.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4", "mkv"],
+      "video": [
+        { "codec": "H264", "max_bit_depth": 8, "max_side": 2560, "smooth": true, "chip": true },
+        { "codec": "H265", "max_bit_depth": 8, "max_side": 2560, "smooth": true, "chip": true },
+        { "codec": "Av1", "smooth": true, "chip": false }
+      ],
+      "needs_chip": true,
+      "screen": { "ranges": [], "maps_range": true },
+      "sound": [{ "codec": "Aac" }, { "codec": "Flac" }],
+      "output": { "type": "speaker" }
+    },
+    "phone_app": {
+      "measured_file": "phone-app.json",
+      "note": "audio-dts-stereo: no decoder; direct playback of dts is no. av1-hdr10-1080p24 plays on this screen without HDR.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4", "mkv"],
+      "video": [
+        { "codec": "H264", "max_bit_depth": 8, "max_side": 1920, "smooth": true, "chip": true },
+        { "codec": "H265", "max_bit_depth": 8, "max_side": 1920, "smooth": true, "chip": true },
+        { "codec": "Av1", "smooth": true, "chip": false }
+      ],
+      "needs_chip": true,
+      "screen": { "ranges": [], "maps_range": true },
+      "sound": [{ "codec": "Aac" }, { "codec": "Flac" }],
+      "output": { "type": "speaker" }
+    },
+    "tv_bedroom": {
+      "measured_file": "tv-bedroom.json",
+      "note": "H.264: 2160p30 yes, 1440p60 yes, 2160p60 no. HDR types 2 and 3. The pixel limit lies between the yes and the no.",
+      "containers": ["hls_ts", "hls_fmp4", "mp4", "mkv"],
+      "video": [
+        { "codec": "H264", "max_bit_depth": 8, "max_pixels_per_second": 250000000, "smooth": true, "chip": true },
+        { "codec": "H265", "max_bit_depth": 10, "smooth": true, "chip": true }
+      ],
+      "needs_chip": true,
+      "screen": { "ranges": ["hdr10", "hlg"], "maps_range": false },
+      "sound": [{ "codec": "Aac" }, { "codec": "Flac" }],
+      "output": { "type": "hdmi" }
+    },
+    "tv_with_receiver": {
+      "measured_file": null,
+      "note": "A TV with DTS core, Dolby Vision 8.1 and a receiver that takes E-AC-3 untouched.",
+      "containers": ["hls_ts", "hls_fmp4", "mkv"],
+      "video": [
+        { "codec": "H264", "smooth": true, "chip": true },
+        { "codec": "H265", "max_bit_depth": 10, "hdr_versions": ["8.1"], "smooth": true, "chip": true }
+      ],
+      "needs_chip": true,
+      "screen": { "ranges": ["hdr10", "dolbyvision"], "maps_range": false },
+      "sound": [{ "codec": "Aac" }, { "codec": "Dts", "versions": ["core"] }],
+      "output": { "type": "hdmi", "passthrough": ["Eac3"] }
+    },
+    "tv_hdr10_only": {
+      "measured_file": null,
+      "note": "A TV whose decoder takes Dolby Vision 8.1 as plain H.265, on a screen that shows HDR10 only.",
+      "containers": ["hls_ts", "hls_fmp4", "mkv"],
+      "video": [
+        { "codec": "H264", "smooth": true, "chip": true },
+        { "codec": "H265", "max_bit_depth": 10, "hdr_versions": ["8.1"], "smooth": true, "chip": true }
+      ],
+      "needs_chip": true,
+      "screen": { "ranges": ["hdr10"], "maps_range": false },
+      "sound": [{ "codec": "Aac" }],
+      "output": { "type": "hdmi" }
+    },
+    "android_usb_dac": {
+      "measured_file": null,
+      "containers": ["flac", "mp3"],
+      "video": [],
+      "screen": { "ranges": [], "maps_range": false },
+      "sound": [{ "codec": "Flac" }],
+      "output": { "type": "usb", "mix_rate_hz": 48000, "sample_rates_hz": [44100, 48000, 96000], "bit_perfect_rates_hz": [44100, 48000, 96000] }
+    },
+    "android_bluetooth": {
+      "measured_file": null,
+      "containers": ["flac", "mp3"],
+      "video": [],
+      "screen": { "ranges": [], "maps_range": false },
+      "sound": [{ "codec": "Flac" }],
+      "output": { "type": "bluetooth", "mix_rate_hz": 48000, "sample_rates_hz": [48000] }
+    }
+  },
+  "offers": {
+    "hdr_only": {
+      "contract": 1,
+      "offer_id": "o1",
+      "file_id": "01JGFILE000000000000000001",
+      "versions": [
+        { "id": "v:hdr", "url": "/share/film/master.m3u8", "container": "hls_fmp4", "bitrate_kbps": 25000, "video": { "codec": "H265", "codec_tag": "hvc1.2.4.H150.90", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2, "sample_rate_hz": 48000 }] }
+      ],
+      "targets": [
+        { "id": "t:H264:1080p", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "hdr_only_no_transcoder": {
+      "contract": 1,
+      "offer_id": "o2",
+      "file_id": "01JGFILE000000000000000001",
+      "no_targets_reason": "server_cannot_make",
+      "versions": [
+        { "id": "v:hdr", "url": "/share/film/master.m3u8", "container": "hls_fmp4", "bitrate_kbps": 25000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "av1_only": {
+      "contract": 1,
+      "offer_id": "o3",
+      "file_id": "01JGFILE000000000000000002",
+      "versions": [
+        { "id": "v:av1", "url": "/share/show/master.m3u8", "container": "hls_fmp4", "bitrate_kbps": 4000, "video": { "codec": "Av1", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H264:1080p", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "hevc_10_and_8_bit": {
+      "contract": 1,
+      "offer_id": "o4",
+      "file_id": "01JGFILE000000000000000003",
+      "versions": [
+        { "id": "v:hevc10", "url": "/share/a/master.m3u8", "variant_uri": "hevc10/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 6000, "video": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 10, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:hevc8", "url": "/share/a/master.m3u8", "variant_uri": "hevc8/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 5000, "video": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "mkv_dts": {
+      "contract": 1,
+      "offer_id": "o5",
+      "file_id": "01JGFILE000000000000000004",
+      "versions": [
+        { "id": "v:mkv", "url": "/share/b/film.mkv", "container": "mkv", "bitrate_kbps": 9500, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Dts", "version": "core", "channels": 6 }] }
+      ],
+      "targets": [
+        { "id": "t:copy", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "copy", "sound_action": "encode", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "facts_missing": {
+      "contract": 1,
+      "offer_id": "o18",
+      "file_id": "01JGFILE000000000000000018",
+      "versions": [
+        {
+          "id": "v:old",
+          "url": "/share/c/old.m3u8",
+          "container": "hls_ts",
+          "bitrate_kbps": 6000,
+          "video": { "codec": "H265", "width": 1920, "height": 1080, "unknown": ["bit_depth", "range", "frame_rate"] },
+          "sound": [{ "codec": "Aac", "channels": 2 }]
+        }
+      ],
+      "targets": [
+        {
+          "id": "t:H264:1080p",
+          "container": "hls_ts",
+          "bitrate_kbps": 8128,
+          "video_action": "encode",
+          "sound_action": "copy",
+          "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" },
+          "sound": [{ "codec": "Aac", "channels": 2 }]
+        }
+      ]
+    },
+    "mkv_aac": {
+      "contract": 1,
+      "offer_id": "o6",
+      "file_id": "01JGFILE000000000000000005",
+      "versions": [
+        { "id": "v:mkv", "url": "/share/c/film.mkv", "container": "mkv", "bitrate_kbps": 8000, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:copy", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "copy", "sound_action": "copy", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "one_large_h264": {
+      "contract": 1,
+      "offer_id": "o7",
+      "file_id": "01JGFILE000000000000000006",
+      "versions": [
+        { "id": "v:h264", "url": "/share/d/master.m3u8", "container": "hls_ts", "bitrate_kbps": 8000, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H264:720p", "container": "hls_ts", "bitrate_kbps": 4128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 1280, "height": 720, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "t:H264:480p", "container": "hls_ts", "bitrate_kbps": 2128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 854, "height": 480, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "hevc_and_h264": {
+      "contract": 1,
+      "offer_id": "o8",
+      "file_id": "01JGFILE000000000000000007",
+      "versions": [
+        { "id": "v:hevc", "url": "/share/e/master.m3u8", "variant_uri": "hevc/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 5000, "video": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:h264", "url": "/share/e/master.m3u8", "variant_uri": "h264/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 8000, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H264:1080p", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "av1_1080p_and_1440p": {
+      "contract": 1,
+      "offer_id": "o9",
+      "file_id": "01JGFILE000000000000000008",
+      "versions": [
+        { "id": "v:av1-1080", "url": "/share/f/master.m3u8", "variant_uri": "1080/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 6000, "video": { "codec": "Av1", "width": 1920, "height": 1080, "frame_rate": 60, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:av1-1440", "url": "/share/f/master.m3u8", "variant_uri": "1440/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 11000, "video": { "codec": "Av1", "width": 2560, "height": 1440, "frame_rate": 60, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "h264_4k60": {
+      "contract": 1,
+      "offer_id": "o10",
+      "file_id": "01JGFILE000000000000000009",
+      "versions": [
+        { "id": "v:2160p60", "url": "/share/g/master.m3u8", "variant_uri": "a/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 30000, "video": { "codec": "H264", "width": 3840, "height": 2160, "frame_rate": 60, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:2160p30", "url": "/share/g/master.m3u8", "variant_uri": "b/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 20000, "video": { "codec": "H264", "width": 3840, "height": 2160, "frame_rate": 30, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:1440p60", "url": "/share/g/master.m3u8", "variant_uri": "c/index.m3u8", "container": "hls_fmp4", "bitrate_kbps": 16000, "video": { "codec": "H264", "width": 2560, "height": 1440, "frame_rate": 60, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "dts_core_and_hd": {
+      "contract": 1,
+      "offer_id": "o11",
+      "file_id": "01JGFILE000000000000000010",
+      "versions": [
+        { "id": "v:hd", "url": "/share/h/film.hd.mkv", "container": "mkv", "bitrate_kbps": 12000, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Dts", "version": "hd_ma", "channels": 6 }] },
+        { "id": "v:core", "url": "/share/h/film.core.mkv", "container": "mkv", "bitrate_kbps": 9500, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Dts", "version": "core", "channels": 6 }] }
+      ],
+      "targets": []
+    },
+    "dolby_vision_7_and_8": {
+      "contract": 1,
+      "offer_id": "o12",
+      "file_id": "01JGFILE000000000000000011",
+      "versions": [
+        { "id": "v:dv7", "url": "/share/i/film.p7.mkv", "container": "mkv", "bitrate_kbps": 60000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "dolbyvision", "hdr_version": "7" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:dv81", "url": "/share/i/film.p81.mkv", "container": "mkv", "bitrate_kbps": 25000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "dolbyvision", "hdr_version": "8.1" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "mkv_eac3": {
+      "contract": 1,
+      "offer_id": "o13",
+      "file_id": "01JGFILE000000000000000012",
+      "versions": [
+        { "id": "v:mkv", "url": "/share/j/film.mkv", "container": "mkv", "bitrate_kbps": 9000, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Eac3", "channels": 6, "sample_rate_hz": 48000 }] }
+      ],
+      "targets": [
+        { "id": "t:copy", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "copy", "sound_action": "encode", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "dolby_vision_7_only": {
+      "contract": 1,
+      "offer_id": "o15",
+      "file_id": "01JGFILE000000000000000013",
+      "versions": [
+        { "id": "v:dv7", "url": "/share/k/film.p7.mkv", "container": "mkv", "bitrate_kbps": 60000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "dolbyvision", "hdr_version": "7" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H264:2160p", "container": "hls_ts", "bitrate_kbps": 20128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "t:H265:1080p:hdr10", "container": "hls_fmp4", "bitrate_kbps": 8128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "hdr10plus_and_hdr10": {
+      "contract": 1,
+      "offer_id": "o20",
+      "file_id": "01JGFILE000000000000000020",
+      "versions": [
+        { "id": "v:hdr10plus", "url": "/share/m/film.plus.mkv", "container": "mkv", "bitrate_kbps": 26000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10plus" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:hdr10", "url": "/share/m/film.mkv", "container": "mkv", "bitrate_kbps": 25000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "hdr10plus_and_small_hdr10": {
+      "contract": 1,
+      "offer_id": "o21",
+      "file_id": "01JGFILE000000000000000021",
+      "versions": [
+        { "id": "v:hdr10:1080p", "url": "/share/n/film.1080p.mkv", "container": "mkv", "bitrate_kbps": 9000, "video": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:hdr10plus:2160p", "url": "/share/n/film.plus.mkv", "container": "mkv", "bitrate_kbps": 26000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10plus" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "hdr10plus_only": {
+      "contract": 1,
+      "offer_id": "o22",
+      "file_id": "01JGFILE000000000000000022",
+      "versions": [
+        { "id": "v:hdr10plus", "url": "/share/o/film.plus.mkv", "container": "mkv", "bitrate_kbps": 26000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10plus" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H265:2160p:hdr10", "container": "hls_fmp4", "bitrate_kbps": 20128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "dolby_vision_8_and_hdr10": {
+      "contract": 1,
+      "offer_id": "o23",
+      "file_id": "01JGFILE000000000000000023",
+      "versions": [
+        { "id": "v:hdr10", "url": "/share/p/film.mkv", "container": "mkv", "bitrate_kbps": 25000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:dv81", "url": "/share/p/film.p81.mkv", "container": "mkv", "bitrate_kbps": 24000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "dolbyvision", "hdr_version": "8.1" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "two_languages": {
+      "contract": 1,
+      "offer_id": "o16",
+      "file_id": "01JGFILE000000000000000014",
+      "versions": [
+        { "id": "v:mkv", "url": "/share/l/film.mkv", "container": "mkv", "bitrate_kbps": 9500, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Dts", "version": "core", "channels": 6, "language": "jpn" }, { "codec": "Aac", "channels": 2, "language": "eng" }] }
+      ],
+      "targets": [
+        { "id": "t:copy", "container": "hls_ts", "bitrate_kbps": 8128, "video_action": "copy", "sound_action": "encode", "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2, "language": "jpn" }, { "codec": "Aac", "channels": 2, "language": "eng" }] }
+      ]
+    },
+    "two_files": {
+      "contract": 1,
+      "offer_id": "o17",
+      "file_id": "01JGFILE000000000000000015",
+      "files": [{ "file_id": "01JGFILE000000000000000016", "duration_seconds": 5400.5, "tracks_url": "/api/v1/streaming/offers/files/01JGFILE000000000000000016/tracks" }],
+      "versions": [
+        { "id": "v:1080", "url": "/share/m/master.m3u8", "container": "hls_ts", "bitrate_kbps": 8000, "video": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:480", "file_id": "01JGFILE000000000000000016", "url": "/share/m/small.mp4", "container": "mp4", "bitrate_kbps": 1500, "video": { "codec": "H264", "width": 854, "height": 480, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H264:720p", "container": "hls_ts", "bitrate_kbps": 2900, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 1280, "height": 720, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "music_flac": {
+      "contract": 1,
+      "offer_id": "o14",
+      "file_id": "7f1c0a52-0000-4000-8000-000000000001",
+      "versions": [
+        { "id": "v:flac", "url": "/share/music/track.flac", "container": "flac", "bitrate_kbps": 900, "sound": [{ "codec": "Flac", "channels": 2, "sample_rate_hz": 44100, "bit_depth": 16 }] }
+      ],
+      "targets": []
+    }
+  },
+  "cases": [
+    {
+      "name": "HDR10-only film, screen without HDR, Safari's own player",
+      "wrong_reason_today": "The player reads MediaError 3 'Media failed to decode' and blames the decoder.",
+      "device": "safari_own_player",
+      "offer": "hdr_only",
+      "start_seconds": 90,
+      "expect": {
+        "ranked": ["t:H264:1080p"],
+        "action": "transcode",
+        "id": "t:H264:1080p",
+        "start_seconds": 90,
+        "choice": { "offer_id": "o1", "target_id": "t:H264:1080p", "because": { "part": "screen", "reason": "screen_no_hdr", "property": "range" } },
+        "verdicts": {
+          "v:hdr": {
+            "screen": { "answer": "no", "reason": "screen_no_hdr", "scope": "property", "property": "range", "source": "hdr10", "device": "sdr" },
+            "video_decoder": { "answer": "plays_well", "reason": "system_says_smooth" }
+          }
+        }
+      }
+    },
+    {
+      "name": "The same film in Chrome plays direct",
+      "wrong_reason_today": "HDR10 is accepted because the browser takes 10-bit HEVC. The right reason: the browser turns HDR into SDR.",
+      "device": "chrome_desktop",
+      "offer": "hdr_only",
+      "expect": {
+        "ranked": ["v:hdr", "t:H264:1080p"],
+        "action": "direct",
+        "id": "v:hdr",
+        "start_seconds": 0,
+        "verdicts": { "v:hdr": { "screen": { "answer": "plays", "reason": "screen_range_mapped" } } }
+      }
+    },
+    {
+      "name": "The same film on a phone with an 8-bit HEVC decoder",
+      "wrong_reason_today": "The resolution is named first. The 4K size is not the first thing this decoder misses.",
+      "device": "phone_chrome",
+      "offer": "hdr_only",
+      "expect": {
+        "ranked": ["t:H264:1080p"],
+        "action": "transcode",
+        "id": "t:H264:1080p",
+        "choice": { "offer_id": "o1", "target_id": "t:H264:1080p", "because": { "part": "video_decoder", "reason": "video_bit_depth_unsupported", "property": "bit_depth" } },
+        "verdicts": {
+          "v:hdr": {
+            "video_decoder": { "answer": "no", "reason": "video_bit_depth_unsupported", "scope": "property", "property": "bit_depth", "source": 10, "device": 8 },
+            "screen": { "answer": "plays", "reason": "screen_range_mapped" }
+          }
+        }
+      }
+    },
+    {
+      "name": "AV1 on a phone without an AV1 chip",
+      "wrong_reason_today": "The browser says smooth, so it plays direct and stutters.",
+      "device": "phone_chrome",
+      "offer": "av1_only",
+      "expect": {
+        "ranked": ["t:H264:1080p", "v:av1"],
+        "action": "transcode",
+        "id": "t:H264:1080p",
+        "choice": { "offer_id": "o3", "target_id": "t:H264:1080p", "because": { "part": "video_decoder", "reason": "no_decoder_chip" } },
+        "verdicts": { "v:av1": { "video_decoder": { "answer": "plays", "reason": "no_decoder_chip" } } }
+      }
+    },
+    {
+      "name": "HEVC 8-bit yes, 10-bit no",
+      "device": "phone_chrome",
+      "offer": "hevc_10_and_8_bit",
+      "expect": {
+        "ranked": ["v:hevc8"],
+        "action": "direct",
+        "id": "v:hevc8",
+        "verdicts": { "v:hevc10": { "video_decoder": { "answer": "no", "reason": "video_bit_depth_unsupported", "scope": "property", "property": "bit_depth", "source": 10, "device": 8 } } }
+      }
+    },
+    {
+      "name": "DTS-only sound on a phone: the picture is copied, the sound is made",
+      "wrong_reason_today": "'Audio codec not supported by client' does not say that no output takes it untouched either.",
+      "device": "phone_app",
+      "offer": "mkv_dts",
+      "expect": {
+        "ranked": ["t:copy", "v:mkv"],
+        "action": "transcode",
+        "id": "t:copy",
+        "choice": { "offer_id": "o5", "target_id": "t:copy", "because": { "part": "sound_decoder", "reason": "sound_codec_missing" } },
+        "verdicts": {
+          "v:mkv": {
+            "video_decoder": { "answer": "plays_well", "reason": "system_says_smooth" },
+            "sound_decoder": { "answer": "no", "reason": "sound_codec_missing", "scope": "codec" },
+            "sound_output": { "answer": "no", "reason": "output_passthrough_unsupported", "scope": "property", "property": "passthrough", "source": "Dts", "device": "none" }
+          }
+        }
+      }
+    },
+    {
+      "name": "MKV in a player that does not open MKV",
+      "device": "safari_own_player",
+      "offer": "mkv_aac",
+      "expect": {
+        "ranked": ["t:copy"],
+        "action": "transcode",
+        "id": "t:copy",
+        "choice": { "offer_id": "o6", "target_id": "t:copy", "because": { "part": "container", "reason": "container_unsupported", "property": "container" } },
+        "verdicts": { "v:mkv": { "container": { "answer": "no", "reason": "container_unsupported", "scope": "property", "property": "container", "source": "mkv", "device": "hls_ts, hls_fmp4, mp4" } } }
+      }
+    },
+    {
+      "name": "Slow line",
+      "device": "chrome_desktop",
+      "offer": "one_large_h264",
+      "line_kbps": 3000,
+      "expect": {
+        "ranked": ["t:H264:480p", "t:H264:720p", "v:h264"],
+        "action": "transcode",
+        "id": "t:H264:480p",
+        "choice": { "offer_id": "o7", "target_id": "t:H264:480p", "because": { "part": "line", "reason": "line_too_slow", "property": "bitrate" } },
+        "verdicts": {
+          "v:h264": {
+            "video_decoder": { "answer": "plays_well", "reason": "system_says_smooth" },
+            "line": { "answer": "no", "reason": "line_too_slow", "scope": "property", "lasts": "now", "property": "bitrate", "source": 8000, "device": 3000 }
+          },
+          "t:H264:720p": { "line": { "answer": "no", "reason": "line_too_slow", "scope": "property", "lasts": "now", "property": "bitrate", "source": 4128, "device": 3000 } }
+        }
+      }
+    },
+    {
+      "name": "Decode error at 312 s: the next version goes on from 312 s",
+      "device": "tv_bedroom",
+      "offer": "hevc_and_h264",
+      "measured": [{ "id": "v:hevc", "reason": "measured_decode_error", "at_seconds": 312 }],
+      "expect": {
+        "ranked": ["v:h264", "t:H264:1080p"],
+        "action": "direct",
+        "id": "v:h264",
+        "start_seconds": 312,
+        "verdicts": { "v:hevc": { "video_decoder": { "answer": "no", "reason": "measured_decode_error", "scope": "combination", "values": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" } } } }
+      }
+    },
+    {
+      "name": "All direct versions failed: transcode",
+      "device": "tv_bedroom",
+      "offer": "hevc_and_h264",
+      "measured": [
+        { "id": "v:hevc", "reason": "measured_decode_error", "at_seconds": 312 },
+        { "id": "v:h264", "reason": "measured_black_picture", "at_seconds": 315 }
+      ],
+      "expect": {
+        "ranked": ["t:H264:1080p"],
+        "action": "transcode",
+        "id": "t:H264:1080p",
+        "start_seconds": 315,
+        "choice": { "offer_id": "o8", "target_id": "t:H264:1080p", "because": { "part": "video_decoder", "reason": "measured_decode_error" } },
+        "verdicts": {
+          "v:hevc": { "video_decoder": { "answer": "no", "reason": "measured_decode_error", "scope": "combination", "values": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" } } },
+          "v:h264": { "video_decoder": { "answer": "no", "reason": "measured_black_picture", "scope": "combination", "values": { "codec": "H264", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 8, "range": "sdr" } } }
+        }
+      }
+    },
+    {
+      "name": "Server without a transcoder: what plays still plays",
+      "device": "chrome_desktop",
+      "offer": "hdr_only_no_transcoder",
+      "expect": {
+        "ranked": ["v:hdr"],
+        "action": "direct",
+        "id": "v:hdr",
+        "verdicts": { "v:hdr": { "screen": { "answer": "plays", "reason": "screen_range_mapped" } } }
+      }
+    },
+    {
+      "name": "Nothing left: an error that names the screen",
+      "device": "safari_own_player",
+      "offer": "hdr_only_no_transcoder",
+      "expect": {
+        "ranked": [],
+        "action": "error",
+        "reason": "nothing_left",
+        "verdicts": { "v:hdr": { "screen": { "answer": "no", "reason": "screen_no_hdr", "scope": "property", "property": "range", "source": "hdr10", "device": "sdr" } } }
+      }
+    },
+    {
+      "name": "Old server, no offer: the server decides from client_caps",
+      "device": "chrome_desktop",
+      "offer": null,
+      "expect": { "ranked": [], "action": "server_decides", "verdicts": {} }
+    },
+    {
+      "name": "A hot TV with only large versions: the lightest goes first, nothing is taken away",
+      "device": "tv_bedroom",
+      "offer": "h264_4k60",
+      "now": [{ "reason": "device_hot", "property": "heat", "source": 2560, "device": 1920 }],
+      "expect": {
+        "ranked": ["v:1440p60", "v:2160p30"],
+        "action": "direct",
+        "id": "v:1440p60",
+        "verdicts": {
+          "v:2160p60": { "video_decoder": { "answer": "no", "reason": "video_combination_unsupported", "scope": "combination", "values": { "codec": "H264", "width": 3840, "height": 2160, "frame_rate": 60, "bit_depth": 8, "range": "sdr" } } },
+          "v:2160p30": { "video_decoder": { "answer": "no", "reason": "device_hot", "scope": "property", "lasts": "now", "property": "heat", "source": 3840, "device": 1920 } },
+          "v:1440p60": { "video_decoder": { "answer": "no", "reason": "device_hot", "scope": "property", "lasts": "now", "property": "heat", "source": 2560, "device": 1920 } }
+        }
+      }
+    },
+    {
+      "name": "Power saving on a laptop: the 1080p version goes before the 1440p version",
+      "device": "chrome_desktop",
+      "offer": "av1_1080p_and_1440p",
+      "now": [{ "reason": "power_saving", "property": "power", "source": 2560, "device": 1920 }],
+      "expect": {
+        "ranked": ["v:av1-1080", "v:av1-1440"],
+        "action": "direct",
+        "id": "v:av1-1080",
+        "verdicts": { "v:av1-1440": { "video_decoder": { "answer": "no", "reason": "power_saving", "scope": "property", "lasts": "now", "property": "power", "source": 2560, "device": 1920 } } }
+      }
+    },
+    {
+      "name": "Facts of the file are missing: try it, never assume 8-bit or a normal range",
+      "device": "chrome_desktop",
+      "offer": "facts_missing",
+      "expect": {
+        "ranked": ["v:old", "t:H264:1080p"],
+        "action": "direct",
+        "id": "v:old",
+        "verdicts": {
+          "v:old": {
+            "video_decoder": { "answer": "not_known", "reason": "source_value_missing" },
+            "screen": { "answer": "not_known", "reason": "source_value_missing" }
+
+          }
+        }
+      }
+    },
+    {
+      "name": "Facts are missing, but the device has no decoder at all: the codec is the reason",
+      "device": "no_hevc_browser",
+      "offer": "facts_missing",
+      "expect": {
+        "ranked": ["t:H264:1080p"],
+        "action": "transcode",
+        "id": "t:H264:1080p",
+        "choice": { "offer_id": "o18", "target_id": "t:H264:1080p", "because": { "part": "video_decoder", "reason": "video_codec_missing" } },
+        "verdicts": {
+          "v:old": {
+            "video_decoder": { "answer": "no", "reason": "video_codec_missing", "scope": "codec" },
+            "screen": { "answer": "not_known", "reason": "source_value_missing" }
+
+          }
+        }
+      }
+    },
+    {
+      "name": "Browser with an untrusted HEVC answer: try it before a transcode",
+      "device": "firefox_desktop",
+      "offer": "hdr_only",
+      "expect": {
+        "ranked": ["v:hdr", "t:H264:1080p"],
+        "action": "direct",
+        "id": "v:hdr",
+        "verdicts": { "v:hdr": { "video_decoder": { "answer": "not_known", "reason": "system_unreliable" }, "screen": { "answer": "plays", "reason": "screen_range_mapped" } } }
+      }
+    },
+    {
+      "name": "AV1 to 1080p but not 1440p",
+      "device": "safari_hlsjs",
+      "offer": "av1_1080p_and_1440p",
+      "expect": {
+        "ranked": ["v:av1-1080"],
+        "action": "direct",
+        "id": "v:av1-1080",
+        "verdicts": { "v:av1-1440": { "video_decoder": { "answer": "no", "reason": "video_size_unsupported", "scope": "property", "property": "size", "source": 2560, "device": 1920 } } }
+      }
+    },
+    {
+      "name": "No AV1 decoder at all: every AV1 version goes",
+      "device": "tv_bedroom",
+      "offer": "av1_1080p_and_1440p",
+      "expect": {
+        "ranked": [],
+        "action": "error",
+        "reason": "nothing_left",
+        "verdicts": {
+          "v:av1-1080": { "video_decoder": { "answer": "no", "reason": "video_codec_missing", "scope": "codec" } },
+          "v:av1-1440": { "video_decoder": { "answer": "no", "reason": "video_codec_missing", "scope": "codec" } }
+        }
+      }
+    },
+    {
+      "name": "4K yes, 60 fps yes, 4K at 60 fps no",
+      "device": "tv_bedroom",
+      "offer": "h264_4k60",
+      "expect": {
+        "ranked": ["v:2160p30", "v:1440p60"],
+        "action": "direct",
+        "id": "v:2160p30",
+        "verdicts": { "v:2160p60": { "video_decoder": { "answer": "no", "reason": "video_combination_unsupported", "scope": "combination", "values": { "codec": "H264", "width": 3840, "height": 2160, "frame_rate": 60, "bit_depth": 8, "range": "sdr" } } } }
+      }
+    },
+    {
+      "name": "DTS core yes, DTS-HD MA no",
+      "device": "tv_with_receiver",
+      "offer": "dts_core_and_hd",
+      "expect": {
+        "ranked": ["v:core", "v:hd"],
+        "action": "direct",
+        "id": "v:core",
+        "verdicts": {
+          "v:hd": {
+            "sound_decoder": { "answer": "no", "reason": "sound_version_unsupported", "scope": "property", "property": "version", "source": "hd_ma", "device": "core" },
+            "sound_output": { "answer": "no", "reason": "output_passthrough_unsupported", "scope": "property", "property": "passthrough", "source": "Dts", "device": "Eac3" }
+          }
+        }
+      }
+    },
+    {
+      "name": "Dolby Vision 8.1 yes, 7 no",
+      "device": "tv_with_receiver",
+      "offer": "dolby_vision_7_and_8",
+      "expect": {
+        "ranked": ["v:dv81"],
+        "action": "direct",
+        "id": "v:dv81",
+        "verdicts": { "v:dv7": { "video_decoder": { "answer": "no", "reason": "video_hdr_format_unsupported", "scope": "property", "property": "hdr_version", "source": "7", "device": "8.1" } } }
+      }
+    },
+    {
+      "name": "One decode error at 1440p60 keeps 1080p of the same codec",
+      "device": "chrome_desktop",
+      "offer": "av1_1080p_and_1440p",
+      "measured": [{ "id": "v:av1-1440", "reason": "measured_decode_error", "at_seconds": 40 }],
+      "expect": {
+        "ranked": ["v:av1-1080"],
+        "action": "direct",
+        "id": "v:av1-1080",
+        "start_seconds": 40,
+        "verdicts": { "v:av1-1440": { "video_decoder": { "answer": "no", "reason": "measured_decode_error", "scope": "combination", "values": { "codec": "Av1", "width": 2560, "height": 1440, "frame_rate": 60, "bit_depth": 8, "range": "sdr" } } } }
+      }
+    },
+    {
+      "name": "All HEVC decoders in use: H.264 now, and nothing is remembered",
+      "device": "tv_bedroom",
+      "offer": "hevc_and_h264",
+      "now": [{ "reason": "decoders_in_use", "codec": "H265", "property": "free_decoders", "source": 1, "device": 0 }],
+      "expect": {
+        "ranked": ["v:h264", "t:H264:1080p"],
+        "action": "direct",
+        "id": "v:h264",
+        "verdicts": { "v:hevc": { "video_decoder": { "answer": "no", "reason": "decoders_in_use", "scope": "property", "lasts": "now", "property": "free_decoders", "source": 1, "device": 0 } } }
+      }
+    },
+    {
+      "name": "E-AC-3 to a receiver: plays because the output takes it, not because of a decoder",
+      "device": "tv_with_receiver",
+      "offer": "mkv_eac3",
+      "expect": {
+        "ranked": ["v:mkv", "t:copy"],
+        "action": "direct",
+        "id": "v:mkv",
+        "verdicts": {
+          "v:mkv": {
+            "sound_decoder": { "answer": "no", "reason": "sound_codec_missing", "scope": "codec" },
+            "sound_output": { "answer": "plays_well", "reason": "output_passthrough" }
+          }
+        }
+      }
+    },
+    {
+      "name": "The same receiver, surround turned off by the user",
+      "device": "tv_with_receiver",
+      "offer": "mkv_eac3",
+      "now": [{ "reason": "turned_off_by_user", "property": "surround_setting", "source": 6, "device": 2 }],
+      "expect": {
+        "ranked": ["t:copy", "v:mkv"],
+        "action": "transcode",
+        "id": "t:copy",
+        "choice": { "offer_id": "o13", "target_id": "t:copy", "because": { "part": "sound_output", "reason": "turned_off_by_user", "property": "surround_setting" } },
+        "verdicts": {
+          "v:mkv": {
+            "sound_decoder": { "answer": "no", "reason": "sound_codec_missing", "scope": "codec" },
+            "sound_output": { "answer": "no", "reason": "turned_off_by_user", "scope": "property", "lasts": "now", "property": "surround_setting", "source": 6, "device": 2 }
+          }
+        }
+      }
+    },
+    {
+      "name": "Not known, tried and failed at 2 s: refused with its exact values, not tried again",
+      "device": "firefox_desktop",
+      "offer": "hdr_only",
+      "measured": [{ "id": "v:hdr", "reason": "measured_decode_error", "at_seconds": 2 }],
+      "expect": {
+        "ranked": ["t:H264:1080p"],
+        "action": "transcode",
+        "id": "t:H264:1080p",
+        "start_seconds": 2,
+        "choice": { "offer_id": "o1", "target_id": "t:H264:1080p", "because": { "part": "video_decoder", "reason": "measured_decode_error" } },
+        "verdicts": {
+          "v:hdr": {
+            "video_decoder": { "answer": "no", "reason": "measured_decode_error", "scope": "combination", "values": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" } },
+            "screen": { "answer": "plays", "reason": "screen_range_mapped" }
+          }
+        }
+      }
+    },
+    {
+      "name": "Slow line, but a smaller file of the same film fits: no transcode, though its picture would be larger",
+      "device": "chrome_desktop",
+      "offer": "two_files",
+      "line_kbps": 3000,
+      "expect": {
+        "ranked": ["v:480", "t:H264:720p", "v:1080"],
+        "action": "direct",
+        "id": "v:480",
+        "verdicts": { "v:1080": { "line": { "answer": "no", "reason": "line_too_slow", "scope": "property", "lasts": "now", "property": "bitrate", "source": 8000, "device": 3000 } } }
+      }
+    },
+    {
+      "name": "Dolby Vision 7 only, HDR10 screen: an HDR target in fMP4 before a larger SDR one",
+      "wrong_reason_today": "The server names no Dolby Vision version, and its live command always writes 8-bit, though the transcoder can make HDR10.",
+      "device": "tv_with_receiver",
+      "offer": "dolby_vision_7_only",
+      "expect": {
+        "ranked": ["t:H265:1080p:hdr10", "t:H264:2160p"],
+        "action": "transcode",
+        "id": "t:H265:1080p:hdr10",
+        "choice": { "offer_id": "o15", "target_id": "t:H265:1080p:hdr10", "because": { "part": "video_decoder", "reason": "video_hdr_format_unsupported", "property": "hdr_version" } },
+        "verdicts": { "v:dv7": { "video_decoder": { "answer": "no", "reason": "video_hdr_format_unsupported", "scope": "property", "property": "hdr_version", "source": "7", "device": "8.1" } } }
+      }
+    },
+    {
+      "name": "HDR10+ and HDR10 of the same size, HDR10 screen: the real HDR10 version goes first",
+      "device": "tv_hdr10_only",
+      "offer": "hdr10plus_and_hdr10",
+      "expect": {
+        "ranked": ["v:hdr10", "v:hdr10plus"],
+        "action": "direct",
+        "id": "v:hdr10",
+        "verdicts": {
+          "v:hdr10": { "screen": { "answer": "plays_well", "reason": "screen_shows_range" } },
+          "v:hdr10plus": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } }
+        }
+      }
+    },
+    {
+      "name": "HDR10+ in 4K and HDR10 in 1080p, HDR10 screen: the larger picture goes first",
+      "device": "tv_hdr10_only",
+      "offer": "hdr10plus_and_small_hdr10",
+      "expect": {
+        "ranked": ["v:hdr10plus:2160p", "v:hdr10:1080p"],
+        "action": "direct",
+        "id": "v:hdr10plus:2160p",
+        "verdicts": { "v:hdr10plus:2160p": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } } }
+      }
+    },
+    {
+      "name": "Only HDR10+, HDR10 screen: it plays direct, no transcode",
+      "device": "tv_hdr10_only",
+      "offer": "hdr10plus_only",
+      "expect": {
+        "ranked": ["v:hdr10plus", "t:H265:2160p:hdr10"],
+        "action": "direct",
+        "id": "v:hdr10plus",
+        "verdicts": { "v:hdr10plus": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } } }
+      }
+    },
+    {
+      "name": "Dolby Vision 8.1 and HDR10, HDR10 screen: the real HDR10 version goes first",
+      "device": "tv_hdr10_only",
+      "offer": "dolby_vision_8_and_hdr10",
+      "expect": {
+        "ranked": ["v:hdr10", "v:dv81"],
+        "action": "direct",
+        "id": "v:hdr10",
+        "verdicts": { "v:dv81": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } } }
+      }
+    },
+    {
+      "name": "Dolby Vision 8.1 and HDR10, Dolby Vision screen: Dolby Vision goes first",
+      "device": "tv_with_receiver",
+      "offer": "dolby_vision_8_and_hdr10",
+      "expect": {
+        "ranked": ["v:dv81", "v:hdr10"],
+        "action": "direct",
+        "id": "v:dv81",
+        "verdicts": { "v:dv81": { "screen": { "answer": "plays_well", "reason": "screen_shows_range" } } }
+      }
+    },
+    {
+      "name": "The viewer wants Japanese, and only the English track can be heard",
+      "wrong_reason_today": "The server accepts the file when any track plays, so the Japanese track is silent or English comes out.",
+      "device": "phone_app",
+      "offer": "two_languages",
+      "sound_language": "jpn",
+      "expect": {
+        "ranked": ["t:copy", "v:mkv"],
+        "action": "transcode",
+        "id": "t:copy",
+        "choice": { "offer_id": "o16", "target_id": "t:copy", "because": { "part": "sound_decoder", "reason": "sound_codec_missing" } },
+        "verdicts": {
+          "v:mkv": {
+            "sound_decoder": { "answer": "no", "reason": "sound_codec_missing", "scope": "codec" },
+            "sound_output": { "answer": "no", "reason": "output_passthrough_unsupported", "scope": "property", "property": "passthrough", "source": "Dts", "device": "none" }
+          }
+        }
+      }
+    },
+    {
+      "name": "The same file, the viewer wants English",
+      "device": "phone_app",
+      "offer": "two_languages",
+      "sound_language": "eng",
+      "expect": { "ranked": ["v:mkv", "t:copy"], "action": "direct", "id": "v:mkv", "verdicts": {} }
+    },
+    {
+      "name": "The picture plays but no sound comes out: only the sound is refused",
+      "device": "tv_with_receiver",
+      "offer": "mkv_dts",
+      "measured": [{ "id": "v:mkv", "reason": "measured_no_sound", "at_seconds": 20 }],
+      "expect": {
+        "ranked": ["t:copy", "v:mkv"],
+        "action": "transcode",
+        "id": "t:copy",
+        "start_seconds": 20,
+        "choice": { "offer_id": "o5", "target_id": "t:copy", "because": { "part": "sound_output", "reason": "measured_no_sound" } },
+        "verdicts": { "v:mkv": { "sound_output": { "answer": "no", "reason": "measured_no_sound", "scope": "combination", "values": { "codec": "Dts", "version": "core", "channels": 6 } } } }
+      }
+    },
+    {
+      "name": "FLAC 44.1 kHz to a USB DAC, bit-perfect on",
+      "device": "android_usb_dac",
+      "offer": "music_flac",
+      "bit_perfect": true,
+      "expect": {
+        "ranked": ["v:flac"],
+        "action": "direct",
+        "id": "v:flac",
+        "verdicts": { "v:flac": { "sound_output": { "answer": "plays_well", "reason": "output_bit_perfect" } } }
+      }
+    },
+    {
+      "name": "FLAC 44.1 kHz to a USB DAC, bit-perfect off",
+      "device": "android_usb_dac",
+      "offer": "music_flac",
+      "bit_perfect": false,
+      "expect": {
+        "ranked": ["v:flac"],
+        "action": "direct",
+        "id": "v:flac",
+        "verdicts": { "v:flac": { "sound_output": { "answer": "plays", "reason": "output_resampled" } } }
+      }
+    },
+    {
+      "name": "FLAC 44.1 kHz to Bluetooth, bit-perfect on",
+      "device": "android_bluetooth",
+      "offer": "music_flac",
+      "bit_perfect": true,
+      "expect": {
+        "ranked": ["v:flac"],
+        "action": "direct",
+        "id": "v:flac",
+        "verdicts": { "v:flac": { "sound_output": { "answer": "plays", "reason": "output_resampled" } } }
+      }
+    }
+  ]
+}
