@@ -13543,6 +13543,29 @@
         }
       }
     },
+    "/api/v1/streaming/offers/track/{id}": {
+      "get": {
+        "tags": [
+          "Streaming"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/streaming/offers/video/{id}": {
       "get": {
         "tags": [

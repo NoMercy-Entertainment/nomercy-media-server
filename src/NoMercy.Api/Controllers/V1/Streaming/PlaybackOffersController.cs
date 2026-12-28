@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Media;
+using NoMercy.Api.Services.Music;
 using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
@@ -30,9 +31,22 @@ namespace NoMercy.Api.Controllers.V1.Streaming;
 [Route("api/v{version:apiVersion}/streaming/offers")]
 public class PlaybackOffersController(
     IVideoFileRepository videoFiles,
-    PlaybackOfferService offerService
+    PlaybackOfferService offerService,
+    IMusicRepository musicTracks,
+    TrackOfferService trackOfferService
 ) : BaseController
 {
+    [HttpGet("track/{id:guid}")]
+    public async Task<IActionResult> TrackOffer(Guid id, CancellationToken ct = default)
+    {
+        Guid userId = User.UserId();
+        if (await musicTracks.GetTrackForUserAsync(id, userId, ct) is not { } track)
+            return NotFoundResponse("Track not found");
+
+        PlaybackOffer? offer = await trackOfferService.FindOfferAsync(track, userId, ct);
+        return offer is null ? NotFoundResponse("There is no offer for this track") : Ok(offer);
+    }
+
     [HttpGet("video/{id:ulid}")]
     public async Task<IActionResult> VideoOffer(Ulid id, CancellationToken ct = default)
     {

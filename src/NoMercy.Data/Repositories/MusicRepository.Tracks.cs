@@ -105,6 +105,29 @@ public partial class MusicRepository
         await mediaContext.SaveChangesAsync(ct);
     }
 
+    public async Task<Track?> GetTrackForUserAsync(
+        Guid trackId,
+        Guid userId,
+        CancellationToken ct = default
+    )
+    {
+        await using MediaContext mediaContext = await contextFactory.CreateDbContextAsync(ct);
+        return await mediaContext
+            .Tracks.AsNoTracking()
+            .Playable()
+            .Include(track => track.Metadata)
+            .Where(track => track.Id == trackId)
+            .Where(track =>
+                track.LibraryTrack.Any(link =>
+                    link.Library.LibraryUsers.Any(user => user.UserId == userId)
+                )
+                || track.AlbumTrack.Any(link =>
+                    link.Album.Library.LibraryUsers.Any(user => user.UserId == userId)
+                )
+            )
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task<Track?> GetTrackWithIncludesAsync(Guid id, CancellationToken ct = default)
     {
         await using MediaContext mediaContext = await contextFactory.CreateDbContextAsync(ct);

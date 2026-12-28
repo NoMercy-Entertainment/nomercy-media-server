@@ -25,4 +25,7 @@ public sealed record PlaybackFactsSchedule
 
     /// <summary>The longest that one file may take, the copy of a remote file included.</summary>
     public TimeSpan FileTimeout { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>The longest that a client waits for the probe of the one file that it asks about.</summary>
+    public TimeSpan AskedFileTimeout { get; init; } = TimeSpan.FromSeconds(10);
 }
