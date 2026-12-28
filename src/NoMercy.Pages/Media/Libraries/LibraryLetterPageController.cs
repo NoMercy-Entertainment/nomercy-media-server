@@ -31,15 +31,9 @@ namespace NoMercy.Pages.Media.Libraries;
 /// </summary>
 [Tags("Media Libraries")]
 [Page("pages/libraries/{libraryId}/letter/{letter}")]
-public class LibraryLetterPageController(LibraryQueries libraries, IFrameFacts frame) : MediaPage
+public class LibraryLetterPageController(LibraryQueries libraries, IFrameFacts frame)
+    : OneLibraryPage(frame)
 {
-    [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet)]
-    [UpdateOn<Library>]
-    [Words("nav.libraries")]
-    public Task<NMSectionTabs> Tabs(Ulid libraryId) =>
-        LibraryTabs(frame, $"/libraries/{libraryId}");
-
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]

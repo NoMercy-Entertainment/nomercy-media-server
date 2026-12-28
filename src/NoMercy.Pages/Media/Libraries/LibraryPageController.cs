@@ -38,16 +38,8 @@ public class LibraryPageController(
     LibraryQueries libraries,
     LibraryScanProgressTracker scanProgress,
     IFrameFacts frame
-) : MediaPage
+) : OneLibraryPage(frame)
 {
-    // The pills a phone and a tablet draw above a library today: the library section of the frame.
-    [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet)]
-    [UpdateOn<Library>]
-    [Words("nav.libraries")]
-    public Task<NMSectionTabs> Tabs(Ulid libraryId) =>
-        LibraryTabs(frame, $"/libraries/{libraryId}");
-
     // The letter index of today's library: every letter, the ones with no title dim.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
