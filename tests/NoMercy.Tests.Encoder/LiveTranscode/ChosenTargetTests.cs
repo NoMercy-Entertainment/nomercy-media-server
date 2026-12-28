@@ -76,15 +76,17 @@ public class ChosenTargetTests
     }
 
     [Theory]
-    [InlineData(2, 2, 2)]
-    [InlineData(6, 6, 6)]
-    [InlineData(6, 8, 6)]
+    [InlineData(1, 1, 1, "64k")]
+    [InlineData(2, 2, 2, "128k")]
+    [InlineData(6, 6, 6, "384k")]
+    [InlineData(6, 8, 6, "384k")]
     // The offer does not know the count of an Atmos track.
-    [InlineData(null, 6, 6)]
-    public void Build_MadeSound_KeepsSurroundUpToSixChannels(
+    [InlineData(null, 6, 6, "384k")]
+    public void Build_MadeSound_KeepsSurroundUpToSixChannelsAt64KbpsEach(
         int? namedChannels,
         int sourceChannels,
-        int expectedChannels
+        int expectedChannels,
+        string expectedBitrate
     )
     {
         OfferTarget target = Make(Quality) with
@@ -109,9 +111,30 @@ public class ChosenTargetTests
             .Build(input)
             .Should()
             .ContainInConsecutiveOrder(
+                "-b:a",
+                expectedBitrate,
                 "-ac",
                 expectedChannels.ToString(CultureInfo.InvariantCulture)
             );
+    }
+
+    [Fact]
+    public void Build_SurroundWithoutAChoice_KeepsTheBitrateOfBefore()
+    {
+        LiveRunInput input = new(
+            InputPath: "/made-up/Film.mkv",
+            OutputDirectory: "/made-up/live",
+            StartPosition: TimeSpan.Zero,
+            Quality: Quality,
+            SegmentDurationSeconds: 6,
+            Client: new(MaxAudioChannels: 6),
+            SourceInfo: LiveFfmpegRunnerTests.MakeMediaInfo(isHdr: false, audioChannels: 6)
+        );
+
+        LiveFfmpegArgumentBuilder
+            .Build(input)
+            .Should()
+            .ContainInConsecutiveOrder("-b:a", "128k", "-ac", "6");
     }
 
     [Fact]

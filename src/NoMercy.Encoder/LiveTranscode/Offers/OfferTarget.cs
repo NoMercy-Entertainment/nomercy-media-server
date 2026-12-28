@@ -29,6 +29,10 @@ public sealed record OfferTarget
     /// <summary>5.1: the most that an app asks today when it starts without a choice.</summary>
     public const int MaxMadeChannels = 6;
 
+    public const int KbpsPerMadeChannel = 64;
+
+    public static int MadeSoundKbps(int channels) => channels * KbpsPerMadeChannel;
+
     [JsonProperty("id")]
     public required string Id { get; init; }
 

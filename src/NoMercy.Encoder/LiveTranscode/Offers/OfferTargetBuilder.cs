@@ -29,7 +29,6 @@ public sealed class OfferTargetBuilder(
     private const string DolbyVisionOnHlg = "8.4";
     private const string Hdr10Plus = "hdr10plus";
     private const string SoundCodec = "Aac";
-    private const int SoundKbps = 128;
 
     private static readonly PictureKind[] StandardKinds =
     [
@@ -112,7 +111,7 @@ public sealed class OfferTargetBuilder(
         List<OfferSound> sound = keepsSound
             ? picture.Sound
             : [.. picture.Sound.Select(EncodeSound)];
-        int? soundKbps = keepsSound ? LargestKbps(sound) : SoundKbps;
+        int? soundKbps = LargestKbps(sound);
         return new()
         {
             Id = kind.IdOf(quality),
@@ -239,18 +238,21 @@ public sealed class OfferTargetBuilder(
     private static int ToEven(double pixels) =>
         2 * Convert.ToInt32(Math.Round(pixels / 2, MidpointRounding.AwayFromZero));
 
-    private static OfferSound EncodeSound(OfferSound source) =>
-        new()
+    private static OfferSound EncodeSound(OfferSound source)
+    {
+        int? channels = source.Channels is { } count
+            ? Math.Min(count, OfferTarget.MaxMadeChannels)
+            : null;
+        return new()
         {
             Codec = SoundCodec,
             Version = "lc",
-            Channels = source.Channels is { } channels
-                ? Math.Min(channels, OfferTarget.MaxMadeChannels)
-                : null,
-            BitrateKbps = SoundKbps,
+            Channels = channels,
+            BitrateKbps = channels is { } made ? OfferTarget.MadeSoundKbps(made) : null,
             Language = source.Language,
             Unknown = source.Unknown,
         };
+    }
 
     private static int? LargestKbps(List<OfferSound> sound) =>
         sound.Exists(track => track.BitrateKbps is null)

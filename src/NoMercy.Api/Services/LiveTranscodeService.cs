@@ -802,9 +802,16 @@ public class LiveTranscodeService(
                 FrameRate = target.Video?.FrameRate,
             };
         }
+        if (runtime.Target is { SoundAction: OfferTarget.Encode } made)
+            request = request with { SoundKbps = MadeSoundKbpsOf(made) };
         string master = playlistBuilder.BuildMaster(request);
         return LiveResult.Ok(master);
     }
+
+    private static int MadeSoundKbpsOf(OfferTarget target) =>
+        OfferTarget.MadeSoundKbps(
+            target.Sound.Max(track => track.Channels) ?? OfferTarget.MaxMadeChannels
+        );
 
     public LiveResult GetPlaylist(Guid userId, string sessionId)
     {

@@ -55,7 +55,8 @@ public record LiveMasterPlaylistRequest(
     string VideoRange = "SDR",
     // Null = not known; the player then reads the first piece.
     string? Codecs = null,
-    double? FrameRate = null
+    double? FrameRate = null,
+    int SoundKbps = 128
 );
 
 /// <summary>
@@ -206,7 +207,7 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
         // value only guides the client's ABR, which is moot here with one variant.
         // CODECS is left out for .ts: a mismatched one makes hls.js reject the master,
         // a missing one lets it probe the first piece.
-        int bandwidth = request.BitrateKbps * 1000 + 128_000;
+        int bandwidth = (request.BitrateKbps + request.SoundKbps) * 1000;
         string audioAttr = hasAudioGroup ? $",AUDIO=\"{AudioGroupId}\"" : string.Empty;
         string codecs = request.Codecs is null ? "" : $",CODECS=\"{request.Codecs}\"";
         string frameRate = request.FrameRate is { } rate

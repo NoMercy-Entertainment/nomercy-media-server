@@ -421,7 +421,8 @@ internal static class LiveFfmpegArgumentBuilder
         args.Add("-c:a");
         args.Add("aac");
         args.Add("-b:a");
-        args.Add("128k");
+        // A start without a choice keeps the bitrate that players got before.
+        args.Add(input.Target is null ? "128k" : $"{OfferTarget.MadeSoundKbps(outputChannels)}k");
         args.Add("-ac");
         args.Add(outputChannels.ToString(CultureInfo.InvariantCulture));
     }

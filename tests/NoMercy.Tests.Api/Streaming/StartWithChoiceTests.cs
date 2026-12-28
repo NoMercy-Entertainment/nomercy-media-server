@@ -140,6 +140,23 @@ public sealed class StartWithChoiceTests(NoMercyApiFactory factory)
         problem.Value<string>("code").Should().Be("server_cannot_make");
     }
 
+    [Fact]
+    public async Task MadeSurroundSound_GetsItsBitratePerChannelInTheCommandAndTheMaster()
+    {
+        using LiveStartHost host = new(factory, PlainSource);
+
+        JObject answer = await host.StartChoiceAsync(await host.MakeChoiceAsync());
+
+        string[] commands = await host.Runner.ReadCommandsAsync(RunsOfAStart);
+        commands.Should().ContainSingle(command => command.Contains("-b:a 384k -ac 6"));
+        commands.Should().ContainSingle(command => command.Contains("-b:a 128k -ac 2"));
+        string master = await host.Viewer.GetStringAsync(
+            $"{LiveStartHost.SessionsUrl}/{answer["session_id"]}/master.m3u8"
+        );
+        int pictureKbps = answer["selected_variant"]!.Value<int>("bitrate_kbps");
+        master.Should().Contain($"BANDWIDTH={(pictureKbps + 384) * 1000},");
+    }
+
     internal static async Task<JObject> ReadRefusalAsync(
         LiveStartHost host,
         JObject choice,

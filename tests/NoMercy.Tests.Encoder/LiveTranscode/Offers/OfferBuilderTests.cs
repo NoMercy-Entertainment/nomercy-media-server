@@ -228,12 +228,12 @@ public class OfferBuilderTests
         offer?.Versions.Should().ContainSingle().Which.BitrateKbps.Should().Be(9500);
         offer!.Targets.Should().HaveCount(3);
         offer.Targets[0].SoundAction.Should().Be("encode");
-        offer.Targets[0].BitrateKbps.Should().Be(8128);
+        offer.Targets[0].BitrateKbps.Should().Be(8384);
         offer
             .Targets[0]
-            .Sound.Select(sound => (sound.Codec, sound.Channels, sound.Language))
+            .Sound.Select(sound => (sound.Codec, sound.Channels, sound.BitrateKbps, sound.Language))
             .Should()
-            .Equal(("Aac", 6, "eng"), ("Aac", 6, "eng"), ("Aac", 1, "jpn"));
+            .Equal(("Aac", 6, 384, "eng"), ("Aac", 6, 384, "eng"), ("Aac", 1, 64, "jpn"));
     }
 
     [Fact]
