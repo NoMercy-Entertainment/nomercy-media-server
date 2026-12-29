@@ -97,6 +97,7 @@ public partial class CastSessionModelTests
 
         results.Should().OnlyContain(result => result.GetProperty("ok").GetBoolean());
         View(kind).HasItem.Should().BeTrue();
+        Playing(kind).Should().BeFalse("both pauses count, whatever order they land in");
         await ShouldBeAtAsync(kind, tv.DeviceId, 200);
     }
 
@@ -180,9 +181,7 @@ public partial class CastSessionModelTests
         state.GetProperty("item").ValueKind.Should().Be(JsonValueKind.Object);
     }
 
-    [Theory(
-        DisplayName = "cast-behavior 29, cast-behavior 31: a TV whose link ends is taken up at the same second"
-    )]
+    [Theory(DisplayName = "cast-behavior 29: a TV whose link ends is taken up at the same second")]
     [InlineData(Kind.Video)]
     [InlineData(Kind.Music)]
     public async Task Disconnect_OfTheTv_KeepsTheItemAndSecondForTheTvThatReturns(Kind kind)
@@ -329,7 +328,7 @@ public partial class CastSessionModelTests
                 ?.VolumePercentage;
 
     [Theory(
-        DisplayName = "cast-behavior 12,13: a cast takes over at the same second, paused or playing"
+        DisplayName = "cast-behavior 12, cast-behavior 13: a cast takes over at the same second"
     )]
     [InlineData(Kind.Video, false)]
     [InlineData(Kind.Video, true)]
