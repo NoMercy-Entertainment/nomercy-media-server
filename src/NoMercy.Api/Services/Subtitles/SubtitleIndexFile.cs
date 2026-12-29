@@ -17,7 +17,26 @@ namespace NoMercy.Api.Services.Subtitles;
 public static class SubtitleIndexFile
 {
     // Raise it when the index or the way it is built changes, so old files are built again.
-    private const int FormatVersion = 1;
+    private const int FormatVersion = 2;
+
+    /// <summary>Null when the file is not an index this server can read.</summary>
+    public static SubtitleIndexOrigin? TryReadOrigin(string path)
+    {
+        try
+        {
+            using BinaryReader reader = new(File.OpenRead(path), Encoding.UTF8);
+            if (reader.ReadInt32() != FormatVersion)
+                return null;
+
+            long size = reader.ReadInt64();
+            long modifiedTicks = reader.ReadInt64();
+            return new(reader.ReadString(), size, modifiedTicks);
+        }
+        catch (Exception exception) when (exception is IOException or FormatException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Null when there is no index for the file as it is now.</summary>
     public static SubtitleIndex? TryRead(string path, long size, long modifiedTicks)
@@ -35,6 +54,7 @@ public static class SubtitleIndexFile
             )
                 return null;
 
+            _ = reader.ReadString(); // the key, only the sweep needs it
             int codePage = reader.ReadInt32();
             string format = reader.ReadString();
             string header = reader.ReadString();
@@ -68,7 +88,7 @@ public static class SubtitleIndexFile
         }
     }
 
-    public static void Write(string path, SubtitleIndex index)
+    public static void Write(string path, string key, SubtitleIndex index)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
         string partial = $"{path}.{Guid.NewGuid():N}.tmp";
@@ -77,6 +97,7 @@ public static class SubtitleIndexFile
             writer.Write(FormatVersion);
             writer.Write(index.Size);
             writer.Write(index.ModifiedTicks);
+            writer.Write(key);
             writer.Write(index.CodePage);
             writer.Write(index.Format);
             writer.Write(index.Header);

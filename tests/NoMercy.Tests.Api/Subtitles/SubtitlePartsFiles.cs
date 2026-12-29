@@ -39,7 +39,10 @@ internal sealed class SubtitlePartsFiles : IDisposable
 
         _storage
             .Setup(s => s.Exists(It.IsAny<string>()))
-            .Returns((string path) => File.Exists(FullPath(path)));
+            .Returns(
+                (string path) =>
+                    StorageFails ? throw new IOException("made up") : File.Exists(FullPath(path))
+            );
         _storage
             .Setup(s => s.Size(It.IsAny<string>()))
             .Returns((string path) => new FileInfo(FullPath(path)).Length);
@@ -72,6 +75,23 @@ internal sealed class SubtitlePartsFiles : IDisposable
 
     public Action? BeforeOpen { get; set; }
 
+    public bool StorageFails { get; set; }
+
+    public IServedFolderRegistry Folders => _registry;
+
+    public void Delete(string name) => File.Delete(FullPath(name));
+
+    public SubtitleIndexSweep Sweep() => new(CacheFolder, _registry, StorageFactory());
+
+    private IStorageFactory StorageFactory()
+    {
+        Mock<IStorageFactory> factory = new();
+        factory
+            .Setup(f => f.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
+            .Returns(_storage.Object);
+        return factory.Object;
+    }
+
     public int Opened => Volatile.Read(ref _opened);
 
     public void Write(string name, byte[] bytes) => File.WriteAllBytes(FullPath(name), bytes);
@@ -85,10 +105,6 @@ internal sealed class SubtitlePartsFiles : IDisposable
         context.Request.QueryString = new(query);
         context.Response.Body = new MemoryStream();
 
-        Mock<IStorageFactory> factory = new();
-        factory
-            .Setup(f => f.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
-            .Returns(_storage.Object);
         DynamicStaticFilesMiddleware middleware = new(
             next =>
             {
@@ -99,7 +115,7 @@ internal sealed class SubtitlePartsFiles : IDisposable
             NullLogger<DynamicStaticFilesMiddleware>.Instance,
             subtitleIndexes: Indexes
         );
-        await middleware.InvokeAsync(context, factory.Object, new MediaActivityMonitor());
+        await middleware.InvokeAsync(context, StorageFactory(), new MediaActivityMonitor());
 
         context.Response.Body.Position = 0;
         using StreamReader reader = new(context.Response.Body);

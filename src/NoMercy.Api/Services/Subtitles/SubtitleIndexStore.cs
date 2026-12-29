@@ -49,7 +49,9 @@ public sealed class SubtitleIndexStore(string cacheFolder, SubtitleWindowSetting
             flight,
             _ =>
                 new(() =>
-                    Task.Run(() => BuildAsync(flight, storage, path, indexPath, size, modified))
+                    Task.Run(() =>
+                        BuildAsync(flight, key, storage, path, indexPath, size, modified)
+                    )
                 )
         );
         return await build.Value.WaitAsync(ct);
@@ -58,6 +60,7 @@ public sealed class SubtitleIndexStore(string cacheFolder, SubtitleWindowSetting
     // The build drops its own flight: every waiter may have left before it ends.
     private async Task<SubtitleIndex?> BuildAsync(
         string flight,
+        string key,
         IStorage storage,
         string path,
         string indexPath,
@@ -76,7 +79,7 @@ public sealed class SubtitleIndexStore(string cacheFolder, SubtitleWindowSetting
                 CancellationToken.None
             );
             if (index is not null)
-                SubtitleIndexFile.Write(indexPath, index);
+                SubtitleIndexFile.Write(indexPath, key, index);
             return index;
         }
         finally

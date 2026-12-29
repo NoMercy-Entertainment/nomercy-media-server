@@ -177,17 +177,28 @@ internal sealed class SubtitlePartsResponder(SubtitleIndexStore indexes)
             "There is no ASS or SSA subtitle at this address."
         );
 
+    // Not ProblemResponse: its bodies always carry authError, and these are not about sign-in.
     private static Task ProblemAsync(
         HttpContext context,
         HttpStatusCode status,
         string code,
         string detail
-    ) =>
-        ProblemResponse.WriteAsync(
-            context,
-            statusCode: (int)status,
-            type: $"https://nomercy.tv/problems/{code}",
-            title: "Subtitle parts unavailable",
-            detail: detail
+    )
+    {
+        context.Response.StatusCode = (int)status;
+        context.Response.ContentType = "application/problem+json";
+        return context.Response.WriteAsync(
+            JsonConvert.SerializeObject(
+                new
+                {
+                    type = $"https://nomercy.tv/problems/{code}",
+                    title = "Subtitle parts unavailable",
+                    status = (int)status,
+                    detail,
+                    instance = context.Request.Path.Value,
+                }
+            ),
+            Encoding.UTF8
         );
+    }
 }
