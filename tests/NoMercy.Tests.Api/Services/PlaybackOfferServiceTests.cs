@@ -9,16 +9,22 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Newtonsoft.Json;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.Services.Video;
+using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
+using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Hardware;
+using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.MediaProcessing.Files.PlaybackFacts;
 using NoMercy.Storage;
 using NoMercy.Tests.Api.Media;
 using Xunit;
@@ -65,7 +71,8 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
     private static PlaybackOfferService MakeServiceOn(
         IStorage storage,
-        IVideoFileRepository repository
+        IVideoFileRepository repository,
+        AskedFileProbe? askedFiles = null
     )
     {
         HardwareCapabilities hardware = new(Gpus: [], CpuCores: 8);
@@ -82,9 +89,26 @@ public sealed class PlaybackOfferServiceTests : IDisposable
             ),
             new(storage),
             repository,
+            askedFiles ?? MakeAskedProbe(Mock.Of<IPlaybackFactsStore>()),
             NullLogger<PlaybackOfferService>.Instance
         );
     }
+
+    // A library that knows none of these files, so there is nothing to probe.
+    private static AskedFileProbe MakeAskedProbe(IPlaybackFactsStore store) =>
+        new(
+            store,
+            new(
+                Mock.Of<IStorageFactory>(),
+                new(
+                    Mock.Of<IMediaAnalyzer>(),
+                    new(Mock.Of<IProcessRunner>(), new EncoderOptions())
+                ),
+                Mock.Of<ILiveIngestKeyStore>()
+            ),
+            new(),
+            NullLogger<AskedFileProbe>.Instance
+        );
 
     private static VideoFile MakeProbedFile(int movieId) =>
         new()
@@ -156,6 +180,82 @@ public sealed class PlaybackOfferServiceTests : IDisposable
             )
             .Returns(answer);
         return MakeServiceOn(_storage.Object, repository.Object);
+    }
+
+    [Fact]
+    public async Task AddOffers_ProbeOfTheStartingItemThatHangs_LeavesTheOtherItemsTheirOffers()
+    {
+        VideoFile unread = new()
+        {
+            Filename = "/film.mp4",
+            Folder = "/1",
+            Duration = "00:42:00",
+            MovieId = 1,
+            MetadataId = Ulid.NewUlid(),
+        };
+        VideoFile probed = MakeProbedFile(movieId: 2);
+        VideoPlaylistResponseDto[] items = MakeItems(unread, probed);
+        Mock<IPlaybackFactsStore> store = new();
+        store
+            .Setup(facts => facts.FindAsync(It.IsAny<Ulid>(), It.IsAny<CancellationToken>()))
+            .Returns(new TaskCompletionSource<PlaybackFactsFile?>().Task);
+        Mock<IVideoFileRepository> repository = new();
+        repository
+            .Setup(videoFiles =>
+                videoFiles.ListItemFilesAsync(
+                    It.IsAny<IReadOnlyCollection<Ulid>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([unread, probed]);
+        using AskedFileProbe askedFiles = MakeAskedProbe(store.Object);
+        PlaybackOfferService service = MakeServiceOn(
+            _storage.Object,
+            repository.Object,
+            askedFiles
+        );
+
+        await service.AddOffersAsync(items, CancellationToken.None).WaitAsync(Patience);
+
+        items[0].Offer.Should().BeNull();
+        items[1].Offer?.FileId.Should().Be(probed.Id.ToString());
+    }
+
+    [Fact]
+    public async Task AddOffers_ListThatStartsInTheMiddle_ReadsTheStartingItemAndItsSuccessorFirst()
+    {
+        VideoFile[] files = [.. Enumerable.Range(1, 4).Select(MakePlaylistFile)];
+        VideoPlaylistResponseDto[] items = MakeItems(files);
+        items[2].Progress = new() { Time = 60, Date = DateTime.UnixEpoch };
+        ConcurrentQueue<string> reads = new();
+        foreach (VideoFile file in files)
+            file.HostFolder = $"/{file.MovieId}";
+        _storage
+            .Setup(storage => storage.CombinePath(It.IsAny<string>(), It.IsAny<string[]>()))
+            .Returns((string parent, string[] _) => parent);
+        _storage
+            .Setup(storage =>
+                storage.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
+            )
+            .Returns(
+                async (string path, CancellationToken _) =>
+                {
+                    reads.Enqueue(path);
+                    await Task.Delay(TimeSpan.FromMilliseconds(400));
+                    return Master;
+                }
+            );
+
+        await MakeService(files).AddOffersAsync(items, CancellationToken.None);
+
+        reads
+            .Take(2)
+            .Should()
+            .SatisfyRespectively(
+                first => first.Should().Be("/3"),
+                second => second.Should().Be("/4")
+            );
+        items.Should().OnlyContain(item => item.Offer != null);
     }
 
     [Fact]

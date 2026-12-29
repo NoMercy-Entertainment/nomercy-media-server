@@ -22,8 +22,7 @@ namespace NoMercy.Api.Services.Music;
 public sealed class TrackOfferService(
     IMusicRepository tracks,
     IPlaybackFactsStore factsStore,
-    PlaybackFactsProbe factsProbe,
-    PlaybackFactsSchedule schedule,
+    AskedFileProbe askedFiles,
     OfferBuilder offerBuilder,
     ILogger<TrackOfferService> logger
 )
@@ -57,9 +56,9 @@ public sealed class TrackOfferService(
     {
         try
         {
-            // On its own thread: opening a file on a sleeping share blocks before the first await.
+            // On its own thread: the database read before the probe must not outlive the limit.
             await Task.Run(() => ProbeAsync(trackId, userId, ct), ct)
-                .WaitAsync(schedule.AskedFileTimeout, ct);
+                .WaitAsync(askedFiles.TimeLimit, ct);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
@@ -77,14 +76,10 @@ public sealed class TrackOfferService(
     private async Task ProbeAsync(Guid trackId, Guid userId, CancellationToken ct)
     {
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(schedule.AskedFileTimeout);
+        limit.CancelAfter(askedFiles.TimeLimit);
         await factsStore.LinkTracksAsync([trackId], limit.Token);
         Track? linked = await tracks.GetTrackForUserAsync(trackId, userId, limit.Token);
-        if (linked?.MetadataId is not { } metadataId)
-            return;
-        if (await factsStore.FindAsync(metadataId, limit.Token) is not { } file)
-            return;
-        if (await factsProbe.ProbeAsync(file, limit.Token) is { } facts)
-            await factsStore.SaveAsync(file, facts, limit.Token);
+        if (linked?.MetadataId is { } metadataId)
+            await askedFiles.ProbeAsync(metadataId).WaitAsync(limit.Token);
     }
 }

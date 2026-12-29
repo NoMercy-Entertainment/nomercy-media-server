@@ -832,6 +832,7 @@ public static partial class ServiceConfiguration
         services.AddSingleton<IPlaybackFactsStore, PlaybackFactsStore>();
         services.AddSingleton<SourceProbe>();
         services.AddSingleton<PlaybackFactsProbe>();
+        services.AddSingleton<AskedFileProbe>();
         services.AddHostedService<PlaybackFactsBackgroundService>();
         services.AddHostedService<PaletteBackfillStartupService>();
         services.AddHostedService<MusicCoverRenameStartupService>();
