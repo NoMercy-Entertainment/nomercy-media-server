@@ -28,13 +28,17 @@ public static class DrawerActions
     /// The id the engine gives a drawer that is the top component of a default slot:
     /// the page link, the slot name, then the name the page gave it with WithId.
     /// </summary>
-    public static string IdOf<TPage>(string slot, string name)
-        where TPage : PageController => $"{PageLink.Of<TPage>().OriginalString}/{slot}#{name}";
+    public static string IdOf<TPage>(string slot, string name, params object[] ids)
+        where TPage : PageController => $"{PageLink.Of<TPage>(ids).OriginalString}/{slot}#{name}";
 
     public static UiAction Open(string drawerId) => Of(OpenId, OpenKind, drawerId);
 
     public static UiAction Close(string drawerId) => Of(CloseId, CloseKind, drawerId);
 
     private static UiAction Of(string id, string kind, string drawerId) =>
-        new() { Id = id, Action = new() { Kind = kind, Target = drawerId } };
+        new()
+        {
+            Id = id,
+            Action = new() { Kind = kind, Target = drawerId },
+        };
 }

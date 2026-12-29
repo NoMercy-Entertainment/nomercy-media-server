@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Drawers;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
@@ -50,6 +51,20 @@ public class PersonPageController(PersonPageProvider people) : MediaPage
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad)]
     public async Task<NMHero?> BigPicture(string id) => (await PersonLoad(id))?.ToBigPicture();
+
+    // The big picture has room for five lines, so the buttons under it open the whole text, as on a title page.
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    [Words(PersonHeroView.ReadMoreTitle)]
+    public async Task<NMInfoHero?> Buttons(string id) =>
+        (await PersonLoad(id))?.ToTvButtons(
+            DrawerActions.IdOf<PersonPageController>(
+                nameof(WholeBiography),
+                PersonHeroView.BiographyName,
+                id
+            )
+        );
 
     [Slot]
     [ShowFor(Screen.Tv)]
@@ -91,6 +106,14 @@ public class PersonPageController(PersonPageProvider people) : MediaPage
     [ShowFor(Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public Task<NMCarousel?> Creator(string id) => HeldRow(id, CreditGroup.Creator());
+
+    /// <summary>The side panel with the whole biography; "Read more" opens it.</summary>
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    [Words(PersonHeroView.BiographyTitle)]
+    public async Task<NMDrawer?> WholeBiography(string id) =>
+        (await PersonLoad(id))?.ToBiographyPanel();
 
     private async Task<NMCarousel?> HeldRow(string id, CreditGroup group) =>
         await PersonLoad(id) switch

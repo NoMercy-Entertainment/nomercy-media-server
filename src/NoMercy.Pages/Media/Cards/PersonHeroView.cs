@@ -11,6 +11,7 @@
 
 using NoMercy.Database.Queries.People;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Drawers;
 using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 
@@ -21,7 +22,35 @@ public static class PersonHeroView
     public const string KnownForTitle = "person.known_for";
     public const string BiographyTitle = "library.base.biography";
 
+    public const string ReadMoreTitle = "library.base.read_more";
+    public const string BiographyName = "biography";
+
     private const string DeathMark = " †";
+    private const string ReadIcon = "bookOpen";
+
+    /// <summary>The buttons under the big picture of a TV page; none for a person with no biography.</summary>
+    public static NMInfoHero? ToTvButtons(this PersonTitles titles, string panelId) =>
+        string.IsNullOrWhiteSpace(titles.Person.Facts.Biography) switch
+        {
+            true => null,
+            false => new NMInfoHero().WithControls(
+                DrawerActions.Open(panelId).WithTitle(ReadMoreTitle).WithIcon(ReadIcon)
+            ),
+        };
+
+    /// <summary>The whole biography in a side panel, as the data holds it.</summary>
+    public static NMDrawer? ToBiographyPanel(this PersonTitles titles) =>
+        titles.Person.Facts.Biography switch
+        {
+            { } text when !string.IsNullOrWhiteSpace(text) => new NMDrawer()
+                .WithId(BiographyName)
+                .WithTitle(BiographyTitle)
+                .WithBodyText(NoMercy.Rune.Words.Verbatim(text))
+                .WithHasOverlay()
+                .WithPosition(DrawerPosition.Right)
+                .WithSize(DrawerSize.Lg),
+            _ => null,
+        };
 
     /// <summary>The name, biography and best known picture of the person as a TV page draws them.</summary>
     public static NMHero ToBigPicture(this PersonTitles titles)
@@ -39,7 +68,8 @@ public static class PersonHeroView
             .Hero(
                 HeroCard.From(card with { Title = card.Title + mark, Backdrop = known?.Backdrop })
             )
-            .WithIsFixed();
+            .WithIsFixed()
+            .WithPortrait(titles.Person.Facts.Profile ?? string.Empty);
 
         return KitPalette.Of(known?.ColorPalette?.Backdrop) switch
         {

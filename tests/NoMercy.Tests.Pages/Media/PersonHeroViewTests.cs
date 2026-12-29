@@ -14,7 +14,9 @@ using NoMercy.Database.Queries.People;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Drawers;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Texts;
 using NoMercy.Rune;
 using Xunit;
@@ -291,5 +293,39 @@ public class PersonHeroViewTests
 
         Assert.Equal("Example Person †", hero.Title);
         Assert.Equal("Example Person", Titles().ToBigPicture().Title);
+    }
+
+    [Fact]
+    public void TvButtons_OpenThePanelWithTheWholeBiography()
+    {
+        string panel = DrawerActions.IdOf<PersonPageController>("WholeBiography", "biography", "7");
+        NMInfoHero buttons = Assert.IsType<NMInfoHero>(Titles().ToTvButtons(panel));
+        UiAction read = Assert.Single(buttons.Actions!);
+
+        Assert.Equal("/pages/person/7/WholeBiography#biography", panel);
+        Assert.Equal(DrawerActions.OpenKind, read.Action.Kind);
+        Assert.Equal(panel, read.Action.Target);
+
+        NMDrawer drawer = Assert.IsType<NMDrawer>(Titles().ToBiographyPanel());
+
+        Assert.Equal("biography", drawer.Id);
+        Assert.Equal(NoMercy.Rune.Words.Verbatim("Made up."), drawer.BodyText);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void TvButtons_AreNotThereWithoutABiography(string biography)
+    {
+        PersonTitles titles = Titles(biography: biography);
+
+        Assert.Null(titles.ToTvButtons("panel"));
+        Assert.Null(titles.ToBiographyPanel());
+    }
+
+    [Fact]
+    public void BigPicture_ShowsThePortraitOfThePerson()
+    {
+        Assert.Equal("/one.jpg", Titles().ToBigPicture().Portrait);
     }
 }
