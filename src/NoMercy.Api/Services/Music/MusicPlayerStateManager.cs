@@ -25,6 +25,8 @@ public class MusicPlayerStateManager
     // broadcasts for the same user land in the same millisecond.
     private readonly ConcurrentDictionary<Guid, long> _lastSeq = new();
 
+    internal Hubs.CastHandoverTracker HandOvers { get; } = new();
+
     public MusicPlayerState? GetState(Guid userId)
     {
         return _playerStates.TryGetValue(userId, out MusicPlayerState? state) ? state : null;

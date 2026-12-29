@@ -118,7 +118,7 @@ public class VideoPlaybackCommandHandler(
     {
         if (!int.TryParse(data?.ToString() ?? "0", out int seconds))
             return;
-        state.Time = seconds * 1000;
+        state.Time = WithinItem(state, seconds * 1000L);
         await videoPlaybackService.StoreWatchProgression(state, user);
     }
 
@@ -126,7 +126,7 @@ public class VideoPlaybackCommandHandler(
     {
         if (!int.TryParse(data?.ToString() ?? "10", out int seconds))
             return;
-        state.Time += seconds * 1000;
+        state.Time = WithinItem(state, state.Time + seconds * 1000L);
         await videoPlaybackService.StoreWatchProgression(state, user);
     }
 
@@ -134,8 +134,16 @@ public class VideoPlaybackCommandHandler(
     {
         if (!int.TryParse(data?.ToString() ?? "10", out int seconds))
             return;
-        state.Time = Math.Max(0, state.Time - seconds * 1000);
+        state.Time = WithinItem(state, state.Time - seconds * 1000L);
         await videoPlaybackService.StoreWatchProgression(state, user);
+    }
+
+    // An item without a known length is only held at its start.
+    private static int WithinItem(VideoPlayerState state, long positionMs)
+    {
+        int length = state.CurrentItem?.Duration.ToMilliSeconds() ?? 0;
+        long end = length > 0 ? length : int.MaxValue;
+        return (int)Math.Clamp(positionMs, 0, end);
     }
 
     private void HandleNext(VideoPlayerState state)

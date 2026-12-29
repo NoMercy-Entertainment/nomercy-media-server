@@ -11,7 +11,7 @@
 
 namespace NoMercy.Setup.Cast;
 
-/// <summary>What a server-side Cast launch really did, for logging; no caller branches on it.</summary>
+/// <summary>What a server-side Cast launch really did. A failure gives the session back.</summary>
 public enum CastLaunchOutcome
 {
     Launched,

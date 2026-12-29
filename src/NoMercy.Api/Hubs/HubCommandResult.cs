@@ -22,7 +22,15 @@ public sealed record HubCommandResult(
         string? Status = null
 )
 {
+    public const string NoSession = "no_session";
+    public const string NotAllowed = "not_allowed";
+    public const string NotThePlayer = "not_the_player";
+    public const string NotInQueue = "not_in_queue";
+
     public static HubCommandResult Success() => new(true, null, null);
+
+    // Accepted but not applied: released apps keep seeing ok, newer ones read why.
+    public static HubCommandResult Dropped(string status) => new(true, null, null, status);
 
     public static HubCommandResult NoPlaybackMoved() =>
         new(true, null, "The device is selected. No playback was moved.", "no_playback_moved");
@@ -57,6 +65,22 @@ public sealed record HubCommandResult(
         {
             action();
             return Success();
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Hub command failed");
+            return Failed();
+        }
+    }
+
+    public static async Task<HubCommandResult> ReportAsync(
+        Func<Task<HubCommandResult>> action,
+        ILogger logger
+    )
+    {
+        try
+        {
+            return await action();
         }
         catch (Exception exception)
         {

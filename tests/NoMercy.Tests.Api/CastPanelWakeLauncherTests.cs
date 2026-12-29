@@ -59,9 +59,83 @@ public class CastPanelWakeLauncherTests
             chromeCast.Object,
             NullLogger<CastPanelWakeLauncher>.Instance,
             followUpPollIntervalMs: 1,
-            followUpPollAttempts: 2
+            followUpPollAttempts: 2,
+            appStartPollIntervalMs: 1,
+            appStartPollAttempts: 2
         );
         return (launcher, chromeCast);
+    }
+
+    [Fact(
+        DisplayName = "cast-behavior 4: a TV app that starts slowly is not replaced by the web receiver"
+    )]
+    public async Task LaunchIfColdAsync_KeepsTheAppLaunch_WhenTheAppConnectsWithinTheStartWindow()
+    {
+        Mock<IChromeCastService> chromeCast = new();
+        CastPanelWakeLauncher launcher = new(
+            chromeCast.Object,
+            NullLogger<CastPanelWakeLauncher>.Instance,
+            followUpPollIntervalMs: 10,
+            followUpPollAttempts: 2,
+            appStartPollIntervalMs: 50,
+            appStartPollAttempts: 20
+        );
+        LaunchCustomData launchData = new() { AccessToken = "token" };
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        TaskCompletionSource webLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, launchData, false))
+            .Callback(() => webLaunch.TrySetResult())
+            .Returns(Task.CompletedTask);
+        System.Diagnostics.Stopwatch sinceLaunch = System.Diagnostics.Stopwatch.StartNew();
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
+            // Later than the follow-up window, well inside the app start window.
+            isAppOnlineNow: () => sinceLaunch.ElapsedMilliseconds >= 300,
+            targetHasApp: true
+        );
+        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(1_500));
+
+        finished.Should().NotBeSameAs(webLaunch.Task);
+    }
+
+    [Fact(
+        DisplayName = "cast-behavior 4: a TV never seen with the app gets the web receiver after the short wait"
+    )]
+    public async Task LaunchIfColdAsync_FallsBackAfterTheShortWait_WhenTheTvWasNeverSeenWithTheApp()
+    {
+        Mock<IChromeCastService> chromeCast = new();
+        CastPanelWakeLauncher launcher = new(
+            chromeCast.Object,
+            NullLogger<CastPanelWakeLauncher>.Instance,
+            followUpPollIntervalMs: 10,
+            followUpPollAttempts: 2,
+            appStartPollIntervalMs: 1_000,
+            appStartPollAttempts: 30
+        );
+        LaunchCustomData launchData = new() { AccessToken = "token" };
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        TaskCompletionSource webLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, launchData, false))
+            .Callback(() => webLaunch.TrySetResult())
+            .Returns(Task.CompletedTask);
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
+            isAppOnlineNow: () => false,
+            targetHasApp: false
+        );
+        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(5_000));
+
+        finished.Should().BeSameAs(webLaunch.Task);
     }
 
     [Theory]
@@ -366,7 +440,9 @@ public class CastPanelWakeLauncherTests
             chromeCast.Object,
             NullLogger<CastPanelWakeLauncher>.Instance,
             followUpPollIntervalMs: 50,
-            followUpPollAttempts: 4
+            followUpPollAttempts: 4,
+            appStartPollIntervalMs: 50,
+            appStartPollAttempts: 4
         );
         LaunchCustomData launchData = new() { AccessToken = "token" };
         chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
@@ -382,7 +458,8 @@ public class CastPanelWakeLauncherTests
             targetIp: TargetIp,
             useAndroidReceiver: true,
             resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
-            isAppOnlineNow: () => sinceLaunch.ElapsedMilliseconds < 60
+            isAppOnlineNow: () => sinceLaunch.ElapsedMilliseconds < 60,
+            targetHasApp: true
         );
         Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(TestDeadlines.SafetyNet));
 

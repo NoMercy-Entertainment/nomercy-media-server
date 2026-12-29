@@ -239,6 +239,33 @@ public class CastProxyController(
         return forward;
     }
 
+    private void LogRefusal(
+        string tvName,
+        string path,
+        int status,
+        byte[] body,
+        HttpRequestMessage forward,
+        string credential
+    )
+    {
+        CastRefusalReport report = CastRefusalReport.From(
+            body,
+            forward.Headers.Authorization?.ToString()
+        );
+        logger.LogWarning(
+            "[CastProxy] TV '{Name}' refused /{Path} with {Status}: reason={Reason} tvEnv={TvEnv} credential={Credential} expiresInSeconds={SecondsLeft}",
+            [
+                tvName,
+                LoggablePath(path),
+                status,
+                report.Reason,
+                report.TvEnv,
+                credential,
+                report.SecondsLeft,
+            ]
+        );
+    }
+
     // PATCH is not optional: every selection endpoint on the TV's /v1 surface —
     // subtitle, audio, quality, playlist, volume — is a PATCH. Omitting it made
     // the proxy answer 405 before the request ever reached the TV, so picking a
@@ -338,6 +365,16 @@ public class CastProxyController(
                 "[CastProxy] TV {Ip} replied {Status} ({Bytes} bytes)",
                 [host, (int)upstream.StatusCode, body.Length]
             );
+
+            if (upstream.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                LogRefusal(
+                    tv.Name,
+                    path,
+                    (int)upstream.StatusCode,
+                    body,
+                    forward,
+                    credential.ControlToken is null ? "caller bearer" : "control token"
+                );
 
             Response.StatusCode = (int)upstream.StatusCode;
             Response.ContentType =

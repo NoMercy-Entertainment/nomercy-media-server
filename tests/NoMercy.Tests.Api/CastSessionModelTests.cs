@@ -42,7 +42,7 @@ namespace NoMercy.Tests.Api;
 // opened the session. Real hubs over real SignalR clients; devices are clients with their own
 // client_id. A red row is a gap between today's hub and the model (Part 7).
 [Trait("Category", "Integration")]
-public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper output)
+public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper output)
     : IClassFixture<NoMercyApiFactory>,
         IAsyncLifetime
 {
@@ -121,7 +121,7 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
 
     private static string HubName(Kind kind) => kind == Kind.Video ? "videoHub" : "musicHub";
 
-    private async Task<Actor> ConnectAsync(Kind kind, string name)
+    private async Task<Actor> ConnectAsync(Kind kind, string name, string clientType = "web")
     {
         Actor? actor = _actors.FirstOrDefault(a => a.Name == name);
         if (actor is null)
@@ -132,7 +132,7 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
 
         actor.Connection = await HubTestConnection.ConnectAsync(
             factory,
-            $"{HubName(kind)}?client_id={actor.DeviceId}&client_type=web&client_name={actor.Name}"
+            $"{HubName(kind)}?client_id={actor.DeviceId}&client_type={clientType}&client_name={actor.Name}"
         );
         (
             await SettleAsync(
