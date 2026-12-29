@@ -253,4 +253,34 @@ public partial class CastSessionModelTests
         await failure;
         await ShouldBeAtAsync(kind, phone.DeviceId, 60);
     }
+
+    // Only music has a release: the video hub refuses an empty device id.
+    [Fact(DisplayName = "cast-behavior 4: releasing the TV during the wait voids it")]
+    public async Task ChangeDevice_ReleasedByTheTvWhileWaiting_NothingComesBack()
+    {
+        TheLaunchFails();
+        TaskCompletionSource launch = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        factory
+            .ChromeCast.Setup(cast =>
+                cast.LaunchAndroidReceiver(
+                    It.IsAny<string?>(),
+                    It.IsAny<object?>(),
+                    It.IsAny<bool>()
+                )
+            )
+            .Returns(launch.Task);
+        (Actor phone, Actor tv) = await PlayingPhoneAndSeededTvAsync(Kind.Music);
+        Task<JsonElement> failure = NextLaunchFailure(phone);
+        await ChangeDeviceAsync(phone, tv);
+        (await SettleAsync(() => LaunchesAsked() > 0, StepSettleLimit)).Should().BeTrue();
+
+        Actor tvApp = await OpenTvAppAsync(Kind.Music, tv);
+        await InvokeAsync(tvApp, "ChangeDeviceCommand", string.Empty);
+        View(Kind.Music).Active.Should().BeNull("the TV let the session go");
+        await DisconnectAsync(tvApp);
+        launch.SetException(new InvalidOperationException("the TV did not answer"));
+
+        await ShouldHearNothingAsync(failure);
+        View(Kind.Music).Active.Should().BeNull();
+    }
 }

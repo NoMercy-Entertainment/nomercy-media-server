@@ -479,6 +479,8 @@ public partial class MusicHub
             return;
         }
 
+        // A released session has nothing to give back.
+        _musicPlayerStateManager.HandOvers.Void(user.Id);
         _musicPlaybackService.RemoveTimer(user.Id);
         _activeDeviceRegistry.RemoveIfMatches(user.Id, caller.DeviceId);
 

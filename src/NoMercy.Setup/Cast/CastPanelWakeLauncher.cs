@@ -40,8 +40,9 @@ public class CastPanelWakeLauncher(
     // can prove the "never comes online" path without a real 12-second wait.
     int followUpPollIntervalMs = 1_000,
     int followUpPollAttempts = 12,
-    // How long a TV app gets to connect before a failed launch counts or the Web Receiver
-    // takes its place: a cold start took 27 s.
+    // How long a TV app gets to connect before a failed launch counts, or before the Web
+    // Receiver takes the place of an app the TV was seen with: a cold start took 27 s.
+    // A TV never seen with it gets the Web Receiver after the follow-up window above.
     int appStartPollIntervalMs = 1_000,
     int appStartPollAttempts = 30
 )
@@ -241,7 +242,13 @@ public class CastPanelWakeLauncher(
             // No app on the TV: Cast Connect falls back to a Web Receiver without the token.
             // Not awaited, so the caller's wake answer stays fast.
             if (useAndroidReceiver && isAppOnlineNow is not null)
-                _ = FallBackToWebReceiverAsync(targetIp, receiverName, launchData, isAppOnlineNow);
+                _ = FallBackToWebReceiverAsync(
+                    targetIp,
+                    receiverName,
+                    launchData,
+                    isAppOnlineNow,
+                    targetHasApp
+                );
 
             logger.LogInformation(
                 "Cast launch result: launched at {TargetIp} (receiver {Receiver})",
@@ -269,14 +276,19 @@ public class CastPanelWakeLauncher(
         string targetIp,
         string receiverName,
         LaunchCustomData? launchData,
-        Func<bool> isAppOnlineNow
+        Func<bool> isAppOnlineNow,
+        bool targetHasApp
     )
     {
         try
         {
+            // Only a TV seen with our app is worth the long wait.
+            int waitMs = targetHasApp
+                ? appStartPollIntervalMs * appStartPollAttempts
+                : followUpPollIntervalMs * followUpPollAttempts;
             // Judged at the end of the window: an old Web Receiver shares the app's device id
             // and only drops after this launch replaced it, so an early look mistakes it for the app.
-            await Task.Delay(appStartPollIntervalMs * appStartPollAttempts);
+            await Task.Delay(waitMs);
             if (isAppOnlineNow())
                 return;
 
