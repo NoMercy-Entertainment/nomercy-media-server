@@ -50,6 +50,8 @@ public class CastProxyForwardRulesTests : IClassFixture<NoMercyApiFactory>
         public string Info { get; set; } = OldInfo;
         public HttpStatusCode InfoStatus { get; set; } = HttpStatusCode.OK;
         public bool InfoUnreachable { get; set; }
+        public HttpStatusCode ForwardStatus { get; set; } = HttpStatusCode.OK;
+        public string ForwardBody { get; set; } = "{}";
         public ConcurrentQueue<(Uri Uri, string? Authorization)> Forwards { get; } = new();
 
         protected override Task<HttpResponseMessage> SendAsync(
@@ -68,7 +70,7 @@ public class CastProxyForwardRulesTests : IClassFixture<NoMercyApiFactory>
 
             Forwards.Enqueue((request.RequestUri, request.Headers.Authorization?.ToString()));
             return Task.FromResult(
-                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") }
+                new HttpResponseMessage(ForwardStatus) { Content = new StringContent(ForwardBody) }
             );
         }
     }
@@ -213,6 +215,48 @@ public class CastProxyForwardRulesTests : IClassFixture<NoMercyApiFactory>
         tv.Forwards.Select(f => f.Authorization)
             .Should()
             .Equal($"Bearer {UserToken}", $"Bearer {UserToken}");
+    }
+
+    // cast-behavior 47: a TV that refuses must leave its reason in the server log, with no token.
+    [Theory]
+    [InlineData(CapableInfo, "token_expired", "token_expired", "control token")]
+    [InlineData(OldInfo, "claim_rejected", "claim_rejected", "caller bearer")]
+    [InlineData(OldInfo, "header.payload.signature", "not stated", "caller bearer")]
+    public async Task Proxy_TvRefusesTheCredential_LogsTheReasonWithoutAToken(
+        string info,
+        string sentReason,
+        string loggedReason,
+        string credential
+    )
+    {
+        string deviceId = await SeedTvAsync();
+        StubTv tv = new()
+        {
+            Info = info,
+            ForwardStatus = HttpStatusCode.Unauthorized,
+            ForwardBody =
+                $$$"""{"type":"/errors/auth","status":401,"params":{"reason":"{{{sentReason}}}","tvEnv":"-dev"}}""",
+        };
+        CapturingLogger log = new();
+        using WebApplicationFactory<Startup> server = Server(tv, log);
+
+        HttpResponseMessage response = await Caller(server)
+            .GetAsync($"/api/v1/cast/{deviceId}/v1/session");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).Should().Be(tv.ForwardBody);
+        string forwarded = tv.Forwards.Single().Authorization!["Bearer ".Length..];
+        log.Lines.Should()
+            .ContainSingle(line => line.Contains("refused"))
+            .Which.Should()
+            .Contain($"reason={loggedReason}")
+            .And.Contain("tvEnv=-dev")
+            .And.Contain($"credential={credential}")
+            .And.Contain("401");
+        log.Lines.Should()
+            .NotContain(line =>
+                line.Contains(forwarded) || line.Contains("header.payload.signature")
+            );
     }
 
     [Theory]
