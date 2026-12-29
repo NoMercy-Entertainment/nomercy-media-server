@@ -210,7 +210,7 @@ public partial class CastSessionModelTests
                 cases.Add(kind, "", null);
                 cases.Add(kind, "a-command-of-a-newer-app", null);
                 cases.Add(kind, "seek", "not-a-number");
-                cases.Add(kind, "seek", -1);
+                cases.Add(kind, "seek", int.MinValue);
                 cases.Add(kind, "seek", int.MaxValue);
                 cases.Add(kind, "volume", 101);
                 cases.Add(kind, "seek", new string('9', 4096));

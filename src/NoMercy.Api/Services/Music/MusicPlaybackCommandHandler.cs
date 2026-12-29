@@ -108,7 +108,8 @@ public class MusicPlaybackCommandHandler(MusicPlaybackService musicPlaybackServi
             seekSeconds = 0;
         }
 
-        state.SetPosition(seekSeconds * 1000);
+        long end = state.Duration > 0 ? state.Duration : int.MaxValue;
+        state.SetPosition((int)Math.Clamp(seekSeconds * 1000L, 0, end));
         state.CrossfadeSignalSent = false; // User seeked, invalidate any pending crossfade
         MusicJoinRules.AfterSeek(state, MusicPlaybackService.CrossfadeLeewayMs);
     }

@@ -41,13 +41,17 @@ public partial class MusicHub
         if (UserCacheService.GetUser(Context.User.UserId()) is null)
             return Task.FromResult(HubCommandResult.Forbidden("Caller is not available."));
 
-        return HubCommandResult.ExecuteAsync(
+        return HubCommandResult.ReportAsync(
             () => StartPlaybackCoreAsync(type, listId, trackId),
             _logger
         );
     }
 
-    private async Task StartPlaybackCoreAsync(string? type, Guid? listId, Guid? trackId)
+    private async Task<HubCommandResult> StartPlaybackCoreAsync(
+        string? type,
+        Guid? listId,
+        Guid? trackId
+    )
     {
         // Epoch-ms marks (not just deltas) so a live device measurement can line
         // this line up directly against the client's own epoch-stamped tap time —
@@ -57,7 +61,7 @@ public partial class MusicHub
 
         User? user = UserCacheService.GetUser(Context.User.UserId());
         if (user is null)
-            return;
+            return HubCommandResult.Forbidden("Caller is not available.");
 
         // Guard: clients occasionally send null for one of these (e.g. an
         // artist with no tracks → trackId is undefined on the client side
@@ -73,7 +77,7 @@ public partial class MusicHub
                 listId?.ToString() ?? "<null>",
                 trackId?.ToString() ?? "<null>"
             );
-            return;
+            return HubCommandResult.Invalid("Playback ids and type are required.");
         }
 
         SemaphoreSlim userLock = GetUserLock(user.Id);
@@ -119,7 +123,13 @@ public partial class MusicHub
                 playlist.Count
             );
 
-            await HandlePlaybackState(user, type, listId.Value, item, playlist);
+            HubCommandResult result = await HandlePlaybackState(
+                user,
+                type,
+                listId.Value,
+                item,
+                playlist
+            );
 
             // Round-trip proof: entry -> lock -> playlist fetch -> HandlePlaybackState
             // (which awaits MusicPlaybackService.UpdatePlaybackState internally, so
@@ -140,6 +150,7 @@ public partial class MusicHub
                 broadcastMs - entryMs,
                 playlist.Count
             );
+            return result;
         }
         catch (ArgumentException ex)
         {
@@ -198,7 +209,7 @@ public partial class MusicHub
         }
     }
 
-    private async Task HandlePlaybackState(
+    private async Task<HubCommandResult> HandlePlaybackState(
         User user,
         string type,
         Guid listId,
@@ -215,10 +226,9 @@ public partial class MusicHub
             {
                 // No active player state, cannot reorder - log and return
                 _logger.LogInformation("Cannot play track: No active playlist");
-                return;
+                return HubCommandResult.Dropped(HubCommandResult.NoSession);
             }
-            await HandleTrackReorder(user, playerState, item);
-            return;
+            return await HandleTrackReorder(user, playerState, item);
         }
 
         // Normal playlist handling
@@ -227,9 +237,11 @@ public partial class MusicHub
         else if (IsSamePlaylistAndTrack(playerState, type, listId, item.Id))
             await HandleExistingPlaylistState(user, playerState);
         else if (IsSamePlaylist(playerState, type, listId))
-            await HandleTrackReorder(user, playerState, item);
+            return await HandleTrackReorder(user, playerState, item);
         else
             await HandlePlaylistChange(user, playerState, type, listId, item, playlist);
+
+        return HubCommandResult.Success();
     }
 
     private async Task HandleNewPlayerState(
@@ -321,7 +333,11 @@ public partial class MusicHub
         }
     }
 
-    private async Task HandleTrackReorder(User user, MusicPlayerState state, PlaylistTrackDto item)
+    private async Task<HubCommandResult> HandleTrackReorder(
+        User user,
+        MusicPlayerState state,
+        PlaylistTrackDto item
+    )
     {
         // Stop the old timer before modifying state to prevent race conditions
         _musicPlaybackService.RemoveTimer(user.Id);
@@ -341,7 +357,7 @@ public partial class MusicHub
             UpdateActionsDisallows(state);
             _musicPlaybackService.StartPlaybackTimer(user);
             await _musicPlaybackService.UpdatePlaybackState(user, state);
-            return;
+            return HubCommandResult.Success();
         }
 
         // Find the track in the current playlist
@@ -354,12 +370,13 @@ public partial class MusicHub
         else if (!state.GoBackTo(item))
         {
             _logger.LogInformation("Track {Id} not found in current queue", item.Id);
-            return;
+            return HubCommandResult.Dropped(HubCommandResult.NotInQueue);
         }
 
         UpdateActionsDisallows(state);
         _musicPlaybackService.StartPlaybackTimer(user);
         await _musicPlaybackService.UpdatePlaybackState(user, state);
+        return HubCommandResult.Success();
     }
 
     private async Task HandlePlaylistChange(
@@ -506,18 +523,17 @@ public partial class MusicHub
                     out double seconds
                 )
                 || !double.IsFinite(seconds)
-                || seconds < 0
-                || seconds > int.MaxValue / 1000
+                || Math.Abs(seconds) > int.MaxValue / 1000
             )
                 return Task.FromResult(HubCommandResult.Invalid("Seek position is out of range."));
 
             data = seconds.ToString(CultureInfo.InvariantCulture);
         }
 
-        return HubCommandResult.ExecuteAsync(() => PlaybackCoreAsync(command, data), _logger);
+        return HubCommandResult.ReportAsync(() => PlaybackCoreAsync(command, data), _logger);
     }
 
-    private async Task PlaybackCoreAsync(string? command, object? data = null)
+    private async Task<HubCommandResult> PlaybackCoreAsync(string? command, object? data = null)
     {
         // See the matching epoch-ms marks in StartPlaybackCommand and
         // MusicPlaybackService.DebouncedUpdatePlaybackState — same convention,
@@ -527,7 +543,7 @@ public partial class MusicHub
 
         User? user = UserCacheService.GetUser(Context.User.UserId());
         if (user is null)
-            return;
+            return HubCommandResult.Forbidden("Caller is not available.");
 
         if (string.IsNullOrEmpty(command))
         {
@@ -535,7 +551,7 @@ public partial class MusicHub
                 "{Name}: [MusicHub.PlaybackCommand] ignored — command was null/empty",
                 user.Name
             );
-            return;
+            return HubCommandResult.Invalid("Playback command is required.");
         }
 
         SemaphoreSlim userLock = GetUserLock(user.Id);
@@ -546,9 +562,10 @@ public partial class MusicHub
             if (!_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? state))
             {
                 await _musicPlaybackService.UpdatePlaybackState(user, null);
-                return;
+                return HubCommandResult.Dropped(HubCommandResult.NoSession);
             }
 
+            bool notAllowed = IsDisallowed(command, state);
             _commandHandler.HandleCommand(user, command, data, state);
 
             if (state.DeviceId == null)
@@ -601,12 +618,21 @@ public partial class MusicHub
                 state.Playlist.Count,
                 state.Backlog.Count
             );
+
+            return notAllowed
+                ? HubCommandResult.Dropped(HubCommandResult.NotAllowed)
+                : HubCommandResult.Success();
         }
         finally
         {
             userLock.Release();
         }
     }
+
+    private static bool IsDisallowed(string command, MusicPlayerState state) =>
+        command.Equals("next", StringComparison.OrdinalIgnoreCase) && state.Actions.Disallows.Next
+        || command.Equals("previous", StringComparison.OrdinalIgnoreCase)
+            && state.Actions.Disallows.Previous;
 
     // Untagged: the server has no track id to compare a report against, so it
     // cannot reject a report that has gone stale across a track change — it can
@@ -618,7 +644,7 @@ public partial class MusicHub
         if (time is null or < 0 || time > int.MaxValue / 1000)
             return Task.FromResult(HubCommandResult.Invalid("Time is out of range."));
         return HubCommandResult.ExecuteAsync(
-            () => ReportPositionCoreAsync(time.Value * 1000, null),
+            () => ReportPositionCoreAsync(time.Value * 1000),
             _logger
         );
     }
@@ -627,12 +653,9 @@ public partial class MusicHub
     public Task<HubCommandResult> ReportPositionCommand(int? positionMs) =>
         positionMs is null or < 0
             ? Task.FromResult(HubCommandResult.Invalid("Position must be non-negative."))
-            : HubCommandResult.ExecuteAsync(
-                () => ReportPositionCoreAsync(positionMs, null),
-                _logger
-            );
+            : HubCommandResult.ExecuteAsync(() => ReportPositionCoreAsync(positionMs), _logger);
 
-    private async Task ReportPositionCoreAsync(int? positionMs, long? capturedAtMs)
+    private async Task ReportPositionCoreAsync(int? positionMs)
     {
         User? user = UserCacheService.GetUser(Context.User.UserId());
         if (user is null)
@@ -677,7 +700,7 @@ public partial class MusicHub
                 if (DateTime.UtcNow < playerState.IgnoreCurrentTimeUntil)
                     return;
 
-                playerState.SetPosition(positionMs.Value, capturedAtMs ?? 0);
+                playerState.SetPosition(positionMs.Value);
 
                 await _musicPlaybackService.UpdatePlaybackState(user, playerState);
             }
@@ -685,25 +708,13 @@ public partial class MusicHub
     }
 
     /// <summary>
-    /// <see cref="ReportPositionCommand"/> plus the server-clock instant the reporting device
-    /// actually read that position.
-    ///
-    /// Without it the position is stamped when the report lands, so the stored position is
-    /// already older than it claims by however long the report took to arrive. Every passive
-    /// device anchors its interpolation to that instant, so all of them run that far behind
-    /// the device making the sound — which is what put lyrics out of step.
-    ///
-    /// A separate method rather than an extra argument on the existing one: a hub method's
-    /// arity is part of its contract, and clients that still call the old one must keep
-    /// working exactly as they did.
+    /// Kept for the clients that send a capture time. The position is stamped with the
+    /// server's clock on arrival: a sender's clock can be minutes off.
     /// </summary>
     public Task<HubCommandResult> ReportPositionAtCommand(int? positionMs, long? capturedAtMs) =>
         positionMs is null or < 0 || capturedAtMs is < 0
             ? Task.FromResult(HubCommandResult.Invalid("Position or capture time is out of range."))
-            : HubCommandResult.ExecuteAsync(
-                () => ReportPositionCoreAsync(positionMs, capturedAtMs),
-                _logger
-            );
+            : HubCommandResult.ExecuteAsync(() => ReportPositionCoreAsync(positionMs), _logger);
 
     /// <summary>
     /// Item-tagged twin of <see cref="CurrentTimeCommand"/> — seconds instead of

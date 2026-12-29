@@ -307,25 +307,36 @@ public partial class MusicHub
             string? callerBearer = CallerBearer.From(Context);
 
             _ = Task.Run(() =>
-                _castPanelWakeLauncher.LaunchIfColdAsync(
-                    targetIsLive,
-                    targetIp,
-                    apkOnline,
-                    () =>
-                        _castTokenService.MintAsync(
-                            callerBearer: callerBearer,
-                            userId: user.Id,
-                            serverId: serverIdString,
-                            serverUrl: serverUrl,
-                            deviceId: targetUlid,
-                            intent: intent,
-                            clientLocale: locale,
-                            deviceFingerprint: targetTv.DeviceId,
-                            deviceName: targetTv.CustomName ?? targetTv.Name
-                        ),
-                    isTargetOnlineNow: () => _busRegistry.IsOnline(targetUlid)
+                    _castPanelWakeLauncher.LaunchIfColdAsync(
+                        targetIsLive,
+                        targetIp,
+                        apkOnline,
+                        () =>
+                            _castTokenService.MintAsync(
+                                callerBearer: callerBearer,
+                                userId: user.Id,
+                                serverId: serverIdString,
+                                serverUrl: serverUrl,
+                                deviceId: targetUlid,
+                                intent: intent,
+                                clientLocale: locale,
+                                deviceFingerprint: targetTv.DeviceId,
+                                deviceName: targetTv.CustomName ?? targetTv.Name
+                            ),
+                        isTargetOnlineNow: () => _busRegistry.IsOnline(targetUlid)
+                    )
                 )
-            );
+                .ContinueWith(
+                    task =>
+                        CastLaunchNotice.SendAsync(
+                            _clientMessenger,
+                            "musicHub",
+                            user.Id,
+                            deviceId,
+                            task.IsCompletedSuccessfully ? task.Result : CastLaunchOutcome.Failed
+                        ),
+                    TaskScheduler.Default
+                );
         }
 
         Device? targetDevice = connectedDevices.FirstOrDefault(d =>

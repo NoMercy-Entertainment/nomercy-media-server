@@ -203,19 +203,10 @@ public class MusicPlayerState
     /// position report must go through this rather than assigning
     /// <see cref="Time"/> directly.
     /// </summary>
-    /// <param name="capturedAtMs">
-    /// Server-clock instant the reporting device actually read this position, when it knows
-    /// it. Stamping on arrival instead makes the stored position older than it claims by
-    /// however long the report took to get here, and every passive device inherits that lag
-    /// because it anchors its own interpolation to this instant. Zero or a value in the
-    /// future falls back to now, so a client that does not send one behaves as before.
-    /// </param>
-    public void SetPosition(int positionMs, long capturedAtMs = 0)
+    public void SetPosition(int positionMs)
     {
-        long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-
         Time = positionMs;
-        PositionCapturedAtMs = capturedAtMs > 0 && capturedAtMs <= nowMs ? capturedAtMs : nowMs;
+        PositionCapturedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     }
 
     // The broadcast carries only a window of the queue, not the whole thing.
