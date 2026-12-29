@@ -72,7 +72,7 @@ public static class MusicListActions
             screen switch
             {
                 Screen.Phone or Screen.Tablet => null,
-                Screen.Tv => Back(),
+                Screen.Tv => PageActions.Back().WithIcon("chevronLeft"),
                 _ => TitleActions.Share(list.Link),
             },
             list.IsRecord switch
@@ -81,20 +81,6 @@ public static class MusicListActions
                 false => null,
             },
         ];
-
-    /// <summary>The kind of the action that closes the page; a client that does not know it hides the button.</summary>
-    public const string LeaveKind = "page.leave";
-    public const string BackTitle = "common.back";
-
-    [Words(BackTitle)]
-    private static UiAction Back() =>
-        new UiAction
-        {
-            Id = "back",
-            Action = new() { Kind = LeaveKind, Target = string.Empty },
-        }
-            .WithTitle(BackTitle)
-            .WithIcon("chevronLeft");
 
     /// <summary>The heart of a list or a track; in the app a filled one is named after what a press does.</summary>
     [Words(FavoriteTitle, UnfavoriteTitle)]

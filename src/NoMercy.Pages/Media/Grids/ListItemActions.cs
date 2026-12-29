@@ -21,6 +21,9 @@ public static class ListItemActions
     /// <summary>The kind of the action that takes a title off a list, with the time to undo it; its target is the item's route.</summary>
     public const string RemoveKind = "media.list.remove";
 
+    /// <summary>The open triangle today's app has in a list, where the web has the filled one.</summary>
+    public const string PlayOutline = "playOutline";
+
     public const string PlayId = "play";
     public const string UpId = "up";
     public const string DownId = "down";
@@ -45,17 +48,21 @@ public static class ListItemActions
         ];
 
     /// <summary>Opens the player on the title; a title without a file keeps the button, disabled.</summary>
-    public static UiAction Play(ListItemRow item)
+    public static UiAction Play(ListItemRow item, Screen screen)
     {
         UiAction play = UiActions
             .Navigate(PlayId, new Uri(WatchLinkOf(item), UriKind.Relative))
-            .WithIcon("play")
             .Primary();
+        UiAction drawn = screen switch
+        {
+            Screen.Desktop => play.WithIcon("play"),
+            _ => play.WithIcon(PlayOutline),
+        };
 
         return item.Card.HaveItems switch
         {
-            > 0 => play.WithTitle(PlayTitle, ValuesOf(item)),
-            _ => play.WithTitle(NotPlayableTitle).Disabled(),
+            > 0 => drawn.WithTitle(PlayTitle, ValuesOf(item)),
+            _ => drawn.WithTitle(NotPlayableTitle).Disabled(),
         };
     }
 

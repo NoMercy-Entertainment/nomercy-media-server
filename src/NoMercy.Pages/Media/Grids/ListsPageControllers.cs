@@ -79,9 +79,16 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
                 [EmptyWith(EmptyTitle, ListTvView.FirstListMessage, "list")]
             ),
             (true, { } held) => ListTvView.Started(held, (await Whole(Rows())).Select(Card)),
-            _ => lists,
+            _ => ClientInfo.Device.Screen switch
+            {
+                Screen.Phone => lists?.WithProperties(PhoneRoom),
+                _ => lists,
+            },
         };
     }
+
+    // This page has no bar of letters at its edge, and its title keeps a gap over the cards (mobile/MyListsScreen.kt).
+    private static readonly GridProperties PhoneRoom = new() { PaddingTop = 28, PaddingEnd = 16 };
 
     // On a TV the words stand in the grid, beside the tile.
     [Slot]
@@ -159,14 +166,27 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [NotFoundWhenEmpty]
     [UpdateOn<VideoList>]
-    [Words(ListActions.EditTitle, ListActions.DeleteTitle, ListActions.DeleteConfirm)]
+    [Words(
+        PageActions.BackTitle,
+        ListActions.EditTitle,
+        ListActions.DeleteTitle,
+        ListActions.DeleteConfirm
+    )]
     public async Task<NMPageTitle?> Title(string id) =>
         await ListOf(id) switch
         {
             null => null,
             { } list => new NMPageTitle()
                 .WithTitle(NoMercy.Rune.Words.Verbatim(list.Name))
-                .WithActions(ListActions.Edit(list), ListActions.Delete(list.Id)),
+                .WithActions([.. WayBack(), ListActions.Edit(list), ListActions.Delete(list.Id)]),
+        };
+
+    // Today's app has a round arrow before the name; the web goes back with its own.
+    private IEnumerable<UiAction> WayBack() =>
+        ClientInfo.Device.Screen switch
+        {
+            Screen.Phone or Screen.Tablet => [PageActions.Back().WithIcon("arrowLeft")],
+            _ => [],
         };
 
     [Slot]

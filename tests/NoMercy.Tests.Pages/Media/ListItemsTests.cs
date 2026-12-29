@@ -125,34 +125,24 @@ public class ListItemsTests
 
         Assert.Equal(["movie", "tv", "episode", "specials"], cards.Select(card => card.Kind));
         Assert.Equal(
-            [
-                "/movie/1001",
-                "/tv/2001",
-                "/tv/2001",
-                $"/specials/{SpecialId}",
-            ],
+            ["/movie/1001", "/tv/2001", "/tv/2001", $"/specials/{SpecialId}"],
             cards.Select(card => card.Link)
         );
     }
 
     [Theory]
-    [InlineData(Screen.Desktop)]
-    [InlineData(Screen.Phone)]
-    public async Task Rows_ShowEveryTitleInItsOrder_WithPlayAndTheOrderButtons(Screen screen)
+    [InlineData(Screen.Desktop, "movieClap,monitor,playCircle,sparkles")]
+    [InlineData(Screen.Phone, "playCircle,mediaPlayer,playOutline,check")]
+    public async Task Rows_ShowEveryTitleInItsOrder_WithPlayAndTheOrderButtons(
+        Screen screen,
+        string icons
+    )
     {
         List<NMTitleRow> rows = await Rows(screen);
 
+        Assert.Equal(icons, string.Join(',', rows.Select(row => row.Icon)));
         Assert.Equal(
-            ["movieClap", "monitor", "playCircle", "sparkles"],
-            rows.Select(row => row.Icon)
-        );
-        Assert.Equal(
-            [
-                "/movie/1001",
-                "/tv/2001",
-                "/tv/2001",
-                $"/specials/{SpecialId}",
-            ],
+            ["/movie/1001", "/tv/2001", "/tv/2001", $"/specials/{SpecialId}"],
             rows.Select(row => row.Link)
         );
         Assert.All(rows, row =>
@@ -190,10 +180,29 @@ public class ListItemsTests
             film with
             {
                 Card = film.Card with { HaveItems = held },
-            }
+            },
+            Screen.Desktop
         );
 
         Assert.Equal((title, isDisabled), (play.Title?.Key, play.IsDisabled ?? false));
+    }
+
+    [Theory]
+    [InlineData(Screen.Desktop, "movieClap", "play", "edit-list,delete-list")]
+    [InlineData(Screen.Phone, "playCircle", "playOutline", "back,edit-list,delete-list")]
+    [InlineData(Screen.Tablet, "playCircle", "playOutline", "back,edit-list,delete-list")]
+    public async Task Page_HasTheIconsAndTheWayBackOfItsScreen(
+        Screen screen,
+        string kind,
+        string play,
+        string head
+    )
+    {
+        NMTitleRow film = (await Rows(screen))[0];
+        NMPageTitle? title = await Page(screen: screen).Title(ListId.ToString());
+
+        Assert.Equal((kind, play), (film.Icon, film.Actions?[0].Icon));
+        Assert.Equal(head, string.Join(',', title?.Actions?.Select(action => action.Id) ?? []));
     }
 
     [Fact]
