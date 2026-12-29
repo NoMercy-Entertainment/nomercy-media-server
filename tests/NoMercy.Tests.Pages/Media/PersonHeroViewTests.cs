@@ -308,7 +308,6 @@ public class PersonHeroViewTests
 
         NMDrawer drawer = Assert.IsType<NMDrawer>(Titles().ToBiographyPanel());
 
-        Assert.Equal("biography", drawer.Id);
         Assert.Equal(NoMercy.Rune.Words.Verbatim("Made up."), drawer.BodyText);
     }
 

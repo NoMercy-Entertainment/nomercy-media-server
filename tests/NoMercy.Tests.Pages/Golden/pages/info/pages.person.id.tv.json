@@ -26,8 +26,45 @@
             "isFixed": true,
             "logo": "",
             "overview": "Made up.",
+            "portrait": "/dee.jpg",
             "title": "Dee Placeholder",
             "id": "/pages/person/7101/BigPicture#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "Buttons"
+      ],
+      "link": "/pages/person/7101/Buttons",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHero",
+          "props": {
+            "info": [],
+            "id": "/pages/person/7101/Buttons#NMInfoHero",
+            "actions": [
+              {
+                "id": "open-drawer",
+                "title": {
+                  "key": "library.base.read_more"
+                },
+                "icon": "bookOpen",
+                "action": {
+                  "kind": "openDrawer",
+                  "target": "/pages/person/7101/WholeBiography#biography"
+                }
+              }
+            ]
           }
         }
       ]
@@ -287,6 +324,35 @@
         }
       ],
       "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7101",
+        "WholeBiography"
+      ],
+      "link": "/pages/person/7101/WholeBiography",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDrawer",
+          "props": {
+            "bodyText": "Made up.",
+            "hasOverlay": true,
+            "position": "right",
+            "size": "lg",
+            "title": {
+              "key": "library.base.biography"
+            },
+            "id": "/pages/person/7101/WholeBiography#biography"
+          }
+        }
+      ]
     }
   ]
 }
