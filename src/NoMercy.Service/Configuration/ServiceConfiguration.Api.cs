@@ -16,6 +16,7 @@ using NoMercy.Api.Constraints;
 using NoMercy.Api.Filters;
 using NoMercy.Api.Hubs.Filters;
 using NoMercy.Api.Middleware;
+using NoMercy.Api.Services.Subtitles;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.Service.Configuration.Swagger;
@@ -66,6 +67,7 @@ public static partial class ServiceConfiguration
         );
         services.AddScoped<SessionRequestHttpLogFilter>();
         services.AddSingleton<PlaybackFileCache>();
+        services.AddSingleton(_ => new SubtitleIndexStore(AppFiles.SubtitleIndexPath, new()));
 
         services
             .AddSignalR(o =>

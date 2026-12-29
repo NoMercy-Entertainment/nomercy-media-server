@@ -24,7 +24,7 @@ internal static class ProblemResponse
         string type,
         string title,
         string detail,
-        string authError
+        string? authError = null
     )
     {
         context.Response.StatusCode = statusCode;
@@ -40,6 +40,10 @@ internal static class ProblemResponse
             authError,
         };
 
-        await context.Response.WriteAsync(JsonConvert.SerializeObject(body), Encoding.UTF8);
+        JsonSerializerSettings settings = new() { NullValueHandling = NullValueHandling.Ignore };
+        await context.Response.WriteAsync(
+            JsonConvert.SerializeObject(body, settings),
+            Encoding.UTF8
+        );
     }
 }
