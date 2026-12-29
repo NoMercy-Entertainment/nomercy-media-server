@@ -24,7 +24,7 @@ namespace NoMercy.Tests.Encoder.LiveTranscode.Offers;
 
 public class OfferBuilderTests
 {
-    private const string FileId = "01JGFILE000000000000000001";
+    internal const string FileId = "01JGFILE000000000000000001";
     private const string OtherFileId = "01JGFILE000000000000000002";
     private const long Megabyte = 1_000_000;
 
@@ -39,7 +39,7 @@ public class OfferBuilderTests
         }
     );
 
-    private static readonly VideoFacts Hdr10Facts = new()
+    internal static readonly VideoFacts Hdr10Facts = new()
     {
         Codec = "H265",
         Profile = "Main 10",
@@ -66,7 +66,7 @@ public class OfferBuilderTests
         );
     }
 
-    private static PlaybackOffer? Build(OfferSource main, params OfferSource[] others)
+    internal static PlaybackOffer? Build(OfferSource main, params OfferSource[] others)
     {
         PlaybackOffer? offer = MakeBuilder(Measured).Build(main, others);
         if (offer is not null)
@@ -78,7 +78,7 @@ public class OfferBuilderTests
     }
 
     // An encoded film: one picture folder and two sound folders beside the master.
-    private static OfferSource MakeEncodedFilm(VideoFacts facts) =>
+    internal static OfferSource MakeEncodedFilm(VideoFacts facts) =>
         new()
         {
             FileId = FileId,
@@ -120,7 +120,7 @@ public class OfferBuilderTests
             Facts = new() { Codec = codec, Channels = channels },
         };
 
-    private static OfferSource MakeSingleFile(
+    internal static OfferSource MakeSingleFile(
         string fileId,
         VideoFacts? facts,
         double durationSeconds,
@@ -175,7 +175,15 @@ public class OfferBuilderTests
               "targets": [
                 {{MakeTarget("H264", "1080p", 1920, 804, 8000)}},
                 {{MakeTarget("H264", "720p", 1280, 536, 4000)}},
-                {{MakeTarget("H265", "720p", 1280, 536, 4000)}}
+                {{MakeTarget("H265", "720p", 1280, 536, 4000)}},
+                {{MakeAacTarget("H264", "1080p", 1920, 804, 8000)}},
+                {{MakeAacTarget("H264", "720p", 1280, 536, 4000)}},
+                {{MakeAacTarget("H265", "720p", 1280, 536, 4000)}},
+                {"id": "t:copy:H265:3840x1608:hdr10", "container": "hls_fmp4", "bitrate_kbps": 20384,
+                 "video_action": "copy", "sound_action": "encode",
+                 "video": {"codec": "H265", "codec_tag": "hvc1.2.4.L150.90", "profile": "Main 10", "width": 3840, "height": 1608,
+                           "frame_rate": 23.976, "bitrate_kbps": 20000, "bit_depth": 10, "range": "hdr10"},
+                 "sound": [{{MadeSound}}]}
               ]
             }
             """;
@@ -194,6 +202,27 @@ public class OfferBuilderTests
                        "bitrate_kbps": {{kbps}}, "bit_depth": 8, "range": "sdr"},
              "sound": [{"codec": "Eac3", "channels": 6, "bitrate_kbps": 640, "language": "eng"},
                        {"codec": "Aac", "channels": 2, "bitrate_kbps": 128, "language": "jpn"}]}
+            """;
+
+    private const string MadeSound = """
+        {"codec": "Aac", "version": "lc", "channels": 6, "bitrate_kbps": 384, "language": "eng"},
+        {"codec": "Aac", "version": "lc", "channels": 2, "bitrate_kbps": 128, "language": "jpn"}
+        """;
+
+    private static string MakeAacTarget(
+        string codec,
+        string tier,
+        int width,
+        int height,
+        int kbps
+    ) =>
+        $$"""
+            {"id": "t:{{codec}}:{{tier}}:aac", "container": "hls_ts", "bitrate_kbps": {{kbps
+                + 384}},
+             "video_action": "encode", "sound_action": "encode",
+             "video": {"codec": "{{codec}}", "width": {{width}}, "height": {{height}}, "frame_rate": 23.976,
+                       "bitrate_kbps": {{kbps}}, "bit_depth": 8, "range": "sdr"},
+             "sound": [{{MadeSound}}]}
             """;
 
     [Fact]
@@ -226,7 +255,7 @@ public class OfferBuilderTests
         );
 
         offer?.Versions.Should().ContainSingle().Which.BitrateKbps.Should().Be(9500);
-        offer!.Targets.Should().HaveCount(3);
+        offer!.Targets.Where(target => target.VideoAction == "encode").Should().HaveCount(3);
         offer.Targets[0].SoundAction.Should().Be("encode");
         offer.Targets[0].BitrateKbps.Should().Be(8384);
         offer
@@ -261,7 +290,12 @@ public class OfferBuilderTests
 
         PlaybackOffer? offer = MakeBuilder(slow).Build(MakeEncodedFilm(Hdr10Facts), []);
 
-        OfferTarget target = offer!.Targets.Should().ContainSingle().Subject;
+        // Beside it may stand the same picture with made sound, or the picture copied.
+        OfferTarget target = offer!
+            .Targets.Where(made => made.VideoAction == "encode" && !made.Id.EndsWith(":aac"))
+            .Should()
+            .ContainSingle()
+            .Subject;
         target.Id.Should().Be("t:H264:480p");
         JObject.FromObject(target).Value<bool?>("slow").Should().BeTrue();
         offer.NoTargetsReason.Should().BeNull();

@@ -27,15 +27,17 @@ public sealed class OfferBuilder(OfferTargetBuilder targetBuilder)
     public PlaybackOffer? Build(OfferSource main, IReadOnlyList<OfferSource> others)
     {
         List<OfferVersion> versions = OfferVersionReader.Read(main);
-        OfferVersion? picture = versions
-            .Where(version => version.Video is not null)
-            .MaxBy(version => Convert.ToInt64(version.Video?.Width) * version.Video?.Height);
+        // A cover picture inside a music file is no video to make.
+        OfferVersion? picture = main.IsMusic
+            ? null
+            : versions
+                .Where(version => version.Video is not null)
+                .MaxBy(version => Convert.ToInt64(version.Video?.Width) * version.Video?.Height);
         if (versions.Count == 0 || (picture is not null && !targetBuilder.CanTell))
             return null;
 
-        List<OfferTarget> targets = picture is null
-            ? []
-            : targetBuilder.Build(picture, main.HasSoundPlaylists);
+        // Before the other files join: only a picture of the main file can be copied.
+        List<OfferTarget> targets = MakeTargets(main, picture, versions);
         List<OfferFile> files = [];
         foreach (OfferSource other in others)
         {
@@ -60,6 +62,19 @@ public sealed class OfferBuilder(OfferTargetBuilder targetBuilder)
                 picture is not null && targets.Count == 0 ? HandshakeCodes.ServerCannotMake : null,
         };
     }
+
+    private List<OfferTarget> MakeTargets(
+        OfferSource main,
+        OfferVersion? picture,
+        List<OfferVersion> versions
+    ) =>
+        picture is null
+            ? []
+            :
+            [
+                .. targetBuilder.Build(picture, main.HasSoundPlaylists),
+                .. OfferSoundTargets.CopyPictures(versions),
+            ];
 
     private static OfferFile? ToSameLengthFile(OfferSource main, OfferSource other)
     {

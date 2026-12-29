@@ -83,22 +83,29 @@ public sealed class OfferTargetBuilder(
         bool fragmentsHoldSound = picture.Sound.TrueForAll(track =>
             LivePieceFormat.FitsInFragments(track.Codec)
         );
-        return
+        bool KeepsSound(PictureKind kind) =>
+            usesOwnSound && (kind.Container == OfferTarget.TransportStream || fragmentsHoldSound);
+
+        List<(PictureKind Kind, LiveQuality Quality)> found = FindQualities(source);
+        List<OfferTarget> targets =
         [
-            .. FindQualities(source)
-                .Select(found =>
-                    MakeTarget(
-                        picture,
-                        found.Kind,
-                        found.Quality,
-                        keepsSound: usesOwnSound
-                            && (
-                                found.Kind.Container == OfferTarget.TransportStream
-                                || fragmentsHoldSound
-                            )
-                    )
-                ),
+            .. found.Select(one =>
+                MakeTarget(picture, one.Kind, one.Quality, keepsSound: KeepsSound(one.Kind))
+            ),
         ];
+        // A device that refuses the sound of the file needs the same picture with made sound.
+        if (OfferSoundTargets.IsRefusable(picture.Sound))
+            targets.AddRange(
+                found
+                    .Where(one => KeepsSound(one.Kind))
+                    .Select(one =>
+                        MakeTarget(picture, one.Kind, one.Quality, keepsSound: false) with
+                        {
+                            Id = $"{one.Kind.IdOf(one.Quality)}:aac",
+                        }
+                    )
+            );
+        return targets;
     }
 
     private static OfferTarget MakeTarget(
@@ -238,7 +245,7 @@ public sealed class OfferTargetBuilder(
     private static int ToEven(double pixels) =>
         2 * Convert.ToInt32(Math.Round(pixels / 2, MidpointRounding.AwayFromZero));
 
-    private static OfferSound EncodeSound(OfferSound source)
+    internal static OfferSound EncodeSound(OfferSound source)
     {
         int? channels = source.Channels is { } count
             ? Math.Min(count, OfferTarget.MaxMadeChannels)
@@ -254,7 +261,7 @@ public sealed class OfferTargetBuilder(
         };
     }
 
-    private static int? LargestKbps(List<OfferSound> sound) =>
+    internal static int? LargestKbps(List<OfferSound> sound) =>
         sound.Exists(track => track.BitrateKbps is null)
             ? null
             : sound.Max(track => track.BitrateKbps);

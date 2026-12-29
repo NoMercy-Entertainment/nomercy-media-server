@@ -224,10 +224,37 @@ internal static class LiveFfmpegArgumentBuilder
             );
     }
 
+    // A master playlist holds several pictures; a copy takes the one that the target names.
+    private static int PictureStreamOf(LiveRunInput input)
+    {
+        if (
+            input.Target is not { VideoAction: OfferTarget.Copy } target
+            || input.SourceInfo is not { } source
+        )
+            return 0;
+
+        string codec = target.Quality.Codec switch
+        {
+            VideoCodecType.H265 => "hevc",
+            VideoCodecType.Av1 => "av1",
+            _ => "h264",
+        };
+        bool? isHdr = target.Video?.Range is { } range ? range != OfferTarget.StandardRange : null;
+        int found = source
+            .VideoStreams.ToList()
+            .FindIndex(stream =>
+                stream.Width == target.Quality.Width
+                && stream.Height == target.Quality.Height
+                && stream.Codec.Equals(codec, StringComparison.OrdinalIgnoreCase)
+                && (isHdr is null || isHdr == stream.ColorTransfer is "smpte2084" or "arib-std-b67")
+            );
+        return Math.Max(found, 0);
+    }
+
     private static void AppendVideo(List<string> args, LiveRunInput input, PlaybackAction action)
     {
         args.Add("-map");
-        args.Add("0:v:0");
+        args.Add($"0:v:{PictureStreamOf(input)}");
 
         // Apple players take HEVC in fMP4 only under this name.
         OfferTarget? fragmentedHevc =

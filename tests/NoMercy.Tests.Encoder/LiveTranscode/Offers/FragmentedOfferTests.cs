@@ -180,8 +180,10 @@ public class FragmentedOfferTests
         );
 
         targets[0].SoundAction.Should().Be("copy");
-        targets[^1].SoundAction.Should().Be(expectedAction);
-        targets[^1]
+        // The made-AAC sibling of a refusable sound has its own id; the target beside it is the named one.
+        OfferTarget lightest = targets.Last(target => !target.Id.EndsWith(":aac"));
+        lightest.SoundAction.Should().Be(expectedAction);
+        lightest
             .Sound.Select(sound => sound.Codec)
             .Should()
             .Equal(expectedAction == "copy" ? soundCodecs : ["Aac", "Aac"]);
