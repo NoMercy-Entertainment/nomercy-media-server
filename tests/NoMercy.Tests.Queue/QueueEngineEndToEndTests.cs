@@ -229,10 +229,12 @@ public class QueueEngineEndToEndTests : IDisposable
         // QueueJobs assertion below racing it. Waiting for both is still a
         // real wait: if the row is never removed the deadline expires and the
         // assertion fails, which is what it is there for.
+        // The worker is still using its own context, and one context takes one reader at a time.
+        await using QueueContext watching = TestQueueContextFactory.SecondContextOn(_context);
         DateTime deadline = DateTime.UtcNow.Add(Budget(attempts: 3));
         while (DateTime.UtcNow < deadline)
         {
-            if (_context.FailedJobs.Count() > 0 && _context.QueueJobs.Count() == 0)
+            if (watching.FailedJobs.Count() > 0 && watching.QueueJobs.Count() == 0)
                 break;
             await Task.Delay(50, CancellationToken.None);
         }

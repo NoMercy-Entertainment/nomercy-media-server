@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using NoMercy.Database;
 using NoMercy.Queue.MediaServer;
 using NoMercyQueue.Core.Interfaces;
@@ -43,6 +44,10 @@ public static class TestQueueContextFactory
         context.Database.EnsureCreated();
         return context;
     }
+
+    /// <summary>Another context on the same data, for a test that reads while a worker writes.</summary>
+    public static QueueContext SecondContextOn(QueueContext first) =>
+        new TestQueueContext((DbContextOptions<QueueContext>)first.GetService<IDbContextOptions>());
 
     public static (QueueContext context, IQueueContext adapter) CreateInMemoryContextWithAdapter(
         string databaseName = "TestDatabase"
