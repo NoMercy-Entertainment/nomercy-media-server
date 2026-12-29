@@ -24,8 +24,8 @@ public partial class VideoHub
     {
         VideoPlayerState? state = _videoPlayerStateManager.GetState(userId);
         return state is null
-            ? new(HadSession: false, DeviceId: null, TimeMs: 0, Playing: false)
-            : new(HadSession: true, state.DeviceId, state.Time, state.PlayState);
+            ? new(HadSession: false, DeviceId: null)
+            : new(HadSession: true, state.DeviceId);
     }
 
     // Runs after the hub answered: it may only use injected services, never Context.
@@ -34,36 +34,50 @@ public partial class VideoHub
         User user,
         Device targetTv,
         string deviceId,
-        CastHandoverOrigin origin
+        CastHandover handover
     )
     {
+        CastHandoverTracker handOvers = _videoPlayerStateManager.HandOvers;
         try
         {
             CastLaunchOutcome outcome = await launch;
             LogVideoCastLaunch(deviceId, UserLogText.Of(user), outcome);
 
+            // A skipped launch behind an unconfirmed one proves nothing about the TV.
+            bool mayHaveFailed =
+                CastLaunchNotice.IsFailure(outcome)
+                || (handover.FollowsUnconfirmed && outcome == CastLaunchOutcome.SkippedRecent);
+
             // A TV whose app shows up took the hand-off, whatever the launch said.
-            if (
-                !CastLaunchNotice.IsFailure(outcome)
+            bool stands =
+                !mayHaveFailed
                 || await _castPanelWakeLauncher.WaitForAppStartAsync(() =>
-                    _busRegistry.IsAppConnected(targetTv)
-                )
-            )
+                    !handOvers.IsNewest(user.Id, handover)
+                    || _busRegistry.IsAppConnectedFor(targetTv, user.Id)
+                );
+            if (stands || !handOvers.IsNewest(user.Id, handover))
                 return;
 
-            await ReturnVideoSessionAsync(user, deviceId, origin);
+            await ReturnVideoSessionAsync(user, deviceId, handover.Origin);
 
             await CastLaunchNotice.SendAsync(
                 _clientMessenger,
                 "videoHub",
                 user.Id,
                 deviceId,
-                outcome
+                // A launch skipped as a repeat still ends here as a TV that never started.
+                outcome == CastLaunchOutcome.SkippedRecent
+                    ? CastLaunchOutcome.Failed
+                    : outcome
             );
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Video cast launch to {DeviceId} did not end", deviceId);
+        }
+        finally
+        {
+            handOvers.Finish(user.Id, handover);
         }
     }
 
@@ -93,9 +107,8 @@ public partial class VideoHub
             && client.DeviceId.Equals(origin.DeviceId, StringComparison.OrdinalIgnoreCase)
         );
         state.DeviceId = previousStillThere ? origin.DeviceId : null;
-        state.PlayState = previousStillThere && origin.Playing;
-        if (origin.HadSession)
-            state.Time = origin.TimeMs;
+        // Position and play state are the user's: the hand-off never changed them.
+        state.PlayState = previousStillThere && state.PlayState;
 
         _logger.LogInformation(
             "Video session back from {From} to {To} user={User}: the TV could not be launched",

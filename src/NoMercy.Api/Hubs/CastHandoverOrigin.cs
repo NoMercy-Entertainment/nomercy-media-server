@@ -17,8 +17,8 @@ namespace NoMercy.Api.Hubs;
 internal sealed record CastHandoverOrigin(
     bool HadSession,
     string? DeviceId,
-    int TimeMs,
-    bool Playing,
+    int TimeMs = 0,
+    long PositionMark = 0,
     int Volume = 0,
     Device? ActiveDevice = null
 );

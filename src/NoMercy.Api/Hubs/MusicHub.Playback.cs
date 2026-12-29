@@ -565,6 +565,10 @@ public partial class MusicHub
                 return HubCommandResult.Dropped(HubCommandResult.NoSession);
             }
 
+            // A stopped session has nothing to give back.
+            if (command.Equals("stop", StringComparison.OrdinalIgnoreCase))
+                _musicPlayerStateManager.HandOvers.Void(user.Id);
+
             bool notAllowed = IsDisallowed(command, state);
             _commandHandler.HandleCommand(user, command, data, state);
 

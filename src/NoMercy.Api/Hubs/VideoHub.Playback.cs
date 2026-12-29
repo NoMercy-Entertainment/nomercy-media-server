@@ -684,6 +684,10 @@ public partial class VideoHub
 
         ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? device);
 
+        // A stopped session has nothing to give back.
+        if (command.Equals("stop", StringComparison.OrdinalIgnoreCase))
+            _videoPlayerStateManager.HandOvers.Void(user.Id);
+
         await _commandHandler.HandleCommand(user, command, data, state, device);
 
         // A stop releases the device. Its sender must not become the active device,
@@ -845,6 +849,13 @@ public partial class VideoHub
             );
         }
 
+        // Every pick voids the wait of the pick before it.
+        CastHandover? handover = null;
+        if (launch is null)
+            _videoPlayerStateManager.HandOvers.Void(user.Id);
+        else
+            handover = _videoPlayerStateManager.HandOvers.Begin(user.Id, origin, deviceId);
+
         if (_videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState))
         {
             _logger.LogInformation(
@@ -873,8 +884,8 @@ public partial class VideoHub
             );
             _videoPlayerStateManager.UpdateState(user.Id, claimed);
             await _videoPlaybackService.UpdatePlaybackState(user, claimed);
-            if (launch is not null && targetTv is not null)
-                _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, origin);
+            if (launch is not null && targetTv is not null && handover is not null)
+                _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, handover);
             return HubCommandResult.NoPlaybackMoved();
         }
 
@@ -897,8 +908,8 @@ public partial class VideoHub
         await _clientMessenger.SendTo("ChangeDevice", "videoHub", user.Id, payload);
 
         // Last, so a launch that fails at once undoes a finished hand-over.
-        if (launch is not null && targetTv is not null)
-            _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, origin);
+        if (launch is not null && targetTv is not null && handover is not null)
+            _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, handover);
 
         return HubCommandResult.Success();
     }

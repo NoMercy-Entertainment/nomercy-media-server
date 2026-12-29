@@ -28,17 +28,11 @@ public partial class MusicHub
                 HadSession: true,
                 state.DeviceId,
                 state.Time,
-                state.PlayState,
+                state.PositionCapturedAtMs,
                 state.VolumePercentage,
                 active
             )
-            : new(
-                HadSession: false,
-                active?.DeviceId,
-                TimeMs: 0,
-                Playing: false,
-                ActiveDevice: active
-            );
+            : new(HadSession: false, active?.DeviceId, ActiveDevice: active);
     }
 
     // Runs after the hub answered: it may only use injected services, never Context.
@@ -47,44 +41,59 @@ public partial class MusicHub
         User user,
         Device targetTv,
         string deviceId,
-        CastHandoverOrigin origin
+        CastHandover handover
     )
     {
+        CastHandoverTracker handOvers = _musicPlayerStateManager.HandOvers;
         try
         {
             CastLaunchOutcome outcome = await launch;
 
+            // A skipped launch behind an unconfirmed one proves nothing about the TV.
+            bool mayHaveFailed =
+                CastLaunchNotice.IsFailure(outcome)
+                || (handover.FollowsUnconfirmed && outcome == CastLaunchOutcome.SkippedRecent);
+
             // A TV whose app shows up took the hand-off, whatever the launch said.
-            if (
-                !CastLaunchNotice.IsFailure(outcome)
+            bool stands =
+                !mayHaveFailed
                 || await _castPanelWakeLauncher.WaitForAppStartAsync(() =>
-                    _busRegistry.IsAppConnected(targetTv)
-                )
-            )
+                    !handOvers.IsNewest(user.Id, handover)
+                    || _busRegistry.IsAppConnectedFor(targetTv, user.Id)
+                );
+            if (stands || !handOvers.IsNewest(user.Id, handover))
                 return;
 
-            await ReturnMusicSessionAsync(user, deviceId, origin);
+            await ReturnMusicSessionAsync(user, deviceId, handover);
 
             await CastLaunchNotice.SendAsync(
                 _clientMessenger,
                 "musicHub",
                 user.Id,
                 deviceId,
-                outcome
+                // A launch skipped as a repeat still ends here as a TV that never started.
+                outcome == CastLaunchOutcome.SkippedRecent
+                    ? CastLaunchOutcome.Failed
+                    : outcome
             );
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Music cast launch to {DeviceId} did not end", deviceId);
         }
+        finally
+        {
+            handOvers.Finish(user.Id, handover);
+        }
     }
 
     private async Task ReturnMusicSessionAsync(
         User user,
         string failedDeviceId,
-        CastHandoverOrigin origin
+        CastHandover handover
     )
     {
+        CastHandoverOrigin origin = handover.Origin;
         if (string.Equals(origin.DeviceId, failedDeviceId, StringComparison.OrdinalIgnoreCase))
             return;
 
@@ -100,11 +109,17 @@ public partial class MusicHub
         bool previousStillThere =
             origin.DeviceId is not null && OwnedClients(user.Id, origin.DeviceId).Any();
         state.DeviceId = previousStillThere ? origin.DeviceId : null;
-        state.PlayState = previousStillThere && origin.Playing;
+        // Playing or paused is what the user left it at, unless nothing can play it.
+        state.PlayState = previousStillThere && state.PlayState;
         if (origin.HadSession)
         {
-            state.SetPosition(origin.TimeMs);
-            state.VolumePercentage = origin.Volume;
+            state.SetPosition(
+                state.PositionCapturedAtMs == handover.HandedPositionMark
+                    ? origin.TimeMs
+                    : state.Time
+            );
+            if (state.VolumePercentage == handover.HandedVolume)
+                state.VolumePercentage = origin.Volume;
         }
 
         state.LastActiveHeartbeatUtc = DateTime.UtcNow;

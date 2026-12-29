@@ -21,6 +21,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Discovery;
+using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
 using NoMercyQueue.Core.Interfaces;
 
@@ -110,7 +111,7 @@ public sealed class DeviceBusRegistry(
         _lastHeard.TryRemove(deviceId, out _);
         _sendGates.TryRemove(deviceId, out _);
 
-        Guid? owner =await deviceStateRepository.GetOwnerAsync(deviceId);
+        Guid? owner = await deviceStateRepository.GetOwnerAsync(deviceId);
 
         // WsConnectedAt is not "is the device-bus socket open right now" — it's
         // DeviceDropRuleCronJob's and DeviceListComposer's only record of when
@@ -141,6 +142,17 @@ public sealed class DeviceBusRegistry(
             )
             ?? false
         );
+
+    // Another user's app on the same TV is not this user's TV.
+    public bool IsAppConnectedFor(Device device, Guid userId)
+    {
+        List<Client> clients =
+            connectedClients
+                ?.Clients.Values.Where(c => DeviceIdentity.Same(c.DeviceId, device.DeviceId))
+                .ToList()
+            ?? [];
+        return clients.Count > 0 ? clients.Any(c => c.Sub == userId) : IsOnline(device.Id);
+    }
 
     // The web receiver never joins the device bus; it is reachable on MusicHub.
     public bool IsOnMusicHub(Device device) =>

@@ -335,6 +335,13 @@ public partial class MusicHub
             d.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
         );
 
+        // Every pick voids the wait of the pick before it.
+        CastHandover? handover = null;
+        if (launch is null)
+            _musicPlayerStateManager.HandOvers.Void(user.Id);
+        else
+            handover = _musicPlayerStateManager.HandOvers.Begin(user.Id, origin, deviceId);
+
         // A sleeping TV has no live client; its device row still names the new active.
         Device? claimTarget = OwnedClients(user.Id, deviceId).FirstOrDefault() ?? targetDevice;
 
@@ -374,6 +381,11 @@ public partial class MusicHub
             // must — the incoming device needs its own fresh drift-free reference
             // point rather than inheriting one that predates its own handoff.
             playerState.SetPosition(playerState.Time);
+            if (handover is not null)
+            {
+                handover.HandedPositionMark = playerState.PositionCapturedAtMs;
+                handover.HandedVolume = playerState.VolumePercentage;
+            }
         }
         else
         {
@@ -392,8 +404,8 @@ public partial class MusicHub
             // track on the living-room TV over the video it was casting.
             if (claimTarget is not null)
                 _activeDeviceRegistry.Set(user.Id, claimTarget);
-            if (launch is not null && targetTv is not null)
-                _ = FinishMusicLaunchAsync(launch, user, targetTv, deviceId, origin);
+            if (launch is not null && targetTv is not null && handover is not null)
+                _ = FinishMusicLaunchAsync(launch, user, targetTv, deviceId, handover);
             return;
         }
 
@@ -429,8 +441,8 @@ public partial class MusicHub
         );
 
         // Last, so a launch that fails at once undoes a finished hand-over.
-        if (launch is not null && targetTv is not null)
-            _ = FinishMusicLaunchAsync(launch, user, targetTv, deviceId, origin);
+        if (launch is not null && targetTv is not null && handover is not null)
+            _ = FinishMusicLaunchAsync(launch, user, targetTv, deviceId, handover);
     }
 
     /// <summary>
