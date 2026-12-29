@@ -37,4 +37,8 @@ public class VideoTrack
     /// </summary>
     [JsonProperty("ext", NullValueHandling = NullValueHandling.Ignore)]
     public string? Ext { get; set; }
+
+    /// <summary>Where an ASS subtitle is served in time windows; <see cref="File"/> stays the whole file.</summary>
+    [JsonProperty("windows", NullValueHandling = NullValueHandling.Ignore)]
+    public string? Windows { get; set; }
 }

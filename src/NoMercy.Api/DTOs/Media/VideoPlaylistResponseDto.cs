@@ -433,16 +433,18 @@ public class VideoPlaylistResponseDto
             string language = sub.Language;
             string type = sub.Type;
             string ext = sub.Ext;
+            string file =
+                $"{baseFolder}/subtitles{(videoFile?.Filename).OrEmpty()
+                    .Replace(".mp4", "")
+                    .Replace(".m3u8", "")
+                    .EncodePath()}.{language}.{type}.{ext}";
 
             textTracks.Add(
                 new()
                 {
                     Label = type,
-                    File =
-                        $"{baseFolder}/subtitles{(videoFile?.Filename).OrEmpty()
-                    .Replace(".mp4", "")
-                    .Replace(".m3u8", "")
-                    .EncodePath()}.{language}.{type}.{ext}",
+                    File = file,
+                    Windows = ext is "ass" or "ssa" ? $"{file}/parts" : null,
                     Language = language,
                     Kind = "subtitles",
                     Ext = ext,
