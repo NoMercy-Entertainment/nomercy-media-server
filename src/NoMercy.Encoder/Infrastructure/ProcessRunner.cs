@@ -461,9 +461,9 @@ public class ProcessRunner(ILogger<ProcessRunner> logger, ProcessThrottle? throt
 
     /// <summary>
     /// Attempts a graceful shutdown before resorting to force-kill.
-    /// On Windows: <c>CloseMainWindow()</c> sends WM_CLOSE (analogous to
-    /// Ctrl+C for console apps); if the process does not exit within 5 s,
-    /// falls back to <c>Kill(entireProcessTree: true)</c>.
+    /// On Windows: <c>CloseMainWindow()</c> sends WM_CLOSE; a process without a
+    /// window, or one that does not exit within 5 s, gets
+    /// <c>Kill(entireProcessTree: true)</c>.
     /// On Linux/macOS: <c>Kill(false)</c> sends SIGTERM; same 5 s grace,
     /// then <c>Kill(true)</c> (SIGKILL).
     /// </summary>
@@ -480,9 +480,9 @@ public class ProcessRunner(ILogger<ProcessRunner> logger, ProcessThrottle? throt
         {
             if (OperatingSystem.IsWindows())
             {
-                // CloseMainWindow sends WM_CLOSE to the console window;
-                // FFmpeg treats this like Ctrl+C and flushes output before exiting.
-                process.CloseMainWindow();
+                // False means there is no window, so nothing was asked and waiting is useless.
+                if (!process.CloseMainWindow())
+                    process.Kill(entireProcessTree: true);
             }
             else
             {
