@@ -1,0 +1,371 @@
+{
+  "key": [
+    "pages",
+    "lists",
+    "<id-1>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
+        "BigPicture"
+      ],
+      "link": "/pages/lists/<id-1>/BigPicture",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "/backdrop-403.jpg",
+            "isFixed": true,
+            "overview": "Films for a rainy day",
+            "title": "Weekend",
+            "id": "/pages/lists/<id-1>/BigPicture#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
+        "Buttons"
+      ],
+      "link": "/pages/lists/<id-1>/Buttons",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHero",
+          "props": {
+            "info": [],
+            "id": "/pages/lists/<id-1>/Buttons#NMInfoHero",
+            "actions": [
+              {
+                "id": "edit-list",
+                "title": {
+                  "key": "common.edit"
+                },
+                "icon": "edit",
+                "action": {
+                  "kind": "media.list.form",
+                  "target": "<id-1>",
+                  "body": {
+                    "name": "Weekend",
+                    "description": "Films for a rainy day"
+                  }
+                }
+              },
+              {
+                "id": "delete-list",
+                "title": {
+                  "key": "common.delete"
+                },
+                "icon": "trash",
+                "isDestructive": true,
+                "action": {
+                  "kind": "request",
+                  "target": "/playlists/<id-1>",
+                  "method": "DELETE",
+                  "confirm": {
+                    "key": "library.base.delete_list_confirm"
+                  },
+                  "thenOpen": "/lists"
+                },
+                "key": "delete"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
+        "Grid"
+      ],
+      "link": "/pages/lists/<id-1>/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "VideoList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "properties": {
+              "columns": 7,
+              "spacing": 8,
+              "paddingTop": 28,
+              "paddingStart": 40,
+              "paddingEnd": 40,
+              "paddingBottom": 36
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-403.jpg",
+                  "haveItems": 1,
+                  "titleSort": "delta sequel",
+                  "link": "/movie/403",
+                  "logo": "/logo-403.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Sequel.",
+                  "poster": "/p-403.jpg",
+                  "title": "Delta Sequel",
+                  "kind": "movie",
+                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard:movie/403",
+                  "shows": "movie/403",
+                  "target": "/pages/lists/<id-1>/Grid?only=movie%2F403",
+                  "menu": [
+                    {
+                      "id": "up",
+                      "title": {
+                        "key": "library.base.move_item_up",
+                        "values": {
+                          "title": "Delta Sequel"
+                        }
+                      },
+                      "icon": "chevronUp",
+                      "action": {
+                        "kind": "request",
+                        "target": "/pages/lists/<id-1>/items/swap",
+                        "method": "POST",
+                        "body": {
+                          "item": "<id-2>",
+                          "with": "<id-2>"
+                        }
+                      },
+                      "isDisabled": true
+                    },
+                    {
+                      "id": "down",
+                      "title": {
+                        "key": "library.base.move_item_down",
+                        "values": {
+                          "title": "Delta Sequel"
+                        }
+                      },
+                      "icon": "chevronDown",
+                      "action": {
+                        "kind": "request",
+                        "target": "/pages/lists/<id-1>/items/swap",
+                        "method": "POST",
+                        "body": {
+                          "item": "<id-2>",
+                          "with": "<id-3>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "remove",
+                      "title": {
+                        "key": "library.base.remove_from_list",
+                        "values": {
+                          "title": "Delta Sequel"
+                        }
+                      },
+                      "icon": "trash",
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "media.list.remove",
+                        "target": "/playlists/<id-1>/items/<id-2>"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "titleSort": "show 0001",
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard:tv/2001",
+                  "shows": "tv/2001",
+                  "target": "/pages/lists/<id-1>/Grid?only=tv%2F2001",
+                  "menu": [
+                    {
+                      "id": "up",
+                      "title": {
+                        "key": "library.base.move_item_up",
+                        "values": {
+                          "title": "Show 0001"
+                        }
+                      },
+                      "icon": "chevronUp",
+                      "action": {
+                        "kind": "request",
+                        "target": "/pages/lists/<id-1>/items/swap",
+                        "method": "POST",
+                        "body": {
+                          "item": "<id-3>",
+                          "with": "<id-2>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "down",
+                      "title": {
+                        "key": "library.base.move_item_down",
+                        "values": {
+                          "title": "Show 0001"
+                        }
+                      },
+                      "icon": "chevronDown",
+                      "action": {
+                        "kind": "request",
+                        "target": "/pages/lists/<id-1>/items/swap",
+                        "method": "POST",
+                        "body": {
+                          "item": "<id-3>",
+                          "with": "<id-4>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "remove",
+                      "title": {
+                        "key": "library.base.remove_from_list",
+                        "values": {
+                          "title": "Show 0001"
+                        }
+                      },
+                      "icon": "trash",
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "media.list.remove",
+                        "target": "/playlists/<id-1>/items/<id-3>"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-401.jpg",
+                  "haveItems": 1,
+                  "titleSort": "delta film",
+                  "link": "/movie/401",
+                  "logo": "/logo-401.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Film.",
+                  "poster": "/p-401.jpg",
+                  "title": "Delta Film",
+                  "kind": "movie",
+                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard:movie/401",
+                  "shows": "movie/401",
+                  "target": "/pages/lists/<id-1>/Grid?only=movie%2F401",
+                  "menu": [
+                    {
+                      "id": "up",
+                      "title": {
+                        "key": "library.base.move_item_up",
+                        "values": {
+                          "title": "Delta Film"
+                        }
+                      },
+                      "icon": "chevronUp",
+                      "action": {
+                        "kind": "request",
+                        "target": "/pages/lists/<id-1>/items/swap",
+                        "method": "POST",
+                        "body": {
+                          "item": "<id-4>",
+                          "with": "<id-3>"
+                        }
+                      }
+                    },
+                    {
+                      "id": "down",
+                      "title": {
+                        "key": "library.base.move_item_down",
+                        "values": {
+                          "title": "Delta Film"
+                        }
+                      },
+                      "icon": "chevronDown",
+                      "action": {
+                        "kind": "request",
+                        "target": "/pages/lists/<id-1>/items/swap",
+                        "method": "POST",
+                        "body": {
+                          "item": "<id-4>",
+                          "with": "<id-4>"
+                        }
+                      },
+                      "isDisabled": true
+                    },
+                    {
+                      "id": "remove",
+                      "title": {
+                        "key": "library.base.remove_from_list",
+                        "values": {
+                          "title": "Delta Film"
+                        }
+                      },
+                      "icon": "trash",
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "media.list.remove",
+                        "target": "/playlists/<id-1>/items/<id-4>"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/pages/lists/<id-1>/Grid#list-items"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
+        "NothingToShow"
+      ],
+      "link": "/pages/lists/<id-1>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "VideoList"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

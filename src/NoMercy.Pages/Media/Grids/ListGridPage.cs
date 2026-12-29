@@ -38,5 +38,5 @@ public abstract class ListGridPage<T> : OffsetGridPage
     protected async Task<PageLetters> LettersOfRows(string route, Func<T, string> name) =>
         new(route, (await Whole(Rows())).Select(row => LetterIndexes.LetterOf(null, name(row))));
 
-    private RowPart<T> Rows() => InMemory(All);
+    protected RowPart<T> Rows() => InMemory(All);
 }

@@ -343,6 +343,50 @@ public class GridPagesDataTests
     }
 
     [Fact]
+    public async Task ListsPageController_Grid_StartsWithTheCreateTileOnATv()
+    {
+        ListsPageController PageOver(BudgetDatabase lists) =>
+            new(new OverviewQueries(lists.Viewing()))
+            {
+                ControllerContext = PageDatabases.ContextFor(Screen.Tv),
+            };
+        ListsPageController bare = PageOver(Nothing);
+
+        NMGrid? seeded = await PageOver(Lists).Grid();
+        NMGrid? empty = await bare.Grid();
+
+        Assert.Equal(
+            ["NMActionTile", "NMCard"],
+            (seeded?.Items ?? []).Select(item => item.Component).Distinct()
+        );
+        Assert.Equal(
+            ["NMActionTile", "NMEmptyState"],
+            (empty?.Items ?? []).Select(item => item.Component)
+        );
+        Assert.Null(await bare.NothingToShow());
+        Assert.Null(bare.Title().Actions);
+    }
+
+    [Fact]
+    public async Task ListPageController_BigPicture_HoldsTheNameAndTheTwoButtonsOnATv()
+    {
+        string id = MediaPageCatalog.ListId.ToString();
+        ListPageController page = new(new PlaylistItemQueries(Lists.Viewing()))
+        {
+            ControllerContext = PageDatabases.ContextFor(Screen.Tv),
+        };
+
+        NMHero? hero = await page.BigPicture(id);
+        NMInfoHero? buttons = await page.Buttons(id);
+
+        Assert.Equal(("Weekend", true), (hero?.Title, hero?.IsFixed));
+        Assert.Equal(
+            [ListActions.EditId, ListActions.DeleteId],
+            (buttons?.Actions ?? []).Select(action => action.Id)
+        );
+    }
+
+    [Fact]
     public async Task ListPageController_NothingToShow_IsTheEmptyStateOnlyForAListOfAnotherUser()
     {
         ListPageController PageOf() =>

@@ -52,17 +52,47 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
     [Slot]
     [UpdateOn(When.PageLoad)]
     [Words(PageTitle, ListActions.CreateTitle)]
-    public NMPageTitle Title() => TitleOf(PageTitle).WithActions(ListActions.Create());
+    public NMPageTitle Title() =>
+        IsTv switch
+        {
+            true => TitleOf(PageTitle),
+            false => TitleOf(PageTitle).WithActions(ListActions.Create()),
+        };
 
     [Slot]
     [UpdateOn<VideoList>]
-    [Words(KitCards.OneItem, KitCards.GroupItems)]
-    public override Task<NMGrid?> Grid(string? after = null) => base.Grid(after);
+    [Words(
+        KitCards.OneItem,
+        KitCards.GroupItems,
+        ListActions.CreateTitle,
+        EmptyTitle,
+        ListTvView.FirstListMessage
+    )]
+    public override async Task<NMGrid?> Grid(string? after = null)
+    {
+        NMGrid? lists = await base.Grid(after);
 
+        return (IsTv && after is null, lists) switch
+        {
+            (true, null) => ListTvView.Started(
+                new NMGrid().WithId(GridId),
+                [EmptyWith(EmptyTitle, ListTvView.FirstListMessage, "list")]
+            ),
+            (true, { } held) => ListTvView.Started(held, (await Whole(Rows())).Select(Card)),
+            _ => lists,
+        };
+    }
+
+    // On a TV the words stand in the grid, beside the tile.
     [Slot]
     [UpdateOn<VideoList>]
     [Words(EmptyTitle, EmptyMessage)]
-    public override Task<NMEmptyState?> NothingToShow() => base.NothingToShow();
+    public override Task<NMEmptyState?> NothingToShow() =>
+        IsTv switch
+        {
+            true => Task.FromResult<NMEmptyState?>(null),
+            false => base.NothingToShow(),
+        };
 }
 
 /// <summary>The titles of one list as a Rune page, beside today's GET /playlists/{id}.</summary>
@@ -78,7 +108,13 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
 
     protected override HandList Hand => new("/lists", EmptyTitle);
 
-    protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "list");
+    // A TV says it in one line under the icon.
+    protected override NMEmptyState EmptyList() =>
+        IsTv switch
+        {
+            true => new NMEmptyState().WithTitle(EmptyTitle).WithIcon("list"),
+            false => EmptyWith(EmptyTitle, EmptyMessage, "list"),
+        };
 
     // An id that is no Guid names no list.
     private async Task<List<ListPlace>> PlacesOf(string id) =>
@@ -107,7 +143,30 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
             false => Task.FromResult<UserPlaylistDetail?>(null),
         };
 
+    [Slot(Order = AbovePageSlots)]
+    [ShowFor(Screen.Tv)]
+    [NotFoundWhenEmpty]
+    [UpdateOn<VideoList>]
+    public async Task<NMHero?> BigPicture(string id) =>
+        await ListOf(id) switch
+        {
+            null => null,
+            { } list => ListTvView.BigPicture(list, (await PlacesOf(id)).FirstOrDefault()),
+        };
+
     [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn<VideoList>]
+    [Words(ListActions.EditTitle, ListActions.DeleteTitle, ListActions.DeleteConfirm)]
+    public async Task<NMInfoHero?> Buttons(string id) =>
+        await ListOf(id) switch
+        {
+            null => null,
+            { } list => ListTvView.Buttons(list),
+        };
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [NotFoundWhenEmpty]
     [UpdateOn<VideoList>]
     [Words(ListActions.EditTitle, ListActions.DeleteTitle, ListActions.DeleteConfirm)]
@@ -121,6 +180,7 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
         };
 
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop, Screen.Cast)]
     [UpdateOn<VideoList>]
     public async Task<NMOverview?> Description(string id) =>
         await ListOf(id) switch
@@ -153,8 +213,18 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
     [UpdateOn<Library>]
     [UpdateOn<VideoList>]
     [Words(ListItemActions.UpTitle, ListItemActions.DownTitle, ListItemActions.RemoveTitle)]
-    public Task<NMGrid?> Grid(string id, string? after = null) =>
-        GridOf(GridId, after, Places(id), place => Card(Guid.Parse(id), place));
+    public async Task<NMGrid?> Grid(string id, string? after = null)
+    {
+        NMGrid? titles = await GridOf(GridId, after, Places(id), place =>
+            Card(Guid.Parse(id), place)
+        );
+
+        return IsTv switch
+        {
+            true => ListTvView.Titles(titles),
+            false => titles,
+        };
+    }
 
     [Slot]
     [UpdateOn<Library>]

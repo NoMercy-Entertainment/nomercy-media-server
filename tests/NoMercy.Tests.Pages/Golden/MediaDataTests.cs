@@ -77,10 +77,17 @@ public sealed class MediaDataTests
         .. OnEachScreen<SpecialPageController>(GridPageCatalog.SpecialId.ToString()),
         GoldenPages.Of<FavoritesPageController>("media", Catalog),
         GoldenPages.Of<ListsPageController>("media", Lists),
+        GoldenPages.Of<ListsPageController>("media", Lists, Screen.Tv),
         GoldenPages.Of<ListPageController>(
             "media",
             Lists,
             arguments: ("id", MediaPageCatalog.ListId.ToString())
+        ),
+        GoldenPages.Of<ListPageController>(
+            "media",
+            Lists,
+            ("id", MediaPageCatalog.ListId.ToString()),
+            Screen.Tv
         ),
         GoldenPages.Of<MyListPageController>("media", Lists),
         GoldenPages.Of<SearchPageController>("media", Catalog, arguments: ("id", "Alpha")),

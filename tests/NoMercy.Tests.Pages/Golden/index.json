@@ -400,9 +400,19 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/lists",
+    "file": "pages/media/pages.lists.tv.json",
+    "screen": "Tv"
+  },
+  {
     "route": "pages/lists/{id}",
     "file": "pages/media/pages.lists.id.desktop.json",
     "screen": "Desktop"
+  },
+  {
+    "route": "pages/lists/{id}",
+    "file": "pages/media/pages.lists.id.tv.json",
+    "screen": "Tv"
   },
   {
     "route": "pages/music/albums/letter/{letter}",

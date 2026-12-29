@@ -766,6 +766,7 @@
       "anime_themes": "Anime themes",
       "biography": "Biography",
       "collections": "Collections",
+      "create_first_list_message": "Create a list to start organizing your favorite movies and shows.",
       "create_list": "Create list",
       "delete_collection": "Delete collection",
       "delete_list_confirm": "Delete this list? Its titles stay in your library.",

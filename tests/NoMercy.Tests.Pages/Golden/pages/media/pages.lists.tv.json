@@ -1,0 +1,125 @@
+{
+  "key": [
+    "pages",
+    "lists"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "lists",
+        "Title"
+      ],
+      "link": "/pages/lists/Title",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMPageTitle",
+          "props": {
+            "title": {
+              "key": "library.base.my_lists"
+            },
+            "id": "/pages/lists/Title#NMPageTitle"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "Grid"
+      ],
+      "link": "/pages/lists/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "properties": {
+              "columns": 7,
+              "spacing": 8,
+              "paddingTop": 8,
+              "paddingStart": 40,
+              "paddingEnd": 40,
+              "paddingBottom": 36
+            },
+            "items": [
+              {
+                "component": "NMActionTile",
+                "props": {
+                  "id": "/pages/lists/Grid#lists/create-list",
+                  "actions": [
+                    {
+                      "id": "create-list",
+                      "title": {
+                        "key": "library.base.create_list"
+                      },
+                      "icon": "addCircle",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "media.list.form",
+                        "target": ""
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "titleSort": "Weekend",
+                  "link": "/lists/<id-1>",
+                  "subtitle": {
+                    "key": "library.base.item_count",
+                    "values": {
+                      "count": 4
+                    }
+                  },
+                  "title": "Weekend",
+                  "kind": "playlist",
+                  "id": "/pages/lists/Grid#lists/NMCard:playlist/<id-1>",
+                  "shows": "playlist/<id-1>",
+                  "target": "/pages/lists/Grid?only=playlist%2F<id-1>"
+                }
+              }
+            ],
+            "id": "/pages/lists/Grid#lists"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "NothingToShow"
+      ],
+      "link": "/pages/lists/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

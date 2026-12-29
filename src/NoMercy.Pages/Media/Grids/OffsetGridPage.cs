@@ -60,6 +60,8 @@ public abstract class OffsetGridPage : MediaPage
     /// <summary>True for a page that a TV and a cast screen draw as rows under a hero.</summary>
     protected virtual bool HasTvRows => false;
 
+    protected bool IsTv => ClientInfo.Device.Screen is Screen.Tv;
+
     protected bool IsRowScreen => ClientInfo.Device.Screen is Screen.Tv or Screen.Cast;
 
     // A letter can only be jumped to when its card is on the page, so an indexed page comes whole. Rows have no next part.
