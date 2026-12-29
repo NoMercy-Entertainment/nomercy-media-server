@@ -114,6 +114,29 @@ public class CastIntentTests
     }
 
     [Fact]
+    public void PlayVideo_StartOver_MarksTheZeroOnTheWire()
+    {
+        CastIntent intent = CastIntent.PlayVideo("movie", "603", 0, startOver: true);
+
+        string json = Newtonsoft.Json.JsonConvert.SerializeObject(intent);
+        Assert.Equal(
+            "{\"type\":\"play_video\",\"media_type\":\"movie\",\"media_id\":\"603\",\"resume_at\":0,\"start_over\":true}",
+            json
+        );
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    public void PlayVideo_WithoutStartOver_LeavesTheMarkOut(bool? startOver)
+    {
+        CastIntent intent = CastIntent.PlayVideo("movie", "603", 0, startOver: startOver);
+
+        string json = Newtonsoft.Json.JsonConvert.SerializeObject(intent);
+        Assert.DoesNotContain("start_over", json);
+    }
+
+    [Fact]
     public void PlayMusic_SetsListTypeAndListId()
     {
         CastIntent intent = CastIntent.PlayMusic("album", "abc-123");
