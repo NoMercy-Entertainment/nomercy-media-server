@@ -29,6 +29,8 @@ public sealed class PageProblemReports(ILogger<PageProblemReports> logger)
 
     private const int LongestText = 300;
 
+    private const string NoPage = "(not named)";
+
     private static readonly Dictionary<string, ProblemCode> Codes = new()
     {
         ["unknownComponent"] = ProblemCatalogue.Page.UnknownComponent,
@@ -53,7 +55,7 @@ public sealed class PageProblemReports(ILogger<PageProblemReports> logger)
 
         PageProblemReport report = new(
             code.Code,
-            Clean(given.Page),
+            PageName(given.Page),
             Clean(given.Where),
             Clean(given.Message)
         );
@@ -71,6 +73,14 @@ public sealed class PageProblemReports(ILogger<PageProblemReports> logger)
             code.Suggestion
         );
     }
+
+    /// <summary>The page of a report; an icon belongs to the whole app, so its report names none.</summary>
+    private static string PageName(string? page) =>
+        Clean(page) switch
+        {
+            "" => NoPage,
+            string name => name,
+        };
 
     /// <summary>A text of an app on one line of the log, cut to a fixed length.</summary>
     private static string Clean(string? text) =>

@@ -59,6 +59,17 @@ public sealed class PageProblemReportsTests
         Assert.Contains($"({code}) on page home at slots[0].title: is a number.", line);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void AReportWithoutAPage_SaysSo(string? page)
+    {
+        Report(new PageProblemReport("unknownIcon", page, "spaceRocket", "no such icon"));
+
+        string line = Assert.Single(_lines.Written);
+        Assert.Contains("on page (not named) at spaceRocket: no such icon.", line);
+    }
+
     [Fact]
     public void TheSameMistake_IsWrittenOnce()
     {
