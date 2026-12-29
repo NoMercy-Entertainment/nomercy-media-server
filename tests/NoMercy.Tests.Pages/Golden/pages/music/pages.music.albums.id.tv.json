@@ -97,7 +97,7 @@
                     {
                       "id": "like",
                       "title": {
-                        "key": "components.buttons.favorite"
+                        "key": "components.buttons.unfavorite"
                       },
                       "icon": "heartFilled",
                       "action": {
@@ -510,14 +510,14 @@
                 }
               },
               {
-                "id": "share",
+                "id": "back",
                 "title": {
-                  "key": "components.buttons.share"
+                  "key": "common.back"
                 },
-                "icon": "share",
+                "icon": "chevronLeft",
                 "action": {
-                  "kind": "share",
-                  "target": "https://app.nomercy.tv/music/albums/<Sunrise>"
+                  "kind": "page.leave",
+                  "target": ""
                 }
               },
               {

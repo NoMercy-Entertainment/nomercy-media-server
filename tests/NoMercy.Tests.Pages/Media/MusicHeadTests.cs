@@ -239,26 +239,20 @@ public class MusicHeadTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ListButtons_OnAHandheld_DropShareAndNameTheFilledHeart(bool isHandheld)
+    [InlineData(Screen.Phone, "music.list.play like", "components.buttons.unfavorite")]
+    [InlineData(Screen.Tv, "music.list.play back like", "components.buttons.unfavorite")]
+    [InlineData(Screen.Desktop, "music.list.play share like", "components.buttons.favorite")]
+    public void ListButtons_AreThoseOfTodaysScreen(Screen screen, string ids, string heart)
     {
         UiAction[] buttons =
         [
             .. MusicListActions
-                .Of(MusicTrackList.Album(Guid.Empty), Guid.NewGuid(), true, isHandheld)
+                .Of(MusicTrackList.Album(Guid.Empty), Guid.NewGuid(), true, screen)
                 .OfType<UiAction>(),
         ];
 
-        (int Count, string Heart) expected = isHandheld switch
-        {
-            true => (2, MusicListActions.UnfavoriteTitle),
-            false => (3, "components.buttons.favorite"),
-        };
-        Assert.Equal(
-            expected,
-            (buttons.Length, buttons.Single(button => button.Id == "like").Title?.Key)
-        );
+        Assert.Equal(ids, string.Join(' ', buttons.Select(button => button.Id)));
+        Assert.Equal(heart, buttons.Single(button => button.Id == "like").Title?.Key);
     }
 
     private static IEnumerable<string> SlotsOf(Type page, Screen screen) =>

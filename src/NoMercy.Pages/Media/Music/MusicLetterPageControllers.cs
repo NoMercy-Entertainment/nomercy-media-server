@@ -123,11 +123,15 @@ public class AlbumsLetterPageController(MusicLetterQueries queries) : MusicLette
 public class PlaylistsPageController(MusicLetterQueries queries, MusicCardCovers covers)
     : OffsetGridPage
 {
-    // Today's app says one line on an empty list; the other screens keep the empty grid.
-    protected override bool IsBlankWhenEmpty => !IsHandScreen;
+    // Today's app says one line on an empty list, on a TV too; the website keeps the empty grid.
+    protected override bool IsBlankWhenEmpty => !IsHandScreen && !IsRowScreen;
 
     protected override NMEmptyState EmptyList() =>
-        new NMEmptyState().WithTitle(NoContentTitle).WithIcon("library");
+        IsRowScreen switch
+        {
+            true => TitleOnly(NoContentTitle),
+            false => new NMEmptyState().WithTitle(NoContentTitle).WithIcon("library"),
+        };
 
     [Slot]
     [UpdateOn<Playlist>]

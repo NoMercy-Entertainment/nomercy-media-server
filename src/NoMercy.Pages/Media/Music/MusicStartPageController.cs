@@ -227,11 +227,13 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
     }
 
     /// <summary>A row in the order the cards come in.</summary>
-    private static NMCarousel Listed(string id, Text title, IEnumerable<MusicCardRow> cards) =>
+    private NMCarousel Listed(string id, Text title, IEnumerable<MusicCardRow> cards) =>
         new NMCarousel()
             .WithId(id)
             .WithTitle(title)
-            .WithItems(cards.Select(MusicGroupCards.CardOf));
+            .WithItems(
+                cards.Select(card => MusicGroupCards.CardOn(card, ClientInfo.Device.Screen))
+            );
 
     // A top item is the wide home card: the large line says what it is, the name sits under it.
     internal static NMMusicHomeCard? Top(MusicCardRow? row, string id, Text label)

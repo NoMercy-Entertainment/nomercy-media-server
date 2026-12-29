@@ -97,5 +97,8 @@ public class MusicTvRowPageTests
             TitlesOf(await page.LetterRows())
         );
         Assert.Equal("Blues", (await page.Hero())?.Title);
+        Assert.All((await page.LetterRows()).SelectMany(row => row.Items), card =>
+            Assert.Null(Assert.IsType<NMGroupCard>(card.Props).Subtitle)
+        );
     }
 }

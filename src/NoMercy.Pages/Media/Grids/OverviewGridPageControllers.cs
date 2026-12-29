@@ -36,7 +36,8 @@ public abstract class OverviewGridPage(OverviewQueries overview) : RowListPage<O
         return LetterIndexes.LetterOf(card.TitleSort, card.Title);
     }
 
-    protected override string RowOf(OverviewCardRow row) => AlphaBucket.LetterFor(row.TitleSort);
+    protected override string RowOf(OverviewCardRow row) =>
+        TvRows.LetterOf(row.TitleSort, row.Title);
 
     protected override NMCard Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
 

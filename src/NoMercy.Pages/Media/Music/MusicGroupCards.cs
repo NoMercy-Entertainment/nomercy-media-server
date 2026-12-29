@@ -33,7 +33,18 @@ public static class MusicGroupCards
             false => MusicStartPageController.Card(row),
         };
 
-    public static NMGroupCard Card(MusicCardRow row)
+    /// <summary>The same card on one screen: today's TV names a genre without its number of tracks.</summary>
+    public static IComponent CardOn(MusicCardRow row, Screen screen) =>
+        (row.ShowsAlbums, screen) switch
+        {
+            (true, Screen.Tv or Screen.Cast) => Named(row),
+            _ => CardOf(row),
+        };
+
+    public static NMGroupCard Card(MusicCardRow row) =>
+        Named(row).WithSubtitle(KitCards.CountOf(row.TrackCount));
+
+    private static NMGroupCard Named(MusicCardRow row)
     {
         ItemPoster[] covers = CoversOf(row);
         string name = NameOf(row);
@@ -42,7 +53,6 @@ public static class MusicGroupCards
             .WithShows(MusicStartPageController.ShownBy(row))
             .WithKind(MusicStartPageController.KindOf(row))
             .WithTitle(NoMercy.Rune.Words.Verbatim(name))
-            .WithSubtitle(KitCards.CountOf(row.TrackCount))
             .WithLink(row.Link)
             .WithIcon(GroupCardIcons.For(name))
             .WithAccentColor(PageGroup.AccentOf(covers))

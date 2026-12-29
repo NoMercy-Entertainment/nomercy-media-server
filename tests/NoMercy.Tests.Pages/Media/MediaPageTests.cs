@@ -218,6 +218,10 @@ public class MediaPageTests
             Sorted(today.Casts.Select(cast => cast.MovieId ?? cast.TvId ?? 0))
         );
         Assert.Equal(["2001", "401"], Ids(await page.Acting("7101")).Order().ToList());
+        // Today's TV names the character or the job under each card.
+        Assert.All((await page.Directing("7101"))?.Items ?? [], card =>
+            Assert.NotNull(Assert.IsType<NMCard>(card.Props).Subtitle)
+        );
     }
 
     [Fact]

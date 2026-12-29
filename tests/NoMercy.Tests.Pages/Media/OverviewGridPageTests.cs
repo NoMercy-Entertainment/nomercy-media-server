@@ -77,6 +77,16 @@ public class OverviewGridPageTests
         Assert.Equal(today, GridPageDatabases.Ids(grid));
     }
 
+    [Theory]
+    [InlineData("alpha special", "The Alpha Special", "A")]
+    [InlineData(null, "Mid Special", "M")]
+    [InlineData("", "Mid Special", "M")]
+    [InlineData(null, null, "#")]
+    public void TvRow_WithoutASortTitle_IsThatOfTheName(string? sort, string? title, string row)
+    {
+        Assert.Equal(row, TvRows.LetterOf(sort, title));
+    }
+
     [Fact]
     public async Task Favorites_HoldsTheCardsOfTodaysEndpoint()
     {

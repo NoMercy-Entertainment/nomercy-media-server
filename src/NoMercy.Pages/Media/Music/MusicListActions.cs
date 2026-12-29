@@ -58,38 +58,53 @@ public static class MusicListActions
         }.WithTitle(EditTitle);
 
     /// <summary>The buttons of the list: play from the first track, share, and like where a list has it.</summary>
-    /// <remarks>A phone and a tablet have no share, as today's app.</remarks>
+    /// <remarks>As today's app: a phone and a tablet have no share, and a TV has a way back in its place.</remarks>
     public static UiAction?[] Of(
         MusicTrackList list,
         Guid firstTrack,
         bool isLiked,
-        bool isHandheld = false
+        Screen screen = Screen.Desktop
     ) =>
         [
             Play(NMTrackList.ActionIds.MusicListPlay, firstTrack, list)
                 .WithTitle(PlayTitle)
                 .WithIcon(PlayIcon),
-            isHandheld switch
+            screen switch
             {
-                true => null,
-                false => TitleActions.Share(list.Link),
+                Screen.Phone or Screen.Tablet => null,
+                Screen.Tv => Back(),
+                _ => TitleActions.Share(list.Link),
             },
             list.IsRecord switch
             {
-                true => Like(list.Link, isLiked, isHandheld),
+                true => Like(list.Link, isLiked, screen),
                 false => null,
             },
         ];
 
-    /// <summary>The heart of a list or a track; on a phone a filled one is named after what a press does.</summary>
+    /// <summary>The kind of the action that closes the page; a client that does not know it hides the button.</summary>
+    public const string LeaveKind = "page.leave";
+    public const string BackTitle = "common.back";
+
+    [Words(BackTitle)]
+    private static UiAction Back() =>
+        new UiAction
+        {
+            Id = "back",
+            Action = new() { Kind = LeaveKind, Target = string.Empty },
+        }
+            .WithTitle(BackTitle)
+            .WithIcon("chevronLeft");
+
+    /// <summary>The heart of a list or a track; in the app a filled one is named after what a press does.</summary>
     [Words(FavoriteTitle, UnfavoriteTitle)]
-    public static UiAction Like(Uri link, bool isLiked, bool isHandheld)
+    public static UiAction Like(Uri link, bool isLiked, Screen screen)
     {
         UiAction like = TitleActions.Like(link, isLiked);
 
-        return (isLiked, isHandheld) switch
+        return (isLiked, screen) switch
         {
-            (true, true) => like.WithTitle(UnfavoriteTitle),
+            (true, Screen.Phone or Screen.Tablet or Screen.Tv) => like.WithTitle(UnfavoriteTitle),
             _ => like.WithTitle(FavoriteTitle),
         };
     }

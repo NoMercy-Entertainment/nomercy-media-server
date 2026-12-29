@@ -205,7 +205,7 @@ public class MusicDetailPageTests
             row: null,
             lines: [],
             MusicHeads.Liked(source, []),
-            isHandheld: false
+            Screen.Tv
         );
 
         Assert.Equal(

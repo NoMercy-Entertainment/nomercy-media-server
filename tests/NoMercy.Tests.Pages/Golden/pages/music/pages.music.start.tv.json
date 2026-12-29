@@ -96,12 +96,6 @@
                   "kind": "playlist",
                   "link": "/music/playlists/<id-1>",
                   "numberOfItems": 1,
-                  "subtitle": {
-                    "key": "library.base.one_item",
-                    "values": {
-                      "count": 1
-                    }
-                  },
                   "title": "Mix A",
                   "id": "/pages/music/start/Playlists#playlists/NMGroupCard:playlist/<id-1>",
                   "shows": "playlist/<id-1>",
@@ -119,12 +113,6 @@
                   "kind": "playlist",
                   "link": "/music/playlists/<id-2>",
                   "numberOfItems": 1,
-                  "subtitle": {
-                    "key": "library.base.one_item",
-                    "values": {
-                      "count": 1
-                    }
-                  },
                   "title": "Mix B",
                   "id": "/pages/music/start/Playlists#playlists/NMGroupCard:playlist/<id-2>",
                   "shows": "playlist/<id-2>",

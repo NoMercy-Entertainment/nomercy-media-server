@@ -71,16 +71,21 @@ public class MusicPagesDataTests
         AssertDrawsABlankPage(await bare.Grid(), await bare.NothingToShow());
     }
 
-    [Fact]
-    public async Task PlaylistsPageController_NothingToShow_OnAPhoneSaysThereIsNoContent()
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tv)]
+    public async Task PlaylistsPageController_NothingToShow_InTheAppSaysThereIsNoContent(
+        Screen screen
+    )
     {
         PlaylistsPageController bare = new(new(Nothing), MusicDetailDatabases.CoversIn(Nothing))
         {
-            ControllerContext = PageDatabases.ContextFor(Screen.Phone),
+            ControllerContext = PageDatabases.ContextFor(screen),
         };
 
         NMEmptyState? empty = await bare.NothingToShow();
 
+        Assert.Null(await bare.Grid());
         Assert.Equal(PlaylistsPageController.NoContentTitle, empty?.Title?.Key);
     }
 

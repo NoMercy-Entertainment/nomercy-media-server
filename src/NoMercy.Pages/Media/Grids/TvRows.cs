@@ -24,8 +24,18 @@ public static class TvRows
         Under(
             AlphaBucket.Buckets,
             cards,
-            card => AlphaBucket.LetterFor(card.TitleSort),
+            card => LetterOf(card.TitleSort, card.Title),
             KitCards.Card
+        );
+
+    /// <summary>The row of a title: a special may be stored without a sort title, then its name decides.</summary>
+    public static string LetterOf(string? sortTitle, string? title) =>
+        AlphaBucket.LetterFor(
+            string.IsNullOrWhiteSpace(sortTitle) switch
+            {
+                true => title,
+                false => sortTitle,
+            }
         );
 
     /// <summary>One row per key, in the order of the keys; a key without a card has no row.</summary>

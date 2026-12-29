@@ -36,7 +36,7 @@ public static class MusicTvRows
                 TvRows.Row(
                     $"{kind}-{group.Key.ToLowerInvariant()}",
                     titleOf(group.Key),
-                    group.Select(MusicGroupCards.CardOf)
+                    group.Select(row => MusicGroupCards.CardOn(row, Screen.Tv))
                 )
             );
 

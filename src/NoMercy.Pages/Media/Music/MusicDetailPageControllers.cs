@@ -135,7 +135,7 @@ public abstract class MusicTracksPage(MusicDetailQueries queries) : MusicDetailP
                 read.Row,
                 read.Lines,
                 read.Head,
-                IsHandScreen
+                ClientInfo.Device.Screen
             ),
         };
 
@@ -235,7 +235,7 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
             row: null,
             lines,
             MusicHeads.Liked(list, lines),
-            IsHandScreen
+            ClientInfo.Device.Screen
         );
     }
 

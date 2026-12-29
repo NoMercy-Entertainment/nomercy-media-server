@@ -54,7 +54,13 @@ public class PersonPageController(PersonPageProvider people) : MediaPage
     [Slot]
     [ShowFor(Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
-    public async Task<NMCarousel?> KnownFor(string id) => (await PersonLoad(id))?.KnownForRow();
+    [Words(PersonHeroView.KnownForTitle)]
+    public async Task<NMCarousel?> KnownFor(string id) =>
+        await PersonLoad(id) switch
+        {
+            null => null,
+            { } titles => CardRows.From(PersonHeroView.KnownForTitle, titles.KnownByRole()),
+        };
 
     [Slot]
     [ShowFor(Screen.Tv)]

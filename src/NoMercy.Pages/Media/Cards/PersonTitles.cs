@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Queries.People;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
 
@@ -17,20 +18,42 @@ namespace NoMercy.Pages.Media.Cards;
 public sealed record PersonTitles(PersonRecord Person, IReadOnlyDictionary<string, PageCard> Held)
 {
     /// <summary>The titles the person is known for, the best known first; one the server holds has its real card.</summary>
-    public IEnumerable<PageCard> KnownFor() =>
+    public IEnumerable<PageCard> KnownFor() => BestKnown(CardOf);
+
+    /// <summary>The same titles for a TV, which names the character under each.</summary>
+    public IEnumerable<PageCard> KnownByRole() =>
+        BestKnown(credit =>
+            credit.IsActing switch
+            {
+                true => Named(CardOf(credit), credit),
+                false => CardOf(credit),
+            }
+        );
+
+    private IEnumerable<PageCard> BestKnown(Func<PersonCredit, PageCard> draw) =>
         Person
             .Credits.OrderByDescending(credit => credit.Fame)
-            .Select(CardOf)
+            .Select(draw)
             .DistinctBy(card => card.Shows)
             .Take(PersonRows.CastLimit);
 
-    /// <summary>The cards of the held titles in a group, each once.</summary>
+    /// <summary>The cards of the held titles in a group, each once, with the character or the job under it.</summary>
     public IEnumerable<PageCard> HeldIn(CreditGroup group) =>
         Person
             .Credits.Where(group.Holds)
-            .Select(credit => Held.GetValueOrDefault(ShownBy(credit)))
-            .OfType<PageCard>()
+            .Where(Holds)
+            .Select(credit => Named(CardOf(credit), credit))
             .DistinctBy(card => card.Shows);
+
+    private static PageCard Named(PageCard card, PersonCredit credit) =>
+        card with
+        {
+            Subtitle = credit.Role switch
+            {
+                null or "" => null,
+                { } role => Words.Verbatim(role),
+            },
+        };
 
     public bool Holds(PersonCredit credit) => Held.ContainsKey(ShownBy(credit));
 
