@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Globalization;
+using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Encoder.LiveTranscode.Offers;
@@ -74,6 +75,46 @@ public class ChosenTargetTests
         arguments.Should().ContainInConsecutiveOrder("-c:v", videoEncoder);
         arguments.Should().ContainInConsecutiveOrder("-c:a", soundEncoder);
     }
+
+    // A master playlist gives ffmpeg one video stream for each of its pictures.
+    [Theory]
+    [InlineData("H264", 1920, "0:v:0")]
+    [InlineData("H265", 3840, "0:v:1")]
+    public void Build_PictureCopyFromAMaster_MapsTheStreamOfThatPicture(
+        string codec,
+        int width,
+        string expectedMap
+    )
+    {
+        LiveQuality picture = Quality with
+        {
+            Codec = Enum.Parse<VideoCodecType>(codec),
+            Width = width,
+            Height = width * 9 / 16,
+        };
+        LiveRunInput input = new(
+            InputPath: "/made-up/Film.m3u8",
+            OutputDirectory: "/made-up/live",
+            StartPosition: TimeSpan.Zero,
+            Quality: picture,
+            SegmentDurationSeconds: 6,
+            SourceInfo: MakeSource(
+                MakeStream(0, "h264", 1920, 1080),
+                MakeStream(1, "hevc", 3840, 2160)
+            ),
+            Target: Make(picture, OfferTarget.Copy)
+        );
+
+        string[] arguments = LiveFfmpegArgumentBuilder.Build(input);
+
+        arguments.Should().ContainInConsecutiveOrder("-map", expectedMap);
+    }
+
+    private static MediaInfo MakeSource(params VideoStreamInfo[] streams) =>
+        new("/made-up/Film.m3u8", "hls", TimeSpan.FromHours(1), 0, 0, streams, [], [], []);
+
+    private static VideoStreamInfo MakeStream(int index, string codec, int width, int height) =>
+        new(index, codec, width, height, 24, 8, "yuv420p", null, null, null, index == 0, 0);
 
     [Theory]
     [InlineData(1, 1, 1, "64k")]

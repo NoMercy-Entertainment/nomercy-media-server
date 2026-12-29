@@ -36,9 +36,8 @@ public sealed class OfferBuilder(OfferTargetBuilder targetBuilder)
         if (versions.Count == 0 || (picture is not null && !targetBuilder.CanTell))
             return null;
 
-        List<OfferTarget> targets = picture is null
-            ? []
-            : targetBuilder.Build(picture, main.HasSoundPlaylists);
+        // Before the other files join: only a picture of the main file can be copied.
+        List<OfferTarget> targets = MakeTargets(main, picture, versions);
         List<OfferFile> files = [];
         foreach (OfferSource other in others)
         {
@@ -63,6 +62,19 @@ public sealed class OfferBuilder(OfferTargetBuilder targetBuilder)
                 picture is not null && targets.Count == 0 ? HandshakeCodes.ServerCannotMake : null,
         };
     }
+
+    private List<OfferTarget> MakeTargets(
+        OfferSource main,
+        OfferVersion? picture,
+        List<OfferVersion> versions
+    ) =>
+        picture is null
+            ? []
+            :
+            [
+                .. targetBuilder.Build(picture, main.HasSoundPlaylists),
+                .. OfferSoundTargets.CopyPictures(versions),
+            ];
 
     private static OfferFile? ToSameLengthFile(OfferSource main, OfferSource other)
     {
