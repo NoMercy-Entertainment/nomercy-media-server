@@ -25858,6 +25858,54 @@
         }
       }
     },
+    "/api/v1/frame/problems": {
+      "post": {
+        "tags": [
+          "PageProblems"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PageProblemReport"
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PageProblemReport"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PageProblemReport"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PageProblemReport"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/playlists": {
       "get": {
         "tags": [
@@ -31687,6 +31735,28 @@
         },
         "additionalProperties": false
       },
+      "PageProblemReport": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "page": {
+            "type": "string",
+            "nullable": true
+          },
+          "where": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PageSlot": {
         "required": [
           "components",
@@ -34309,6 +34379,9 @@
     },
     {
       "name": "Music Tracks"
+    },
+    {
+      "name": "PageProblems"
     },
     {
       "name": "Playlists"
