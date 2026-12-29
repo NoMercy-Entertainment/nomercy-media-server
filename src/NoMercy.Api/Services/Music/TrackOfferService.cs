@@ -41,6 +41,7 @@ public sealed class TrackOfferService(
             Url = $"/{probed.FolderId}{probed.Folder}".EncodePath() + probed.Filename.EncodePath(),
             TracksUrl = string.Empty,
             DurationSeconds = seconds > 0 ? seconds : null,
+            IsMusic = true,
             Videos = facts.StoredVideos,
             Sounds = facts.StoredAudios,
         };

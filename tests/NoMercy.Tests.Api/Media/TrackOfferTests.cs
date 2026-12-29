@@ -23,6 +23,8 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.Codecs;
+using NoMercy.Encoder.Hardware;
 using NoMercy.MediaProcessing.Files.PlaybackFacts;
 using NoMercy.Tests.Api.Infrastructure;
 using NoMercy.Tests.Common.Contracts.Handshake;
@@ -42,6 +44,11 @@ public sealed class TrackOfferTests : IClassFixture<NoMercyApiFactory>, IDisposa
         ],
          "format": {"format_name": "flac", "duration": "200.0", "bit_rate": "900000"}}
         """;
+
+    // A measured machine: without it no offer of a picture can say anything about targets.
+    private static readonly SpeedIndex Speeds = new(
+        new() { [new(VideoCodecType.H264, "libx264", 1920, null)] = new(120, 5, default) }
+    );
 
     private readonly string _root = Path.Combine(
         Path.GetTempPath(),
@@ -81,6 +88,9 @@ public sealed class TrackOfferTests : IClassFixture<NoMercyApiFactory>, IDisposa
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton(_analyzer.Object);
+                services.AddSingleton(
+                    Mock.Of<ISpeedIndexProvider>(provider => provider.Current == Speeds)
+                );
                 services.AddSingleton(
                     new PlaybackFactsSchedule
                     {
@@ -143,7 +153,7 @@ public sealed class TrackOfferTests : IClassFixture<NoMercyApiFactory>, IDisposa
         context.SaveChanges();
     }
 
-    private void StoreFacts()
+    private void StoreFacts(string container = "flac", VideoFacts? picture = null)
     {
         using MediaContext context = new();
         Metadata row = new()
@@ -158,8 +168,9 @@ public sealed class TrackOfferTests : IClassFixture<NoMercyApiFactory>, IDisposa
                     {
                         IsSourceFile = true,
                         FileName = "/synthetic track.flac",
-                        Container = "flac",
+                        Container = container,
                         TotalKbps = 2900,
+                        Facts = picture,
                     },
                 }
             ),
@@ -214,6 +225,29 @@ public sealed class TrackOfferTests : IClassFixture<NoMercyApiFactory>, IDisposa
         version["sound"]![0]!.Value<int>("bit_depth").Should().Be(24);
         offer["targets"].Should().BeEmpty();
         _analyzer.Invocations.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("mp4")]
+    [InlineData("mkv")]
+    public async Task TrackOffer_OfATrackInAContainerWithAPicture_HasNoTarget(string container)
+    {
+        StoreFacts(
+            container,
+            new()
+            {
+                Codec = "H264",
+                Width = 1920,
+                Height = 1080,
+                BitDepth = 8,
+                Range = "sdr",
+            }
+        );
+
+        JObject offer = await ReadOfferAsync();
+
+        offer["versions"]!.Should().ContainSingle();
+        offer["targets"].Should().BeEmpty();
     }
 
     [Fact]

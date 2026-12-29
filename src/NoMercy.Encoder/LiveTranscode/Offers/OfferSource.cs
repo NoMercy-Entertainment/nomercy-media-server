@@ -27,6 +27,9 @@ public sealed record OfferSource
 
     public double? DurationSeconds { get; init; }
 
+    /// <summary>Music is played as its own file, so the server offers no video target for it.</summary>
+    public bool IsMusic { get; init; }
+
     public List<StoredVideo> Videos { get; init; } = [];
 
     public List<StoredAudio> Sounds { get; init; } = [];

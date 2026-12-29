@@ -27,9 +27,12 @@ public sealed class OfferBuilder(OfferTargetBuilder targetBuilder)
     public PlaybackOffer? Build(OfferSource main, IReadOnlyList<OfferSource> others)
     {
         List<OfferVersion> versions = OfferVersionReader.Read(main);
-        OfferVersion? picture = versions
-            .Where(version => version.Video is not null)
-            .MaxBy(version => Convert.ToInt64(version.Video?.Width) * version.Video?.Height);
+        // A cover picture inside a music file is no video to make.
+        OfferVersion? picture = main.IsMusic
+            ? null
+            : versions
+                .Where(version => version.Video is not null)
+                .MaxBy(version => Convert.ToInt64(version.Video?.Width) * version.Video?.Height);
         if (versions.Count == 0 || (picture is not null && !targetBuilder.CanTell))
             return null;
 
