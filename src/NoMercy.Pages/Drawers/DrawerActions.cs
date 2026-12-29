@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Kit;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Drawers;
@@ -34,6 +35,9 @@ public static class DrawerActions
     public static UiAction Open(string drawerId) => Of(OpenId, OpenKind, drawerId);
 
     public static UiAction Close(string drawerId) => Of(CloseId, CloseKind, drawerId);
+
+    /// <summary>The icon of the close button, the same on every drawer.</summary>
+    public static NMIcon CloseIcon() => new NMIcon().WithName("cross");
 
     private static UiAction Of(string id, string kind, string drawerId) =>
         new()

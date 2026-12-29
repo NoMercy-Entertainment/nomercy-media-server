@@ -349,6 +349,13 @@
             "title": {
               "key": "library.base.biography"
             },
+            "close": {
+              "component": "NMIcon",
+              "props": {
+                "name": "cross",
+                "id": "/pages/person/7101/WholeBiography#biography/NMIcon"
+              }
+            },
             "id": "/pages/person/7101/WholeBiography#biography"
           }
         }

@@ -64,13 +64,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             false => [],
         };
 
-        return TableFilter.Group(
-            ClientInfo.Device.Screen,
-            [
-                .. filters,
-                ProblemsBox(filter),
-            ]
-        );
+        return TableFilter.Group(ClientInfo.Device.Screen, [.. filters, ProblemsBox(filter)]);
     }
 
     private static NMActivityFilter ProblemsBox(ActivityFeedRequest? filter) =>
@@ -164,6 +158,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
         new NMDrawer()
             .WithId(AboutName)
             .WithTitle(AboutLabel)
+            .WithClose(DrawerActions.CloseIcon())
             .WithBodyText(AboutBody(ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload)))
             .WithPosition(DrawerPosition.Right)
             .WithSize(DrawerSize.Sm);

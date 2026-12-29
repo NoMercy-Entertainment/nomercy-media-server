@@ -45,6 +45,7 @@ public static class PersonHeroView
             { } text when !string.IsNullOrWhiteSpace(text) => new NMDrawer()
                 .WithId(BiographyName)
                 .WithTitle(BiographyTitle)
+                .WithClose(DrawerActions.CloseIcon())
                 .WithBodyText(NoMercy.Rune.Words.Verbatim(text))
                 .WithHasOverlay()
                 .WithPosition(DrawerPosition.Right)

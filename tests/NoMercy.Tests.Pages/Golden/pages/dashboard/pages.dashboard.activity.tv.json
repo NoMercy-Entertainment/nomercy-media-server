@@ -224,6 +224,13 @@
             "title": {
               "key": "dashboard.activity.about"
             },
+            "close": {
+              "component": "NMIcon",
+              "props": {
+                "name": "cross",
+                "id": "/pages/dashboard/activity/About#about/NMIcon"
+              }
+            },
             "id": "/pages/dashboard/activity/About#about"
           }
         }
