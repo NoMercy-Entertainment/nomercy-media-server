@@ -63,6 +63,7 @@ public sealed class MusicSearchQueries(IDbContextFactory<MediaContext> contextFa
             query,
             (context, needle) =>
                 MusicTrackRow.From(
+                    context,
                     context
                         .Tracks.Where(track =>
                             track.LibraryTrack.Any(link =>

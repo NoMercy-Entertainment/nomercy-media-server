@@ -13,7 +13,7 @@ using NoMercy.Database.Models.Music;
 
 namespace NoMercy.Database.Queries.Music;
 
-/// <summary>One track found by a search as one flat row: the first artist and the first album name it.</summary>
+/// <summary>One track found by a search as one flat row: the first stored artist and the first album by name.</summary>
 public sealed record MusicTrackRow(
     Guid Id,
     string Name,
@@ -23,19 +23,24 @@ public sealed record MusicTrackRow(
     Guid? AlbumId
 )
 {
-    internal static IQueryable<MusicTrackRow> From(IQueryable<Track> tracks) =>
-        tracks.Select(track => new MusicTrackRow(
+    internal static IQueryable<MusicTrackRow> From(MediaContext context, IQueryable<Track> tracks)
+    {
+        IQueryable<StoredArtist> artists = StoredArtist.In(context);
+
+        return tracks.Select(track => new MusicTrackRow(
             track.Id,
             track.Name,
             track.Cover,
             track._colorPalette,
-            track
-                .ArtistTrack.OrderBy(link => link.Artist.Name)
-                .Select(link => link.Artist.Name)
+            artists
+                .Where(link => link.TrackId == track.Id)
+                .OrderBy(link => link.Place)
+                .Select(link => link.Name)
                 .FirstOrDefault(),
             track
                 .AlbumTrack.OrderBy(link => link.Album.Name)
                 .Select(link => (Guid?)link.AlbumId)
                 .FirstOrDefault()
         ));
+    }
 }

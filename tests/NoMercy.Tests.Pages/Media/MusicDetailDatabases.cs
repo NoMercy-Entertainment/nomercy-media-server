@@ -43,6 +43,15 @@ internal static class MusicDetailDatabases
     public static MusicCardCovers CoversIn(BudgetDatabase database) =>
         new(database, _ => Task.FromResult(true));
 
+    /// <summary>One song of two artists; the one stored first comes last by name.</summary>
+    public static void SeedDuet(MediaContext context)
+    {
+        Track duet = AddTrack(context, SecondSong, "Duet", 1, 1, "00:03:00");
+        AddArtist(context, MainArtist, "Zoe Last", [duet]);
+        context.SaveChanges();
+        AddArtist(context, OtherArtist, "Abe Early", [duet]);
+    }
+
     private static void Seed(MediaContext context)
     {
         Track second = AddTrack(context, SecondSong, "Second Song", 1, 2, "00:03:30");
@@ -64,6 +73,8 @@ internal static class MusicDetailDatabases
         context.LibraryTrack.Add(new(HiddenLibrary, secret.Id));
 
         AddArtist(context, MainArtist, "Aria North", [second, first, opener, ghost, again, guest]);
+        // Saved first: the pages name the artists of a track in the order they were stored.
+        context.SaveChanges();
         AddArtist(context, OtherArtist, "Bo Vale", [guest, tune]);
         AddArtist(context, HiddenArtist, "Hidden Act", [secret], HiddenLibrary);
 

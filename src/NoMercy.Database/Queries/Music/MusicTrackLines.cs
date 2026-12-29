@@ -62,15 +62,10 @@ internal static class MusicTrackLines
         CancellationToken ct
     )
     {
-        var links = await context
-            .ArtistTrack.Where(link => ids.Contains(link.TrackId))
-            .Select(link => new
-            {
-                link.TrackId,
-                link.ArtistId,
-                link.Artist.Name,
-            })
-            .AsNoTracking()
+        List<StoredArtist> links = await StoredArtist
+            .In(context)
+            .Where(link => ids.Contains(link.TrackId))
+            .OrderBy(link => link.Place)
             .ToListAsync(ct);
 
         return links
@@ -80,8 +75,6 @@ internal static class MusicTrackLines
                 group =>
                     group
                         .DistinctBy(link => link.ArtistId)
-                        .OrderBy(link => link.Name)
-                        .ThenBy(link => link.ArtistId)
                         .Select(link => new MusicRef(link.ArtistId.ToString(), link.Name))
                         .ToList()
             );
