@@ -14,6 +14,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Kit.Own;
+using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 
 namespace NoMercy.Tests.Pages.Media;
@@ -215,9 +216,11 @@ internal static class GridPageDatabases
     }
 
     /// <summary>The route each card of a grid opens, in the order the grid holds them.</summary>
-    public static List<string?> Links(NMGrid? grid) =>
+    public static List<string?> Links(NMGrid? grid) => LinksOf(grid?.Items ?? []);
+
+    private static List<string?> LinksOf(IReadOnlyList<ComponentData> cards) =>
         [
-            .. grid?.Items.Select(item =>
+            .. cards.Select(item =>
                 item.Props switch
                 {
                     NMCard card => card.Link,
@@ -226,14 +229,20 @@ internal static class GridPageDatabases
                     NMGenreCard card => card.Link,
                     _ => null,
                 }
-            ) ?? [],
+            ),
         ];
 
     /// <summary>The last part of each route, lowercase: the id of the card (SQLite writes a Guid in capitals).</summary>
-    public static List<string> Ids(NMGrid? grid) =>
+    public static List<string> Ids(NMGrid? grid) => IdsOf(grid?.Items ?? []);
+
+    private static List<string> IdsOf(IReadOnlyList<ComponentData> cards) =>
         [
-            .. Links(grid)
+            .. LinksOf(cards)
                 .OfType<string>()
                 .Select(link => link[(link.LastIndexOf('/') + 1)..].ToLowerInvariant()),
         ];
+
+    /// <summary>Each row as "title: id id", in the order of the page.</summary>
+    public static List<string> Rows(IEnumerable<NMCarousel> rows) =>
+        [.. rows.Select(row => $"{row.Title?.Key}: {string.Join(' ', IdsOf(row.Items))}")];
 }

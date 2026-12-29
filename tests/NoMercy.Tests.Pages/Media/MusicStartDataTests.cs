@@ -165,6 +165,7 @@ public class MusicStartDataTests
                 Id = id,
                 Name = name,
                 Cover = cover,
+                _colorPalette = """{"cover":{"darkVibrant":"#336699","dominant":"#336699"}}""",
                 TitleSort = name.ToLowerInvariant(),
                 LibraryId = BudgetDatabase.SongsId,
                 Library = null!,
@@ -214,7 +215,7 @@ public class MusicStartDataTests
         services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(shown));
         services.AddSingleton<IPageTexts, PageTexts>();
 
-        return new(new MusicQueries(database))
+        return new(new MusicQueries(database), MusicDetailDatabases.CoversIn(database))
         {
             ControllerContext = new()
             {
@@ -356,9 +357,28 @@ public class MusicStartDataTests
     {
         NMCarousel row = await Page(Database).Playlists();
 
-        Assert.Equal(["Road Mix"], Titles(row));
+        // A playlist without a cover of its own shows the covers of the albums inside.
+        NMGroupCard card = Assert.IsType<NMGroupCard>(Assert.Single(row.Items).Props);
+        Assert.Equal("Road Mix", card.Title?.Key);
+        Assert.Equal(["/images/music/sunrise.jpg"], CoversOf(card));
         Assert.Equal("/music/playlists", row.MoreLink);
     }
+
+    [Fact]
+    public async Task Genres_ShowTheCoversOfTheirAlbums()
+    {
+        NMCarousel row = await Page(Database).Genres();
+
+        Assert.All(row.Items, item =>
+        {
+            NMGroupCard card = Assert.IsType<NMGroupCard>(item.Props);
+            Assert.Equal(["/images/music/sunrise.jpg"], CoversOf(card));
+            Assert.Equal("#336699", card.AccentColor);
+        });
+    }
+
+    private static string[] CoversOf(NMGroupCard card) =>
+        [.. (card.ItemPosters ?? []).Select(poster => poster.Src)];
 
     [Fact]
     public async Task Artists_IsTheArtistsWithACover_AndNotThoseWithout()

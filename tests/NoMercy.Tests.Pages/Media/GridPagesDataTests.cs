@@ -39,6 +39,10 @@ public class GridPagesDataTests
 
     private static readonly BudgetDatabase Titles = GridPageDatabases.Titles;
 
+    private static readonly TitleListQueries GroupTitles = new(Catalog.Viewing());
+
+    private static readonly AnimeGroupQueries Groups = new(Catalog.Viewing());
+
     private static readonly BudgetDatabase Lists = MediaPageCatalog.Catalog;
 
     private static readonly BudgetDatabase Nothing = new(movies: 0, shows: 0);
@@ -175,7 +179,7 @@ public class GridPagesDataTests
     public async Task AnimeThemePageController_NothingToShow_IsTheEmptyStateOnlyForAThemeWithoutTitles()
     {
         AnimeThemePageController PageOf() =>
-            new(new TitleListQueries(Catalog.Viewing())) { ControllerContext = Context() };
+            new(GroupTitles, Groups) { ControllerContext = Context() };
 
         Assert.Null(await PageOf().NothingToShow("1"));
         AssertIsTheEmptyState(await PageOf().NothingToShow("999"));
@@ -185,7 +189,7 @@ public class GridPagesDataTests
     public async Task AnimeDemographicPageController_NothingToShow_IsTheEmptyStateOnlyForADemographicWithoutTitles()
     {
         AnimeDemographicPageController PageOf() =>
-            new(new TitleListQueries(Catalog.Viewing())) { ControllerContext = Context() };
+            new(GroupTitles, Groups) { ControllerContext = Context() };
 
         Assert.Null(await PageOf().NothingToShow("1"));
         AssertIsTheEmptyState(await PageOf().NothingToShow("999"));
@@ -195,7 +199,7 @@ public class GridPagesDataTests
     public async Task AnimeSeasonPageController_NothingToShow_IsTheEmptyStateOnlyForASeasonWithoutTitles()
     {
         AnimeSeasonPageController PageOf() =>
-            new(new TitleListQueries(Catalog.Viewing())) { ControllerContext = Context() };
+            new(GroupTitles, Groups) { ControllerContext = Context() };
 
         Assert.Null(await PageOf().NothingToShow("1"));
         AssertIsTheEmptyState(await PageOf().NothingToShow("999"));

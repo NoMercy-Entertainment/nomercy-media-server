@@ -14,8 +14,10 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Pages.Media.Grids;
 
@@ -36,8 +38,26 @@ public class GenrePageController(TitleListQueries lists) : SubjectGridPage
 }
 
 /// <summary>The titles of one anime group: the kind and the grid id are all that differ.</summary>
-public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : SubjectGridPage
+public abstract class AnimeGroupTitlesPage(TitleListQueries lists, AnimeGroupQueries groups)
+    : SubjectGridPage
 {
+    // One group is a short list: it is one row that carries the name of the group.
+    [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn<Library>]
+    [Words(KitCards.Winter, KitCards.Spring, KitCards.Summer, KitCards.Fall)]
+    public override async Task<IEnumerable<NMCarousel>> TitleRows(string id)
+    {
+        AnimeGroupRow? group = await groups.Named(NumberOf(id), Kind, ClientInfo.Language, Aborted);
+
+        if (group is null)
+            return [];
+
+        Text name = KitCards.GroupTitle(PageGroup.From(group));
+
+        return [TvRows.Row(GridId, name, (await Cards(id)).Select(KitCards.Card))];
+    }
+
     protected abstract AnimeGroupKind Kind { get; }
 
     protected abstract string ListRoute { get; }
@@ -54,7 +74,8 @@ public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : SubjectGrid
 /// <summary>One anime theme as a Rune page, beside today's GET /anime/themes/{id}.</summary>
 [Tags("Media")]
 [Page("pages/anime/themes/{id}")]
-public class AnimeThemePageController(TitleListQueries lists) : AnimeGroupTitlesPage(lists)
+public class AnimeThemePageController(TitleListQueries lists, AnimeGroupQueries groups)
+    : AnimeGroupTitlesPage(lists, groups)
 {
     protected override string GridId => "anime-theme-items";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Theme;
@@ -64,7 +85,8 @@ public class AnimeThemePageController(TitleListQueries lists) : AnimeGroupTitles
 /// <summary>One anime demographic as a Rune page, beside today's GET /anime/demographics/{id}.</summary>
 [Tags("Media")]
 [Page("pages/anime/demographics/{id}")]
-public class AnimeDemographicPageController(TitleListQueries lists) : AnimeGroupTitlesPage(lists)
+public class AnimeDemographicPageController(TitleListQueries lists, AnimeGroupQueries groups)
+    : AnimeGroupTitlesPage(lists, groups)
 {
     protected override string GridId => "anime-demographic-items";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Demographic;
@@ -74,7 +96,8 @@ public class AnimeDemographicPageController(TitleListQueries lists) : AnimeGroup
 /// <summary>One anime season as a Rune page, beside today's GET /anime/seasons/{id}.</summary>
 [Tags("Media")]
 [Page("pages/anime/seasons/{id}")]
-public class AnimeSeasonPageController(TitleListQueries lists) : AnimeGroupTitlesPage(lists)
+public class AnimeSeasonPageController(TitleListQueries lists, AnimeGroupQueries groups)
+    : AnimeGroupTitlesPage(lists, groups)
 {
     protected override string GridId => "anime-season-items";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Season;

@@ -622,6 +622,10 @@ public static partial class ServiceConfiguration
             sp.GetRequiredService<IDbContextFactory<MediaContext>>(),
             sp.GetRequiredService<MusicCoverPresence>().IsStoredAsync
         ));
+        services.AddScoped(sp => new NoMercy.Database.Queries.Music.MusicCardCovers(
+            sp.GetRequiredService<IDbContextFactory<MediaContext>>(),
+            sp.GetRequiredService<MusicCoverPresence>().IsStoredAsync
+        ));
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxQueries>();
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxEdits>();
         services.AddScoped<NoMercy.Data.Services.InboxAssigner>();

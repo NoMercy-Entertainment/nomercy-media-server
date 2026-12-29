@@ -23,6 +23,7 @@
           "component": "NMHero",
           "props": {
             "backdrop": "/backdrop-401.jpg",
+            "isFixed": true,
             "logo": "",
             "overview": "Made up.",
             "title": "Dee Placeholder",

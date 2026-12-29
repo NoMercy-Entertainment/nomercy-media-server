@@ -96,7 +96,32 @@ public static class KitCards
         };
     }
 
-    private static Text GroupTitle(PageGroup data)
+    /// <summary>The hero on a group: it goes through the wide pictures of the posters the card shows in front.</summary>
+    public static NMHero Hero(PageGroup group)
+    {
+        string[] slides =
+        [
+            .. group.ItemPosters.Select(poster => poster.Backdrop).OfType<string>().Distinct(),
+        ];
+
+        // A season is named by a key, which the hero cannot say: the card in focus names it.
+        string name = group.Year switch
+        {
+            null => group.Title,
+            _ => string.Empty,
+        };
+
+        return new NMHero()
+            .WithTitle(name)
+            .WithBackdrop(slides.FirstOrDefault() ?? string.Empty)
+            .WithSlides([.. slides.Take(HeroSlides)])
+            .WithBandColor(group.AccentColor);
+    }
+
+    // As many as the card shows in front.
+    private const int HeroSlides = 3;
+
+    public static Text GroupTitle(PageGroup data)
     {
         if (data.Year is not { } year)
             return Words.Verbatim(data.Title);

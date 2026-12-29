@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Shared;
+
 namespace NoMercy.Database.Queries.Music;
 
 /// <summary>What a music row card is: an artist, an album, a playlist or a genre.</summary>
@@ -31,6 +33,20 @@ public sealed record MusicCardRow(
     int TrackCount
 )
 {
+    /// <summary>The album covers of a card without a picture of its own; <see cref="MusicCardCovers"/> fills them.</summary>
+    public IReadOnlyList<GroupPoster> Covers { get; init; } = [];
+
+    /// <summary>True for a genre, and for a playlist without a stored cover: the card shows the albums inside.</summary>
+    public bool ShowsAlbums =>
+        Kind switch
+        {
+            MusicKind.Genre => true,
+            // The palette is read from the stored file, so a cover without one has no file to serve.
+            MusicKind.Playlist => string.IsNullOrEmpty(Cover)
+                || Database.ColorPalette.FromJsonOrNull(ColorPalette) is null,
+            _ => false,
+        };
+
     /// <summary>The route of the card, the same as today's start page.</summary>
     public string Link =>
         Kind switch

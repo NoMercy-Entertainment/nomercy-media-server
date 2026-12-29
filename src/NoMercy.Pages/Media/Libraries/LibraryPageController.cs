@@ -96,43 +96,15 @@ public class LibraryPageController(
     [Slot]
     [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
-    public async Task<NMHero?> Hero(Ulid libraryId)
-    {
-        TitleCardRow? first = (await Titles(libraryId)).FirstOrDefault();
-
-        if (first is null)
-            return null;
-
-        return KitCards.Hero(HeroCard.From(PageCard.From(first)));
-    }
+    public async Task<NMHero?> Hero(Ulid libraryId) =>
+        TvRows.HeroOf((await Titles(libraryId)).Select(PageCard.From));
 
     // One row per first letter, as a TV asks today with version=lolomo. A letter with no title has no row.
     [Slot]
     [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn<Library>]
-    public async Task<IEnumerable<NMCarousel>> Letters(Ulid libraryId)
-    {
-        List<PageCard> cards = [.. (await Titles(libraryId)).Select(PageCard.From)];
-
-        List<(string Letter, List<PageCard> Cards)> rows =
-        [
-            .. AlphaBucket
-                .Buckets.Select(letter =>
-                    (
-                        letter,
-                        cards.Where(card => AlphaBucket.Matches(card.TitleSort, letter)).ToList()
-                    )
-                )
-                .Where(row => row.Item2.Count > 0),
-        ];
-
-        return rows.Select(row =>
-            new NMCarousel()
-                .WithId(row.Letter)
-                .WithTitle(NoMercy.Rune.Words.Verbatim(row.Letter))
-                .WithItems(row.Cards.Select(KitCards.Card))
-        );
-    }
+    public async Task<IEnumerable<NMCarousel>> Letters(Ulid libraryId) =>
+        TvRows.ByLetter((await Titles(libraryId)).Select(PageCard.From));
 
     // The titles as a grid, as a phone, a tablet and a desktop ask today.
     [Slot]

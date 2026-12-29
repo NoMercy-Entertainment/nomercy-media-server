@@ -1079,6 +1079,7 @@
                                 {
                                   "component": "NMMusicCard",
                                   "props": {
+                                    "byline": "Aria North",
                                     "cover": "/images/music/cover.jpg",
                                     "kind": "album",
                                     "link": "/music/albums/<Sunrise>",
@@ -1097,6 +1098,7 @@
                                 {
                                   "component": "NMMusicCard",
                                   "props": {
+                                    "byline": "Aria North",
                                     "cover": "/images/music/cover.jpg",
                                     "kind": "album",
                                     "link": "/music/albums/<Moonlight>",
@@ -1227,6 +1229,7 @@
                                 {
                                   "component": "NMMusicCard",
                                   "props": {
+                                    "byline": "Bo Vale",
                                     "cover": "/images/music/cover.jpg",
                                     "kind": "album",
                                     "link": "/music/albums/<Crossroads>",
@@ -1357,6 +1360,7 @@
                                 {
                                   "component": "NMMusicCard",
                                   "props": {
+                                    "byline": "Aria North",
                                     "cover": "/images/music/cover.jpg",
                                     "kind": "album",
                                     "link": "/music/albums/<Moonlight>",

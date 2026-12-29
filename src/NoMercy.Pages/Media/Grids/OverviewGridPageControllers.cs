@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
@@ -22,36 +23,25 @@ using Library = NoMercy.Database.Models.Libraries.Library;
 namespace NoMercy.Pages.Media.Grids;
 
 /// <summary>A grid of overview cards, read part by part from a query that cuts its own parts.</summary>
-public abstract class OverviewGridPage(OverviewQueries overview) : OffsetGridPage
+public abstract class OverviewGridPage(OverviewQueries overview) : RowListPage<OverviewCardRow>
 {
     protected OverviewQueries Overview => overview;
 
-    protected abstract string GridId { get; }
-
-    protected abstract Task<List<OverviewCardRow>> Part(int skip, int take);
-
-    protected abstract string AppRoute { get; }
-
     protected override HandList Hand => HandList.OfTitles(AppRoute);
 
-    protected override async Task<PageLetters?> LettersOn(string? id) =>
-        new(
-            AppRoute,
-            (await Whole<OverviewCardRow>(Part))
-                .Select(PageCard.From)
-                .Select(card => LetterIndexes.LetterOf(card.TitleSort, card.Title))
-        );
+    protected override string LetterOf(OverviewCardRow row)
+    {
+        PageCard card = PageCard.From(row);
 
-    [Slot]
-    [UpdateOn<Library>]
-    public Task<NMGrid?> Grid(string? after = null) => GridOf(GridId, after, Part, Card);
+        return LetterIndexes.LetterOf(card.TitleSort, card.Title);
+    }
 
-    [Slot]
-    [UpdateOn<Library>]
-    [Words(NothingTitle, NothingMessage, NoTitlesTitle)]
-    public Task<NMEmptyState?> NothingToShow() => NothingOf<OverviewCardRow>(Part);
+    protected override string RowOf(OverviewCardRow row) => AlphaBucket.LetterFor(row.TitleSort);
 
-    protected static NMCard Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
+    protected override NMCard Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
+
+    protected override NMHero HeroOn(OverviewCardRow row) =>
+        KitCards.Hero(HeroCard.From(PageCard.From(row)));
 }
 
 /// <summary>The collections as a Rune page, beside today's GET /collection.</summary>
@@ -99,9 +89,9 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
             (await Whole(Rows())).Select(card => LetterIndexes.LetterOf(card.TitleSort, card.Title))
         );
 
-    // Today's phone writes no title above its favorites.
+    // Today's phone and TV write no title above the favorites.
     [Slot]
-    [ShowFor(Screen.Desktop, Screen.Tv, Screen.Cast)]
+    [ShowFor(Screen.Desktop)]
     [UpdateOn(When.PageLoad)]
     [Words(PageTitle)]
     public NMPageTitle Title() => TitleOf(PageTitle);
@@ -116,7 +106,12 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
     [Words(EmptyTitle, EmptyMessage)]
     public Task<NMEmptyState?> NothingToShow() => NothingOf(Rows());
 
-    protected override NMEmptyState EmptyList() => EmptyWith(EmptyTitle, EmptyMessage, "heart");
+    protected override NMEmptyState EmptyList() =>
+        IsRowScreen switch
+        {
+            true => TitleOnly(EmptyTitle),
+            false => EmptyWith(EmptyTitle, EmptyMessage, "heart"),
+        };
 
     // Today's endpoint sorts by title and keeps the first card of a link.
     private RowPart<PageCard> Rows() => InMemory(Cards);

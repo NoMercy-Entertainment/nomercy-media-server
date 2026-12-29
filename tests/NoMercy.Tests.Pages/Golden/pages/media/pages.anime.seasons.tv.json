@@ -1,0 +1,188 @@
+{
+  "key": [
+    "pages",
+    "anime",
+    "seasons"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "anime",
+        "seasons",
+        "Hero"
+      ],
+      "link": "/pages/anime/seasons/Hero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "",
+            "bandColor": "#64748b",
+            "slides": [],
+            "title": "",
+            "id": "/pages/anime/seasons/Hero#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "anime",
+        "seasons",
+        "CardRows"
+      ],
+      "link": "/pages/anime/seasons/CardRows",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": "2022",
+            "items": [
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [],
+                  "itemShape": "poster",
+                  "kind": "anime-season",
+                  "link": "/anime/seasons/3",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "library.base.item_count",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": {
+                    "key": "library.season.spring",
+                    "values": {
+                      "year": 2022
+                    }
+                  },
+                  "id": "/pages/anime/seasons/CardRows#2022/NMGroupCard:anime-season/3",
+                  "shows": "anime-season/3",
+                  "target": "/pages/anime/seasons/CardRows?only=anime-season%2F3"
+                }
+              },
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [
+                    {
+                      "src": "/x-302.jpg",
+                      "backdrop": "/backdrop-302.jpg",
+                      "url": "https://app.nomercy.tv/tmdb-images/x-302.jpg?width=400",
+                      "backdrop_url": "https://app.nomercy.tv/tmdb-images/backdrop-302.jpg?width=1280"
+                    }
+                  ],
+                  "itemShape": "poster",
+                  "kind": "anime-season",
+                  "link": "/anime/seasons/2",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "library.base.item_count",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": {
+                    "key": "library.season.fall",
+                    "values": {
+                      "year": 2022
+                    }
+                  },
+                  "id": "/pages/anime/seasons/CardRows#2022/NMGroupCard:anime-season/2",
+                  "shows": "anime-season/2",
+                  "target": "/pages/anime/seasons/CardRows?only=anime-season%2F2"
+                }
+              }
+            ],
+            "id": "/pages/anime/seasons/CardRows#2022"
+          }
+        },
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": "2021",
+            "items": [
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [
+                    {
+                      "src": "/x-301.jpg",
+                      "backdrop": "/backdrop-301.jpg",
+                      "url": "https://app.nomercy.tv/tmdb-images/x-301.jpg?width=400",
+                      "backdrop_url": "https://app.nomercy.tv/tmdb-images/backdrop-301.jpg?width=1280"
+                    }
+                  ],
+                  "itemShape": "poster",
+                  "kind": "anime-season",
+                  "link": "/anime/seasons/1",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "library.base.item_count",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": {
+                    "key": "library.season.winter",
+                    "values": {
+                      "year": 2021
+                    }
+                  },
+                  "id": "/pages/anime/seasons/CardRows#2021/NMGroupCard:anime-season/1",
+                  "shows": "anime-season/1",
+                  "target": "/pages/anime/seasons/CardRows?only=anime-season%2F1"
+                }
+              }
+            ],
+            "id": "/pages/anime/seasons/CardRows#2021"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "anime",
+        "seasons",
+        "NothingToShow"
+      ],
+      "link": "/pages/anime/seasons/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Tests.Database.Queries.Budget;
 
 namespace NoMercy.Tests.Pages.Media;
@@ -37,6 +38,10 @@ internal static class MusicDetailDatabases
     public static readonly Guid Secret = Guid.NewGuid();
 
     public static readonly BudgetDatabase Music = new(movies: 0, shows: 0, extra: Seed);
+
+    /// <summary>The covers of a page on this database, with every cover file in the store.</summary>
+    public static MusicCardCovers CoversIn(BudgetDatabase database) =>
+        new(database, _ => Task.FromResult(true));
 
     private static void Seed(MediaContext context)
     {

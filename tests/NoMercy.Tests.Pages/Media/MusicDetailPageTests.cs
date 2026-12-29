@@ -256,7 +256,7 @@ public class MusicDetailPageTests
             .. (await genres.GetMusicGenreCardsAsync(Caller)).Select(card => Lower(card.Id)),
         ];
 
-        NMGrid? grid = await Page(new GenresPageController(Queries)).Grid();
+        NMGrid? grid = await Page(new GenresPageController(Queries, Covers)).Grid();
 
         Assert.Equal(today, GridPageDatabases.Ids(grid));
         Assert.Equal([Lower(MusicDetailDatabases.Blues), Lower(MusicDetailDatabases.Rock)], today);
@@ -265,7 +265,7 @@ public class MusicDetailPageTests
     [Fact]
     public async Task MusicStart_HoldsNoCardOfALibraryTheUserCannotSee()
     {
-        MusicStartPageController start = Page(new MusicStartPageController(new(Database)));
+        MusicStartPageController start = Page(new MusicStartPageController(new(Database), Covers));
 
         NMCarousel artists = await start.Artists();
         NMCarousel albums = await start.Albums();
@@ -297,11 +297,13 @@ public class MusicDetailPageTests
             ),
         ];
 
-        NMGrid? grid = await Page(new GenresLetterPageController(Queries)).Grid("r");
+        NMGrid? grid = await Page(new GenresLetterPageController(Queries, Covers)).Grid("r");
 
         Assert.Equal(today, GridPageDatabases.Ids(grid));
         Assert.Equal([Lower(MusicDetailDatabases.Rock)], today);
     }
+
+    private static readonly MusicCardCovers Covers = MusicDetailDatabases.CoversIn(Database);
 
     private static string Lower(Guid id) => id.ToString().ToLowerInvariant();
 

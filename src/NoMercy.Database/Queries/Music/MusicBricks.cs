@@ -79,13 +79,16 @@ public static class MusicBricks
             playlist.Tracks.AsQueryable().Count(TrackAvailability.PlaylistTrackIsPlayable)
         ));
 
-    /// <summary>The rows whose sort key starts with the letter; "#" and "_" are the rest.</summary>
+    /// <summary>The rows whose sort key starts with the letter; "#" and "_" are the rest, null is every row.</summary>
     public static IQueryable<T> InLetter<T>(
         this IQueryable<T> rows,
         Expression<Func<T, string>> key,
-        string letter
+        string? letter
     )
     {
+        if (letter is null)
+            return rows;
+
         Expression lowered = Expression.Call(key.Body, nameof(string.ToLower), null);
         Expression test = letter switch
         {

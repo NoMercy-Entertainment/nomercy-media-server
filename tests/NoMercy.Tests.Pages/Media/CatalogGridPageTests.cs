@@ -47,6 +47,8 @@ public class CatalogGridPageTests
 
     private static readonly TitleListQueries Lists = new(Database.Viewing());
 
+    private static readonly AnimeGroupQueries Groups = new(Database.Viewing());
+
     private static readonly Guid Caller = BudgetDatabase.Caller;
 
     [Fact]
@@ -146,7 +148,7 @@ public class CatalogGridPageTests
     {
         (AnimeThemeDetailDto? _, List<HomeMovieCardDto> movies, List<HomeTvCardDto> shows) =
             await new AnimeThemeQueries(Factory).GetThemeCardsAsync(Caller, 1, "en", "US", 1000, 0);
-        AnimeThemePageController page = new(Lists) { ControllerContext = Context() };
+        AnimeThemePageController page = new(Lists, Groups) { ControllerContext = Context() };
 
         NMGrid? grid = await page.Grid("1");
 
@@ -191,7 +193,7 @@ public class CatalogGridPageTests
                 1000,
                 0
             );
-        AnimeDemographicPageController page = new(Lists) { ControllerContext = Context() };
+        AnimeDemographicPageController page = new(Lists, Groups) { ControllerContext = Context() };
 
         NMGrid? grid = await page.Grid("2");
 
@@ -231,7 +233,7 @@ public class CatalogGridPageTests
                 1000,
                 0
             );
-        AnimeSeasonPageController page = new(Lists) { ControllerContext = Context() };
+        AnimeSeasonPageController page = new(Lists, Groups) { ControllerContext = Context() };
 
         NMGrid? grid = await page.Grid("3");
 

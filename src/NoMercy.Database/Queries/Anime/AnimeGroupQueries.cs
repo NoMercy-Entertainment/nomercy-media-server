@@ -105,6 +105,22 @@ public sealed class AnimeGroupQueries(ViewerContexts contexts)
         ];
     }
 
+    /// <summary>The name part of one group, without its titles; null when the viewer sees no title of it.</summary>
+    public async Task<AnimeGroupRow?> Named(
+        int id,
+        AnimeGroupKind kind,
+        string language,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contexts.Open(ct);
+
+        return (await context.HeadsOf(kind, language).ToListAsync(ct))
+            .Where(head => head.Id == id)
+            .Select(head => Row(kind, head, new([], []), GroupArt.None))
+            .FirstOrDefault();
+    }
+
     private static List<GroupHeadRow> SortedHeads(AnimeGroupKind kind, List<GroupHeadRow> heads) =>
         kind switch
         {
@@ -148,7 +164,14 @@ public sealed class AnimeGroupQueries(ViewerContexts contexts)
         ILookup<int, GroupPosterRow> Tv,
         ILookup<int, GroupPosterRow> Movies,
         Dictionary<int, GroupPosterArt[]> Posters
-    );
+    )
+    {
+        private static readonly ILookup<int, GroupPosterRow> Nothing = Array
+            .Empty<GroupPosterRow>()
+            .ToLookup(row => row.GroupId);
+
+        public static GroupArt None => new(Nothing, Nothing, []);
+    }
 
     private static async Task<GroupTitles> Titles(
         MediaContext context,

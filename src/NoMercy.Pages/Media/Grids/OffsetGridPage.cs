@@ -45,6 +45,9 @@ public abstract class OffsetGridPage : MediaPage
 
     public const string NoTitlesTitle = "library.base.no_titles_yet";
 
+    /// <summary>The one line today's TV app writes on an empty list of rows.</summary>
+    public const string NoContentTitle = "music.no_content";
+
     private object? _first;
 
     /// <summary>What a phone and a tablet add to this page; null adds nothing.</summary>
@@ -54,11 +57,17 @@ public abstract class OffsetGridPage : MediaPage
     protected virtual Task<PageLetters?> LettersOn(string? id) =>
         Task.FromResult<PageLetters?>(null);
 
-    // A letter can only be jumped to when its card is on the page, so an indexed page comes whole.
+    /// <summary>True for a page that a TV and a cast screen draw as rows under a hero.</summary>
+    protected virtual bool HasTvRows => false;
+
+    protected bool IsRowScreen => ClientInfo.Device.Screen is Screen.Tv or Screen.Cast;
+
+    // A letter can only be jumped to when its card is on the page, so an indexed page comes whole. Rows have no next part.
     protected virtual int PartSize =>
         (Hand, IsHandScreen) switch
         {
             ({ HasLetters: true }, true) => int.MaxValue,
+            _ when HasTvRows && IsRowScreen => int.MaxValue,
             _ => NMGrid.PartSize(ClientInfo.Device.Screen),
         };
 
@@ -149,6 +158,7 @@ public abstract class OffsetGridPage : MediaPage
             0 when !IsBlankWhenEmpty => (Hand?.EmptyTitle, IsHandScreen) switch
             {
                 ({ } title, true) => TitleOnly(title),
+                _ when HasTvRows && IsRowScreen => TitleOnly(NoContentTitle),
                 _ => EmptyList(),
             },
             _ => null,

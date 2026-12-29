@@ -27,8 +27,8 @@ public sealed class MusicLetterQueries(IDbContextFactory<MediaContext> contextFa
     private static readonly Expression<Func<Album, string>> AlbumKey = album =>
         album.TitleSort ?? album.Name;
 
-    /// <summary>The artists of the letter, by sort name; one card per id and per name.</summary>
-    public async Task<List<MusicCardRow>> Artists(Guid userId, string letter, CancellationToken ct)
+    /// <summary>The artists of the letter (null is all of them), by sort name; one card per id and per name.</summary>
+    public async Task<List<MusicCardRow>> Artists(Guid userId, string? letter, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
@@ -51,8 +51,8 @@ public sealed class MusicLetterQueries(IDbContextFactory<MediaContext> contextFa
         );
     }
 
-    /// <summary>The albums of the letter with a playable track that has a length, by sort name.</summary>
-    public async Task<List<MusicCardRow>> Albums(Guid userId, string letter, CancellationToken ct)
+    /// <summary>The albums of the letter (null is all of them) with a playable track that has a length, by sort name.</summary>
+    public async Task<List<MusicCardRow>> Albums(Guid userId, string? letter, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 

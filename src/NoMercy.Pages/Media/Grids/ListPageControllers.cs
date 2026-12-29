@@ -9,11 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Genres;
+using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.People;
 using NoMercy.Kit;
 using NoMercy.Kit.Own;
@@ -79,25 +81,27 @@ public class PeoplePageController(PeopleQueries people) : ListGridPage<PersonRow
 }
 
 /// <summary>An anime group list: the groups of one kind that hold a playable title.</summary>
-public abstract class AnimeGroupsPage(AnimeGroupQueries groups) : ListGridPage<AnimeGroupRow>
+public abstract class AnimeGroupsPage(AnimeGroupQueries groups) : RowListPage<AnimeGroupRow>
 {
     protected abstract AnimeGroupKind Kind { get; }
 
-    protected abstract string AppRoute { get; }
-
     protected override HandList Hand => new(AppRoute, HasLetters: true);
 
-    protected override async Task<PageLetters?> LettersOn(string? id) =>
-        await LettersOfRows(AppRoute, row => PageGroup.From(row).Title);
+    // Today's anime group lists show nothing while they hold nothing; a TV says so in one line.
+    protected override bool IsBlankWhenEmpty => !IsRowScreen;
 
-    // Today's anime group lists show nothing while they hold nothing.
-    protected override bool IsBlankWhenEmpty => true;
+    protected override async Task<List<AnimeGroupRow>> Part(int skip, int take) =>
+        PageOffset.Slice(await groups.Listed(Kind, ClientInfo.Language, Aborted), skip, take);
 
-    protected override Task<List<AnimeGroupRow>> All() =>
-        groups.Listed(Kind, ClientInfo.Language, Aborted);
+    protected override string LetterOf(AnimeGroupRow row) =>
+        LetterIndexes.LetterOf(null, PageGroup.From(row).Title);
+
+    protected override string RowOf(AnimeGroupRow row) => LetterOf(row);
 
     protected override IComponent? Card(AnimeGroupRow row) =>
         KitCards.GroupCard(PageGroup.From(row));
+
+    protected override NMHero HeroOn(AnimeGroupRow row) => KitCards.Hero(PageGroup.From(row));
 }
 
 /// <summary>The anime themes as a Rune page, beside today's GET /anime/themes.</summary>
@@ -128,4 +132,11 @@ public class AnimeSeasonsPageController(AnimeGroupQueries groups) : AnimeGroupsP
     protected override string GridId => "anime-seasons";
     protected override AnimeGroupKind Kind => AnimeGroupKind.Season;
     protected override string AppRoute => "/anime/seasons";
+
+    // One row per year; the list comes newest first, its quarters in order.
+    protected override string RowOf(AnimeGroupRow row) =>
+        row.Year.ToString("D4", CultureInfo.InvariantCulture);
+
+    protected override IEnumerable<string> RowKeys(IEnumerable<AnimeGroupRow> rows) =>
+        rows.Select(RowOf).Distinct();
 }

@@ -99,8 +99,8 @@ public sealed record PageGroup
             _ => null,
         };
 
-    // The card takes its accent from the first front poster that has a color.
-    private static string AccentOf(ItemPoster[] posters) =>
+    /// <summary>The card takes its accent from the first front poster that has a color.</summary>
+    public static string AccentOf(ItemPoster[] posters) =>
         posters
             .Take(GroupItemPosters.FrontPosters)
             .Select(poster => poster.Color)

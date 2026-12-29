@@ -29,10 +29,16 @@ public abstract class MusicLetterPage : OffsetGridPage
 {
     protected abstract string Kind { get; }
 
-    // Today's letter pages of music show nothing while they hold nothing.
-    protected override bool IsBlankWhenEmpty => true;
+    /// <summary>The words over a TV row, with the letter of the row: "Artists: A".</summary>
+    protected abstract Text RowTitle(string letter);
 
-    protected abstract Task<List<MusicCardRow>> OfLetter(Guid userId, string letter);
+    protected override bool HasTvRows => true;
+
+    // Today's letter pages of music show nothing while they hold nothing; a TV says so in one line.
+    protected override bool IsBlankWhenEmpty => !IsRowScreen;
+
+    /// <summary>The cards of the letter; null is every letter.</summary>
+    protected abstract Task<List<MusicCardRow>> OfLetter(Guid userId, string? letter);
 
     protected abstract Task<List<string>> Letters(Guid userId);
 
@@ -43,17 +49,39 @@ public abstract class MusicLetterPage : OffsetGridPage
         LetterIndexes.Of($"/music/{Kind}", await Letters(ClientInfo.Account.UserId()), letter);
 
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
     public Task<NMGrid?> Grid(string letter, string? after = null) =>
         GridOf(Kind, after, Rows(letter), MusicStartPageController.Card, Words.Verbatim(letter));
 
     [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHero?> Hero(string letter) =>
+        MusicTvRows.HeroOf(Shown(letter), await Whole(Rows(letter)));
+
+    [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn<Library>]
-    [Words(NothingTitle, NothingMessage)]
+    [Words("music.artists_under", "music.albums_under")]
+    public async Task<IEnumerable<NMCarousel>> LetterRows(string letter) =>
+        MusicTvRows.Of(Kind, RowTitle, Shown(letter), await Whole(Rows(letter)));
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words(NoContentTitle)]
     public Task<NMEmptyState?> NothingToShow(string letter) => NothingOf(Rows(letter));
 
     private RowPart<MusicCardRow> Rows(string letter) =>
-        InMemory(() => OfLetter(ClientInfo.Account.UserId(), letter));
+        InMemory(() => OfLetter(ClientInfo.Account.UserId(), Shown(letter)));
+
+    // A TV opens the whole list at "_", where the other screens list the names without a letter.
+    private string? Shown(string letter) =>
+        letter switch
+        {
+            "_" or "all" when IsRowScreen => null,
+            _ => letter,
+        };
 }
 
 /// <summary>The artists under one letter as a Rune page, beside today's GET /music/artists/letter/{letter}.</summary>
@@ -63,7 +91,9 @@ public class ArtistsLetterPageController(MusicLetterQueries queries) : MusicLett
 {
     protected override string Kind => "artists";
 
-    protected override Task<List<MusicCardRow>> OfLetter(Guid userId, string letter) =>
+    protected override Text RowTitle(string letter) => new("music.artists_under", new { letter });
+
+    protected override Task<List<MusicCardRow>> OfLetter(Guid userId, string? letter) =>
         queries.Artists(userId, letter, Aborted);
 
     protected override Task<List<string>> Letters(Guid userId) =>
@@ -77,7 +107,9 @@ public class AlbumsLetterPageController(MusicLetterQueries queries) : MusicLette
 {
     protected override string Kind => "albums";
 
-    protected override Task<List<MusicCardRow>> OfLetter(Guid userId, string letter) =>
+    protected override Text RowTitle(string letter) => new("music.albums_under", new { letter });
+
+    protected override Task<List<MusicCardRow>> OfLetter(Guid userId, string? letter) =>
         queries.Albums(userId, letter, Aborted);
 
     protected override Task<List<string>> Letters(Guid userId) =>
@@ -88,10 +120,9 @@ public class AlbumsLetterPageController(MusicLetterQueries queries) : MusicLette
 [Tags("Music")]
 [Page("pages/music/playlists")]
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
-public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPage
+public class PlaylistsPageController(MusicLetterQueries queries, MusicCardCovers covers)
+    : OffsetGridPage
 {
-    public const string NoContentTitle = "music.no_content";
-
     // Today's app says one line on an empty list; the other screens keep the empty grid.
     protected override bool IsBlankWhenEmpty => !IsHandScreen;
 
@@ -101,7 +132,7 @@ public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPag
     [Slot]
     [UpdateOn<Playlist>]
     public Task<NMGrid?> Grid(string? after = null) =>
-        GridOf("playlists", after, Rows(), MusicStartPageController.Card);
+        GridOf("playlists", after, Rows(), MusicGroupCards.CardOf);
 
     [Slot]
     [UpdateOn<Playlist>]
@@ -109,5 +140,14 @@ public class PlaylistsPageController(MusicLetterQueries queries) : OffsetGridPag
     public Task<NMEmptyState?> NothingToShow() => NothingOf(Rows());
 
     private RowPart<MusicCardRow> Rows() =>
-        InMemory(() => queries.Playlists(ClientInfo.Account.UserId(), Aborted));
+        InMemory(async () =>
+        {
+            Guid userId = ClientInfo.Account.UserId();
+
+            return await covers.FillAsync(
+                userId,
+                await queries.Playlists(userId, Aborted),
+                Aborted
+            );
+        });
 }

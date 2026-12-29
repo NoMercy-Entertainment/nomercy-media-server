@@ -27,9 +27,9 @@ public abstract class TitleSetPage(TitleSetQueries sets) : DetailGridPage
 
     private Task<TitleSetHead?>? _head;
 
-    // Today's phone app shows the titles of a set in one row under the hero, not in a grid.
+    // Today's app shows the titles of a set in one row under the hero, not in a grid.
     protected override bool DrawsGrid =>
-        ClientInfo.Device.Screen is not (Screen.Phone or Screen.Tablet);
+        ClientInfo.Device.Screen is not (Screen.Phone or Screen.Tablet or Screen.Tv);
 
     /// <summary>The permission that opens the manager's menu.</summary>
     protected abstract string ManagePermission { get; }
@@ -64,13 +64,20 @@ public abstract class TitleSetPage(TitleSetQueries sets) : DetailGridPage
     }
 
     [Slot]
-    [ShowFor(Screen.Phone, Screen.Tablet)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     [Words(TitlesRowTitle)]
-    public async Task<NMCarousel?> Titles(string id) =>
-        CardRows
-            .From(TitlesRowTitle, (await All(id)).Select(PageCard.From))
-            ?.WithCardSize(CarouselCardSize.Large);
+    public async Task<NMCarousel?> Titles(string id)
+    {
+        NMCarousel? row = CardRows.From(TitlesRowTitle, (await All(id)).Select(PageCard.From));
+
+        // A TV draws every row of the page with cards of one size.
+        return IsHandScreen switch
+        {
+            true => row?.WithCardSize(CarouselCardSize.Large),
+            false => row,
+        };
+    }
 
     [Slot]
     [UpdateOn(When.PageLoad)]

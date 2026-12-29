@@ -35,7 +35,7 @@ namespace NoMercy.Pages.Media.Music;
 // The apps open this screen at "/music/start" (web and kmp); the frame lists the page under that path.
 [Page("pages/music/start", Title = "nav.music")]
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
-public class MusicStartPageController(MusicQueries queries) : MediaPage
+public class MusicStartPageController(MusicQueries queries, MusicCardCovers covers) : MediaPage
 {
     /// <summary>The ability an app names to get the top items: today only the web app asks without "version=lolomo".</summary>
     public const string TopItemsAbility = "music_top_items";
@@ -109,12 +109,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     [Slot]
     [UpdateOn<Library>]
     [Words(GenresTitle, KitCards.OneItem, KitCards.GroupItems)]
-    public async Task<NMCarousel> Genres() =>
-        (await Chain())
-            .Link(new NMCarousel(), GenresRow)
-            .WithTitle(new Text(GenresTitle))
-            .WithMoreLink("/music/genres/letter/_")
-            .WithItems(InOrder(GenresRow, await CardsOf(GenresRow)).Select(GenreCard));
+    public Task<NMCarousel> Genres() => Row(GenresRow, GenresTitle, "/music/genres/letter/_");
 
     private const string FavoriteArtistsRow = "favorite-artists";
     private const string FavoriteAlbumsRow = "favorite-albums";
@@ -148,10 +143,18 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         {
             FavoriteArtistsRow => await queries.FavoriteArtists(userId, RowSize, Aborted),
             FavoriteAlbumsRow => await queries.FavoriteAlbums(userId, RowSize, Aborted),
-            PlaylistsRow => await queries.Playlists(userId, RowSize, Aborted),
+            PlaylistsRow => await covers.FillAsync(
+                userId,
+                await queries.Playlists(userId, RowSize, Aborted),
+                Aborted
+            ),
             ArtistsRow => await queries.NewestArtists(userId, RowSize, Aborted),
             AlbumsRow => await queries.NewestAlbums(userId, RowSize, Aborted),
-            GenresRow => await queries.BiggestGenres(userId, RowSize, Aborted),
+            GenresRow => await covers.FillAsync(
+                userId,
+                await queries.BiggestGenres(userId, RowSize, Aborted),
+                Aborted
+            ),
             _ => throw new ArgumentOutOfRangeException(nameof(row)),
         };
     }
@@ -225,7 +228,10 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     /// <summary>A row in the order the cards come in.</summary>
     private static NMCarousel Listed(string id, Text title, IEnumerable<MusicCardRow> cards) =>
-        new NMCarousel().WithId(id).WithTitle(title).WithItems(cards.Select(Card));
+        new NMCarousel()
+            .WithId(id)
+            .WithTitle(title)
+            .WithItems(cards.Select(MusicGroupCards.CardOf));
 
     // A top item is the wide home card: the large line says what it is, the name sits under it.
     internal static NMMusicHomeCard? Top(MusicCardRow? row, string id, Text label)
@@ -261,11 +267,11 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             setPalette(palette);
     }
 
-    private static string KindOf(MusicCardRow row) => row.Kind.ToString().ToLowerInvariant();
+    internal static string KindOf(MusicCardRow row) => row.Kind.ToString().ToLowerInvariant();
 
-    private static string ShownBy(MusicCardRow row) => Shown.As(KindOf(row), row.Id);
+    internal static string ShownBy(MusicCardRow row) => Shown.As(KindOf(row), row.Id);
 
-    private static string? ColorOf(MusicCardRow row) =>
+    internal static string? ColorOf(MusicCardRow row) =>
         CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover);
 
     /// <summary>The second line of a music card: its kind and how many tracks it holds (kit music-card).</summary>
@@ -308,26 +314,17 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             .WithSubtitle(TracksLine(row))
             .WithLink(row.Link);
         Dress(row, card.WithCover, card.WithColor, card.WithColorPalette);
+        if (BylineOf(row) is { } byline)
+            card.WithByline(byline);
 
         return card;
     }
 
-    /// <summary>A genre is a group of tracks, so it takes the kit's group card with square covers.</summary>
-    internal static NMGroupCard GenreCard(MusicCardRow row)
-    {
-        NMGroupCard card = new NMGroupCard()
-            .WithShows(ShownBy(row))
-            .WithKind("genre")
-            .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name.ToTitleCase()))
-            .WithSubtitle(KitCards.CountOf(row.TrackCount))
-            .WithLink(row.Link)
-            .WithItemShape("square")
-            .WithHaveItems(row.TrackCount)
-            .WithNumberOfItems(row.TrackCount);
-
-        if (ColorOf(row) is { } color)
-            card = card.WithAccentColor(color);
-
-        return card;
-    }
+    /// <summary>The artist of an album: the TV hero names it under the title. The other kinds keep a note there.</summary>
+    internal static string? BylineOf(MusicCardRow row) =>
+        row.Kind switch
+        {
+            MusicKind.Album => row.Subtitle,
+            _ => null,
+        };
 }

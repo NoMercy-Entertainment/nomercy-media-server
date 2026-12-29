@@ -162,6 +162,9 @@ internal static class GoldenPages
             return SeededFactories.App;
         if (type == typeof(TimeProvider))
             return new FixedTime();
+        // Whether a cover file is in the artwork store: every seeded one is.
+        if (type == typeof(Func<string, Task<bool>>))
+            return (string _) => Task.FromResult(true);
         if (type.IsInterface || type.IsAbstract)
             return Silent(type);
 

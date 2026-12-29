@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Routing;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
@@ -39,6 +40,8 @@ public class UnknownIdPageTests
     private static readonly BudgetDatabase Video = MediaPageCatalog.Catalog;
     private static readonly BudgetDatabase Grids = GridPageCatalog.Catalog;
     private static readonly MusicDetailQueries Music = new(MusicDetailDatabases.Music);
+    private static readonly TitleListQueries Titles = new(Grids.Viewing());
+    private static readonly AnimeGroupQueries Groups = new(Grids.Viewing());
     private const string NoSuchNumber = "9999999";
 
     private sealed record Case(
@@ -91,19 +94,19 @@ public class UnknownIdPageTests
         ),
         new(
             "anime-theme",
-            () => With(new AnimeThemePageController(new TitleListQueries(Grids.Viewing()))),
+            () => With(new AnimeThemePageController(Titles, Groups)),
             "1",
             NoSuchNumber
         ),
         new(
             "anime-demographic",
-            () => With(new AnimeDemographicPageController(new TitleListQueries(Grids.Viewing()))),
+            () => With(new AnimeDemographicPageController(Titles, Groups)),
             "1",
             NoSuchNumber
         ),
         new(
             "anime-season",
-            () => With(new AnimeSeasonPageController(new TitleListQueries(Grids.Viewing()))),
+            () => With(new AnimeSeasonPageController(Titles, Groups)),
             "1",
             NoSuchNumber
         ),
@@ -153,11 +156,7 @@ public class UnknownIdPageTests
         item.Kind switch
         {
             null => [("id", id)],
-            { } kind =>
-            [
-                ("kind", kind),
-                ("id", id),
-            ],
+            { } kind => [("kind", kind), ("id", id)],
         };
 
     private static WatchPageController WatchPage() =>

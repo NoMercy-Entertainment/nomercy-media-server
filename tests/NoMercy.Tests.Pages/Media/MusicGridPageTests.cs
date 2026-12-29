@@ -84,7 +84,7 @@ public class MusicGridPageTests
                 card.Id.ToString()
             ),
         ];
-        PlaylistsPageController page = new(Queries)
+        PlaylistsPageController page = new(Queries, MusicDetailDatabases.CoversIn(Database))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };

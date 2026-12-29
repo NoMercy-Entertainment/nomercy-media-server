@@ -30,6 +30,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/anime/seasons",
+    "file": "pages/media/pages.anime.seasons.tv.json",
+    "screen": "Tv"
+  },
+  {
     "route": "pages/anime/seasons/{id}",
     "file": "pages/media/pages.anime.seasons.id.desktop.json",
     "screen": "Desktop"
@@ -48,6 +53,11 @@
     "route": "pages/collection",
     "file": "pages/media/pages.collection.desktop.json",
     "screen": "Desktop"
+  },
+  {
+    "route": "pages/collection",
+    "file": "pages/media/pages.collection.tv.json",
+    "screen": "Tv"
   },
   {
     "route": "pages/collection/{id}",

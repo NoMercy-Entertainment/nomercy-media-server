@@ -27,7 +27,10 @@
               {
                 "component": "NMGroupCard",
                 "props": {
+                  "accentColor": "#64748b",
                   "haveItems": 2,
+                  "icon": "bat",
+                  "itemPosters": [],
                   "itemShape": "square",
                   "kind": "genre",
                   "link": "/music/genres/<Blues>",
@@ -47,7 +50,10 @@
               {
                 "component": "NMGroupCard",
                 "props": {
+                  "accentColor": "#64748b",
                   "haveItems": 3,
+                  "icon": "bat",
+                  "itemPosters": [],
                   "itemShape": "square",
                   "kind": "genre",
                   "link": "/music/genres/<Rock>",

@@ -195,6 +195,7 @@
               {
                 "component": "NMMusicCard",
                 "props": {
+                  "byline": "Aria North",
                   "cover": "/images/music/cover.jpg",
                   "kind": "album",
                   "link": "/music/albums/<Sunrise>",

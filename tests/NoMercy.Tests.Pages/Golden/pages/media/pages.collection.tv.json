@@ -1,0 +1,94 @@
+{
+  "key": [
+    "pages",
+    "collection"
+  ],
+  "title": {
+    "key": "library.base.collections"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "collection",
+        "Hero"
+      ],
+      "link": "/pages/collection/Hero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "",
+            "logo": "",
+            "overview": "",
+            "title": "Bravo",
+            "id": "/pages/collection/Hero#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "CardRows"
+      ],
+      "link": "/pages/collection/CardRows",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": "B",
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 2,
+                  "titleSort": "bravo collection",
+                  "link": "/collection/601",
+                  "numberOfItems": 2,
+                  "title": "Bravo",
+                  "kind": "collection",
+                  "id": "/pages/collection/CardRows#B/NMCard:collection/601",
+                  "shows": "collection/601",
+                  "target": "/pages/collection/CardRows?only=collection%2F601"
+                }
+              }
+            ],
+            "id": "/pages/collection/CardRows#B"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "NothingToShow"
+      ],
+      "link": "/pages/collection/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

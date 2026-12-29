@@ -200,14 +200,8 @@ public sealed partial class MusicDetailQueries
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        IQueryable<MusicGenre> genres = ListedGenres(context, userId);
-        IQueryable<MusicGenre> inLetter = letter switch
-        {
-            null => genres,
-            _ => genres.InLetter(genre => genre.Name, letter),
-        };
-
-        return await inLetter
+        return await ListedGenres(context, userId)
+            .InLetter(genre => genre.Name, letter)
             .OrderBy(genre => genre.Name)
             .ThenBy(genre => genre.Id)
             .Select(genre => new MusicCardRow(

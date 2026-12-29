@@ -33,9 +33,19 @@ public static class PersonHeroView
             _ => DeathMark,
         };
 
-        return KitCards.Hero(
-            HeroCard.From(card with { Title = card.Title + mark, Backdrop = BackdropOf(titles) })
-        );
+        PageCard? known = BestKnown(titles);
+        // The page is about the person: the hero stays, and it does not follow the title in focus.
+        NMHero hero = KitCards
+            .Hero(
+                HeroCard.From(card with { Title = card.Title + mark, Backdrop = known?.Backdrop })
+            )
+            .WithIsFixed();
+
+        return KitPalette.Of(known?.ColorPalette?.Backdrop) switch
+        {
+            null => hero,
+            { } colors => hero.WithColorPalette(new() { Backdrop = colors }),
+        };
     }
 
     // A desktop names the biography; on a phone and a tablet the text stands alone, as in today's app.
@@ -110,6 +120,8 @@ public static class PersonHeroView
         CardRows.From(KnownForTitle, titles.KnownFor());
 
     // The page has the picture of the best known title that has one.
-    private static string? BackdropOf(PersonTitles titles) =>
-        titles.KnownFor().Select(card => card.Backdrop).FirstOrDefault(path => path is not null);
+    private static string? BackdropOf(PersonTitles titles) => BestKnown(titles)?.Backdrop;
+
+    private static PageCard? BestKnown(PersonTitles titles) =>
+        titles.KnownFor().FirstOrDefault(card => card.Backdrop is not null);
 }

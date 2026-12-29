@@ -277,7 +277,8 @@ public class GenrePageController(MusicDetailQueries queries) : MusicTracksPage(q
 /// <summary>Every genre with tracks the user may play, beside today's GET /music/genres.</summary>
 [Tags("Music")]
 [Page("pages/music/genres")]
-public class GenresPageController(MusicDetailQueries queries) : MusicGenresPage(queries)
+public class GenresPageController(MusicDetailQueries queries, MusicCardCovers covers)
+    : MusicGenresPage(queries, covers)
 {
     [Slot(Order = AbovePageSlots), UpdateOn<Library>]
     [ShowFor(Screen.Phone, Screen.Tablet)]
@@ -291,7 +292,8 @@ public class GenresPageController(MusicDetailQueries queries) : MusicGenresPage(
 /// <summary>The genres under one letter, beside today's GET /music/genres/letter/{letter}.</summary>
 [Tags("Music")]
 [Page("pages/music/genres/letter/{letter}")]
-public class GenresLetterPageController(MusicDetailQueries queries) : MusicGenresPage(queries)
+public class GenresLetterPageController(MusicDetailQueries queries, MusicCardCovers covers)
+    : MusicGenresPage(queries, covers)
 {
     [Slot(Order = AbovePageSlots), UpdateOn<Library>]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
@@ -305,21 +307,45 @@ public class GenresLetterPageController(MusicDetailQueries queries) : MusicGenre
 
 /// <summary>The genre cards as one grid; a letter narrows it, and a genre name shows once.</summary>
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
-public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPage
+public abstract class MusicGenresPage(MusicDetailQueries queries, MusicCardCovers covers)
+    : OffsetGridPage
 {
+    private const string Kind = "genres";
+
     protected MusicDetailQueries Queries { get; } = queries;
 
-    protected override bool IsBlankWhenEmpty => true;
+    protected override bool HasTvRows => true;
+
+    protected override bool IsBlankWhenEmpty => !IsRowScreen;
 
     [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHero?> Hero(string? letter = null) =>
+        MusicTvRows.HeroOf(letter, await Whole(Rows(letter)));
+
+    [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn<Library>]
+    [Words("music.genres_under")]
+    public async Task<IEnumerable<NMCarousel>> LetterRows(string? letter = null) =>
+        MusicTvRows.Of(
+            Kind,
+            of => new("music.genres_under", new { letter = of }),
+            letter,
+            await Whole(Rows(letter))
+        );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
     [Words(KitCards.OneItem, KitCards.GroupItems)]
     public Task<NMGrid?> Grid(string? letter = null, string? after = null) =>
         GridOf(
-            "genres",
+            Kind,
             after,
             Rows(letter),
-            MusicStartPageController.GenreCard,
+            MusicGroupCards.Card,
             letter switch
             {
                 null => null,
@@ -329,13 +355,20 @@ public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPa
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(NothingTitle, NothingMessage)]
+    [Words(NoContentTitle)]
     public Task<NMEmptyState?> NothingToShow(string? letter = null) => NothingOf(Rows(letter));
 
     private RowPart<MusicCardRow> Rows(string? letter) =>
         InMemory(async () =>
-            Distinct(await Queries.Genres(ClientInfo.Account.UserId(), letter, Aborted))
-        );
+        {
+            Guid userId = ClientInfo.Account.UserId();
+
+            return await covers.FillAsync(
+                userId,
+                Distinct(await Queries.Genres(userId, letter, Aborted)),
+                Aborted
+            );
+        });
 
     // Two genres whose names differ only in case are one genre to the user.
     private static List<MusicCardRow> Distinct(List<MusicCardRow> genres) =>

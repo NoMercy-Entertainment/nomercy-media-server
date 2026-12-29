@@ -64,7 +64,9 @@ public class MusicPagesDataTests
     [Fact]
     public async Task PlaylistsPageController_NothingToShow_IsTheEmptyStateOnlyWithoutPlaylists()
     {
-        PlaylistsPageController bare = Page(new PlaylistsPageController(new(Nothing)));
+        PlaylistsPageController bare = Page(
+            new PlaylistsPageController(new(Nothing), MusicDetailDatabases.CoversIn(Nothing))
+        );
 
         AssertDrawsABlankPage(await bare.Grid(), await bare.NothingToShow());
     }
@@ -72,7 +74,7 @@ public class MusicPagesDataTests
     [Fact]
     public async Task PlaylistsPageController_NothingToShow_OnAPhoneSaysThereIsNoContent()
     {
-        PlaylistsPageController bare = new(new(Nothing))
+        PlaylistsPageController bare = new(new(Nothing), MusicDetailDatabases.CoversIn(Nothing))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Phone),
         };
@@ -85,7 +87,10 @@ public class MusicPagesDataTests
     [Fact]
     public async Task GenresLetterPageController_NothingToShow_IsTheEmptyStateOnlyForALetterWithoutGenres()
     {
-        GenresLetterPageController PageOf() => Page(new GenresLetterPageController(new(Detail)));
+        GenresLetterPageController PageOf() =>
+            Page(
+                new GenresLetterPageController(new(Detail), MusicDetailDatabases.CoversIn(Detail))
+            );
 
         AssertDrawsABlankPage(await PageOf().Grid("q"), await PageOf().NothingToShow("q"));
     }

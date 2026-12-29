@@ -48,21 +48,13 @@ public sealed class MediaDataTests
         GoldenPages.Of<LibraryLetterPageController>(
             "media",
             PageDatabases.Libraries,
-            arguments:
-            [
-                ("libraryId", BudgetDatabase.FilmsId),
-                ("letter", "A"),
-            ]
+            arguments: [("libraryId", BudgetDatabase.FilmsId), ("letter", "A")]
         ),
         GoldenPages.Of<MyActivityPageController>("media", GoldenDatabases.Dashboard),
         GoldenPages.Of<WatchPageController>(
             "media",
             InfoBaselineCatalog.Catalog,
-            arguments:
-            [
-                ("type", "movie"),
-                ("id", InfoBaselineCatalog.FullFilmId.ToString()),
-            ]
+            arguments: [("type", "movie"), ("id", InfoBaselineCatalog.FullFilmId.ToString())]
         ),
         GoldenPages.Of<NoMercy.Pages.Media.Grids.GenresPageController>("media", Catalog),
         GoldenPages.Of<NoMercy.Pages.Media.Grids.GenrePageController>(
@@ -76,8 +68,10 @@ public sealed class MediaDataTests
         GoldenPages.Of<AnimeDemographicsPageController>("media", Catalog),
         GoldenPages.Of<AnimeDemographicPageController>("media", Catalog, arguments: ("id", "1")),
         GoldenPages.Of<AnimeSeasonsPageController>("media", Catalog),
+        GoldenPages.Of<AnimeSeasonsPageController>("media", Catalog, Screen.Tv),
         GoldenPages.Of<AnimeSeasonPageController>("media", Catalog, arguments: ("id", "1")),
         GoldenPages.Of<CollectionsPageController>("media", Catalog),
+        GoldenPages.Of<CollectionsPageController>("media", Catalog, Screen.Tv),
         .. OnEachScreen<CollectionPageController>("601"),
         GoldenPages.Of<NoMercy.Pages.Media.Grids.SpecialsPageController>("media", Catalog),
         .. OnEachScreen<SpecialPageController>(GridPageCatalog.SpecialId.ToString()),
