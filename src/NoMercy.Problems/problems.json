@@ -63,6 +63,17 @@
       "codes": [
         { "event": 1, "name": "failed", "severity": "error", "status": 502, "title": "A plugin failed", "suggestion": "Turn the plugin off or update it." }
       ]
+    },
+    {
+      "name": "page",
+      "category": 9,
+      "codes": [
+        { "event": 1, "name": "unknown-component", "severity": "warning", "status": 422, "title": "The app does not know this component", "suggestion": "Update the app, or send a component of the contract." },
+        { "event": 2, "name": "unknown-field", "severity": "warning", "status": 422, "title": "The component has no such field", "suggestion": "Take the field out, or use its name from the contract." },
+        { "event": 3, "name": "bad-field", "severity": "warning", "status": 422, "title": "The field has a wrong value", "suggestion": "Send the type the contract names for this field." },
+        { "event": 4, "name": "bad-child", "severity": "warning", "status": 422, "title": "The component cannot hold this child", "suggestion": "Move the child to a component that accepts it." },
+        { "event": 5, "name": "unknown-icon", "severity": "warning", "status": 422, "title": "The app has no icon of this name", "suggestion": "Update the app, or use an icon the app has." }
+      ]
     }
   ]
 }

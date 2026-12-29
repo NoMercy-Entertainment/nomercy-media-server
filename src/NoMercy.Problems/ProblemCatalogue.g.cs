@@ -52,5 +52,14 @@ public static class ProblemCatalogue
         public static readonly ProblemCode Failed = new("server:plugin/failed", 430801, "plugin", ProblemSeverity.Error, 502, "A plugin failed", "Turn the plugin off or update it.");
     }
 
-    public static IReadOnlyList<ProblemCode> All { get; } = [Auth.Unauthenticated, Auth.Forbidden, Request.Malformed, Request.Invalid, Content.NotFound, Content.Conflict, Realtime.RoomRefused, Realtime.NoFeature, Job.Failed, Job.Busy, Picture.NotFound, Picture.ScreenUnknown, Server.Unavailable, Plugin.Failed];
+    public static class Page
+    {
+        public static readonly ProblemCode UnknownComponent = new("server:page/unknown-component", 420901, "page", ProblemSeverity.Warning, 422, "The app does not know this component", "Update the app, or send a component of the contract.");
+        public static readonly ProblemCode UnknownField = new("server:page/unknown-field", 420902, "page", ProblemSeverity.Warning, 422, "The component has no such field", "Take the field out, or use its name from the contract.");
+        public static readonly ProblemCode BadField = new("server:page/bad-field", 420903, "page", ProblemSeverity.Warning, 422, "The field has a wrong value", "Send the type the contract names for this field.");
+        public static readonly ProblemCode BadChild = new("server:page/bad-child", 420904, "page", ProblemSeverity.Warning, 422, "The component cannot hold this child", "Move the child to a component that accepts it.");
+        public static readonly ProblemCode UnknownIcon = new("server:page/unknown-icon", 420905, "page", ProblemSeverity.Warning, 422, "The app has no icon of this name", "Update the app, or use an icon the app has.");
+    }
+
+    public static IReadOnlyList<ProblemCode> All { get; } = [Auth.Unauthenticated, Auth.Forbidden, Request.Malformed, Request.Invalid, Content.NotFound, Content.Conflict, Realtime.RoomRefused, Realtime.NoFeature, Job.Failed, Job.Busy, Picture.NotFound, Picture.ScreenUnknown, Server.Unavailable, Plugin.Failed, Page.UnknownComponent, Page.UnknownField, Page.BadField, Page.BadChild, Page.UnknownIcon];
 }

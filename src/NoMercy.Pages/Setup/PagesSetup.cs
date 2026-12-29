@@ -40,6 +40,7 @@ public static class PagesSetup
     {
         services.Configure<MvcOptions>(options => options.Filters.Add(new ServerErrorFilter()));
         services.AddSingleton<IPageTexts, PageTexts>();
+        services.AddSingleton<PageProblemReports>();
         services.AddSingleton<PictureRenditions>();
         services.AddSingleton<LibraryViewers>();
         services.AddSingleton<LibraryChange>();
