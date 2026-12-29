@@ -634,6 +634,7 @@ public static partial class ServiceConfiguration
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IImageRepository, ImageRepository>();
         services.AddScoped<IVideoFileRepository, VideoFileRepository>();
+        services.AddScoped<IOfferFileRepository, OfferFileRepository>();
         services.AddScoped<InboxRepository>();
         services.AddScoped<IInboxRepository, InboxRepository>();
         services.AddScoped<IActivityRepository, ActivityRepository>();
