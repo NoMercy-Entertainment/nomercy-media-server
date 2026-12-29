@@ -40,45 +40,44 @@ public sealed class CropDetectorBitDepthTests : IDisposable
         string? ffmpegPath = NoMercyFfmpegProbe.ResolveFfmpegPath();
         Skip.If(ffmpegPath is null, "ffmpeg is not installed.");
 
-        ProcessRunner processRunner = new(NullLogger<ProcessRunner>.Instance);
-        string source = await MakeLetterboxedClipAsync(processRunner, ffmpegPath, pixelFormat);
-        CropDetector detector = new(
-            new() { FfmpegPathOverride = ffmpegPath },
-            processRunner,
-            TestStorageFactory.CreateLocal(),
-            NullLogger<CropDetector>.Instance
-        );
-
-        CropResult result = await detector.DetectAsync(
-            source,
-            sourceVideoFileId: null,
-            sourceIsHdr: isHdr,
-            CancellationToken.None
+        CropResult result = await DetectAsync(
+            ffmpegPath,
+            $"{Letterboxed(seconds: 200)},format={pixelFormat}",
+            isHdr
         );
 
         Assert.Equal("320x180 at 0,30", $"{result.Width}x{result.Height} at {result.X},{result.Y}");
         Assert.True(result.ShouldCrop);
     }
 
-    // The scan starts one minute in, so the clip has to be longer than that.
-    private async Task<string> MakeLetterboxedClipAsync(
-        ProcessRunner processRunner,
-        string ffmpegPath,
-        string pixelFormat
-    )
+    // An episode can open with bars and fill the frame later. Its first four minutes
+    // decided for the whole file, so the later picture lost its top and bottom.
+    [SkippableTheory]
+    [InlineData(260, 100)]
+    [InlineData(100, 260)]
+    public async Task PictureThatFillsTheFrameInOnePartIsNeverCut(int barSeconds, int fullSeconds)
     {
-        string target = Path.Combine(_folder, "letterboxed.mkv");
-        string[] args =
-        [
-            "-hide_banner",
-            "-f",
-            "lavfi",
-            "-i",
-            $"testsrc2=size=320x180:rate=5:duration=65,pad=320:240:0:30:black,format={pixelFormat}",
-            "-c:v",
-            "ffv1",
-            target,
-        ];
+        string? ffmpegPath = NoMercyFfmpegProbe.ResolveFfmpegPath();
+        Skip.If(ffmpegPath is null, "ffmpeg is not installed.");
+
+        string full = $"testsrc2=size=320x240:rate=5:duration={fullSeconds}";
+        CropResult result = await DetectAsync(
+            ffmpegPath,
+            $"{Letterboxed(barSeconds)}[bars];{full}[full];[bars][full]concat=n=2:v=1,format=yuv420p",
+            isHdr: false
+        );
+
+        Assert.False(result.ShouldCrop);
+    }
+
+    private static string Letterboxed(int seconds) =>
+        $"testsrc2=size=320x180:rate=5:duration={seconds},pad=320:240:0:30:black";
+
+    private async Task<CropResult> DetectAsync(string ffmpegPath, string picture, bool isHdr)
+    {
+        ProcessRunner processRunner = new(NullLogger<ProcessRunner>.Instance);
+        string source = Path.Combine(_folder, "source.mkv");
+        string[] args = ["-hide_banner", "-f", "lavfi", "-i", picture, "-c:v", "ffv1", source];
 
         ProcessResult made = await processRunner.RunAsync(
             ffmpegPath,
@@ -88,6 +87,22 @@ public sealed class CropDetectorBitDepthTests : IDisposable
         );
         Assert.Equal(0, made.ExitCode);
 
-        return target;
+        CropDetector detector = new(
+            new()
+            {
+                FfmpegPathOverride = ffmpegPath,
+                FfprobePathOverride = NoMercyFfmpegProbe.ResolveFfprobePath(ffmpegPath),
+            },
+            processRunner,
+            TestStorageFactory.CreateLocal(),
+            NullLogger<CropDetector>.Instance
+        );
+
+        return await detector.DetectAsync(
+            source,
+            sourceVideoFileId: null,
+            sourceIsHdr: isHdr,
+            CancellationToken.None
+        );
     }
 }

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -27,6 +28,8 @@ public class CropDetectorTests
         FfmpegPathOverride = "ffmpeg",
         FfprobePathOverride = "ffprobe",
     };
+
+    public CropDetectorTests() => SetupSourceProbe("bt709", OneSampleSeconds);
 
     [Fact]
     public async Task Detect_StableCrop_ReturnsWithShouldCropTrue()
@@ -147,58 +150,74 @@ public class CropDetectorTests
     }
 
     [Fact]
-    public async Task Detect_UsesSpecCompliantSampleWindow()
+    public async Task TheSamplesAreSpreadOverTheFilmWithoutItsLogosAndCredits()
     {
-        // Phase 4.1 spec: -ss 60, -t 180, cropdetect round=4.
-        string[]? capturedArgs = null;
-        _processRunner
-            .Setup(r =>
-                r.RunAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<string[]>(),
-                    It.IsAny<Action<string>?>(),
-                    It.IsAny<Action<string>?>(),
-                    It.IsAny<string?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .Returns(
-                (
-                    string _,
-                    string[] args,
-                    Action<string>? _,
-                    Action<string>? _,
-                    string? _,
-                    CancellationToken _
-                ) =>
-                {
-                    capturedArgs = args;
-                    return Task.FromResult(
-                        new ProcessResult(0, string.Empty, string.Empty, TimeSpan.Zero)
-                    );
-                }
-            );
+        SetupSourceProbe("bt709", seconds: 1440);
+        SetupStderr([.. Enumerable.Repeat("crop=1920:1040:0:20", 10)], exitCode: 0);
 
-        CropDetector detector = new(
-            _options,
-            _processRunner.Object,
-            TestStorageFactory.CreateLocal(),
-            NullLogger<CropDetector>.Instance
+        await NewDetector().DetectAsync("/tmp/in.mkv", CancellationToken.None);
+
+        double[] starts = [.. SampleStarts().Order()];
+        starts.Should().HaveCount(36);
+        starts[0].Should().Be(144);
+        starts[^1].Should().Be(1194);
+        starts
+            .Zip(starts.Skip(1), (start, next) => next - start)
+            .Should()
+            .OnlyContain(gap => gap == 30);
+    }
+
+    [Fact]
+    public async Task ALongFilmGetsAtMostAHundredAndTwentySamples()
+    {
+        SetupSourceProbe("bt709", seconds: 5 * 60 * 60);
+        SetupStderr([.. Enumerable.Repeat("crop=1920:1040:0:20", 10)], exitCode: 0);
+
+        await NewDetector().DetectAsync("/tmp/in.mkv", CancellationToken.None);
+
+        ScanCount().Should().Be(120);
+    }
+
+    [Fact]
+    public async Task TheScanStopsWhenTheWholeFrameHoldsPicture()
+    {
+        SetupSourceProbe("bt709", seconds: 1440);
+        SetupStderr([.. Enumerable.Repeat("crop=1920:1080:0:0", 10)], exitCode: 0);
+
+        CropResult result = await NewDetector().DetectAsync("/tmp/in.mkv", CancellationToken.None);
+
+        result.ShouldCrop.Should().BeFalse();
+        ScanCount().Should().Be(4, "one batch of samples settles it");
+    }
+
+    [Fact]
+    public async Task OnlyWhatIsBlackInEverySampleIsCut()
+    {
+        SetupSourceProbe("bt709", seconds: 150);
+        SetupSamples(start =>
+            start switch
+            {
+                < 90 => "crop=1880:800:20:140",
+                _ => "crop=1920:804:0:138",
+            }
         );
 
-        await detector.DetectAsync("/tmp/in.mkv", CancellationToken.None);
+        CropResult result = await NewDetector().DetectAsync("/tmp/in.mkv", CancellationToken.None);
 
-        Assert.NotNull(capturedArgs);
-        // -ss 60
-        int ssIdx = Array.IndexOf(capturedArgs, "-ss");
-        Assert.True(ssIdx >= 0);
-        Assert.Equal("60", capturedArgs[ssIdx + 1]);
-        // -t 180
-        int tIdx = Array.IndexOf(capturedArgs, "-t");
-        Assert.True(tIdx >= 0);
-        Assert.Equal("180", capturedArgs[tIdx + 1]);
-        // cropdetect round=4
-        Assert.Contains(capturedArgs, a => a.Contains("round=4"));
+        (result.Width, result.Height, result.X, result.Y).Should().Be((1920, 804, 0, 138));
+        result.ShouldCrop.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ASourceWithoutAKnownLengthIsNeverCut()
+    {
+        SetupSourceProbe("bt709", seconds: null);
+        SetupStderr([.. Enumerable.Repeat("crop=1920:1040:0:20", 10)], exitCode: 0);
+
+        CropResult result = await NewDetector().DetectAsync("/tmp/in.mkv", CancellationToken.None);
+
+        result.ShouldCrop.Should().BeFalse();
+        ScanCount().Should().Be(0);
     }
 
     [Fact]
@@ -337,7 +356,7 @@ public class CropDetectorTests
     {
         // Caller doesn't know the transfer (content-analysis API): the detector
         // probes color_transfer itself. A PQ transfer must select the HDR limit.
-        SetupTransferProbe("smpte2084");
+        SetupSourceProbe("smpte2084", OneSampleSeconds);
         StrongBox<string[]?> args = CaptureCropDetectArgs();
         CropDetector detector = NewDetector();
 
@@ -355,7 +374,7 @@ public class CropDetectorTests
     [Fact]
     public async Task Detect_NullHdrFlag_ProbesSdrTransfer_UsesSdrLimit()
     {
-        SetupTransferProbe("bt709");
+        SetupSourceProbe("bt709", OneSampleSeconds);
         StrongBox<string[]?> args = CaptureCropDetectArgs();
         CropDetector detector = NewDetector();
 
@@ -373,9 +392,8 @@ public class CropDetectorTests
     [Fact]
     public async Task Detect_SameSourceAcrossBundles_ScansOnce_UntilTheFileChanges()
     {
-        // Every bundle of one encode re-ran the 3-minute cropdetect scan over the
-        // network share. A shared cache keyed on path, size and modified time
-        // makes it run once per source.
+        // Every bundle of one encode re-ran the cropdetect scan over the network share.
+        // A shared cache keyed on path, size and modified time makes it run once per source.
         string path = Path.Combine(Path.GetTempPath(), $"crop-cache-{Guid.NewGuid():N}.mkv");
         await File.WriteAllBytesAsync(path, new byte[2048]);
         try
@@ -423,7 +441,25 @@ public class CropDetectorTests
             NullLogger<CropDetector>.Instance
         );
 
-    private void SetupTransferProbe(string transfer) =>
+    private const int OneSampleSeconds = 40;
+
+    private IEnumerable<double> SampleStarts() =>
+        _processRunner
+            .Invocations.Select(invocation => invocation.Arguments[1])
+            .OfType<string[]>()
+            .Where(args => args.Contains("-ss"))
+            .Select(StartOf);
+
+    private static double StartOf(string[] args) =>
+        double.Parse(args[Array.IndexOf(args, "-ss") + 1], CultureInfo.InvariantCulture);
+
+    private void SetupSourceProbe(string transfer, int? seconds)
+    {
+        string length = seconds switch
+        {
+            null => "N/A",
+            _ => $"{seconds}.000000",
+        };
         _processRunner
             .Setup(r =>
                 r.RunAsync(
@@ -433,7 +469,15 @@ public class CropDetectorTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(new ProcessResult(0, transfer + "\n", string.Empty, TimeSpan.Zero));
+            .ReturnsAsync(
+                new ProcessResult(
+                    0,
+                    $"color_transfer={transfer}\nduration={length}\n",
+                    string.Empty,
+                    TimeSpan.Zero
+                )
+            );
+    }
 
     /// <summary>
     /// Wires the cropdetect (stderr) process call to capture its argument array
@@ -472,7 +516,12 @@ public class CropDetectorTests
         return box;
     }
 
-    private void SetupStderr(string[] lines, int exitCode)
+    private void SetupSamples(Func<double, string> cropAt) =>
+        SetupScan(args => [.. Enumerable.Repeat(cropAt(StartOf(args)), 10)], exitCode: 0);
+
+    private void SetupStderr(string[] lines, int exitCode) => SetupScan(_ => lines, exitCode);
+
+    private void SetupScan(Func<string[], string[]> linesOf, int exitCode)
     {
         _processRunner
             .Setup(r =>
@@ -488,13 +537,14 @@ public class CropDetectorTests
             .Returns(
                 (
                     string _,
-                    string[] _,
+                    string[] args,
                     Action<string>? onStdOut,
                     Action<string>? onStdErr,
                     string? _,
                     CancellationToken _
                 ) =>
                 {
+                    string[] lines = linesOf(args);
                     foreach (string line in lines)
                         onStdErr?.Invoke(line);
 
