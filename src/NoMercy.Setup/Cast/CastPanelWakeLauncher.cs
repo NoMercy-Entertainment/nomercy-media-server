@@ -40,7 +40,8 @@ public class CastPanelWakeLauncher(
     // can prove the "never comes online" path without a real 12-second wait.
     int followUpPollIntervalMs = 1_000,
     int followUpPollAttempts = 12,
-    // How long a TV app gets to connect before a failed launch counts: a cold start took 27 s.
+    // How long a TV app gets to connect before a failed launch counts or the Web Receiver
+    // takes its place: a cold start took 27 s.
     int appStartPollIntervalMs = 1_000,
     int appStartPollAttempts = 30
 )
@@ -275,7 +276,7 @@ public class CastPanelWakeLauncher(
         {
             // Judged at the end of the window: an old Web Receiver shares the app's device id
             // and only drops after this launch replaced it, so an early look mistakes it for the app.
-            await Task.Delay(followUpPollIntervalMs * followUpPollAttempts);
+            await Task.Delay(appStartPollIntervalMs * appStartPollAttempts);
             if (isAppOnlineNow())
                 return;
 
