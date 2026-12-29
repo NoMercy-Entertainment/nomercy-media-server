@@ -27,6 +27,17 @@
             "id": "/pages/lists/<id-1>/Title#NMPageTitle",
             "actions": [
               {
+                "id": "back",
+                "title": {
+                  "key": "common.back"
+                },
+                "icon": "arrowLeft",
+                "action": {
+                  "kind": "page.leave",
+                  "target": ""
+                }
+              },
+              {
                 "id": "edit-list",
                 "title": {
                   "key": "common.edit"
@@ -112,8 +123,8 @@
           "props": {
             "layout": "column",
             "properties": {
-              "horizontalPadding": 4,
-              "verticalPadding": 0,
+              "horizontalPadding": 20,
+              "verticalPadding": 16,
               "spacing": 4
             },
             "items": [

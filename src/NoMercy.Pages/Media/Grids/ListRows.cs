@@ -41,8 +41,8 @@ public static class ListRows
         {
             Screen.Desktop => new()
             {
-                HorizontalPadding = 4,
-                VerticalPadding = 0,
+                HorizontalPadding = 20,
+                VerticalPadding = 16,
                 Spacing = 4,
             },
             _ => new()

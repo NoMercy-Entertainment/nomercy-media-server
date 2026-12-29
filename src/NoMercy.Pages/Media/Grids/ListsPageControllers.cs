@@ -181,12 +181,12 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
                 .WithActions([.. WayBack(), ListActions.Edit(list), ListActions.Delete(list.Id)]),
         };
 
-    // Today's app has a round arrow before the name; the web goes back with its own.
+    // Today's app has a round arrow before the name, the web a button over it. A cast screen has no pointer.
     private IEnumerable<UiAction> WayBack() =>
         ClientInfo.Device.Screen switch
         {
-            Screen.Phone or Screen.Tablet => [PageActions.Back().WithIcon("arrowLeft")],
-            _ => [],
+            Screen.Cast => [],
+            _ => [PageActions.Back().WithIcon("arrowLeft")],
         };
 
     [Slot]

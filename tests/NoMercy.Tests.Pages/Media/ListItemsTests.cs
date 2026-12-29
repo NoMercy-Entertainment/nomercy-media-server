@@ -188,7 +188,7 @@ public class ListItemsTests
     }
 
     [Theory]
-    [InlineData(Screen.Desktop, "movieClap", "play", "edit-list,delete-list")]
+    [InlineData(Screen.Desktop, "movieClap", "play", "back,edit-list,delete-list")]
     [InlineData(Screen.Phone, "playCircle", "playOutline", "back,edit-list,delete-list")]
     [InlineData(Screen.Tablet, "playCircle", "playOutline", "back,edit-list,delete-list")]
     public async Task Page_HasTheIconsAndTheWayBackOfItsScreen(
