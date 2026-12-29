@@ -160,6 +160,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "library.base.collections"
             },
@@ -239,6 +240,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "info.cast"
             },

@@ -15,7 +15,7 @@ using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
 
-/// <summary>A titled row of cards that a page leaves out while it holds none.</summary>
+/// <summary>A titled row of cards on the page of one title or person, left out while it holds none.</summary>
 public static class CardRows
 {
     /// <summary>A known row: the kit gives it its title, and an empty row is left out by its definition.</summary>
@@ -33,7 +33,7 @@ public static class CardRows
         return items.Count switch
         {
             0 => null,
-            _ => new NMCarousel().WithTitle(title).WithItems(items),
+            _ => NMCarousel.From(title, items).WithPlace(CarouselPlace.Page),
         };
     }
 }
