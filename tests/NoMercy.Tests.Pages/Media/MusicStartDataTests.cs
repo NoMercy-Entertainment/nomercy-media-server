@@ -333,8 +333,8 @@ public class MusicStartDataTests
     {
         Translations answer = await Page(Database, language: "nl").Translations();
 
-        Assert.Equal("Favoriete Artiesten", answer.Texts["music.favorite_artists"]);
-        Assert.Equal("Favoriete Albums", answer.Texts["music.favorite_albums"]);
+        Assert.Equal("Favoriete artiesten", answer.Texts["music.favorite_artists"]);
+        Assert.Equal("Favoriete albums", answer.Texts["music.favorite_albums"]);
         Assert.Equal("Album • {count} nummers", answer.Texts["music.album_tracks"]);
         Assert.Equal("Album • {count} nummer", answer.Texts["music.album_tracks_one"]);
         Assert.Equal("Artiest • {count} nummers", answer.Texts["music.artist_tracks"]);
