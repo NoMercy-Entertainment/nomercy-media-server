@@ -245,7 +245,6 @@
     "/mylist",
     "/person",
     "/person/{id}",
-    "/physical-media",
     "/recommendations/anime",
     "/recommendations/movies",
     "/recommendations/tv",
@@ -266,5 +265,5 @@
     "Plugin",
     "OpticalDrive"
   ],
-  "version": "846aa9be80fa9318"
+  "version": "d002dcac7ea89458"
 }

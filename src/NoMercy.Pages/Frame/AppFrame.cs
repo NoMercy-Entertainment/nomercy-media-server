@@ -53,11 +53,11 @@ public static partial class AppFrame
         sections.RemoveAll(section => section.Entries.Count == 0);
 
         // Only Rune pages: plugin entries open through the plugin routes every app already has.
-        // A page is listed once it matches today's screen; the dashboard pages do not yet.
+        // A page is listed once it matches today's screen; the dashboard and the disc page do not yet.
         List<string> routes =
         [
             .. pageRoutes
-                .Where(route => !IsDashboard(route))
+                .Where(route => !IsDashboard(route) && route != DiscRoute)
                 .Distinct()
                 .Order(StringComparer.Ordinal),
         ];
@@ -112,6 +112,7 @@ public static partial class AppFrame
     )]
     private static partial Regex RouteChoices();
 
+    private const string DiscRoute = "/physical-media";
     private const string PagePrefix = "pages/";
 
     private static bool MayManage(FrameViewer viewer) =>
@@ -146,7 +147,7 @@ public static partial class AppFrame
             entries.Add(Entry("music", "nav.music", MusicIcon(screen), "/music/start"));
 
         if (facts.HasPlayableDisc && (facts.OpticalAccess || MayManage(facts.Viewer)))
-            entries.Add(Entry("physical-media", "nav.physical_media", "disk", "/physical-media"));
+            entries.Add(Entry("physical-media", "nav.physical_media", "disk", DiscRoute));
 
         return new("main", null, entries);
     }

@@ -114,9 +114,16 @@ public sealed class AppFrameTests
     }
 
     [Fact]
-    public void No_dashboard_page_is_listed_so_the_apps_keep_their_own_dashboard()
+    public void No_dashboard_or_disc_page_is_listed_so_the_apps_keep_their_own()
     {
-        List<string> pages = ["/dashboard", "/dashboard/system", "/home", "/tv/{id}"];
+        List<string> pages =
+        [
+            "/dashboard",
+            "/dashboard/system",
+            "/home",
+            "/physical-media",
+            "/tv/{id}",
+        ];
 
         FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), pages, Screen.Phone);
 
