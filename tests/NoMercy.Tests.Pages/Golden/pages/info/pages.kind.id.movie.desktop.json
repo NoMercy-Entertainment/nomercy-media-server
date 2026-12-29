@@ -470,6 +470,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "info.crew"
             },
@@ -521,6 +522,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "info.posters"
             },
@@ -574,6 +576,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "info.backdrops"
             },

@@ -517,6 +517,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "info.backdrops"
             },

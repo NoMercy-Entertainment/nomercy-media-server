@@ -145,6 +145,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "info.writer_and_director"
             },
@@ -211,6 +212,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "info.crew"
             },

@@ -90,6 +90,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "person.known_for"
             },
@@ -155,6 +156,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "person.acting"
             },
@@ -258,6 +260,7 @@
         {
           "component": "NMCarousel",
           "props": {
+            "place": "page",
             "title": {
               "key": "person.directing"
             },

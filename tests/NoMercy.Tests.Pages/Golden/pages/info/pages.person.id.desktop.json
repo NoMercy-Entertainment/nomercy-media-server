@@ -126,6 +126,7 @@
                   {
                     "component": "NMCarousel",
                     "props": {
+                      "place": "page",
                       "title": {
                         "key": "person.known_for"
                       },
