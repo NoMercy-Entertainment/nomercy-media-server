@@ -671,12 +671,13 @@ public partial class VideoHub
 
         await _commandHandler.HandleCommand(user, command, data, state, device);
 
-        if (state.DeviceId == null)
-            if (device is not null)
-            {
-                state.DeviceId = device.DeviceId;
-                state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
-            }
+        // A stop releases the device. Its sender must not become the active device,
+        // or the next start on the TV plays on the phone.
+        if (state.DeviceId is null && command != "stop" && device is not null)
+        {
+            state.DeviceId = device.DeviceId;
+            state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
+        }
 
         await _videoPlaybackService.UpdatePlaybackState(user, state);
     }

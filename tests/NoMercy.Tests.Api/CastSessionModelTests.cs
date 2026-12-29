@@ -42,7 +42,7 @@ namespace NoMercy.Tests.Api;
 // opened the session. Real hubs over real SignalR clients; devices are clients with their own
 // client_id. A red row is a gap between today's hub and the model (Part 7).
 [Trait("Category", "Integration")]
-public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper output)
+public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper output)
     : IClassFixture<NoMercyApiFactory>,
         IAsyncLifetime
 {
