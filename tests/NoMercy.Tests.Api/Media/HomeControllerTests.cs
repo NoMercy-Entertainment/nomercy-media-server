@@ -113,11 +113,7 @@ public class HomeControllerTests : IClassFixture<NoMercyApiFactory>
     {
         HttpResponseMessage response = await _authed.GetAsync("/api/v1/home?version=lolomo");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        string body = await response.Content.ReadAsStringAsync();
-        using JsonDocument document = JsonDocument.Parse(body);
-        JsonElement data = document.RootElement.GetProperty("data");
+        JsonElement data = await ReadDataAsync(response);
 
         bool hasLatestInRow = data.EnumerateArray()
             .Any(component =>
@@ -193,5 +189,14 @@ public class HomeControllerTests : IClassFixture<NoMercyApiFactory>
         Assert.Contains("No libraries yet", body);
         Assert.DoesNotContain("Add library", body);
         Assert.DoesNotContain("/dashboard/libraries", body);
+    }
+
+    internal static async Task<JsonElement> ReadDataAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using JsonDocument document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync()
+        );
+        return document.RootElement.GetProperty("data").Clone();
     }
 }

@@ -15,11 +15,13 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Rune;
+using FolderStatus = (NoMercy.Database.Queries.Dashboard.LibraryFolderRow Folder, bool Available);
 
 namespace NoMercy.Pages.Dashboard.Admin;
 
@@ -31,27 +33,30 @@ public class LibraryFoldersPageController(
     AdminDetailQueries queries,
     ILibraryFormWrites writes,
     ILibraryContentWrites content,
-    IDriverWrites drivers
-) : ActionTablePage<LibraryFolderRow, LibraryFoldersPageController>
+    IDriverWrites drivers,
+    ILibraryFolderAvailability availability
+) : ActionTablePage<FolderStatus, LibraryFoldersPageController>
 {
     public const string AddContentId = "add-content";
     public const string RemoveFolder = "remove-folder";
     public const string AddFolderId = "add-folder";
     private const char Divider = '|';
+    private const string AvailableLabel = "common.available";
 
     private static readonly TableSort ByPath = new() { Key = "path", Descending = false };
 
-    private static readonly IReadOnlyList<Column<LibraryFolderRow>> Columns =
+    private static readonly IReadOnlyList<Column<FolderStatus>> Columns =
     [
-        new("path", "dashboard.libraries.path", ColumnKind.Text, row => row.Path),
-        new("driver", "dashboard.storage.driver", ColumnKind.Text, row => row.Driver),
+        new("path", "dashboard.libraries.path", ColumnKind.Text, row => row.Folder.Path),
+        new("driver", "dashboard.storage.driver", ColumnKind.Text, row => row.Folder.Driver),
+        new("available", AvailableLabel, ColumnKind.State, row => Raw.Flag(row.Available)),
     ];
 
     protected override string RowPrefix => "folder_";
 
     protected override Change ActionChange { get; } = Change.Of<Library>();
 
-    protected override IReadOnlyList<RowAction<LibraryFolderRow>> Actions =>
+    protected override IReadOnlyList<RowAction<FolderStatus>> Actions =>
         [
             new(
                 RemoveFolder,
@@ -78,13 +83,38 @@ public class LibraryFoldersPageController(
         OnRoute(libraryId)
             .ActionTableOf(
                 MediaPermissionKeys.LibraryManage,
-                async () => await queries.LibraryFolders(libraryId, Aborted),
+                async () => await FolderStatusesAsync(libraryId, Aborted),
                 Columns,
-                row => libraryId + Divider.ToString() + row.Id,
+                row => libraryId + Divider.ToString() + row.Folder.Id,
                 sort,
                 ByPath,
                 RemoveFolder
             );
+
+    private async Task<FolderStatus[]> FolderStatusesAsync(
+        Ulid libraryId,
+        CancellationToken cancellationToken
+    )
+    {
+        List<LibraryFolderRow> folders = await queries.LibraryFolders(libraryId, cancellationToken);
+        return await Task.WhenAll(
+            folders.Select(folder => FolderStatusAsync(folder, cancellationToken))
+        );
+    }
+
+    private async Task<FolderStatus> FolderStatusAsync(
+        LibraryFolderRow folder,
+        CancellationToken cancellationToken
+    )
+    {
+        bool available = await availability.IsPresentAsync(
+            folderId: folder.Id,
+            driverId: folder.DriverId,
+            path: folder.Path,
+            cancellationToken: cancellationToken
+        );
+        return (folder, available);
+    }
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]

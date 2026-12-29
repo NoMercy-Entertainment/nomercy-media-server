@@ -14,7 +14,6 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Libraries;
-using NoMercy.MediaProcessing.Libraries;
 
 namespace NoMercy.Api.DTOs.Dashboard;
 
@@ -93,10 +92,7 @@ public record LibrariesResponseItemDto
             EncodePresetId = null,
         };
 
-    public LibrariesResponseItemDto(
-        Library library,
-        ILibraryFolderAvailability? availability = null
-    )
+    public LibrariesResponseItemDto(Library library)
     {
         int titleCount = library.LibraryMovies.Count + library.LibraryTvs.Count;
         Id = library.Id;
@@ -123,36 +119,14 @@ public record LibrariesResponseItemDto
         Subtitles = library
             .LanguageLibraries.Select(languageLibrary => languageLibrary.Language.Iso6391)
             .ToArray();
-
-        FolderLibrary = library
-            .FolderLibraries.Select(folderLibrary => FolderLibraryOf(folderLibrary, availability))
-            .ToArray();
+        FolderLibrary = library.FolderLibraries.Select(FolderLibraryOf).ToArray();
     }
 
-    private static FolderLibraryDto FolderLibraryOf(
-        FolderLibrary folderLibrary,
-        ILibraryFolderAvailability? availability
-    ) =>
+    private static FolderLibraryDto FolderLibraryOf(FolderLibrary folderLibrary) =>
         new()
         {
             FolderId = folderLibrary.FolderId,
             LibraryId = folderLibrary.LibraryId,
-            Folder = new()
-            {
-                Id = folderLibrary.Folder.Id,
-                Path = folderLibrary.Folder.Path,
-                DriverId = folderLibrary.Folder.DriverId,
-                DriverName = folderLibrary.Folder.Driver?.Name ?? string.Empty,
-                State = FolderStateOf(folderLibrary.Folder, availability),
-                EncoderProfiles = FolderDto.PresetsOf(folderLibrary.Folder),
-            },
-        };
-
-    // Without an availability check every folder reads as ok.
-    private static string FolderStateOf(Folder folder, ILibraryFolderAvailability? availability) =>
-        availability?.IsPresent(folder) switch
-        {
-            false => FolderStates.NotFound,
-            _ => FolderStates.Ok,
+            Folder = new(folderLibrary.Folder),
         };
 }

@@ -16,6 +16,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
@@ -75,11 +76,42 @@ public sealed class DashboardLibraryDataTests
             ControllerContext = DashboardPages.As(BudgetDatabase.Caller, rights),
         };
 
-    private static LibraryFoldersPageController Folders(IDriverWrites drivers) =>
-        new(new(Database), Mock.Of<ILibraryFormWrites>(), Mock.Of<ILibraryContentWrites>(), drivers)
+    private static LibraryFoldersPageController Folders(
+        IDriverWrites drivers,
+        ILibraryFolderAvailability? availability = null
+    ) =>
+        new(
+            queries: new(Database),
+            writes: Mock.Of<ILibraryFormWrites>(),
+            content: Mock.Of<ILibraryContentWrites>(),
+            drivers: drivers,
+            availability: availability ?? Mock.Of<ILibraryFolderAvailability>()
+        )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
         };
+
+    [Fact]
+    public async Task Folders_ReportsAvailabilityBesideEachStoredPathAsync()
+    {
+        Mock<ILibraryFolderAvailability> availability = new();
+        availability
+            .Setup(probe =>
+                probe.IsPresentAsync(
+                    folderId: MoviesFolder,
+                    driverId: NasId,
+                    path: "/media/movies",
+                    cancellationToken: It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+
+        NMDataTable? table = await Folders(Mock.Of<IDriverWrites>(), availability.Object)
+            .Folders(BudgetDatabase.FilmsId, sort: null);
+
+        DashboardPages.Column(table, "path").Should().Equal("/media/extras", "/media/movies");
+        DashboardPages.Column(table, "available").Should().Equal("false", "true");
+    }
 
     [Fact]
     public async Task Targets_LibraryManageRight_OffersOnlyTheLibrariesTheCallerBelongsTo()
@@ -189,7 +221,8 @@ public sealed class DashboardLibraryDataTests
             new(Database),
             Mock.Of<ILibraryFormWrites>(),
             Mock.Of<ILibraryContentWrites>(),
-            Mock.Of<IDriverWrites>()
+            Mock.Of<IDriverWrites>(),
+            Mock.Of<ILibraryFolderAvailability>()
         )
         {
             ControllerContext = DashboardPages.As(),

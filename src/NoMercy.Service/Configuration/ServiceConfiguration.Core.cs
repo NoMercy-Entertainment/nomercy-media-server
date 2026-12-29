@@ -29,6 +29,7 @@ using NoMercy.Data.Services;
 using NoMercy.Data.Services.SegmentAnalysis;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Home;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Recommendations;
 using NoMercy.Database.Viewers;
@@ -635,7 +636,7 @@ public static partial class ServiceConfiguration
         // services.AddScoped<EncoderManager>();
         services.AddSingleton<ILibraryProfileMemory, ConfigurationLibraryProfileMemory>();
         services.AddScoped<IDefaultEncodingPresetLinker, DefaultEncodingPresetLinker>();
-        services.AddScoped<ILibraryFolderAvailability, LibraryFolderAvailability>();
+        services.AddSingleton<ILibraryFolderAvailability, LibraryFolderAvailability>();
         services.AddSingleton<IRecordingIdentifier, AcoustIdRecordingIdentifier>();
         services.AddScoped<LibraryManager>();
         services.AddScoped<MovieManager>();

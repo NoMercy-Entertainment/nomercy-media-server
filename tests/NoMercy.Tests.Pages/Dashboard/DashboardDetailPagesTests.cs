@@ -16,6 +16,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
@@ -202,7 +203,8 @@ public sealed class DashboardDetailPagesTests
             new(Database),
             Mock.Of<ILibraryFormWrites>(),
             Mock.Of<ILibraryContentWrites>(),
-            Mock.Of<IDriverWrites>()
+            Mock.Of<IDriverWrites>(),
+            Mock.Of<ILibraryFolderAvailability>()
         )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
@@ -224,7 +226,8 @@ public sealed class DashboardDetailPagesTests
             new(Database),
             writes.Object,
             Mock.Of<ILibraryContentWrites>(),
-            Mock.Of<IDriverWrites>()
+            Mock.Of<IDriverWrites>(),
+            Mock.Of<ILibraryFolderAvailability>()
         )
         {
             ControllerContext = DashboardPages.As(

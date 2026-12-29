@@ -248,7 +248,12 @@ public sealed class DashboardSystemPagesTests
     [Fact]
     public void Shutdown_WithoutPowerRight_ThrowsTheRefusal()
     {
-        HomePageController page = new(Mock.Of<IServerStatus>(), null!, null!, Mock.Of<IDriveMonitor>())
+        HomePageController page = new(
+            Mock.Of<IServerStatus>(),
+            null!,
+            null!,
+            Mock.Of<IDriveMonitor>()
+        )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerInfo),
         };
@@ -295,7 +300,12 @@ public sealed class DashboardSystemPagesTests
     [Fact]
     public void Restart_ForACallerWithoutPowerRight_IsNotShown()
     {
-        HomePageController page = new(Mock.Of<IServerStatus>(), null!, null!, Mock.Of<IDriveMonitor>())
+        HomePageController page = new(
+            Mock.Of<IServerStatus>(),
+            null!,
+            null!,
+            Mock.Of<IDriveMonitor>()
+        )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerInfo),
         };
@@ -331,7 +341,8 @@ public sealed class DashboardSystemPagesTests
             null!,
             writes.Object,
             Mock.Of<ILibraryContentWrites>(),
-            Mock.Of<IDriverWrites>()
+            Mock.Of<IDriverWrites>(),
+            Mock.Of<NoMercy.Database.Queries.Libraries.ILibraryFolderAvailability>()
         )
         {
             ControllerContext = DashboardPages.As(

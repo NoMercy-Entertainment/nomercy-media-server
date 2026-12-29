@@ -44,7 +44,6 @@ using NoMercy.Storage.Validation;
 using FolderPresetDto = NoMercy.Database.Queries.Encoder.FolderPresetDto;
 using IDefaultEncodingPresetLinker = NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
-using ILibraryFolderAvailability = NoMercy.MediaProcessing.Libraries.ILibraryFolderAvailability;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 
@@ -80,21 +79,19 @@ public class LibrariesController(
     /// </summary>
     [HttpGet]
     [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
-    public async Task<IActionResult> Index(
-        [FromServices] ILibraryFolderAvailability folderAvailability
-    )
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         Guid userId = User.UserId();
 
-        IEnumerable<Library> libraries = await libraryRepository.GetDashboardLibraries(userId);
+        List<Library> libraries = await libraryRepository.GetDashboardLibraries(
+            userId,
+            cancellationToken
+        );
 
         return Ok(
             new LibrariesDto
             {
-                Data = libraries.Select(library => new LibrariesResponseItemDto(
-                    library,
-                    folderAvailability
-                )),
+                Data = libraries.Select(library => new LibrariesResponseItemDto(library)),
             }
         );
     }

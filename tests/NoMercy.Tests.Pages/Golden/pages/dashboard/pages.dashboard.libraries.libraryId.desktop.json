@@ -41,6 +41,11 @@
                 "key": "driver",
                 "label": "dashboard.storage.driver",
                 "kind": "text"
+              },
+              {
+                "key": "available",
+                "label": "common.available",
+                "kind": "state"
               }
             ],
             "rows": [],

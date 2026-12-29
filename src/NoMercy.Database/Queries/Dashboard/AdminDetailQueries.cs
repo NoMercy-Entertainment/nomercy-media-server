@@ -21,7 +21,7 @@ public sealed record PermissionRow(Guid UserId, string Permission, string Label,
 internal sealed record LibraryNameRow(Ulid Id, string Title);
 
 /// <summary>One folder of a library and the driver that holds it.</summary>
-public sealed record LibraryFolderRow(Ulid Id, string Path, string Driver);
+public sealed record LibraryFolderRow(Ulid Id, string Path, Ulid DriverId, string Driver);
 
 /// <summary>A folder with the library that reads it, for a form that picks a folder from every library.</summary>
 public sealed record FolderChoiceRow(Ulid Id, string Path, string Library);
@@ -179,7 +179,13 @@ public sealed class AdminDetailQueries(IDbContextFactory<MediaContext> contextFa
             .Select(link => new LibraryFolderRow(
                 link.Folder.Id,
                 link.Folder.Path,
-                link.Folder.Driver == null ? string.Empty : link.Folder.Driver.Name
+                link.Folder.DriverId,
+                context
+                    .Drivers.AsNoTracking()
+                    .Where(driver => driver.Id == link.Folder.DriverId)
+                    .Select(driver => driver.Name)
+                    .FirstOrDefault()
+                    ?? string.Empty
             ))
             .ToListAsync(ct);
     }

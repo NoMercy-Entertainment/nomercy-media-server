@@ -267,11 +267,17 @@ public class LibraryManager(
     // A folder whose path is gone is skipped, so one missing drive does not fail the scan.
     private List<Folder> WithoutGoneFolders(List<Folder> folders)
     {
-        LibraryFolderAvailability availability = new(storageFactory);
         List<Folder> present = [];
         foreach (Folder folder in folders)
         {
-            if (availability.IsPresent(folder))
+            if (
+                LibraryFolderAvailability.IsPresent(
+                    storageFactory: storageFactory,
+                    folderId: folder.Id,
+                    driverId: folder.DriverId,
+                    path: folder.Path
+                )
+            )
                 present.Add(folder);
             else
                 logger.LogWarning("Folder {Path} is gone; skipped by the scan", folder.Path);

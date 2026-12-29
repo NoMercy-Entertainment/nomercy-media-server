@@ -15,6 +15,7 @@ public class ServerConfig
 {
     public int InternalServerPort { get; set; } = 7626;
     public int ExternalServerPort { get; set; } = 7626;
+    public int LibraryFolderProbeTimeoutMilliseconds { get; set; } = 2000;
     public bool Swagger { get; set; } = true;
     public bool IsDev { get; set; }
     public bool IsTest { get; set; }

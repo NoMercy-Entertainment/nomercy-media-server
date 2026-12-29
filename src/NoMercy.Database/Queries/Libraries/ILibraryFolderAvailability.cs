@@ -9,12 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Database.Models.Libraries;
-
-namespace NoMercy.MediaProcessing.Libraries;
+namespace NoMercy.Database.Queries.Libraries;
 
 public interface ILibraryFolderAvailability
 {
-    // True when the folder's path still exists on its driver.
-    bool IsPresent(Folder folder);
+    Task<bool> IsPresentAsync(
+        Ulid folderId,
+        Ulid driverId,
+        string path,
+        CancellationToken cancellationToken
+    );
 }
