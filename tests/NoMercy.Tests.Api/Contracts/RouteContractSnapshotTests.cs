@@ -924,6 +924,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "POST api/v{version:apiVersion}/encoder/profiles/{parentId:ulid}/clone [EncoderProfiles.Clone]",
         "POST api/v{version:apiVersion}/encoder/trusted-publishers [EncoderTrustedPublishers.Create]",
         "POST api/v{version:apiVersion}/home/card [Home.HomeCard]",
+        "POST api/v{version:apiVersion}/frame/problems [PageProblems.Post]",
         "POST api/v{version:apiVersion}/home/continue [Home.HomeContinue]",
         "POST api/v{version:apiVersion}/intake/webhook [IntakeWebhook.Webhook]",
         "POST api/v{version:apiVersion}/movie/{id:int}/add [Movies.Add]",
