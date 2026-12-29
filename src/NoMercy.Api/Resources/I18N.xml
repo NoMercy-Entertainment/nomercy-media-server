@@ -1235,11 +1235,6 @@
     <Value lang="nl">Afspeellijst • {count} nummer</Value>
   </Entry>
   <Entry>
-    <Key>music.recently_played</Key>
-    <Value lang="en">Recently Played</Value>
-    <Value lang="nl">Recent afgespeeld</Value>
-  </Entry>
-  <Entry>
     <Key>library.base.nothing_yet</Key>
     <Value lang="en">Nothing here yet</Value>
     <Value lang="nl">Nog niets hier</Value>

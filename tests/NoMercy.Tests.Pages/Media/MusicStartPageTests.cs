@@ -42,10 +42,10 @@ public class MusicStartPageTests
         ];
 
     [Fact]
-    public void AMusicLike_RefreshesTheTopItemsTheRecentlyPlayedAndTheFavoriteRows()
+    public void AMusicLike_RefreshesTheTopItemsTheBigPictureAndTheFavoriteRows()
     {
         Assert.Equal(
-            ["TopItems", "BigPicture", "RecentlyPlayed", "FavoriteArtists", "FavoriteAlbums"],
+            ["TopItems", "BigPicture", "FavoriteArtists", "FavoriteAlbums"],
             SlotsChangedBy("MusicLike")
         );
     }
@@ -166,18 +166,6 @@ public class MusicStartPageTests
             LibrariesPageSlotTests.Fits(typeof(MusicStartPageController), "TopItems", screen)
         );
 
-    [Theory]
-    [InlineData(Screen.Phone, false)]
-    [InlineData(Screen.Tablet, false)]
-    [InlineData(Screen.Desktop, false)]
-    [InlineData(Screen.Tv, true)]
-    [InlineData(Screen.Cast, true)]
-    public void TheRecentlyPlayedRow_IsNotOnTheScreensTodayShowsNone(Screen screen, bool shown) =>
-        Assert.Equal(
-            shown,
-            LibrariesPageSlotTests.Fits(typeof(MusicStartPageController), "RecentlyPlayed", screen)
-        );
-
     // Today the web app asks without "version=lolomo" and gets them; the kmp app asks with it and gets none.
     [Theory]
     [InlineData("music_top_items", true)]
@@ -197,13 +185,12 @@ public class MusicStartPageTests
     }
 
     [Fact]
-    public void ThePage_HasTodaysSevenParts_TheBigPictureAndTheRecentlyPlayedRow_InOrder()
+    public void ThePage_HasTodaysSevenPartsAndTheBigPicture_InOrder()
     {
         Assert.Equal(
             [
                 "TopItems",
                 "BigPicture",
-                "RecentlyPlayed",
                 "FavoriteArtists",
                 "FavoriteAlbums",
                 "Playlists",

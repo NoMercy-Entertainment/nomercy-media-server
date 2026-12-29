@@ -44,25 +44,6 @@
         "pages",
         "music",
         "start",
-        "RecentlyPlayed"
-      ],
-      "link": "/pages/music/start/RecentlyPlayed",
-      "update": [
-        {
-          "when": "pageLoad"
-        },
-        {
-          "when": "changed",
-          "data": "MusicLike"
-        }
-      ],
-      "components": []
-    },
-    {
-      "key": [
-        "pages",
-        "music",
-        "start",
         "FavoriteArtists"
       ],
       "link": "/pages/music/start/FavoriteArtists",

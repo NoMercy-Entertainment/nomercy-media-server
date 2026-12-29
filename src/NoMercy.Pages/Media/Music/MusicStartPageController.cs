@@ -73,23 +73,14 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
     public async Task<NMHero?> BigPicture()
     {
-        foreach (string row in (string[])[RecentlyPlayedRow, .. ChainedRows])
+        foreach (string row in ChainedRows)
         {
-            if (await CardsOf(row) is [{ } first, ..])
+            if (InOrder(row, await CardsOf(row)).FirstOrDefault() is { } first)
                 return MusicTvRows.Hero(first);
         }
 
         return null;
     }
-
-    // The albums the user played last, never shuffled. A play moves them, so the row reads fresh on each page load.
-    // Today's web and phone start page has no such row.
-    [Slot]
-    [ShowFor(Screen.Tv, Screen.Cast)]
-    [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
-    [Words(RecentlyPlayedTitle)]
-    public async Task<NMCarousel> RecentlyPlayed() =>
-        Listed(RecentlyPlayedRow, RecentlyPlayedTitle, await CardsOf(RecentlyPlayedRow));
 
     [Slot]
     [UpdateOn<MusicLike>]
@@ -122,7 +113,6 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
     [Words(GenresTitle, KitCards.OneItem, KitCards.GroupItems)]
     public Task<NMCarousel> Genres() => Row(GenresRow, GenresTitle, "/music/genres/letter/_");
 
-    private const string RecentlyPlayedRow = "recently-played";
     private const string FavoriteArtistsRow = "favorite-artists";
     private const string FavoriteAlbumsRow = "favorite-albums";
     private const string PlaylistsRow = "playlists";
@@ -153,7 +143,6 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
 
         return _cards[row] = row switch
         {
-            RecentlyPlayedRow => await queries.RecentlyPlayedAlbums(userId, RowSize, Aborted),
             FavoriteArtistsRow => await queries.FavoriteArtists(userId, RowSize, Aborted),
             FavoriteAlbumsRow => await queries.FavoriteAlbums(userId, RowSize, Aborted),
             PlaylistsRow => await covers.FillAsync(
@@ -189,7 +178,6 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
     }
 
     private const string GenresTitle = "library.base.genres";
-    private const string RecentlyPlayedTitle = "music.recently_played";
     private const string FavoriteArtistsTitle = "music.favorite_artists";
     private const string FavoriteAlbumsTitle = "music.favorite_albums";
     private const string MostListenedArtistTitle = "components.cards.most_listened_artist";

@@ -283,31 +283,27 @@ public class MusicStartDataTests
         Assert.Empty(top!.Items);
     }
 
-    [Fact]
-    public async Task RecentlyPlayed_IsTheAlbumsTheCallerPlayed_NotThoseOfAnotherUser()
+    private static readonly BudgetDatabase TwoLikes = new(movies: 0, shows: 0, extra: context =>
     {
-        NMCarousel row = await Page(Database).RecentlyPlayed();
-
-        Assert.Equal(["Moonlight", "Sunrise"], Sorted(Titles(row)));
-    }
-
-    // The other rows are shuffled by the name of the load; this one says when, so its order is its meaning.
-    [Fact]
-    public async Task RecentlyPlayed_KeepsTheLatestPlayFirst_WhateverTheNameOfTheLoad()
-    {
-        List<MusicCardRow> played = await new MusicQueries(Database).RecentlyPlayedAlbums(
-            BudgetDatabase.Caller,
-            rowSize: 10,
-            CancellationToken.None
+        MusicDetailDatabases.SeedDuet(context);
+        context.ArtistUser.AddRange(
+            new(MusicDetailDatabases.MainArtist, BudgetDatabase.Caller),
+            new(MusicDetailDatabases.OtherArtist, BudgetDatabase.Caller)
         );
-        string[] latestFirst = [.. played.Select(album => album.Name)];
+    });
 
+    // The rows are shuffled by the name of the load, so the picture has to follow the same shuffle.
+    [Fact]
+    public async Task BigPicture_IsTheFirstCardOfThePage_WhateverTheNameOfTheLoad()
+    {
         foreach (int name in Enumerable.Range(1, 12))
         {
-            MusicStartPageController page = Page(Database);
+            MusicStartPageController page = Page(TwoLikes);
             page.Request.Headers[RowOrder.Header] = name.ToString(CultureInfo.InvariantCulture);
 
-            Assert.Equal(latestFirst, Titles(await page.RecentlyPlayed()));
+            string first = Titles(await page.FavoriteArtists())[0];
+
+            Assert.Equal(first, (await page.BigPicture())!.Title);
         }
     }
 
@@ -433,7 +429,6 @@ public class MusicStartDataTests
     {
         MusicStartPageController page = Page(Empty);
 
-        Assert.Empty((await page.RecentlyPlayed()).Items);
         Assert.Empty((await page.FavoriteArtists()).Items);
         Assert.Empty((await page.FavoriteAlbums()).Items);
         Assert.Empty((await page.Playlists()).Items);
