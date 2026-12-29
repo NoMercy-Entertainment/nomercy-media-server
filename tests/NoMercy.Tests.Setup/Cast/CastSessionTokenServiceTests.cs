@@ -11,7 +11,9 @@
 
 using System.IdentityModel.Tokens.Jwt;
 using Newtonsoft.Json;
+using NoMercy.Networking.Discovery;
 using NoMercy.NmSystem.Auth;
+using NoMercy.NmSystem.Configuration;
 using NoMercy.Setup.Cast;
 using NoMercy.Setup.Dto;
 using NoMercy.Tests.Setup.Infrastructure;
@@ -342,13 +344,18 @@ public sealed class CastSessionTokenServiceTests
         Assert.Equal(300, result.Session.ExpiresIn);
         Assert.Equal(
             "nomercy-cast-receiver",
-            new JwtSecurityTokenHandler().ReadJwtToken(result.Session.AccessToken).Audiences.Single()
+            new JwtSecurityTokenHandler()
+                .ReadJwtToken(result.Session.AccessToken)
+                .Audiences.Single()
         );
         Assert.NotNull(body);
         Dictionary<string, string> form = ParseForm(body);
         Assert.Equal(callerJwt, form["subject_token"]);
         Assert.Equal("nomercy-cast-receiver", form["audience"]);
-        Assert.Equal("urn:ietf:params:oauth:token-type:refresh_token", form["requested_token_type"]);
+        Assert.Equal(
+            "urn:ietf:params:oauth:token-type:refresh_token",
+            form["requested_token_type"]
+        );
         Assert.Equal("openid", form["scope"]);
     }
 
@@ -381,7 +388,8 @@ public sealed class CastSessionTokenServiceTests
     {
         using LoopbackHttpServer server = new();
         Guid callerId = Guid.NewGuid();
-        server.Handler = _ => new(200, ReceiverPairJson("nomercy-cast-receiver", refreshExpiresIn, refreshToken));
+        server.Handler = _ =>
+            new(200, ReceiverPairJson("nomercy-cast-receiver", refreshExpiresIn, refreshToken));
         using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
 
         ReceiverSessionResult result = await MintReceiver(
@@ -461,6 +469,58 @@ public sealed class CastSessionTokenServiceTests
         Assert.DoesNotContain("receiver-refresh-token", line);
         Assert.DoesNotContain(result.Session.AccessToken, line);
         Assert.DoesNotContain("eyJ", line);
+    }
+
+    [Fact(DisplayName = "cast-behavior 5: each cast names this server and the user who casts")]
+    public async Task MintAsync_CastsOfTwoAccounts_EachNamesThisServerAndItsOwnUser()
+    {
+        using LoopbackHttpServer server = new();
+        List<string> subjects = [];
+        server.Handler = request =>
+        {
+            subjects.Add(ParseForm(request.Body)["subject_token"]);
+            return new(200, ExchangeJson());
+        };
+        using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
+        CastSessionTokenService service = new();
+        Guid firstUser = Guid.NewGuid();
+        Guid secondUser = Guid.NewGuid();
+        string firstJwt = CreateJwt(server.BaseUrl, firstUser);
+        string secondJwt = CreateJwt(server.BaseUrl, secondUser);
+
+        LaunchCustomData? first = await Mint(service, firstJwt, firstUser);
+        LaunchCustomData? second = await Mint(service, secondJwt, secondUser);
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.Equal([firstJwt, secondJwt], subjects);
+        Assert.Equal(firstUser.ToString(), first.UserId);
+        Assert.Equal(secondUser.ToString(), second.UserId);
+        Assert.All(
+            [first, second],
+            data =>
+            {
+                Assert.Equal("server-1", data.ServerId);
+                Assert.Equal("https://server1.nomercy.app", data.ServerUrl);
+            }
+        );
+        Assert.NotEqual(first.CastSessionId, second.CastSessionId);
+    }
+
+    [Theory(DisplayName = "cast-behavior 30: the launch names the address the server has now")]
+    [InlineData("https://public.example.com:7626", "https://public.example.com:7626")]
+    [InlineData("", null)]
+    public void ServerUrl_ExternalAddressKnownOrNot_NamesTheReachableOne(
+        string externalAddress,
+        string? expected
+    )
+    {
+        Mock<INetworkDiscovery> discovery = new();
+        discovery.Setup(network => network.ExternalAddress).Returns(externalAddress);
+
+        string url = CastLaunchOrigin.ServerUrl(discovery.Object);
+
+        Assert.Equal(expected ?? ExternalServicesConfig.Current.ApiBaseUrl, url);
     }
 
     private static Dictionary<string, string> ParseForm(string body) =>

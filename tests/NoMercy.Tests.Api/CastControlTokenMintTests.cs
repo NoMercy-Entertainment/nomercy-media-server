@@ -195,6 +195,28 @@ public class CastControlTokenMintTests : IClassFixture<NoMercyApiFactory>
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    // app-kmp 415: a 401 came 54 s after a launch; the server must not cut a token short.
+    [Fact(DisplayName = "cast-behavior 47: a second mint leaves the first token valid")]
+    public async Task SecondMint_ForTheSameTv_LeavesTheFirstTokenValidForItsFullLife()
+    {
+        string deviceId = await SeedTvAsync(TestAuthHandler.DefaultUserId, "placeholder-fp-47");
+
+        string first = await MintAsync(deviceId);
+        string second = await MintAsync(deviceId);
+
+        JsonElement jwk = PublishedKey();
+        Assert.True(Verifies(first, jwk));
+        Assert.True(Verifies(second, jwk));
+        Assert.NotEqual(
+            Part(first, 1).GetProperty("jti").GetString(),
+            Part(second, 1).GetProperty("jti").GetString()
+        );
+        long secondsLeft =
+            Part(first, 1).GetProperty("exp").GetInt64()
+            - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        Assert.True(secondsLeft > 54, $"the first token has {secondsLeft} s left");
+    }
+
     [Fact]
     public async Task UnknownDevice_IsNotFound()
     {
