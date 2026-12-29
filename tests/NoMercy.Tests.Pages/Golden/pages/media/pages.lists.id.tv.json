@@ -27,31 +27,7 @@
             "isFixed": true,
             "overview": "Films for a rainy day",
             "title": "Weekend",
-            "id": "/pages/lists/<id-1>/BigPicture#NMHero"
-          }
-        }
-      ]
-    },
-    {
-      "key": [
-        "pages",
-        "lists",
-        "<id-1>",
-        "Buttons"
-      ],
-      "link": "/pages/lists/<id-1>/Buttons",
-      "update": [
-        {
-          "when": "changed",
-          "data": "VideoList"
-        }
-      ],
-      "components": [
-        {
-          "component": "NMInfoHero",
-          "props": {
-            "info": [],
-            "id": "/pages/lists/<id-1>/Buttons#NMInfoHero",
+            "id": "/pages/lists/<id-1>/BigPicture#NMHero",
             "actions": [
               {
                 "id": "edit-list",
@@ -116,7 +92,7 @@
             "properties": {
               "columns": 7,
               "spacing": 8,
-              "paddingTop": 28,
+              "paddingTop": 38,
               "paddingStart": 40,
               "paddingEnd": 40,
               "paddingBottom": 36

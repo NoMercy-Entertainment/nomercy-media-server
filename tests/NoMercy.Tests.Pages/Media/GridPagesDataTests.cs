@@ -377,12 +377,11 @@ public class GridPagesDataTests
         };
 
         NMHero? hero = await page.BigPicture(id);
-        NMInfoHero? buttons = await page.Buttons(id);
 
         Assert.Equal(("Weekend", true), (hero?.Title, hero?.IsFixed));
         Assert.Equal(
             [ListActions.EditId, ListActions.DeleteId],
-            (buttons?.Actions ?? []).Select(action => action.Id)
+            (hero?.Actions ?? []).Select(action => action.Id)
         );
     }
 

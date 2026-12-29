@@ -35,7 +35,7 @@ public static class ListTvView
     private const int SideRoom = 40;
     private const int FootRoom = 36;
     private const int TitleGap = 8;
-    private const int PictureGap = 28;
+    private const int PictureGap = 38;
 
     private static GridProperties RoomUnder(int top) =>
         new()
@@ -51,7 +51,7 @@ public static class ListTvView
     private static NMActionTile CreateTile() =>
         new NMActionTile().WithId(ListActions.CreateId).WithActions(ListActions.Create());
 
-    /// <summary>The name and the description over the picture of the first title; it does not follow the title in focus.</summary>
+    /// <summary>The name, the description and the buttons over the picture of the first title; it does not follow the title in focus.</summary>
     public static NMHero BigPicture(UserPlaylistDetail list, ListPlace? first)
     {
         PageCard? card = first switch
@@ -64,9 +64,7 @@ public static class ListTvView
             .WithTitle(list.Name)
             .WithOverview(list.Description ?? string.Empty)
             .WithBackdrop(card?.Backdrop ?? card?.Poster ?? string.Empty)
-            .WithIsFixed();
+            .WithIsFixed()
+            .WithActions(ListActions.Edit(list), ListActions.Delete(list.Id));
     }
-
-    public static NMInfoHero Buttons(UserPlaylistDetail list) =>
-        new NMInfoHero().WithControls(ListActions.Edit(list), ListActions.Delete(list.Id));
 }

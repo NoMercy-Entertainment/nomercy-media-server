@@ -147,22 +147,12 @@ public class ListPageController(PlaylistItemQueries items) : OffsetGridPage
     [ShowFor(Screen.Tv)]
     [NotFoundWhenEmpty]
     [UpdateOn<VideoList>]
+    [Words(ListActions.EditTitle, ListActions.DeleteTitle, ListActions.DeleteConfirm)]
     public async Task<NMHero?> BigPicture(string id) =>
         await ListOf(id) switch
         {
             null => null,
             { } list => ListTvView.BigPicture(list, (await PlacesOf(id)).FirstOrDefault()),
-        };
-
-    [Slot]
-    [ShowFor(Screen.Tv)]
-    [UpdateOn<VideoList>]
-    [Words(ListActions.EditTitle, ListActions.DeleteTitle, ListActions.DeleteConfirm)]
-    public async Task<NMInfoHero?> Buttons(string id) =>
-        await ListOf(id) switch
-        {
-            null => null,
-            { } list => ListTvView.Buttons(list),
         };
 
     [Slot]
