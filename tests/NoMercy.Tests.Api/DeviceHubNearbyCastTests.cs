@@ -176,6 +176,29 @@ public class DeviceHubNearbyCastTests : IClassFixture<NoMercyApiFactory>
         Assert.Equal(3, intent.Episode);
     }
 
+    [Theory]
+    [InlineData(""","start_over":true""", ""","resume_at":0,"start_over":true}""")]
+    [InlineData("", ""","resume_at":0}""")]
+    [InlineData(""","start_over":false""", ""","resume_at":0}""")]
+    public async Task CastToNearby_StartOverMark_ReachesTheIntentOnlyWhenSet(
+        string mark,
+        string expectedEnd
+    )
+    {
+        RecordingWaker waker = new();
+        DeviceHub hub = CreateHub(TestAuthHandler.DefaultUserId, waker);
+        Ulid id = DeviceListComposer.DeterministicId(CastId);
+        NearbyCastRequest request = JsonConvert.DeserializeObject<NearbyCastRequest>(
+            """{"media_type":"movie","media_id":"placeholder-media-id","resume_at":0""" + mark + "}"
+        )!;
+
+        HubCommandResult result = await hub.CastToNearby(id.ToString(), request);
+
+        Assert.True(result.Ok);
+        (Device _, Guid _, CastIntent intent, bool _) = Assert.Single(waker.Calls);
+        Assert.EndsWith(expectedEnd, JsonConvert.SerializeObject(intent));
+    }
+
     [Fact]
     public async Task CastToNearby_MusicList_LaunchesPlayMusic()
     {

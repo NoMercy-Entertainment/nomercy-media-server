@@ -269,7 +269,8 @@ public sealed class DeviceHub : ConnectionHub
                     request.SubtitleType,
                     request.SubtitleCodec,
                     request.Season,
-                    request.Episode
+                    request.Episode,
+                    request.StartOver
                 );
 
             // Web Receiver: the NoMercy app may not be installed on a TV we never registered.
