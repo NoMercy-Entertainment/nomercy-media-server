@@ -67,6 +67,21 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
             ]);
     }
 
+    /// <summary>The big picture over the rows: the first card of the page, until another card has focus.</summary>
+    [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
+    public async Task<NMHero?> BigPicture()
+    {
+        foreach (string row in (string[])[RecentlyPlayedRow, .. ChainedRows])
+        {
+            if (await CardsOf(row) is [{ } first, ..])
+                return MusicTvRows.Hero(first);
+        }
+
+        return null;
+    }
+
     // The albums the user played last, never shuffled. A play moves them, so the row reads fresh on each page load.
     // Today's web and phone start page has no such row.
     [Slot]
@@ -74,11 +89,7 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
     [Words(RecentlyPlayedTitle)]
     public async Task<NMCarousel> RecentlyPlayed() =>
-        Listed(
-            "recently-played",
-            RecentlyPlayedTitle,
-            await queries.RecentlyPlayedAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
-        );
+        Listed(RecentlyPlayedRow, RecentlyPlayedTitle, await CardsOf(RecentlyPlayedRow));
 
     [Slot]
     [UpdateOn<MusicLike>]
@@ -111,6 +122,7 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
     [Words(GenresTitle, KitCards.OneItem, KitCards.GroupItems)]
     public Task<NMCarousel> Genres() => Row(GenresRow, GenresTitle, "/music/genres/letter/_");
 
+    private const string RecentlyPlayedRow = "recently-played";
     private const string FavoriteArtistsRow = "favorite-artists";
     private const string FavoriteAlbumsRow = "favorite-albums";
     private const string PlaylistsRow = "playlists";
@@ -141,6 +153,7 @@ public class MusicStartPageController(MusicQueries queries, MusicCardCovers cove
 
         return _cards[row] = row switch
         {
+            RecentlyPlayedRow => await queries.RecentlyPlayedAlbums(userId, RowSize, Aborted),
             FavoriteArtistsRow => await queries.FavoriteArtists(userId, RowSize, Aborted),
             FavoriteAlbumsRow => await queries.FavoriteAlbums(userId, RowSize, Aborted),
             PlaylistsRow => await covers.FillAsync(

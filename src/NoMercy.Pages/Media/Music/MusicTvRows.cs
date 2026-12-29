@@ -59,7 +59,7 @@ public static class MusicTvRows
             .OrderBy(group => group.Key == Rest)
             .ThenBy(group => group.Key, StringComparer.Ordinal);
 
-    private static NMHero Hero(MusicCardRow row)
+    public static NMHero Hero(MusicCardRow row)
     {
         if (row.ShowsAlbums)
             return MusicGroupCards.Hero(row);

@@ -45,7 +45,7 @@ public class MusicStartPageTests
     public void AMusicLike_RefreshesTheTopItemsTheRecentlyPlayedAndTheFavoriteRows()
     {
         Assert.Equal(
-            ["TopItems", "RecentlyPlayed", "FavoriteArtists", "FavoriteAlbums"],
+            ["TopItems", "BigPicture", "RecentlyPlayed", "FavoriteArtists", "FavoriteAlbums"],
             SlotsChangedBy("MusicLike")
         );
     }
@@ -197,11 +197,12 @@ public class MusicStartPageTests
     }
 
     [Fact]
-    public void ThePage_HasTodaysSevenParts_AndTheRecentlyPlayedRow_InOrder()
+    public void ThePage_HasTodaysSevenParts_TheBigPictureAndTheRecentlyPlayedRow_InOrder()
     {
         Assert.Equal(
             [
                 "TopItems",
+                "BigPicture",
                 "RecentlyPlayed",
                 "FavoriteArtists",
                 "FavoriteAlbums",

@@ -358,6 +358,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "GET api/v{version:apiVersion}/pages/music/start [MusicStartPage.WholePage]",
         "GET api/v{version:apiVersion}/pages/music/start/Albums [MusicStartPage.Albums]",
         "GET api/v{version:apiVersion}/pages/music/start/Artists [MusicStartPage.Artists]",
+        "GET api/v{version:apiVersion}/pages/music/start/BigPicture [MusicStartPage.BigPicture]",
         "GET api/v{version:apiVersion}/pages/music/start/FavoriteAlbums [MusicStartPage.FavoriteAlbums]",
         "GET api/v{version:apiVersion}/pages/music/start/FavoriteArtists [MusicStartPage.FavoriteArtists]",
         "GET api/v{version:apiVersion}/pages/music/start/Genres [MusicStartPage.Genres]",

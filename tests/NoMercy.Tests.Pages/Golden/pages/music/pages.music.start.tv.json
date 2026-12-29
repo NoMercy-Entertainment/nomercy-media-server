@@ -13,6 +13,37 @@
         "pages",
         "music",
         "start",
+        "BigPicture"
+      ],
+      "link": "/pages/music/start/BigPicture",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "",
+            "backdropIsCover": true,
+            "bandColor": "#64748b",
+            "slides": [],
+            "title": "Mix A",
+            "id": "/pages/music/start/BigPicture#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
         "RecentlyPlayed"
       ],
       "link": "/pages/music/start/RecentlyPlayed",
