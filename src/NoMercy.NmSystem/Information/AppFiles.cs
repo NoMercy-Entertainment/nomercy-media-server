@@ -95,6 +95,7 @@ public static class AppFiles
 
     public static string CachePath => Path.Combine(AppPath, "cache");
     public static string ApiCachePath => Path.Combine(CachePath, "api");
+    public static string SubtitleIndexPath => Path.Combine(CachePath, "subtitle-index");
     public static string TempPath => Path.Combine(CachePath, "temp");
     public static string TranscodePath => Path.Combine(CachePath, "transcode");
     public static string EncoderCachePath => Path.Combine(CachePath, "encoder");

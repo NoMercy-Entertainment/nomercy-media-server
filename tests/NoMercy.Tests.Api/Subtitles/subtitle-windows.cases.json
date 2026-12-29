@@ -1,0 +1,90 @@
+{
+  "contract": 1,
+  "about": "Each case: a script, the two caps, and requests with the expected answer. `version` and `bytes` are not compared. A player uses the same cases to check that it feeds and drops the events right.",
+  "cases": [
+    {
+      "name": "unsorted events, a comment, own format order",
+      "window_ms": 10000,
+      "window_bytes": 2097152,
+      "script": "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize\nStyle: Default,Arial,20\n\n[Events]\nFormat: Start, End, Layer, Style, Actor, Text\nDialogue: 0:00:12.00,0:00:13.00,0,Default,,later, with a comma\nComment: 0:00:00.00,0:00:05.00,0,Default,,not shown\nDialogue: 0:00:01.00,0:00:02.50,2,Default,Ann,first\n",
+      "header": {
+        "contract": 1,
+        "header": "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize\nStyle: Default,Arial,20\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
+        "duration_ms": 13000,
+        "events": 2,
+        "skipped_lines": 0
+      },
+      "windows": [
+        {
+          "from": 0,
+          "answer": {
+            "contract": 1,
+            "from_ms": 0,
+            "to_ms": 10000,
+            "more": true,
+            "over_cap": false,
+            "events": [
+              { "number": 1, "start_ms": 1000, "duration_ms": 1500, "data": "1,2,Default,Ann,0,0,0,,first" }
+            ]
+          }
+        },
+        {
+          "from": 10000,
+          "answer": {
+            "contract": 1,
+            "from_ms": 10000,
+            "to_ms": 20000,
+            "more": false,
+            "over_cap": false,
+            "events": [
+              { "number": 0, "start_ms": 12000, "duration_ms": 1000, "data": "0,0,Default,,0,0,0,,later, with a comma" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "an event that spans two windows is in both",
+      "window_ms": 10000,
+      "window_bytes": 2097152,
+      "script": "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:08.00,0:00:12.00,Default,,0,0,0,,across\n",
+      "windows": [
+        {
+          "from": 0,
+          "answer": { "contract": 1, "from_ms": 0, "to_ms": 10000, "more": false, "over_cap": false, "events": [{ "number": 0, "start_ms": 8000, "duration_ms": 4000, "data": "0,0,Default,,0,0,0,,across" }] }
+        },
+        {
+          "from": 10000,
+          "answer": { "contract": 1, "from_ms": 10000, "to_ms": 20000, "more": false, "over_cap": false, "events": [{ "number": 0, "start_ms": 8000, "duration_ms": 4000, "data": "0,0,Default,,0,0,0,,across" }] }
+        },
+        {
+          "from": 12000,
+          "answer": { "contract": 1, "from_ms": 12000, "to_ms": 22000, "more": false, "over_cap": false, "events": [] }
+        }
+      ]
+    },
+    {
+      "name": "the byte cap cuts before a start time, and a moment is never split",
+      "window_ms": 60000,
+      "window_bytes": 40,
+      "script": "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:30.00,Default,,0,0,0,,aaaaaaaaaaaaaaaaaaaaaaaa\nDialogue: 0,0:00:00.00,0:00:30.00,Default,,0,0,0,,bbbbbbbbbbbbbbbbbbbbbbbb\nDialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,cccccccccc\nDialogue: 0,0:00:07.00,0:00:08.00,Default,,0,0,0,,dddddddddd\n",
+      "windows": [
+        {
+          "from": 0,
+          "answer": {
+            "contract": 1,
+            "from_ms": 0,
+            "to_ms": 7000,
+            "more": true,
+            "over_cap": true,
+            "events": [
+              { "number": 0, "start_ms": 0, "duration_ms": 30000, "data": "0,0,Default,,0,0,0,,aaaaaaaaaaaaaaaaaaaaaaaa" },
+              { "number": 1, "start_ms": 0, "duration_ms": 30000, "data": "1,0,Default,,0,0,0,,bbbbbbbbbbbbbbbbbbbbbbbb" },
+              { "number": 2, "start_ms": 5000, "duration_ms": 1000, "data": "2,0,Default,,0,0,0,,cccccccccc" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

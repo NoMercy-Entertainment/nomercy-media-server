@@ -17,6 +17,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using MimeMapping;
+using NoMercy.Api.Services.Subtitles;
+using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.Monitoring;
 using NoMercy.Storage;
 
@@ -26,9 +28,13 @@ public class DynamicStaticFilesMiddleware(
     RequestDelegate next,
     IServedFolderRegistry folders,
     ILogger<DynamicStaticFilesMiddleware> logger,
-    PlaybackFileCache? playbackCache = null
+    PlaybackFileCache? playbackCache = null,
+    SubtitleIndexStore? subtitleIndexes = null
 )
 {
+    private readonly SubtitlePartsResponder _subtitleParts = new(
+        subtitleIndexes ?? new(AppFiles.SubtitleIndexPath, new())
+    );
     private readonly PlaybackFileCache _playbackCache = playbackCache ?? new PlaybackFileCache();
     private readonly FontManifestEnricher _fontManifests = new();
 
@@ -87,6 +93,19 @@ public class DynamicStaticFilesMiddleware(
             }
 
             string relativeWithinFolder = RelativeWithinFolder(context.Request.Path.Value);
+
+            if (SubtitlePartsResponder.TryReadSource(relativeWithinFolder, out string subtitle))
+            {
+                if (!FolderAccessMiddleware.IsProbe(context))
+                    activityMonitor.Touch();
+                await _subtitleParts.RespondAsync(
+                    context,
+                    OpenExistingFile(storageFactory, folderId, folderRef, subtitle),
+                    folderId,
+                    subtitle
+                );
+                return;
+            }
 
             // Per-request server-side timing for media serves. Audio/video file
             // requests bypass AccessLogMiddleware, so without this they have zero
