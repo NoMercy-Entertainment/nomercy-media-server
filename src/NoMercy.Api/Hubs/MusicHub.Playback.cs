@@ -655,7 +655,7 @@ public partial class MusicHub
             ? Task.FromResult(HubCommandResult.Invalid("Position must be non-negative."))
             : HubCommandResult.ExecuteAsync(() => ReportPositionCoreAsync(positionMs), _logger);
 
-    private async Task ReportPositionCoreAsync(int? positionMs)
+    private async Task ReportPositionCoreAsync(int? positionMs, long capturedAtMs = 0)
     {
         User? user = UserCacheService.GetUser(Context.User.UserId());
         if (user is null)
@@ -700,7 +700,7 @@ public partial class MusicHub
                 if (DateTime.UtcNow < playerState.IgnoreCurrentTimeUntil)
                     return;
 
-                playerState.SetPosition(positionMs.Value);
+                playerState.SetPosition(positionMs.Value, capturedAtMs);
 
                 await _musicPlaybackService.UpdatePlaybackState(user, playerState);
             }
@@ -708,13 +708,16 @@ public partial class MusicHub
     }
 
     /// <summary>
-    /// Kept for the clients that send a capture time. The position is stamped with the
-    /// server's clock on arrival: a sender's clock can be minutes off.
+    /// A position with the moment the sender read it. A sender clock that is far off the
+    /// server's is not used, see <see cref="MusicPlayerState.SetPosition"/>.
     /// </summary>
     public Task<HubCommandResult> ReportPositionAtCommand(int? positionMs, long? capturedAtMs) =>
         positionMs is null or < 0 || capturedAtMs is < 0
             ? Task.FromResult(HubCommandResult.Invalid("Position or capture time is out of range."))
-            : HubCommandResult.ExecuteAsync(() => ReportPositionCoreAsync(positionMs), _logger);
+            : HubCommandResult.ExecuteAsync(
+                () => ReportPositionCoreAsync(positionMs, capturedAtMs ?? 0),
+                _logger
+            );
 
     /// <summary>
     /// Item-tagged twin of <see cref="CurrentTimeCommand"/> — seconds instead of

@@ -110,8 +110,10 @@ public partial class CastSessionModelTests
     }
 
     [Theory(DisplayName = "cast-behavior 35: a sender clock that runs behind is not trusted")]
+    [InlineData(-60)]
     [InlineData(-10)]
     [InlineData(10)]
+    [InlineData(60)]
     public async Task ReportPositionAt_FromASkewedClock_IsStampedOnArrival(int minutes)
     {
         (Actor _, Actor tv) = await TwoDevicesAsync(Kind.Music);

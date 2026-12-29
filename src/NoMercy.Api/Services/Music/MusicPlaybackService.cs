@@ -84,6 +84,9 @@ public class MusicPlaybackService
     private const int BroadcastCoalesceWindowMs = 50;
     private const int BroadcastTimeBucketMs = 1000;
 
+    // How far a sender's clock may differ from the server's before its capture time is not used.
+    internal const int SenderClockWindowMs = 2_000;
+
     // Both the Android and web clients throttle position reports to roughly once
     // every 5s while playing (MusicHubAdapter/MusicPlayerEventBridge on Android,
     // audioPlayer.ts on web all gate on ">5s since last send"). Three missed

@@ -203,10 +203,14 @@ public class MusicPlayerState
     /// position report must go through this rather than assigning
     /// <see cref="Time"/> directly.
     /// </summary>
-    public void SetPosition(int positionMs)
+    public void SetPosition(int positionMs, long capturedAtMs = 0)
     {
+        // A sender's clock can be hours off; its time counts only inside the window, never ahead.
+        long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        bool senderClockAgrees =
+            Math.Abs(nowMs - capturedAtMs) <= MusicPlaybackService.SenderClockWindowMs;
         Time = positionMs;
-        PositionCapturedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        PositionCapturedAtMs = senderClockAgrees ? Math.Min(capturedAtMs, nowMs) : nowMs;
     }
 
     // The broadcast carries only a window of the queue, not the whole thing.
