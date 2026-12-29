@@ -77,53 +77,6 @@ public class VideoFileRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task ListItemFilesAsync_GivesTheFilesOfTheSameMovieAndEpisode_AndNoOthers()
-    {
-        VideoFile playable = new()
-        {
-            Id = Ulid.MaxValue,
-            Filename = "/other-cut.mkv",
-            Folder = "/other-cut",
-            HostFolder = "/other-cut",
-            MovieId = 129,
-            Metadata = new() { Filename = "/other-cut.mkv", HostFolder = "/other-cut" },
-        };
-        VideoFile withoutFolder = new()
-        {
-            Filename = "/not-playable.mkv",
-            HostFolder = "/not-playable",
-            MovieId = 129,
-        };
-        VideoFile ofNoItem = new()
-        {
-            Filename = "/loose.mkv",
-            Folder = "/loose",
-            HostFolder = "/loose",
-        };
-        await using (MediaContext context = _factory.CreateDbContext())
-        {
-            context.VideoFiles.AddRange(playable, withoutFolder, ofNoItem);
-            await context.SaveChangesAsync();
-        }
-
-        List<VideoFile> files = await _repository.ListItemFilesAsync([
-            SeedConstants.MovieVideoFile1Id,
-            SeedConstants.TvVideoFile1Id,
-        ]);
-
-        files
-            .Select(file => file.Id)
-            .Should()
-            .BeEquivalentTo([
-                playable.Id,
-                SeedConstants.MovieVideoFile1Id,
-                SeedConstants.TvVideoFile1Id,
-            ]);
-        files[0].Id.Should().Be(playable.Id);
-        files[0].Metadata?.Filename.Should().Be("/other-cut.mkv");
-    }
-
-    [Fact]
     public async Task ExistsAsync_ReturnsFalse_WhenVideoFileDoesNotExist()
     {
         Ulid nonExistentId = Ulid.NewUlid();

@@ -74,6 +74,8 @@ public static class AudioPlanBuilder
                         ? StreamAction.Copy
                         : StreamAction.Transcode;
 
+                MusicFileShape file = MusicFileShape.For(audioProfile, stream, profile.Container);
+
                 audioPlans.Add(
                     new(
                         EncoderName: encoderName,
@@ -96,7 +98,9 @@ public static class AudioPlanBuilder
                         SourceCodecName: stream.Codec.ToLowerInvariant(),
                         SourceStreamIndex: stream.Index,
                         IsSourceDefault: stream.IsDefault,
-                        SourceChannels: stream.Channels
+                        SourceChannels: stream.Channels,
+                        FileSampleRate: file.SampleRate,
+                        FileChannels: file.Channels
                     )
                 );
             }

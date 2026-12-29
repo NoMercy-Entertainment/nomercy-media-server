@@ -57,10 +57,10 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
     internal static PlaybackOfferService MakeServiceOn(IStorage storage, params VideoFile[] files)
     {
-        Mock<IVideoFileRepository> repository = new();
+        Mock<IOfferFileRepository> repository = new();
         repository
-            .Setup(videoFiles =>
-                videoFiles.ListItemFilesAsync(
+            .Setup(offerFiles =>
+                offerFiles.ListItemFilesAsync(
                     It.IsAny<IReadOnlyCollection<Ulid>>(),
                     It.IsAny<CancellationToken>()
                 )
@@ -71,7 +71,7 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
     private static PlaybackOfferService MakeServiceOn(
         IStorage storage,
-        IVideoFileRepository repository,
+        IOfferFileRepository repository,
         AskedFileProbe? askedFiles = null
     )
     {
@@ -170,10 +170,10 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
     private PlaybackOfferService MakeServiceOnDatabase(Task<List<VideoFile>> answer)
     {
-        Mock<IVideoFileRepository> repository = new();
+        Mock<IOfferFileRepository> repository = new();
         repository
-            .Setup(videoFiles =>
-                videoFiles.ListItemFilesAsync(
+            .Setup(offerFiles =>
+                offerFiles.ListItemFilesAsync(
                     It.IsAny<IReadOnlyCollection<Ulid>>(),
                     It.IsAny<CancellationToken>()
                 )
@@ -199,10 +199,10 @@ public sealed class PlaybackOfferServiceTests : IDisposable
         store
             .Setup(facts => facts.FindAsync(It.IsAny<Ulid>(), It.IsAny<CancellationToken>()))
             .Returns(new TaskCompletionSource<PlaybackFactsFile?>().Task);
-        Mock<IVideoFileRepository> repository = new();
+        Mock<IOfferFileRepository> repository = new();
         repository
-            .Setup(videoFiles =>
-                videoFiles.ListItemFilesAsync(
+            .Setup(offerFiles =>
+                offerFiles.ListItemFilesAsync(
                     It.IsAny<IReadOnlyCollection<Ulid>>(),
                     It.IsAny<CancellationToken>()
                 )

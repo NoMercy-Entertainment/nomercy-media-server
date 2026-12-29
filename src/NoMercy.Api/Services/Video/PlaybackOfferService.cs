@@ -25,7 +25,7 @@ namespace NoMercy.Api.Services.Video;
 public sealed class PlaybackOfferService(
     OfferBuilder offerBuilder,
     LibraryFileLocator fileLocator,
-    IVideoFileRepository videoFiles,
+    IOfferFileRepository offerFiles,
     AskedFileProbe askedFiles,
     ILogger<PlaybackOfferService> logger
 )
@@ -137,7 +137,7 @@ public sealed class PlaybackOfferService(
         CancellationToken ct
     )
     {
-        List<VideoFile> files = await videoFiles.ListItemFilesAsync(idsInPlayOrder, ct);
+        List<VideoFile> files = await offerFiles.ListItemFilesAsync(idsInPlayOrder, ct);
         using CancellationTokenSource timeLimit = CancellationTokenSource.CreateLinkedTokenSource(
             ct
         );
