@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Commands;
 using NoMercy.Encoder.Pipeline;
@@ -75,6 +76,8 @@ public abstract class SingleFileAudioOutputStrategy(IStorage storage) : IOutputS
                 AudioBitrateKbps: audio?.Action == StreamAction.Transcode
                     ? audio.BitrateKbps
                     : null,
+                AudioChannels: audio?.FileChannels?.ToString(CultureInfo.InvariantCulture),
+                AudioSampleRate: audio?.FileSampleRate,
                 MapStreams: mapStreams.ToArray(),
                 ExtraFlags: extraFlags
             )
