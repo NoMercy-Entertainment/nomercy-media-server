@@ -39,10 +39,22 @@ public class CastPanelWakeLauncher(
     // rather than held open indefinitely. Constructor-injectable so a test
     // can prove the "never comes online" path without a real 12-second wait.
     int followUpPollIntervalMs = 1_000,
-    int followUpPollAttempts = 12
+    int followUpPollAttempts = 12,
+    // How long a TV app gets to connect before a failed launch counts: a cold start took 27 s.
+    int appStartPollIntervalMs = 1_000,
+    int appStartPollAttempts = 30
 )
 {
     public static bool ShouldFireCastWake(bool targetIsLive) => !targetIsLive;
+
+    /// <summary>Whether the TV app connects within the time a cold start takes.</summary>
+    public async Task<bool> WaitForAppStartAsync(Func<bool> isAppOnlineNow)
+    {
+        for (int attempt = 0; attempt < appStartPollAttempts && !isAppOnlineNow(); attempt++)
+            await Task.Delay(appStartPollIntervalMs);
+
+        return isAppOnlineNow();
+    }
 
     // A TV with the NoMercy app that was launched a moment ago is still starting its app.
     private const long RecentLaunchWindowMs = 20_000;
@@ -239,6 +251,8 @@ public class CastPanelWakeLauncher(
         }
         catch (Exception ex)
         {
+            // Nothing is starting on the TV, so a second try must not count as a repeat.
+            _lastLaunchAt.TryRemove(targetIp, out _);
             logger.LogError(
                 ex,
                 "Cast launch result: failed for {TargetIp} exception={Exception}: {Message}",

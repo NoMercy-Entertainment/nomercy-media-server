@@ -771,19 +771,16 @@ public partial class VideoHub
         // rest of this method performs.
         string? targetIp = targetTv is null ? null : _busRegistry.ResolveCastAddress(targetTv);
 
+        CastHandoverOrigin origin = CaptureVideoOrigin(user.Id);
+        Task<CastLaunchOutcome>? launch = null;
+
         if (targetTv is not null && targetIp is null)
         {
             _logger.LogWarning(
                 "No LAN address recorded for TV {DeviceId} — skipping panel wake",
                 deviceId
             );
-            await CastLaunchNotice.SendAsync(
-                _clientMessenger,
-                "videoHub",
-                user.Id,
-                deviceId,
-                CastLaunchOutcome.NoAddress
-            );
+            launch = Task.FromResult(CastLaunchOutcome.NoAddress);
         }
 
         // A running web receiver swallows a repeat LAUNCH by restarting, which drops the playing item.
@@ -825,45 +822,27 @@ public partial class VideoHub
 
             // A handoff always wakes the panel, so the target is treated as cold.
             // Not awaited: a Cast launch takes seconds and must not hold up the handoff.
-            _ = _castPanelWakeLauncher
-                .LaunchIfColdAsync(
-                    targetIsLive: false,
-                    targetIp,
-                    // Not "a hub connection with this device id": the web receiver on a TV without
-                    // the app connects with the same id, and a Cast Connect launch then drops its video.
-                    useAndroidReceiver: targetHasApp,
-                    resolveLaunchData: () =>
-                        _castTokenService.MintAsync(
-                            callerBearer: callerBearer,
-                            userId: user.Id,
-                            serverId: serverIdString,
-                            serverUrl: serverUrl,
-                            deviceId: targetUlid,
-                            intent: intent,
-                            clientLocale: locale,
-                            deviceFingerprint: targetTv.DeviceId,
-                            deviceName: targetTv.CustomName ?? targetTv.Name
-                        ),
-                    isAppOnlineNow: () => _busRegistry.IsAppConnected(targetTv),
-                    targetHasApp: targetHasApp
-                )
-                .ContinueWith(
-                    task =>
-                    {
-                        CastLaunchOutcome outcome = task.IsCompletedSuccessfully
-                            ? task.Result
-                            : CastLaunchOutcome.Failed;
-                        LogVideoCastLaunch(deviceId, UserLogText.Of(user), outcome);
-                        return CastLaunchNotice.SendAsync(
-                            _clientMessenger,
-                            "videoHub",
-                            user.Id,
-                            deviceId,
-                            outcome
-                        );
-                    },
-                    TaskScheduler.Default
-                );
+            launch = _castPanelWakeLauncher.LaunchIfColdAsync(
+                targetIsLive: false,
+                targetIp,
+                // Not "a hub connection with this device id": the web receiver on a TV without
+                // the app connects with the same id, and a Cast Connect launch then drops its video.
+                useAndroidReceiver: targetHasApp,
+                resolveLaunchData: () =>
+                    _castTokenService.MintAsync(
+                        callerBearer: callerBearer,
+                        userId: user.Id,
+                        serverId: serverIdString,
+                        serverUrl: serverUrl,
+                        deviceId: targetUlid,
+                        intent: intent,
+                        clientLocale: locale,
+                        deviceFingerprint: targetTv.DeviceId,
+                        deviceName: targetTv.CustomName ?? targetTv.Name
+                    ),
+                isAppOnlineNow: () => _busRegistry.IsAppConnected(targetTv),
+                targetHasApp: targetHasApp
+            );
         }
 
         if (_videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState))
@@ -894,6 +873,8 @@ public partial class VideoHub
             );
             _videoPlayerStateManager.UpdateState(user.Id, claimed);
             await _videoPlaybackService.UpdatePlaybackState(user, claimed);
+            if (launch is not null && targetTv is not null)
+                _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, origin);
             return HubCommandResult.NoPlaybackMoved();
         }
 
@@ -914,6 +895,10 @@ public partial class VideoHub
         };
 
         await _clientMessenger.SendTo("ChangeDevice", "videoHub", user.Id, payload);
+
+        // Last, so a launch that fails at once undoes a finished hand-over.
+        if (launch is not null && targetTv is not null)
+            _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, origin);
 
         return HubCommandResult.Success();
     }

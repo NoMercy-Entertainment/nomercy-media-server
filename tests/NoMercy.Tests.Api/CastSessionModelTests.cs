@@ -121,7 +121,7 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
 
     private static string HubName(Kind kind) => kind == Kind.Video ? "videoHub" : "musicHub";
 
-    private async Task<Actor> ConnectAsync(Kind kind, string name)
+    private async Task<Actor> ConnectAsync(Kind kind, string name, string clientType = "web")
     {
         Actor? actor = _actors.FirstOrDefault(a => a.Name == name);
         if (actor is null)
@@ -132,7 +132,7 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
 
         actor.Connection = await HubTestConnection.ConnectAsync(
             factory,
-            $"{HubName(kind)}?client_id={actor.DeviceId}&client_type=web&client_name={actor.Name}"
+            $"{HubName(kind)}?client_id={actor.DeviceId}&client_type={clientType}&client_name={actor.Name}"
         );
         (
             await SettleAsync(

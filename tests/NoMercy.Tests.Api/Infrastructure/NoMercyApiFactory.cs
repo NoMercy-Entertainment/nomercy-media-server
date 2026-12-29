@@ -34,6 +34,7 @@ using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Networking.Cast;
 using NoMercy.Networking.Certificate;
 using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Auth;
@@ -45,6 +46,7 @@ using NoMercy.Providers.TMDB.Client;
 using NoMercy.Service;
 using NoMercy.Setup.Auth;
 using NoMercy.Setup.Boot;
+using NoMercy.Setup.Cast;
 using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
 
@@ -147,6 +149,17 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
             services.AddScoped<IMovieMetadataProvider>(_ => Mock.Of<IMovieMetadataProvider>());
             services.RemoveAll<ITvShowMetadataProvider>();
             services.AddScoped<ITvShowMetadataProvider>(_ => Mock.Of<ITvShowMetadataProvider>());
+
+            // The real Cast service talks to devices on the LAN: never in a test.
+            services.RemoveAll<IChromeCastService>();
+            services.AddSingleton(ChromeCast.Object);
+            // The same attempts as in production, each shorter, so a failed launch ends in 3 s.
+            services.RemoveAll<CastPanelWakeLauncher>();
+            services.AddSingleton(provider => new CastPanelWakeLauncher(
+                provider.GetRequiredService<IChromeCastService>(),
+                provider.GetRequiredService<ILogger<CastPanelWakeLauncher>>(),
+                appStartPollIntervalMs: 100
+            ));
         });
     }
 
@@ -196,6 +209,9 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
             });
 #pragma warning restore ASPDEPR008
     }
+
+    // The Chromecast edge; a test that needs a TV to answer sets it up here.
+    public Mock<IChromeCastService> ChromeCast { get; } = new();
 
     // The ConnectedClients singleton injected into the server's DI container.
     // Configured via ConfigureWebHost so it is the exact same instance the request

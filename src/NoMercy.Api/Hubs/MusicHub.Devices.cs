@@ -276,6 +276,9 @@ public partial class MusicHub
             targetTv is not null && _busRegistry.GetStatus(targetTv.Id).Foreground
         );
 
+        CastHandoverOrigin origin = CaptureMusicOrigin(user.Id);
+        Task<CastLaunchOutcome>? launch = null;
+
         if (targetTv is not null)
         {
             // Software wake: only when the TV's MusicHub side isn't already live.
@@ -306,37 +309,26 @@ public partial class MusicHub
             bool apkOnline = _busRegistry.IsOnline(targetUlid);
             string? callerBearer = CallerBearer.From(Context);
 
-            _ = Task.Run(() =>
-                    _castPanelWakeLauncher.LaunchIfColdAsync(
-                        targetIsLive,
-                        targetIp,
-                        apkOnline,
-                        () =>
-                            _castTokenService.MintAsync(
-                                callerBearer: callerBearer,
-                                userId: user.Id,
-                                serverId: serverIdString,
-                                serverUrl: serverUrl,
-                                deviceId: targetUlid,
-                                intent: intent,
-                                clientLocale: locale,
-                                deviceFingerprint: targetTv.DeviceId,
-                                deviceName: targetTv.CustomName ?? targetTv.Name
-                            ),
-                        isTargetOnlineNow: () => _busRegistry.IsOnline(targetUlid)
-                    )
-                )
-                .ContinueWith(
-                    task =>
-                        CastLaunchNotice.SendAsync(
-                            _clientMessenger,
-                            "musicHub",
-                            user.Id,
-                            deviceId,
-                            task.IsCompletedSuccessfully ? task.Result : CastLaunchOutcome.Failed
+            launch = Task.Run(() =>
+                _castPanelWakeLauncher.LaunchIfColdAsync(
+                    targetIsLive,
+                    targetIp,
+                    apkOnline,
+                    () =>
+                        _castTokenService.MintAsync(
+                            callerBearer: callerBearer,
+                            userId: user.Id,
+                            serverId: serverIdString,
+                            serverUrl: serverUrl,
+                            deviceId: targetUlid,
+                            intent: intent,
+                            clientLocale: locale,
+                            deviceFingerprint: targetTv.DeviceId,
+                            deviceName: targetTv.CustomName ?? targetTv.Name
                         ),
-                    TaskScheduler.Default
-                );
+                    isTargetOnlineNow: () => _busRegistry.IsOnline(targetUlid)
+                )
+            );
         }
 
         Device? targetDevice = connectedDevices.FirstOrDefault(d =>
@@ -400,6 +392,8 @@ public partial class MusicHub
             // track on the living-room TV over the video it was casting.
             if (claimTarget is not null)
                 _activeDeviceRegistry.Set(user.Id, claimTarget);
+            if (launch is not null && targetTv is not null)
+                _ = FinishMusicLaunchAsync(launch, user, targetTv, deviceId, origin);
             return;
         }
 
@@ -433,6 +427,10 @@ public partial class MusicHub
             user.Id,
             connectedDevices
         );
+
+        // Last, so a launch that fails at once undoes a finished hand-over.
+        if (launch is not null && targetTv is not null)
+            _ = FinishMusicLaunchAsync(launch, user, targetTv, deviceId, origin);
     }
 
     /// <summary>

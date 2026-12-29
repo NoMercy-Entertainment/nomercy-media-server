@@ -23,6 +23,12 @@ public static class CastLaunchNotice
     public const string TargetUnreachable = "cast_target_unreachable";
     public const string StartFailed = "cast_start_failed";
 
+    public static bool IsFailure(CastLaunchOutcome outcome) =>
+        outcome
+            is CastLaunchOutcome.NoAddress
+                or CastLaunchOutcome.NoReceiver
+                or CastLaunchOutcome.Failed;
+
     public static Task SendAsync(
         IClientMessenger messenger,
         string hub,
