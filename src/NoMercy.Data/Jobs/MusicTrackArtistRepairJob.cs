@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Music;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercyQueue.Core.Interfaces;
@@ -57,24 +58,8 @@ public class MusicTrackArtistRepairJob : IShouldQueue, IReportsProgress
 
     public static async Task<List<RepairFolder>> FindFoldersAsync(MediaContext mediaContext)
     {
-        var rows = await mediaContext
-            .Tracks.AsNoTracking()
-            .Where(track => !track.ArtistTrack.Any() && track.HostFolder != null)
-            .SelectMany(
-                track => track.AlbumTrack,
-                (track, albumTrack) =>
-                    new
-                    {
-                        track.FolderId,
-                        HostFolder = track.HostFolder!,
-                        albumTrack.AlbumId,
-                        LibraryId = track
-                            .LibraryTrack.Select(link => link.LibraryId)
-                            .FirstOrDefault(),
-                    }
-            )
-            .Distinct()
-            .ToListAsync();
+        List<(Ulid FolderId, string HostFolder, Guid AlbumId, Ulid LibraryId)> rows =
+            await CoverRepairQueries.MissingArtistsAsync(mediaContext);
 
         return
         [

@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.SystemCalls;
 using Serilog.Events;
@@ -39,11 +40,7 @@ public static class ConfigSeed
 
         try
         {
-            await dbContext
-                .Configuration.UpsertRange(configs)
-                .On(v => new { v.Key })
-                .WhenMatched((_, vi) => new() { Key = vi.Key, Value = vi.Value })
-                .RunAsync();
+            await SeedSettings.StoreAsync(dbContext, configs);
         }
         catch (Exception e)
         {

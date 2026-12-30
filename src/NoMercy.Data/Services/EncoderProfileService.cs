@@ -337,10 +337,7 @@ public class EncoderProfileService(
                 profileJson,
                 string.Empty,
                 string.Empty,
-                fingerprint =>
-                    mediaContext
-                        .TrustedPublisherKeys.AsNoTracking()
-                        .FirstOrDefault(k => k.Fingerprint == fingerprint)
+                fingerprint => PublisherLookup.Find(mediaContext, fingerprint)
             );
 
             if (rejection is not null)

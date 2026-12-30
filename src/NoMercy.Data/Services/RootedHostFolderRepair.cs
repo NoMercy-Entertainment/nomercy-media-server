@@ -17,6 +17,7 @@ using NoMercy.Database.Maintenance;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Storage;
@@ -43,16 +44,11 @@ public sealed class RootedHostFolderRepair(
         await using MediaContext context = await contextFactory.CreateDbContextAsync(
             cancellationToken
         );
-        List<Folder> folders = await context
-            .Folders.AsNoTracking()
-            .Where(folder =>
-                folder.Path.StartsWith("/")
-                && (
-                    folder.DriverId == Driver.SystemLocalDriverId
-                    || (folder.Driver != null && folder.Driver.Type == LocalDriverType)
-                )
-            )
-            .ToListAsync(cancellationToken);
+        List<Folder> folders = await HostFolderQueries.LocalRootsAsync(
+            context,
+            LocalDriverType,
+            cancellationToken
+        );
 
         List<Ulid> repaired = [];
         foreach (Folder folder in folders)
@@ -69,10 +65,7 @@ public sealed class RootedHostFolderRepair(
     )
     {
         string share = folder.Id.ToString();
-        IQueryable<VideoFile> files = context
-            .VideoFiles.AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(file => file.Share == share);
+        IQueryable<VideoFile> files = HostFolderQueries.FilesOnShare(context, share);
         string? Repair(string hostFolder) => HostFolderPath.RestoreRoot(hostFolder, folder.Path);
         Dictionary<Ulid, string> fileRepairs = _finder.Find(
             await SlashlessFilesAsync(files, ct),
@@ -95,22 +88,23 @@ public sealed class RootedHostFolderRepair(
         IQueryable<VideoFile> files,
         CancellationToken ct
     ) =>
-        files
-            .Where(file => !file.HostFolder.StartsWith("/"))
-            .Select(file => new HostFolderRow<Ulid>(file.Id, file.HostFolder, file.Filename))
-            .ToListAsync(ct);
+        HostFolderQueries.SlashlessFilesAsync(
+            files,
+            file => new HostFolderRow<Ulid>(file.Id, file.HostFolder, file.Filename),
+            ct
+        );
 
     private static Task<List<HostFolderRow<Ulid>>> SlashlessMetadataAsync(
         MediaContext context,
         IQueryable<VideoFile> files,
         CancellationToken ct
     ) =>
-        context
-            .Metadata.AsNoTracking()
-            .Where(row => !row.HostFolder.StartsWith("/"))
-            .Where(row => files.Any(file => file.MetadataId == row.Id))
-            .Select(row => new HostFolderRow<Ulid>(row.Id, row.HostFolder, row.Filename))
-            .ToListAsync(ct);
+        HostFolderQueries.SlashlessMetadataAsync(
+            context,
+            files,
+            row => new HostFolderRow<Ulid>(row.Id, row.HostFolder, row.Filename),
+            ct
+        );
 
     private static async Task ApplyAsync(
         MediaContext context,
@@ -134,18 +128,7 @@ public sealed class RootedHostFolderRepair(
         Ulid id,
         string hostFolder,
         CancellationToken ct
-    ) =>
-        context
-            .Metadata.Where(row => row.Id == id)
-            .Where(row =>
-                !context.Metadata.Any(other =>
-                    other.HostFolder == hostFolder && other.Filename == row.Filename
-                )
-            )
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(row => row.HostFolder, hostFolder),
-                ct
-            );
+    ) => HostFolderQueries.MoveMetadataAsync(context, id, hostFolder, ct);
 
     private async Task QueueRescansAsync(
         MediaContext context,
@@ -156,11 +139,7 @@ public sealed class RootedHostFolderRepair(
         if (fileIds.Count == 0)
             return;
 
-        List<VideoFile> files = await context
-            .VideoFiles.AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(file => fileIds.Contains(file.Id))
-            .ToListAsync(ct);
+        List<VideoFile> files = await HostFolderQueries.ForRescanAsync(context, fileIds, ct);
         await FileRescans.ReReadFilesAsync(
             jobDispatcher,
             context,

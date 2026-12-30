@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage.DriverGrouping;
 using Serilog.Events;
@@ -83,19 +84,8 @@ public static class V1DriverBridgeSeed
         DbConnection connection
     )
     {
-        List<(string FolderId, string DriverId)> selfFolders = [];
-
-        await using (DbCommand cmd = connection.CreateCommand())
-        {
-            cmd.CommandText = "SELECT Id, DriverId FROM Folders WHERE Id = DriverId";
-            await using DbDataReader reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-            {
-                string folderId = reader.GetString(0);
-                string driverId = reader.GetString(1);
-                selfFolders.Add((folderId, driverId));
-            }
-        }
+        List<(string FolderId, string DriverId)> selfFolders =
+            await DriverBridgeQueries.SelfFoldersAsync(connection);
 
         if (selfFolders.Count == 0)
             return [];
@@ -115,13 +105,8 @@ public static class V1DriverBridgeSeed
     private static async Task<string?> ReadDriverRootPath(DbConnection connection, string driverId)
     {
         await using DbCommand cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT Config FROM Drivers WHERE Id = @id AND Type = 'local'";
-        DbParameter param = cmd.CreateParameter();
-        param.ParameterName = "@id";
-        param.Value = driverId;
-        cmd.Parameters.Add(param);
-
-        object? result = await cmd.ExecuteScalarAsync();
+        AddParam(cmd, "@id", driverId);
+        object? result = await DriverBridgeQueries.LocalConfigAsync(cmd);
         if (result is null or DBNull)
             return null;
 
@@ -156,9 +141,7 @@ public static class V1DriverBridgeSeed
             string config = JsonConvert.SerializeObject(new LocalDriverConfig(group.DriverRoot));
 
             await using DbCommand insertCmd = connection.CreateCommand();
-            insertCmd.CommandText =
-                "INSERT OR IGNORE INTO Drivers (Id, Name, Type, Config, CreatedAt, UpdatedAt) "
-                + "VALUES (@id, @name, @type, @config, @now, @now)";
+            DriverBridgeQueries.PrepareInsert(insertCmd);
             AddParam(insertCmd, "@id", sharedDriverIdStr);
             AddParam(insertCmd, "@name", group.DriverRoot);
             AddParam(insertCmd, "@type", group.DriverType);
@@ -173,8 +156,7 @@ public static class V1DriverBridgeSeed
             string subPath = assignment.SubPath.Replace('\\', '/');
 
             await using DbCommand updateCmd = connection.CreateCommand();
-            updateCmd.CommandText =
-                "UPDATE Folders SET DriverId = @driverId, Path = @path WHERE Id = @folderId";
+            DriverBridgeQueries.PrepareReassign(updateCmd);
             AddParam(updateCmd, "@driverId", sharedDriverIdStr);
             AddParam(updateCmd, "@path", subPath);
             AddParam(updateCmd, "@folderId", folderIdStr);
@@ -188,7 +170,7 @@ public static class V1DriverBridgeSeed
                 continue;
 
             await using DbCommand deleteCmd = connection.CreateCommand();
-            deleteCmd.CommandText = "DELETE FROM Drivers WHERE Id = @id";
+            DriverBridgeQueries.PrepareDelete(deleteCmd);
             AddParam(deleteCmd, "@id", obsoleteIdStr);
             await deleteCmd.ExecuteNonQueryAsync();
         }
@@ -200,8 +182,7 @@ public static class V1DriverBridgeSeed
     )
     {
         await using DbCommand cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT Id, Config FROM Drivers WHERE Type = 'local'";
-        await using DbDataReader reader = await cmd.ExecuteReaderAsync();
+        await using DbDataReader reader = await DriverBridgeQueries.LocalDriversAsync(cmd);
 
         while (await reader.ReadAsync())
         {

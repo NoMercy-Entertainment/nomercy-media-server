@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Providers.TMDB.Client;
 using Serilog.Events;
@@ -22,7 +23,7 @@ public static class LanguagesSeed
 {
     public static async Task Init(this MediaContext dbContext)
     {
-        bool hasLanguages = await dbContext.Languages.AnyAsync();
+        bool hasLanguages = await CatalogSeedQueries.HasLanguageRowsAsync(dbContext);
         if (hasLanguages)
             return;
 
@@ -45,18 +46,7 @@ public static class LanguagesSeed
 
         try
         {
-            await dbContext
-                .Languages.UpsertRange(languages)
-                .On(v => new { v.Iso6391 })
-                .WhenMatched(v =>
-                    new()
-                    {
-                        Iso6391 = v.Iso6391,
-                        Name = v.Name,
-                        EnglishName = v.EnglishName,
-                    }
-                )
-                .RunAsync();
+            await CatalogSeedQueries.StoreLanguageRowsAsync(dbContext, languages);
         }
         catch (Exception e)
         {

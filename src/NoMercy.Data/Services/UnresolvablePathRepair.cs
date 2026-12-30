@@ -16,6 +16,7 @@ using NoMercy.Database;
 using NoMercy.Database.Maintenance;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Storage;
 
 namespace NoMercy.Data.Services;
 
@@ -40,27 +41,12 @@ public class UnresolvablePathRepair(
             cancellationToken
         );
 
-        List<Track> tracks = await mediaContext
-            .Tracks.Where(track =>
-                track.Filename == null
-                || track.Filename == ""
-                || track.Filename == "/"
-                || (track.Folder != null && track.Folder != "" && !track.Folder.StartsWith("/"))
-            )
-            .ToListAsync(cancellationToken);
+        List<Track> tracks = await InvalidPathEdits.TracksAsync(mediaContext, cancellationToken);
 
-        List<VideoFile> videoFiles = await mediaContext
-            .VideoFiles.Where(videoFile =>
-                videoFile.Filename == null
-                || videoFile.Filename == ""
-                || videoFile.Filename == "/"
-                || (
-                    videoFile.Folder != null
-                    && videoFile.Folder != ""
-                    && !videoFile.Folder.StartsWith("/")
-                )
-            )
-            .ToListAsync(cancellationToken);
+        List<VideoFile> videoFiles = await InvalidPathEdits.VideoFilesAsync(
+            mediaContext,
+            cancellationToken
+        );
 
         if (tracks.Count == 0 && videoFiles.Count == 0)
             return 0;
@@ -92,8 +78,7 @@ public class UnresolvablePathRepair(
             cancellationToken
         );
 
-        mediaContext.Tracks.RemoveRange(tracks);
-        mediaContext.VideoFiles.RemoveRange(videoFiles);
+        InvalidPathEdits.Remove(mediaContext, tracks, videoFiles);
         await mediaContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

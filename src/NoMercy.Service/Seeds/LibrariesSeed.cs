@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.NmSystem.SystemCalls;
@@ -59,28 +60,7 @@ public static class LibrariesSeed
 
         try
         {
-            await dbContext
-                .Libraries.UpsertRange(libraries)
-                .On(v => new { v.Id })
-                .WhenMatched(
-                    (vs, vi) =>
-                        new()
-                        {
-                            Id = vi.Id,
-                            AutoRefreshInterval = vi.AutoRefreshInterval,
-                            ChapterImages = vi.ChapterImages,
-                            ExtractChapters = vi.ExtractChapters,
-                            ExtractChaptersDuring = vi.ExtractChaptersDuring,
-                            Image = vi.Image,
-                            PerfectSubtitleMatch = vi.PerfectSubtitleMatch,
-                            Realtime = vi.Realtime,
-                            SpecialSeasonName = vi.SpecialSeasonName,
-                            Title = vi.Title,
-                            Type = vi.Type,
-                            Order = vi.Order,
-                        }
-                )
-                .RunAsync();
+            await LibrarySeedQueries.StoreLibrariesAsync(dbContext, libraries);
         }
         catch (Exception e)
         {
@@ -98,11 +78,7 @@ public static class LibrariesSeed
 
         try
         {
-            await dbContext
-                .Folders.UpsertRange(folders)
-                .On(v => new { v.Id })
-                .WhenMatched((vs, vi) => new() { Id = vi.Id, Path = vi.Path })
-                .RunAsync();
+            await LibrarySeedQueries.StoreFoldersAsync(dbContext, folders);
         }
         catch (Exception e)
         {
@@ -119,11 +95,7 @@ public static class LibrariesSeed
 
         try
         {
-            await dbContext
-                .FolderLibrary.UpsertRange(libraryFolders)
-                .On(v => new { v.FolderId, v.LibraryId })
-                .WhenMatched((vs, vi) => new() { FolderId = vi.FolderId, LibraryId = vi.LibraryId })
-                .RunAsync();
+            await LibrarySeedQueries.LinkFoldersAsync(dbContext, libraryFolders);
         }
         catch (Exception e)
         {

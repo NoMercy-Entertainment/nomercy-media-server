@@ -13,6 +13,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Images;
 
 namespace NoMercy.Queue.MediaServer.Jobs;
 
@@ -30,11 +31,11 @@ public class ImageReferenceReader(IDbContextFactory<MediaContext> contextFactory
 
         List<string?> stored = [];
         foreach (ImageColumn column in Columns)
-            stored.AddRange(await column.Query(context).Distinct().ToListAsync(cancellationToken));
+            stored.AddRange(
+                await ImageReferenceQueries.PathsAsync(context, column.Query, cancellationToken)
+            );
 
-        List<InboxItem> inbox = await context
-            .InboxItems.AsNoTracking()
-            .ToListAsync(cancellationToken);
+        List<InboxItem> inbox = await ImageReferenceQueries.InboxAsync(context, cancellationToken);
         foreach (InboxItem item in inbox)
         {
             stored.AddRange(item.Candidates.Select(candidate => candidate.PosterPath));
@@ -49,37 +50,11 @@ public class ImageReferenceReader(IDbContextFactory<MediaContext> contextFactory
 
     /// <summary>Every column that holds the path of an image the cache may store in original/.</summary>
     public static IReadOnlyList<ImageColumn> Columns { get; } =
-    [
-        Of(c => c.Images, x => x.FilePath),
-        Of(c => c.Movies, x => x.Poster),
-        Of(c => c.Movies, x => x.Backdrop),
-        Of(c => c.Tvs, x => x.Poster),
-        Of(c => c.Tvs, x => x.Backdrop),
-        Of(c => c.Seasons, x => x.Poster),
-        Of(c => c.Episodes, x => x.Still),
-        Of(c => c.People, x => x.Profile),
-        Of(c => c.Collections, x => x.Poster),
-        Of(c => c.Collections, x => x.Backdrop),
-        Of(c => c.Networks, x => x.Logo),
-        Of(c => c.Companies, x => x.Logo),
-        Of(c => c.WatchProviders, x => x.Logo),
-        Of(c => c.Recommendations, x => x.Poster),
-        Of(c => c.Recommendations, x => x.Backdrop),
-        Of(c => c.Similar, x => x.Poster),
-        Of(c => c.Similar, x => x.Backdrop),
-        Of(c => c.Specials, x => x.Poster),
-        Of(c => c.Specials, x => x.Backdrop),
-        Of(c => c.Specials, x => x.Logo),
-        Of(c => c.Libraries, x => x.Image),
-        Of(c => c.UserPlaylists, x => x.Cover),
-    ];
+        ImageReferenceQueries.Columns<ImageColumn>(Of);
 
-    private static ImageColumn Of<TEntity>(
-        Func<MediaContext, DbSet<TEntity>> set,
-        Expression<Func<TEntity, string?>> column
-    )
-        where TEntity : class =>
-        new(typeof(TEntity), ((MemberExpression)column.Body).Member.Name, context =>
-            set(context).Select(column)
-        );
+    private static ImageColumn Of(
+        Type entity,
+        string property,
+        Func<MediaContext, IQueryable<string?>> query
+    ) => new(entity, property, query);
 }

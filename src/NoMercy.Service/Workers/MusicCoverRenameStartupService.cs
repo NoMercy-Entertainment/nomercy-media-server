@@ -11,6 +11,8 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Music;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.NmSystem.Information;
 
@@ -33,11 +35,12 @@ public class MusicCoverRenameStartupService(
         try
         {
             await using AppDbContext db = new();
-            Database.Models.Common.Configuration? flag = await db.Configuration.FirstOrDefaultAsync(
-                c => c.Key == DoneKey,
+            Database.Models.Common.Configuration? flag = await SeedSettings.FindAsync(
+                db,
+                DoneKey,
                 cancellationToken
             );
-            if (flag?.Value == "true")
+            if (SeedSettings.IsDone(flag))
                 return;
 
             IReadOnlyDictionary<string, string> renamed = MusicCoverRenamer.RenameFiles(
@@ -48,21 +51,15 @@ public class MusicCoverRenameStartupService(
             await using MediaContext media = await mediaFactory.CreateDbContextAsync(
                 cancellationToken
             );
-            foreach (Database.Models.Music.Album album in media.Albums.Where(a => a.Cover != null))
+            foreach (Database.Models.Music.Album album in CoverRenameQueries.Albums(media))
                 if (renamed.TryGetValue(album.Cover!, out string? albumCover))
                     album.Cover = albumCover;
-            foreach (
-                Database.Models.Music.Artist artist in media.Artists.Where(a => a.Cover != null)
-            )
+            foreach (Database.Models.Music.Artist artist in CoverRenameQueries.Artists(media))
                 if (renamed.TryGetValue(artist.Cover!, out string? artistCover))
                     artist.Cover = artistCover;
             await media.SaveChangesAsync(cancellationToken);
 
-            if (flag is null)
-                db.Configuration.Add(new() { Key = DoneKey, Value = "true" });
-            else
-                flag.Value = "true";
-            await db.SaveChangesAsync(cancellationToken);
+            await SeedSettings.MarkDoneAsync(db, flag, DoneKey, cancellationToken);
 
             logger.LogInformation("Renamed {Count} music cover files", renamed.Count);
         }

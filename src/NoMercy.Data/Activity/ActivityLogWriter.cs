@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Activity;
 
 namespace NoMercy.Data.Activity;
 
@@ -40,7 +41,7 @@ public class ActivityLogWriter(
             try
             {
                 await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-                await context.ActivityLogs.AddAsync(row, ct);
+                await ActivityLogEdits.AddAsync(context, row, ct);
                 await context.SaveChangesAsync(ct);
                 Broadcast(row);
                 return;

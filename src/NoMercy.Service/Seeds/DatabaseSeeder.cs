@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -24,6 +24,8 @@ using NoMercy.Database.Maintenance;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Maintenance;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.Encoder.Bundle;
 using NoMercy.Encoder.Profiles;
 using NoMercy.NmSystem.Information;
@@ -291,12 +293,15 @@ public static class DatabaseSeeder
         foreach (DiskOverlayLoader.LoadedPreset entry in overlay.Loaded)
         {
             EncodingProfile p = entry.Profile;
-            Database.Models.Media.EncodingPreset? existing =
-                await context.EncodingPresets.FirstOrDefaultAsync(x => x.Id == p.Id);
+            Database.Models.Media.EncodingPreset? existing = await LibrarySeedQueries.PresetAsync(
+                context,
+                p.Id
+            );
 
             if (existing is null)
             {
-                context.EncodingPresets.Add(
+                LibrarySeedQueries.AddPreset(
+                    context,
                     new()
                     {
                         Id = p.Id,
@@ -338,7 +343,7 @@ public static class DatabaseSeeder
     /// </summary>
     public static async Task SeedSystemLocalDriver(MediaContext mediaContext)
     {
-        bool exists = await mediaContext.Drivers.AnyAsync(d => d.Id == Driver.SystemLocalDriverId);
+        bool exists = await LibrarySeedQueries.HasLocalDriverAsync(mediaContext);
         if (exists)
             return;
 
@@ -352,7 +357,7 @@ public static class DatabaseSeeder
             UpdatedAt = DateTimeOffset.UtcNow,
         };
 
-        mediaContext.Drivers.Add(systemLocalDriver);
+        LibrarySeedQueries.AddDriver(mediaContext, systemLocalDriver);
         await mediaContext.SaveChangesAsync();
 
         Logger.Setup("Seeded system local driver", LogEventLevel.Verbose);
@@ -421,25 +426,23 @@ public static class DatabaseSeeder
     {
         try
         {
-            User? owner = await mediaContext.Users.FirstOrDefaultAsync(u => u.Owner);
+            User? owner = await MembershipQueries.OwnerAsync(mediaContext);
             if (owner is null)
                 return;
 
-            List<Ulid> assignedLibraryIds = await mediaContext
-                .LibraryUser.Select(lu => lu.LibraryId)
-                .Distinct()
-                .ToListAsync();
+            List<Ulid> assignedLibraryIds = await MembershipQueries.AssignedAsync(mediaContext);
 
-            List<Library> unassigned = await mediaContext
-                .Libraries.Where(l => !assignedLibraryIds.Contains(l.Id))
-                .ToListAsync();
+            List<Library> unassigned = await MembershipQueries.UnassignedAsync(
+                mediaContext,
+                assignedLibraryIds
+            );
 
             if (unassigned.Count == 0)
                 return;
 
             foreach (Library library in unassigned)
             {
-                mediaContext.LibraryUser.Add(new(library.Id, owner.Id));
+                MembershipQueries.Assign(mediaContext, library.Id, owner.Id);
             }
 
             await mediaContext.SaveChangesAsync();
@@ -470,14 +473,7 @@ public static class DatabaseSeeder
             DbConnection connection = context.Database.GetDbConnection();
             if (connection.State != ConnectionState.Open)
                 connection.Open();
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText =
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='__EFMigrationsLock'";
-            if (Convert.ToInt64(command.ExecuteScalar()) == 0)
-                return;
-
-            command.CommandText = "DELETE FROM \"__EFMigrationsLock\"";
-            if (command.ExecuteNonQuery() > 0)
+            if (MigrationQueries.ClearLock(connection))
                 Logger.Setup(
                     $"{contextName}: Cleared a migration lock left by an interrupted start.",
                     LogEventLevel.Warning
@@ -511,10 +507,7 @@ public static class DatabaseSeeder
             DbConnection connection = context.Database.GetDbConnection();
             if (connection.State != ConnectionState.Open)
                 connection.Open();
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText =
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='__EFMigrationsHistory'";
-            migrationTableExists = Convert.ToInt64(command.ExecuteScalar()) > 0;
+            migrationTableExists = MigrationQueries.HasHistory(connection);
         }
         catch
         {
@@ -633,8 +626,7 @@ public static class DatabaseSeeder
         }
 
         // Configure SQLite pragmas after schema exists
-        context.Database.ExecuteSqlRaw("PRAGMA journal_mode = WAL;");
-        context.Database.ExecuteSqlRaw("PRAGMA encoding = 'UTF-8'");
+        MigrationQueries.Configure(context);
 
         return Task.CompletedTask;
     }
@@ -688,10 +680,7 @@ public static class DatabaseSeeder
         {
             try
             {
-                context.Database.ExecuteSqlRaw(
-                    "DELETE FROM __EFMigrationsHistory WHERE MigrationId = {0}",
-                    migrationId
-                );
+                MigrationQueries.Unstamp(context, migrationId);
             }
             catch (Exception ex)
             {
@@ -743,11 +732,7 @@ public static class DatabaseSeeder
             if (connection.State != ConnectionState.Open)
                 connection.Open();
 
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
-            using DbDataReader reader = command.ExecuteReader();
-            while (reader.Read())
-                tables.Add(reader.GetString(0));
+            MigrationQueries.ReadTables(connection, tables);
         }
         catch
         {
@@ -778,14 +763,7 @@ public static class DatabaseSeeder
             )
                 throw collision;
 
-            context.Database.ExecuteSqlRaw(
-                "CREATE TABLE IF NOT EXISTS __EFMigrationsHistory (MigrationId TEXT NOT NULL CONSTRAINT PK___EFMigrationsHistory PRIMARY KEY, ProductVersion TEXT NOT NULL)"
-            );
-            string version = context.GetType().Assembly.GetName().Version?.ToString() ?? "1.0.0";
-            context.Database.ExecuteSqlRaw(
-                "INSERT OR IGNORE INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ({0}, {1})",
-                [migrationId, version]
-            );
+            MigrationQueries.Stamp(context, migrationId);
             Logger.Setup(
                 $"Verified existing schema for {migrationId}; retrying remaining migrations.",
                 LogEventLevel.Warning
@@ -893,8 +871,7 @@ public static class DatabaseSeeder
 
         using (DbCommand command = connection.CreateCommand())
         {
-            command.CommandText = $"PRAGMA table_info(\"{table.Name.Replace("\"", "\"\"")}\")";
-            using DbDataReader reader = command.ExecuteReader();
+            using DbDataReader reader = MigrationQueries.TableInfo(command, table.Name);
             Dictionary<int, string> keyColumns = new();
             while (reader.Read())
             {
@@ -924,8 +901,7 @@ public static class DatabaseSeeder
     )
     {
         using DbCommand command = connection.CreateCommand();
-        command.CommandText = $"PRAGMA table_info(\"{table.Replace("\"", "\"\"")}\")";
-        using DbDataReader reader = command.ExecuteReader();
+        using DbDataReader reader = MigrationQueries.TableInfo(command, table);
         while (reader.Read())
         {
             if (
@@ -957,8 +933,7 @@ public static class DatabaseSeeder
         List<string> columns = [];
         using (DbCommand command = connection.CreateCommand())
         {
-            command.CommandText = $"PRAGMA index_info(\"{index.Name.Replace("\"", "\"\"")}\")";
-            using DbDataReader reader = command.ExecuteReader();
+            using DbDataReader reader = MigrationQueries.IndexInfo(command, index.Name);
             while (reader.Read())
                 columns.Add(reader.GetString(2));
         }
@@ -966,8 +941,7 @@ public static class DatabaseSeeder
             return false;
 
         using DbCommand listCommand = connection.CreateCommand();
-        listCommand.CommandText = $"PRAGMA index_list(\"{index.Table.Replace("\"", "\"\"")}\")";
-        using DbDataReader listReader = listCommand.ExecuteReader();
+        using DbDataReader listReader = MigrationQueries.IndexList(listCommand, index.Table);
         while (listReader.Read())
         {
             if (listReader.GetString(1).Equals(index.Name, StringComparison.OrdinalIgnoreCase))
@@ -979,18 +953,7 @@ public static class DatabaseSeeder
 
     private static bool ObjectExists(DbConnection connection, string type, string name)
     {
-        using DbCommand command = connection.CreateCommand();
-        command.CommandText =
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = @type AND name = @name";
-        DbParameter typeParameter = command.CreateParameter();
-        typeParameter.ParameterName = "@type";
-        typeParameter.Value = type;
-        command.Parameters.Add(typeParameter);
-        DbParameter nameParameter = command.CreateParameter();
-        nameParameter.ParameterName = "@name";
-        nameParameter.Value = name;
-        command.Parameters.Add(nameParameter);
-        return Convert.ToInt64(command.ExecuteScalar()) > 0;
+        return MigrationQueries.ObjectExists(connection, type, name);
     }
 
     private static async Task EnsureDatabaseCreated(DbContext context)

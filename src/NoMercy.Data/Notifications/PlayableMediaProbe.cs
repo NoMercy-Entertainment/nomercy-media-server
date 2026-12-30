@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.Notifications.Push;
 
 namespace NoMercy.Data.Notifications;
@@ -37,12 +38,8 @@ public class PlayableMediaProbe(IDbContextFactory<MediaContext> contextFactory)
 
         return mediaType switch
         {
-            "movie" => await context
-                .VideoFiles.AsNoTracking()
-                .AnyAsync(file => file.MovieId == mediaId, ct),
-            "tvshow" => await context
-                .VideoFiles.AsNoTracking()
-                .AnyAsync(file => file.Episode!.TvId == mediaId, ct),
+            "movie" => await PlayableVideoQueries.HasMovieAsync(context, mediaId, ct),
+            "tvshow" => await PlayableVideoQueries.HasShowAsync(context, mediaId, ct),
             _ => false,
         };
     }

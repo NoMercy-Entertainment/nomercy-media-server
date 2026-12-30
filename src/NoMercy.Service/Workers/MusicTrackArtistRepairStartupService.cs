@@ -9,10 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Jobs;
-using NoMercy.Database;
-using NoMercyQueue;
 
 namespace NoMercy.Service.Workers;
 
@@ -31,26 +28,12 @@ public class MusicTrackArtistRepairStartupService(
     {
         try
         {
-            if (QueueRunner.Current is null)
-                return;
-
-            await using AppDbContext db = new();
-            Database.Models.Common.Configuration? flag = await db.Configuration.FirstOrDefaultAsync(
-                c => c.Key == DoneKey,
+            await MusicRepairDispatch.OnceAsync(
+                DoneKey,
+                runner => runner.Dispatcher.Dispatch(new MusicTrackArtistRepairJob()),
+                () => logger.LogInformation("Music track artist repair job dispatched on startup"),
                 cancellationToken
             );
-            if (flag?.Value == "true")
-                return;
-
-            QueueRunner.Current.Dispatcher.Dispatch(new MusicTrackArtistRepairJob());
-
-            if (flag is null)
-                db.Configuration.Add(new() { Key = DoneKey, Value = "true" });
-            else
-                flag.Value = "true";
-            await db.SaveChangesAsync(cancellationToken);
-
-            logger.LogInformation("Music track artist repair job dispatched on startup");
         }
         catch (Exception ex)
         {

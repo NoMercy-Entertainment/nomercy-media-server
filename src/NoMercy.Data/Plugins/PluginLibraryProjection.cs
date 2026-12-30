@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Encoder.Profiles;
 using NoMercy.PluginSdk.Abstractions;
 using EncodingProfile = NoMercy.Encoder.Profiles.EncodingProfile;
@@ -42,32 +43,20 @@ public sealed class PluginLibraryProjection(IDbContextFactory<MediaContext> cont
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        var libraries = await context
-            .Libraries.AsNoTracking()
-            .Select(library => new
+        var libraries = await LibraryExportQueries.LibrariesAsync(
+            context,
+            library => new
             {
                 library.Id,
                 library.Title,
                 library.Type,
                 library.EncodePresetId,
-            })
-            .ToListAsync(ct);
+            },
+            ct
+        );
 
-        var links = await context
-            .FolderLibrary.AsNoTracking()
-            .Join(
-                context.EncodingPresetFolders.AsNoTracking(),
-                folderLibrary => folderLibrary.FolderId,
-                presetFolder => presetFolder.FolderId,
-                (folderLibrary, presetFolder) =>
-                    new
-                    {
-                        folderLibrary.LibraryId,
-                        presetFolder.PresetId,
-                        presetFolder.IsDefault,
-                    }
-            )
-            .ToListAsync(ct);
+        List<(Ulid LibraryId, Ulid PresetId, bool IsDefault)> links =
+            await LibraryExportQueries.PresetLinksAsync(context, ct);
 
         Dictionary<Ulid, PresetRow> presets = await LinkedPresetsAsync(
             context,
@@ -130,16 +119,17 @@ public sealed class PluginLibraryProjection(IDbContextFactory<MediaContext> cont
 
         for (int read = 0; read < MaxInheritanceReads && wanted.Count > 0; read++)
         {
-            List<PresetRow> rows = await context
-                .EncodingPresets.AsNoTracking()
-                .Where(preset => wanted.Contains(preset.Id))
-                .Select(preset => new PresetRow(
+            List<PresetRow> rows = await LibraryExportQueries.PresetsAsync(
+                context,
+                wanted,
+                preset => new PresetRow(
                     preset.Id,
                     preset.Name,
                     preset.ProfileJson,
                     preset.ParentPresetId
-                ))
-                .ToListAsync(ct);
+                ),
+                ct
+            );
 
             foreach (PresetRow row in rows)
                 presets[row.Id] = row;

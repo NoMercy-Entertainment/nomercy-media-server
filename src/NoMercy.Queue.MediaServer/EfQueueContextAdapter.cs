@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Queue;
+using NoMercy.Database.Queries.Jobs;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
@@ -27,35 +28,29 @@ public class EfQueueContextAdapter : IQueueContext
         long?,
         DateTime,
         QueueJob?
-    > ReserveJobQuery = EF.CompileQuery(
-        (
-            QueueContext queueContext,
-            byte maxAttempts,
-            string name,
-            long? currentJobId,
-            DateTime now
-        ) =>
-            queueContext
-                .QueueJobs.Where(j =>
-                    j.ReservedAt == null && j.Attempts < maxAttempts && j.AvailableAt <= now
-                )
-                .Where(j => currentJobId == null)
-                .Where(j => j.Queue == name)
-                .OrderByDescending(j => j.Priority)
-                .ThenByDescending(j => j.Interruptions)
-                .ThenBy(j => j.Id)
-                .FirstOrDefault()
-    );
+    > ReserveJobQuery = QueueJobQueries.ReserveJobQuery;
 
     // Narrowed by hash, decided on the payload: the hash is what the index can serve,
     // and the payload comparison is what dedup has always meant, so a collision costs
     // one extra row read rather than a silently swallowed job.
-    public static readonly Func<QueueContext, string, string, bool> ExistsQuery = EF.CompileQuery(
-        (QueueContext queueContext, string payloadHash, string payloadString) =>
-            queueContext.QueueJobs.Any(queueJob =>
-                queueJob.PayloadHash == payloadHash && queueJob.Payload == payloadString
-            )
-    );
+    public static readonly Func<QueueContext, string, string, bool> ExistsQuery =
+        QueueJobQueries.ExistsQuery;
+
+    private static readonly System.Linq.Expressions.Expression<
+        Func<CronJob, CronJobModel>
+    > CronProjection = schedule => new CronJobModel
+    {
+        Id = schedule.Id,
+        Name = schedule.Name,
+        CronExpression = schedule.CronExpression,
+        JobType = schedule.JobType,
+        Parameters = schedule.Parameters,
+        IsEnabled = schedule.IsEnabled,
+        LastRun = schedule.LastRun,
+        NextRun = schedule.NextRun,
+    };
+
+    private static readonly Func<CronJob, CronJobModel> MapSchedule = CronProjection.Compile();
 
     private readonly Func<QueueContext> _contextFactory;
     private readonly bool _ownsContext;
@@ -99,9 +94,7 @@ public class EfQueueContextAdapter : IQueueContext
         try
         {
             using QueueContext context = _contextFactory();
-            int removed = context
-                .QueueJobs.Where(job => job.Queue == QueueNames.EncoderTask)
-                .ExecuteDelete();
+            int removed = QueueJobQueries.DropLegacyEncoderTasks(context);
 
             if (removed > 0)
             {
@@ -185,7 +178,7 @@ public class EfQueueContextAdapter : IQueueContext
                 ParentJobId = job.ParentJobId,
                 GroupTag = job.GroupTag,
             };
-            context.QueueJobs.Add(entity);
+            QueueJobQueries.Add(context, entity);
             context.SaveChanges();
             context.ChangeTracker.Clear();
             job.Id = entity.Id;
@@ -196,18 +189,7 @@ public class EfQueueContextAdapter : IQueueContext
     {
         Execute(context =>
         {
-            QueueJob? entity = context.QueueJobs.Find(job.Id);
-            if (entity == null)
-            {
-                entity = new()
-                {
-                    Id = job.Id,
-                    Payload = job.Payload,
-                    Queue = job.Queue,
-                };
-                context.QueueJobs.Attach(entity);
-            }
-            context.QueueJobs.Remove(entity);
+            QueueJobQueries.RemoveOrAttach(context, job);
             context.SaveChanges();
             context.ChangeTracker.Clear();
         });
@@ -224,10 +206,7 @@ public class EfQueueContextAdapter : IQueueContext
         {
             if (string.IsNullOrEmpty(queueName))
             {
-                QueueJob? anyJob = context
-                    .QueueJobs.OrderByDescending(j => j.Priority)
-                    .ThenBy(j => j.Id)
-                    .FirstOrDefault();
+                QueueJob? anyJob = QueueJobQueries.First(context);
                 return anyJob switch
                 {
                     null => null,
@@ -248,7 +227,7 @@ public class EfQueueContextAdapter : IQueueContext
     {
         return Execute<QueueJobModel?>(context =>
         {
-            QueueJob? job = context.QueueJobs.Find(id);
+            QueueJob? job = QueueJobQueries.Find(context, id);
             return job switch
             {
                 null => null,
@@ -268,12 +247,7 @@ public class EfQueueContextAdapter : IQueueContext
         return Execute<QueueJobModel?>(context =>
         {
             // PayloadHash is the fallback for a row the migration did not backfill.
-            QueueJob? job = context
-                .QueueJobs.AsNoTracking()
-                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
-                ?? context
-                    .QueueJobs.AsNoTracking()
-                    .FirstOrDefault(entity => entity.PayloadHash == payloadHash);
+            QueueJob? job = QueueJobQueries.ByHash(context, payloadHash);
 
             return job switch
             {
@@ -289,14 +263,7 @@ public class EfQueueContextAdapter : IQueueContext
         {
             // Failed rows from before the column existed have it empty and are
             // matched on their payload. The failed table is small.
-            FailedJob? failed = context
-                .FailedJobs.AsNoTracking()
-                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
-                ?? context
-                    .FailedJobs.AsNoTracking()
-                    .Where(entity => entity.OriginalPayloadHash == string.Empty)
-                    .AsEnumerable()
-                    .FirstOrDefault(entity => QueuePayloadHash.For(entity.Payload) == payloadHash);
+            FailedJob? failed = FailedJobQueries.ByHash(context, payloadHash);
 
             return failed switch
             {
@@ -306,69 +273,58 @@ public class EfQueueContextAdapter : IQueueContext
         });
     }
 
-    public void UpdateJob(QueueJobModel job)
-    {
+    public void UpdateJob(QueueJobModel job) => UpdateQueued(job.Id, row =>
+        {
+            row.Priority = job.Priority;
+            row.Queue = job.Queue;
+            row.Attempts = job.Attempts;
+            row.Interruptions = job.Interruptions;
+            row.ReservedAt = job.ReservedAt;
+            row.AvailableAt = job.AvailableAt;
+        });
+
+    public void UpdateJobPayload(int jobId, string newPayload, DateTime availableAt) =>
+        UpdateQueued(jobId, row =>
+        {
+            row.Payload = newPayload;
+            row.PayloadHash = QueuePayloadHash.For(newPayload);
+            row.ReservedAt = null;
+            row.AvailableAt = availableAt;
+            row.Attempts = 0;
+        });
+
+    public void ClearInterruptions(int jobId) => UpdateQueued(jobId, row => row.Interruptions = 0);
+
+    private void UpdateQueued(int jobId, Action<QueueJob> update) =>
         Execute(context =>
         {
-            QueueJob? entity = context.QueueJobs.Find(job.Id);
-            if (entity == null)
+            QueueJob? row = QueueJobQueries.Find(context, jobId);
+            if (row is null)
                 return;
-
-            entity.Priority = job.Priority;
-            entity.Queue = job.Queue;
-            entity.Attempts = job.Attempts;
-            entity.Interruptions = job.Interruptions;
-            entity.ReservedAt = job.ReservedAt;
-            entity.AvailableAt = job.AvailableAt;
-            context.SaveChanges();
-            context.ChangeTracker.Clear();
+            update(row);
+            SaveAndClear(context);
         });
+
+    private static void SaveAndClear(QueueContext context)
+    {
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
     }
 
-    public void UpdateJobPayload(int jobId, string newPayload, DateTime availableAt)
+    private static void ReleaseReservation(QueueJob row)
     {
-        Execute(context =>
-        {
-            QueueJob? entity = context.QueueJobs.Find(jobId);
-            if (entity == null)
-                return;
-
-            entity.Payload = newPayload;
-            entity.PayloadHash = QueuePayloadHash.For(newPayload);
-            entity.ReservedAt = null;
-            entity.AvailableAt = availableAt;
-            entity.Attempts = 0;
-            context.SaveChanges();
-            context.ChangeTracker.Clear();
-        });
-    }
-
-    public void ClearInterruptions(int jobId)
-    {
-        Execute(context =>
-        {
-            QueueJob? entity = context.QueueJobs.Find(jobId);
-            if (entity == null)
-                return;
-
-            entity.Interruptions = 0;
-            context.SaveChanges();
-            context.ChangeTracker.Clear();
-        });
+        row.ReservedAt = null;
+        row.Attempts = (byte)Math.Max(0, row.Attempts - 1);
+        row.Interruptions = (byte)Math.Min(byte.MaxValue, row.Interruptions + 1);
     }
 
     public void ResetAllReservedJobs()
     {
         Execute(context =>
         {
-            foreach (QueueJob job in context.QueueJobs.Where(j => j.ReservedAt != null))
-            {
-                job.ReservedAt = null;
-                job.Attempts = (byte)Math.Max(0, job.Attempts - 1);
-                job.Interruptions = (byte)Math.Min(byte.MaxValue, job.Interruptions + 1);
-            }
-            context.SaveChanges();
-            context.ChangeTracker.Clear();
+            foreach (QueueJob job in QueueJobQueries.Reserved(context))
+                ReleaseReservation(job);
+            SaveAndClear(context);
         });
     }
 
@@ -376,12 +332,7 @@ public class EfQueueContextAdapter : IQueueContext
     {
         return Execute(context =>
         {
-            List<QueueJob> rows =
-            [
-                .. context
-                    .QueueJobs.AsNoTracking()
-                    .Where(j => j.ReservedAt != null && j.ReservedAt < cutoffUtc),
-            ];
+            List<QueueJob> rows = QueueJobQueries.OlderReservations(context, cutoffUtc);
             return rows.Select(ToModel).ToList();
         });
     }
@@ -390,37 +341,31 @@ public class EfQueueContextAdapter : IQueueContext
     {
         return Execute(context =>
         {
-            List<QueueJob> rows =
-            [
-                .. context
-                    .QueueJobs.AsNoTracking()
-                    .Where(j =>
-                        j.ReservedAt == null
-                        && (j.Attempts >= maxAttempts || j.Interruptions >= maxInterruptions)
-                    ),
-            ];
+            List<QueueJob> rows = QueueJobQueries.Stranded(context, maxAttempts, maxInterruptions);
             return rows.Select(ToModel).ToList();
         });
     }
+
+    private static FailedJob FailureRow(FailedJobModel model) =>
+        new()
+        {
+            Uuid = model.Uuid,
+            Connection = model.Connection,
+            Queue = model.Queue,
+            Payload = model.Payload,
+            Exception = model.Exception,
+            FailedAt = model.FailedAt,
+            ParentJobId = model.ParentJobId,
+        };
 
     public void AddFailedJob(FailedJobModel failedJob)
     {
         Execute(context =>
         {
-            FailedJob entity = new()
-            {
-                Uuid = failedJob.Uuid,
-                Connection = failedJob.Connection,
-                Queue = failedJob.Queue,
-                Payload = failedJob.Payload,
-                Exception = failedJob.Exception,
-                FailedAt = failedJob.FailedAt,
-                ParentJobId = failedJob.ParentJobId,
-                OriginalPayloadHash = failedJob.OriginalPayloadHash,
-            };
-            context.FailedJobs.Add(entity);
-            context.SaveChanges();
-            context.ChangeTracker.Clear();
+            FailedJob entity = FailureRow(failedJob);
+            entity.OriginalPayloadHash = failedJob.OriginalPayloadHash;
+            FailedJobQueries.Add(context, entity);
+            SaveAndClear(context);
         });
     }
 
@@ -428,10 +373,10 @@ public class EfQueueContextAdapter : IQueueContext
     {
         Execute(context =>
         {
-            FailedJob? entity = context.FailedJobs.Find(failedJob.Id);
+            FailedJob? entity = FailedJobQueries.Find(context, failedJob.Id);
             if (entity != null)
             {
-                context.FailedJobs.Remove(entity);
+                FailedJobQueries.Remove(context, entity);
                 context.SaveChanges();
                 context.ChangeTracker.Clear();
             }
@@ -442,41 +387,16 @@ public class EfQueueContextAdapter : IQueueContext
     {
         Execute(context =>
         {
-            FailedJob failedEntity = new()
+            FailedJob failedEntity = FailureRow(failedJob);
+            string hash = string.IsNullOrEmpty(failedJob.OriginalPayloadHash) switch
             {
-                Uuid = failedJob.Uuid,
-                Connection = failedJob.Connection,
-                Queue = failedJob.Queue,
-                Payload = failedJob.Payload,
-                Exception = failedJob.Exception,
-                FailedAt = failedJob.FailedAt,
-                ParentJobId = failedJob.ParentJobId,
-                OriginalPayloadHash = QueuePayloadHash.Original(
-                    string.IsNullOrEmpty(failedJob.OriginalPayloadHash) switch
-                    {
-                        true => job.OriginalPayloadHash,
-                        false => failedJob.OriginalPayloadHash,
-                    },
-                    failedJob.Payload
-                ),
+                true => job.OriginalPayloadHash,
+                false => failedJob.OriginalPayloadHash,
             };
-            context.FailedJobs.Add(failedEntity);
-
-            QueueJob? jobEntity = context.QueueJobs.Find(job.Id);
-            if (jobEntity == null)
-            {
-                jobEntity = new()
-                {
-                    Id = job.Id,
-                    Payload = job.Payload,
-                    Queue = job.Queue,
-                };
-                context.QueueJobs.Attach(jobEntity);
-            }
-            context.QueueJobs.Remove(jobEntity);
-
-            context.SaveChanges();
-            context.ChangeTracker.Clear();
+            failedEntity.OriginalPayloadHash = QueuePayloadHash.Original(hash, failedJob.Payload);
+            FailedJobQueries.Add(context, failedEntity);
+            QueueJobQueries.RemoveOrAttach(context, job);
+            SaveAndClear(context);
             failedJob.Id = failedEntity.Id;
         });
     }
@@ -485,7 +405,7 @@ public class EfQueueContextAdapter : IQueueContext
     {
         return Execute<FailedJobModel?>(context =>
         {
-            FailedJob? entity = context.FailedJobs.Find((long)id);
+            FailedJob? entity = FailedJobQueries.Find(context, id);
             return entity switch
             {
                 null => null,
@@ -494,58 +414,36 @@ public class EfQueueContextAdapter : IQueueContext
         });
     }
 
-    public IReadOnlyList<FailedJobModel> GetFailedJobs(long? failedJobId = null)
+    private static readonly System.Linq.Expressions.Expression<
+        Func<FailedJob, FailedJobModel>
+    > FailureProjection = failure => new FailedJobModel
     {
-        return Execute(context =>
-        {
-            IQueryable<FailedJob> query = context.FailedJobs;
-            if (failedJobId.HasValue)
-                query = query.Where(j => j.Id == failedJobId.Value);
+        Id = failure.Id,
+        Uuid = failure.Uuid,
+        Connection = failure.Connection,
+        Queue = failure.Queue,
+        Payload = failure.Payload,
+        Exception = failure.Exception,
+        FailedAt = failure.FailedAt,
+        ParentJobId = failure.ParentJobId,
+    };
 
-            return (IReadOnlyList<FailedJobModel>)
-                [
-                    .. query.Select(j => new FailedJobModel
-                    {
-                        Id = j.Id,
-                        Uuid = j.Uuid,
-                        Connection = j.Connection,
-                        Queue = j.Queue,
-                        Payload = j.Payload,
-                        Exception = j.Exception,
-                        FailedAt = j.FailedAt,
-                        ParentJobId = j.ParentJobId,
-                    }),
-                ];
-        });
-    }
+    private static readonly Func<FailedJob, FailedJobModel> MapFailure =
+        FailureProjection.Compile();
 
-    public IReadOnlyList<CronJobModel> GetEnabledCronJobs()
-    {
-        return Execute(context =>
-            (IReadOnlyList<CronJobModel>)
-                [
-                    .. context
-                        .CronJobs.Where(c => c.IsEnabled)
-                        .Select(c => new CronJobModel
-                        {
-                            Id = c.Id,
-                            Name = c.Name,
-                            CronExpression = c.CronExpression,
-                            JobType = c.JobType,
-                            Parameters = c.Parameters,
-                            IsEnabled = c.IsEnabled,
-                            LastRun = c.LastRun,
-                            NextRun = c.NextRun,
-                        }),
-                ]
+    public IReadOnlyList<FailedJobModel> GetFailedJobs(long? failedJobId = null) =>
+        Execute(context =>
+            FailedJobQueries.Matching(context, failedJobId).Select(FailureProjection).ToList()
         );
-    }
+
+    public IReadOnlyList<CronJobModel> GetEnabledCronJobs() =>
+        Execute(context => CronJobQueries.Enabled(context).Select(CronProjection).ToList());
 
     public CronJobModel? FindCronJobByName(string name)
     {
         return Execute<CronJobModel?>(context =>
         {
-            CronJob? entity = context.CronJobs.FirstOrDefault(c => c.Name == name);
+            CronJob? entity = CronJobQueries.ByName(context, name);
             return entity switch
             {
                 null => null,
@@ -568,7 +466,7 @@ public class EfQueueContextAdapter : IQueueContext
                 LastRun = cronJob.LastRun,
                 NextRun = cronJob.NextRun,
             };
-            context.CronJobs.Add(entity);
+            CronJobQueries.Add(context, entity);
             context.SaveChanges();
             context.ChangeTracker.Clear();
         });
@@ -578,16 +476,15 @@ public class EfQueueContextAdapter : IQueueContext
     {
         Execute(context =>
         {
-            CronJob? entity = context.CronJobs.Find(cronJob.Id);
-            if (entity == null)
+            CronJob? row = CronJobQueries.Find(context, cronJob.Id);
+            if (row is null)
                 return;
 
-            entity.CronExpression = cronJob.CronExpression;
-            entity.IsEnabled = cronJob.IsEnabled;
-            entity.LastRun = cronJob.LastRun;
-            entity.NextRun = cronJob.NextRun;
-            context.SaveChanges();
-            context.ChangeTracker.Clear();
+            row.CronExpression = cronJob.CronExpression;
+            row.IsEnabled = cronJob.IsEnabled;
+            row.LastRun = cronJob.LastRun;
+            row.NextRun = cronJob.NextRun;
+            SaveAndClear(context);
         });
     }
 
@@ -595,10 +492,10 @@ public class EfQueueContextAdapter : IQueueContext
     {
         Execute(context =>
         {
-            CronJob? entity = context.CronJobs.Find(cronJob.Id);
+            CronJob? entity = CronJobQueries.Find(context, cronJob.Id);
             if (entity != null)
             {
-                context.CronJobs.Remove(entity);
+                CronJobQueries.Remove(context, entity);
                 context.SaveChanges();
                 context.ChangeTracker.Clear();
             }
@@ -618,7 +515,7 @@ public class EfQueueContextAdapter : IQueueContext
     {
         return Execute(context =>
         {
-            return context.FailedJobs.AsNoTracking().Any(f => f.ParentJobId == parentJobId);
+            return FailedJobQueries.IsParentFailed(context, parentJobId);
         });
     }
 
@@ -644,32 +541,10 @@ public class EfQueueContextAdapter : IQueueContext
 
     private static FailedJobModel ToFailedModel(FailedJob entity)
     {
-        return new()
-        {
-            Id = entity.Id,
-            Uuid = entity.Uuid,
-            Connection = entity.Connection,
-            Queue = entity.Queue,
-            Payload = entity.Payload,
-            Exception = entity.Exception,
-            FailedAt = entity.FailedAt,
-            ParentJobId = entity.ParentJobId,
-            OriginalPayloadHash = entity.OriginalPayloadHash,
-        };
+        FailedJobModel model = MapFailure(entity);
+        model.OriginalPayloadHash = entity.OriginalPayloadHash;
+        return model;
     }
 
-    private static CronJobModel ToCronModel(CronJob entity)
-    {
-        return new()
-        {
-            Id = entity.Id,
-            Name = entity.Name,
-            CronExpression = entity.CronExpression,
-            JobType = entity.JobType,
-            Parameters = entity.Parameters,
-            IsEnabled = entity.IsEnabled,
-            LastRun = entity.LastRun,
-            NextRun = entity.NextRun,
-        };
-    }
+    private static CronJobModel ToCronModel(CronJob entity) => MapSchedule(entity);
 }

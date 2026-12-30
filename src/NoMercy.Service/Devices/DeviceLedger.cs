@@ -49,10 +49,7 @@ internal sealed class DeviceLedger(
     public async Task<IReadOnlyList<DeviceNotice>> Notices(Guid ownerId)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        List<DeviceDropNotice> waiting = await context
-            .DeviceDropNotices.AsNoTracking()
-            .Where(notice => notice.UserId == ownerId && !notice.Acknowledged)
-            .ToListAsync();
+        List<DeviceDropNotice> waiting = await DeviceNoticeQueries.PendingAsync(context, ownerId);
 
         return
         [
@@ -68,10 +65,7 @@ internal sealed class DeviceLedger(
     {
         List<Ulid> shown = [.. ids.Select(NoticeId).OfType<Ulid>()];
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        await context
-            .DeviceDropNotices.Where(notice => notice.UserId == ownerId)
-            .Where(notice => shown.Contains(notice.Id))
-            .ExecuteUpdateAsync(set => set.SetProperty(notice => notice.Acknowledged, true));
+        await DeviceNoticeQueries.AcknowledgeAsync(context, ownerId, shown);
     }
 
     private static Ulid? NoticeId(string text) =>

@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Jobs;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 
@@ -61,9 +62,11 @@ public class DatabaseMaintenanceCronJob(
             await using QueueContext context = await queueContextFactory.CreateDbContextAsync(
                 cancellationToken
             );
-            int deleted = await context
-                .FailedJobs.Where(f => f.FailedAt < cutoff)
-                .ExecuteDeleteAsync(cancellationToken);
+            int deleted = await FailedJobQueries.DeleteBeforeAsync(
+                context,
+                cutoff,
+                cancellationToken
+            );
 
             logger.LogInformation(
                 "Failed job prune removed {Count} rows older than {Cutoff}",

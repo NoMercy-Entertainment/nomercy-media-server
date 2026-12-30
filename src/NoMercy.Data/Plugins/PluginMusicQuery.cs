@@ -13,6 +13,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.PluginSdk.Abstractions;
 
 namespace NoMercy.Data.Plugins;
@@ -42,27 +43,20 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
         CancellationToken ct = default
     )
     {
-        if (!PluginLibraryFilter.TryRead(libraryId, out Ulid? library))
-            return [];
-
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        IQueryable<LibraryTrack> libraryTracks = context.LibraryTrack.AsNoTracking().Playable();
-
-        if (library is { } only)
-        {
-            libraryTracks = libraryTracks.Where(libraryTrack => libraryTrack.LibraryId == only);
-        }
-
-        return await ReadTracksAsync(
-            context,
-            libraryTracks
-                // Ordered because a page without one is a page that can repeat
-                // or skip rows between calls.
-                .OrderBy(libraryTrack => libraryTrack.TrackId)
-                .Skip(Math.Max(0, skip))
-                .Take(Math.Clamp(take, 1, MaxPageSize)),
-            ct
+        return await PluginLibraryFilter.ReadAsync<PluginTrack>(
+            factory: contextFactory,
+            libraryId: libraryId,
+            read: (context, library) =>
+            {
+                IQueryable<LibraryTrack> page = TrackExportQueries.Page(
+                    context: context,
+                    library: library,
+                    skip: Math.Max(0, skip),
+                    take: Math.Clamp(take, 1, MaxPageSize)
+                );
+                return ReadTracksAsync(context, page, ct);
+            },
+            ct: ct
         );
     }
 
@@ -80,18 +74,7 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
 
         Guid[] ids = trackIds.Distinct().Take(MaxPageSize).ToArray();
 
-        return await ReadTracksAsync(
-            context,
-            context
-                .LibraryTrack.AsNoTracking()
-                .Playable()
-                .Where(libraryTrack => ids.Contains(libraryTrack.TrackId))
-                // By track as a page is, then by library, so a track that is
-                // in two libraries comes back in the same order every time.
-                .OrderBy(libraryTrack => libraryTrack.TrackId)
-                .ThenBy(libraryTrack => libraryTrack.LibraryId),
-            ct
-        );
+        return await ReadTracksAsync(context, TrackExportQueries.ByIds(context, ids), ct);
     }
 
     /// <summary>
@@ -104,23 +87,21 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
         CancellationToken ct
     )
     {
-        List<TrackRow> rows = await libraryTracks
-            .Select(libraryTrack => new TrackRow(
-                libraryTrack.Track.Id,
-                libraryTrack.Track.Name,
-                libraryTrack
-                    .Track.AlbumTrack.Select(albumTrack => albumTrack.Album.Name)
-                    .FirstOrDefault(),
-                libraryTrack
-                    .Track.ArtistTrack.Select(artistTrack => artistTrack.Artist.Name)
-                    .FirstOrDefault(),
-                libraryTrack.Track.TrackNumber,
-                libraryTrack.Track.DiscNumber,
-                libraryTrack.Track.Duration,
-                libraryTrack.LibraryId.ToString(),
-                libraryTrack.Track.Date
-            ))
-            .ToListAsync(ct);
+        List<TrackRow> rows = await TrackExportQueries.ReadAsync(
+            libraryTracks,
+            row => new TrackRow(
+                row.Track.Id,
+                row.Track.Name,
+                row.Track.AlbumTrack.Select(link => link.Album.Name).FirstOrDefault(),
+                row.Track.ArtistTrack.Select(link => link.Artist.Name).FirstOrDefault(),
+                row.Track.TrackNumber,
+                row.Track.DiscNumber,
+                row.Track.Duration,
+                row.LibraryId.ToString(),
+                row.Track.Date
+            ),
+            ct
+        );
 
         if (rows.Count == 0)
         {
@@ -180,35 +161,51 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
         CancellationToken ct
     )
     {
-        List<AlbumLink> albums = await context
-            .AlbumTrack.AsNoTracking()
-            .Where(link => trackIds.Contains(link.TrackId))
-            .Select(link => new AlbumLink(
-                link.TrackId,
-                link.AlbumId,
-                link.Album.Name,
-                link.Album.Year
-            ))
-            .ToListAsync(ct);
+        List<AlbumLink> albums = await TrackExportQueries.AlbumsAsync(
+            context,
+            trackIds,
+            link => new AlbumLink(link.TrackId, link.AlbumId, link.Album.Name, link.Album.Year),
+            ct
+        );
 
-        List<ArtistLink> artists = await context
-            .ArtistTrack.AsNoTracking()
-            .Where(link => trackIds.Contains(link.TrackId))
-            .Select(link => new ArtistLink(link.TrackId, link.ArtistId, link.Artist.Name))
-            .ToListAsync(ct);
+        List<ArtistLink> artists = await TrackExportQueries.ArtistsAsync(
+            context,
+            trackIds,
+            link => new ArtistLink(link.TrackId, link.ArtistId, link.Artist.Name),
+            ct
+        );
 
-        List<GenreLink> trackGenres = await context
-            .MusicGenreTrack.AsNoTracking()
-            .Where(link => trackIds.Contains(link.TrackId))
-            .Select(link => new GenreLink(link.TrackId, link.Genre.Name))
-            .ToListAsync(ct);
+        return await WithGenresAsync(
+            context: context,
+            trackIds: trackIds,
+            albums: albums,
+            artists: artists,
+            ct: ct
+        );
+    }
+
+    private static async Task<TrackDetails> WithGenresAsync(
+        MediaContext context,
+        Guid[] trackIds,
+        List<AlbumLink> albums,
+        List<ArtistLink> artists,
+        CancellationToken ct
+    )
+    {
+        List<GenreLink> trackGenres = await TrackExportQueries.TrackGenresAsync(
+            context,
+            trackIds,
+            link => new GenreLink(link.TrackId, link.Genre.Name),
+            ct
+        );
 
         Guid[] albumIds = albums.Select(album => album.AlbumId).Distinct().ToArray();
-        List<GenreLink> albumGenres = await context
-            .AlbumMusicGenre.AsNoTracking()
-            .Where(link => albumIds.Contains(link.AlbumId))
-            .Select(link => new GenreLink(link.AlbumId, link.MusicGenre.Name))
-            .ToListAsync(ct);
+        List<GenreLink> albumGenres = await TrackExportQueries.AlbumGenresAsync(
+            context,
+            albumIds,
+            link => new GenreLink(link.AlbumId, link.MusicGenre.Name),
+            ct
+        );
 
         return new(
             albums.ToLookup(album => album.TrackId),

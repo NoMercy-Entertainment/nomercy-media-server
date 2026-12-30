@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.NmSystem.SystemCalls;
@@ -123,10 +124,7 @@ public class ServerUserSyncService(IServerUserApiClient apiClient) : IServerUser
         // RevokeStaleUsersAsync read "owner is the only survivor" as ground truth.
         // No local owner yet (pre-registration) means nothing is stale to protect,
         // so the check is skipped rather than blocking a legitimate first sync.
-        Guid? localOwnerId = await dbContext
-            .Users.Where(u => u.Owner)
-            .Select(u => (Guid?)u.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+        Guid? localOwnerId = await MembershipQueries.OwnerIdAsync(dbContext, cancellationToken);
 
         if (localOwnerId.HasValue && incomingUsers.All(u => u.Id != localOwnerId.Value))
         {
@@ -137,36 +135,13 @@ public class ServerUserSyncService(IServerUserApiClient apiClient) : IServerUser
             return new(false, incomingUsers.Length, 0);
         }
 
-        HashSet<Guid> existingUserIds = await dbContext
-            .Users.AsNoTracking()
-            .Select(user => user.Id)
-            .ToHashSetAsync(cancellationToken);
+        HashSet<Guid> existingUserIds = await MembershipQueries.IdsAsync(
+            dbContext,
+            cancellationToken
+        );
         User[] newUsers = incomingUsers.Where(user => !existingUserIds.Contains(user.Id)).ToArray();
 
-        await dbContext
-            .Users.UpsertRange(incomingUsers)
-            .On(v => new { v.Id })
-            .WhenMatched(
-                (existing, incoming) =>
-                    new()
-                    {
-                        Id = incoming.Id,
-                        Email = incoming.Email,
-                        Name = incoming.Name,
-                        Allowed = incoming.Allowed,
-                        Manage = existing.Manage,
-                        // Transcoding flags are local per-user config, not upstream
-                        // membership state — re-stomping them from serverUser.Enabled
-                        // every cycle would silently undo a local override every 5
-                        // minutes. Only an INSERT (new user, no `existing` row) gets
-                        // the serverUser.Enabled-derived defaults from `incoming`.
-                        AudioTranscoding = existing.AudioTranscoding,
-                        NoTranscoding = existing.NoTranscoding,
-                        VideoTranscoding = existing.VideoTranscoding,
-                        Owner = incoming.Owner,
-                    }
-            )
-            .RunAsync(cancellationToken);
+        await MembershipQueries.StoreUsersAsync(dbContext, incomingUsers, cancellationToken);
 
         int revokedCount = await RevokeStaleUsersAsync(dbContext, incomingUsers, cancellationToken);
 
@@ -188,9 +163,10 @@ public class ServerUserSyncService(IServerUserApiClient apiClient) : IServerUser
     {
         HashSet<Guid> incomingIds = incomingUsers.Select(u => u.Id).ToHashSet();
 
-        List<User> allowedNonOwners = await dbContext
-            .Users.Where(u => u.Allowed && !u.Owner)
-            .ToListAsync(cancellationToken);
+        List<User> allowedNonOwners = await MembershipQueries.AllowedMembersAsync(
+            dbContext,
+            cancellationToken
+        );
 
         List<User> toRevoke = allowedNonOwners.Where(u => !incomingIds.Contains(u.Id)).ToList();
 
@@ -240,11 +216,7 @@ public class ServerUserSyncService(IServerUserApiClient apiClient) : IServerUser
                 .Select(library => new LibraryUser { LibraryId = library.Id, UserId = user.Id })
                 .ToList();
 
-            await dbContext
-                .LibraryUser.UpsertRange(libraryUsers)
-                .On(v => new { v.LibraryId, v.UserId })
-                .WhenMatched((lus, lui) => new() { LibraryId = lui.LibraryId, UserId = lui.UserId })
-                .RunAsync(cancellationToken);
+            await MembershipQueries.LinkUsersAsync(dbContext, libraryUsers, cancellationToken);
         }
     }
 }

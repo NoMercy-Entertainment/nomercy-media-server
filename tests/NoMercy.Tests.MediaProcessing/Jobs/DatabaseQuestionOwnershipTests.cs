@@ -43,6 +43,19 @@ public sealed partial class DatabaseQuestionOwnershipTests
     public void Database_questions_are_owned_by_the_database_project_in_the_folder(string folder)
     {
         string sourceFolder = Path.Combine(RepoPaths.Src, "NoMercy.MediaProcessing", folder);
+        AssertDatabaseOwnership(sourceFolder);
+    }
+
+    [Theory]
+    [InlineData("NoMercy.Data")]
+    [InlineData("NoMercy.Queue.MediaServer")]
+    [InlineData("NoMercy.Service")]
+    public void Database_questions_are_owned_by_the_database_project_in_the_assembly(
+        string project
+    ) => AssertDatabaseOwnership(Path.Combine(RepoPaths.Src, project));
+
+    private static void AssertDatabaseOwnership(string sourceFolder)
+    {
         string[] files = RepoPaths.SourceFilesIn(sourceFolder);
         files.Should().NotBeEmpty();
         Type[] contextTypes = [typeof(MediaContext), typeof(AppDbContext), typeof(QueueContext)];

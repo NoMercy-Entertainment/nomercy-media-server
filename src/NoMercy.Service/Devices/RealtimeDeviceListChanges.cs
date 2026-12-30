@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.WebSockets;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Devices;
 
@@ -48,8 +49,6 @@ internal sealed class RealtimeDeviceListChanges(
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
 
-        return await context.DeviceDropNotices.AnyAsync(notice =>
-            notice.UserId == userId && !notice.Acknowledged
-        );
+        return await DeviceNoticeQueries.HasPendingAsync(context, userId);
     }
 }

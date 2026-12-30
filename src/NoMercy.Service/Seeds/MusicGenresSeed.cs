@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Providers.MusicBrainz.Client;
 using NoMercy.Providers.MusicBrainz.Models;
@@ -31,7 +32,7 @@ public static class MusicGenresSeed
         // count comparison — paying a rate-limited round-trip on the pre-auth blocking
         // boot path every single boot, even once fully seeded, just to learn there was
         // nothing to do.
-        bool hasGenres = await dbContext.MusicGenres.AnyAsync();
+        bool hasGenres = await CatalogSeedQueries.HasMusicGenreRowsAsync(dbContext);
         if (hasGenres)
             return;
 
@@ -61,11 +62,7 @@ public static class MusicGenresSeed
                 .ConvertAll<MusicGenre>(genre => new() { Id = genre.Id, Name = genre.Name })
                 .ToArray();
 
-            await dbContext
-                .MusicGenres.UpsertRange(genres)
-                .On(v => new { v.Id })
-                .WhenMatched(v => new() { Id = v.Id, Name = v.Name })
-                .RunAsync();
+            await CatalogSeedQueries.StoreMusicGenreRowsAsync(dbContext, genres);
         }
         catch (Exception e)
         {

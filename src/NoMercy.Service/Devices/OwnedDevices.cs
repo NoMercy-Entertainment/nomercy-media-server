@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 
 namespace NoMercy.Service.Devices;
 
@@ -23,8 +24,6 @@ internal sealed class OwnedDevices(IDbContextFactory<MediaContext> contexts)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
 
-        return await context
-            .Devices.AsNoTracking()
-            .FirstOrDefaultAsync(row => row.DeviceId == deviceId && row.OwnerUserId == ownerId);
+        return await DeviceRegistryQueries.FindOwnedAsync(context, deviceId, ownerId);
     }
 }

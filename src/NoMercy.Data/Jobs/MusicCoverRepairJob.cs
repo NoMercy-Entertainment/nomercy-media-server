@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
@@ -56,33 +57,23 @@ public class MusicCoverRepairJob : IShouldQueue, IReportsProgress
     {
         List<IShouldQueue> jobs = [];
 
-        var artists = await mediaContext
-            .Artists.AsNoTracking()
-            .Where(a => a.Cover != null && a.Cover != "")
-            .Select(a => new { a.Id, Cover = a.Cover! })
-            .ToListAsync();
+        List<(Guid Id, string Cover)> artists = await CoverRepairQueries.ArtistsAsync(mediaContext);
 
-        foreach (var artist in artists)
+        foreach ((Guid Id, string Cover) artist in artists)
             if (!await CoverFiles.IsStoredAsync(artist.Cover))
                 jobs.Add(new FanArtImagesJob { ArtistId = artist.Id });
 
-        var albums = await mediaContext
-            .Albums.AsNoTracking()
-            .Where(a => a.Cover != null && a.Cover != "")
-            .Select(a => new { a.Id, Cover = a.Cover! })
-            .ToListAsync();
+        List<(Guid Id, string Cover)> albums = await CoverRepairQueries.AlbumsAsync(mediaContext);
 
         List<Guid> missingAlbumIds = [];
-        foreach (var album in albums)
+        foreach ((Guid Id, string Cover) album in albums)
             if (!await CoverFiles.IsStoredAsync(album.Cover))
                 missingAlbumIds.Add(album.Id);
 
-        List<Guid> releaseGroupIds = await mediaContext
-            .AlbumReleaseGroup.AsNoTracking()
-            .Where(arg => missingAlbumIds.Contains(arg.AlbumId))
-            .Select(arg => arg.ReleaseGroupId)
-            .Distinct()
-            .ToListAsync();
+        List<Guid> releaseGroupIds = await CoverRepairQueries.ReleaseGroupsAsync(
+            mediaContext,
+            missingAlbumIds
+        );
 
         foreach (Guid albumId in missingAlbumIds)
             jobs.Add(new CoverArtImageJob { ReleaseId = albumId, HasFrontCover = true });

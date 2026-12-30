@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Devices;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
@@ -70,10 +71,10 @@ public class DeviceDropRuleCronJob : ICronJobExecutor
             cancellationToken
         );
 
-        List<Device> candidates = await context
-            .Devices.Where(d => d.Fingerprint != null && d.OwnerUserId != null)
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+        List<Device> candidates = await DeviceDropQueries.CandidatesAsync(
+            context,
+            cancellationToken
+        );
 
         List<Device> toDrop = [];
 
@@ -107,14 +108,13 @@ public class DeviceDropRuleCronJob : ICronJobExecutor
             // and compare DateTime <= DateTime, which translates cleanly.
             DateTime efuseCutoff = now - EFuseWindow;
 
-            bool slotReclaimed = await context
-                .Devices.Where(o =>
-                    o.LanIp == lanIp
-                    && o.Fingerprint != fingerprint
-                    && o.MdnsSeenAt != null
-                    && o.MdnsSeenAt <= efuseCutoff
-                )
-                .AnyAsync(cancellationToken);
+            bool slotReclaimed = await DeviceDropQueries.ReclaimedAsync(
+                context,
+                lanIp,
+                fingerprint,
+                efuseCutoff,
+                cancellationToken
+            );
 
             if (slotReclaimed)
                 toDrop.Add(d);
@@ -144,9 +144,11 @@ public class DeviceDropRuleCronJob : ICronJobExecutor
             })
             .ToList();
 
-        List<Device> tracked = await context
-            .Devices.Where(d => dropIds.Contains(d.Id))
-            .ToListAsync(cancellationToken);
+        List<Device> tracked = await DeviceDropQueries.TrackedAsync(
+            context,
+            dropIds,
+            cancellationToken
+        );
 
         foreach (Device d in tracked)
         {
@@ -156,14 +158,7 @@ public class DeviceDropRuleCronJob : ICronJobExecutor
 
         foreach ((Ulid _, Guid userId, string name, string reason) in notices)
         {
-            context.DeviceDropNotices.Add(
-                new()
-                {
-                    UserId = userId,
-                    DeviceName = name,
-                    Reason = reason,
-                }
-            );
+            DeviceDropQueries.Notify(context, userId, name, reason);
         }
 
         await context.SaveChangesAsync(cancellationToken);

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Startup;
@@ -1354,18 +1355,13 @@ public sealed class PluginAudioTools(
     /// it - an unknown id and a track the scan never found a file for are the
     /// same absence to a caller that wanted to run ffmpeg over it.
     /// </summary>
-    private async Task<TrackFile?> LoadTrackFileAsync(Guid trackId, CancellationToken ct)
+    private async Task<TrackFile?> LoadTrackFileAsync(Guid trackId, CancellationToken ct) =>
+        await MusicScanQueries.ReadTrackAsync<TrackFile>(contextFactory, trackId, FileOf, ct);
+
+    private TrackFile? FileOf(Track track)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        Track? track = await context
-            .Tracks.AsNoTracking()
-            .FirstOrDefaultAsync(row => row.Id == trackId, ct);
-
         if (
-            track is null
-            || string.IsNullOrWhiteSpace(track.HostFolder)
-            || string.IsNullOrWhiteSpace(track.Filename)
+            string.IsNullOrWhiteSpace(track.HostFolder) || string.IsNullOrWhiteSpace(track.Filename)
         )
         {
             return null;

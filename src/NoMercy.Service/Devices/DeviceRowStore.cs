@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Realtime.Devices;
 
 namespace NoMercy.Service.Devices;
@@ -24,9 +25,7 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
     public async Task Save(Guid ownerId, string deviceId, DeviceHello hello, DateTimeOffset seen)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        Device? row = await context.Devices.FirstOrDefaultAsync(device =>
-            device.DeviceId == deviceId
-        );
+        Device? row = await DeviceRegistryQueries.TrackedAsync(context, deviceId);
 
         if (row is null)
         {
@@ -36,7 +35,7 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
                 Type = hello.Kind!,
                 IsActive = true,
             };
-            context.Devices.Add(row);
+            DeviceRegistryQueries.Add(context, row);
         }
 
         row.OwnerUserId = ownerId;
@@ -70,17 +69,13 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
     public async Task Seen(string deviceId, DateTimeOffset at)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        await context
-            .Devices.Where(device => device.DeviceId == deviceId)
-            .ExecuteUpdateAsync(set => set.SetProperty(device => device.LastSeen, at.UtcDateTime));
+        await DeviceRegistryQueries.SeenAsync(context, deviceId, at);
     }
 
     public async Task<StoredDevice?> Find(string deviceId)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        Device? row = await context
-            .Devices.AsNoTracking()
-            .FirstOrDefaultAsync(device => device.DeviceId == deviceId);
+        Device? row = await DeviceRegistryQueries.FindAsync(context, deviceId);
 
         return row switch
         {
@@ -92,10 +87,7 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
     public async Task<IReadOnlyList<StoredDevice>> OwnedBy(Guid ownerId)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        List<Device> rows = await context
-            .Devices.AsNoTracking()
-            .Where(device => device.OwnerUserId == ownerId)
-            .ToListAsync();
+        List<Device> rows = await DeviceRegistryQueries.ByOwnerAsync(context, ownerId);
 
         return rows.Select(Stored).ToList();
     }
@@ -103,10 +95,7 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
     public async Task<IReadOnlyList<StoredDevice>> All()
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        List<Device> rows = await context
-            .Devices.AsNoTracking()
-            .Where(device => device.OwnerUserId != null)
-            .ToListAsync();
+        List<Device> rows = await DeviceRegistryQueries.OwnedAsync(context);
 
         return rows.Select(Stored).ToList();
     }

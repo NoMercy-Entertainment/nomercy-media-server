@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Data.Jobs;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Dto;
 using NoMercy.Storage;
 using NoMercyQueue;
@@ -42,11 +43,7 @@ public class LibraryLogic(
     {
         await using MediaContext mediaContext = await mediaContextFactory.CreateDbContextAsync();
 
-        Library? library = await mediaContext
-            .Libraries.AsNoTracking()
-            .Include(library => library.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .FirstOrDefaultAsync(library => library.Id == Id);
+        Library? library = await LibraryScanQueries.FindWithFoldersAsync(mediaContext, Id);
 
         if (library is null)
             return false;

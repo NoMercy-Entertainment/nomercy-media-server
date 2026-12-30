@@ -13,6 +13,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Queue;
+using NoMercy.Database.Queries.Jobs;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Models;
 
@@ -22,14 +23,6 @@ namespace NoMercy.Queue.MediaServer.Repositories;
 public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFactory)
     : IQueueTaskRepository
 {
-    // The encoder queue is shared with the music encoder, which runs on its own
-    // 'encoder-cpu' lane rather than 'encoder' — so every listing here has to
-    // read both, scoped to MusicEncodeJob payloads only, or a busy album import
-    // starves the video panel of its own queue depth.
-    private static readonly Expression<Func<QueueJob, bool>> IsEncoderFamilyJob = job =>
-        job.Queue == QueueNames.Encoder
-        || (job.Queue == QueueNames.EncoderCpu && job.Payload.Contains("MusicEncodeJob"));
-
     public async Task<List<QueueJobModel>> GetRecentJobsAsync(
         int limit,
         CancellationToken cancellationToken = default
@@ -39,12 +32,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<QueueJob> jobs = await context
-            .QueueJobs.AsNoTracking()
-            .OrderByDescending(job => job.Priority)
-            .ThenBy(job => job.Id)
-            .Take(limit)
-            .ToListAsync(cancellationToken);
+        List<QueueJob> jobs = await QueueTaskQueries.RecentAsync(context, limit, cancellationToken);
 
         return [.. jobs.Select(ToModel)];
     }
@@ -57,13 +45,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        return await context
-            .QueueJobs.AsNoTracking()
-            .Where(IsEncoderFamilyJob)
-            .Select(job => job.Priority)
-            .Distinct()
-            .OrderByDescending(priority => priority)
-            .ToListAsync(cancellationToken);
+        return await QueueTaskQueries.EncoderPrioritiesAsync(context, cancellationToken);
     }
 
     public async Task<List<QueueJobModel>> GetEncoderJobsByPriorityAsync(
@@ -76,13 +58,12 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<QueueJob> jobs = await context
-            .QueueJobs.AsNoTracking()
-            .Where(IsEncoderFamilyJob)
-            .Where(job => job.Priority == priority)
-            .OrderBy(job => job.Id)
-            .Take(limit)
-            .ToListAsync(cancellationToken);
+        List<QueueJob> jobs = await QueueTaskQueries.EncoderPageAsync(
+            context,
+            priority,
+            limit,
+            cancellationToken
+        );
 
         return [.. jobs.Select(ToModel)];
     }
@@ -96,13 +77,11 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<QueueJob> jobs = await context
-            .QueueJobs.AsNoTracking()
-            .Where(IsEncoderFamilyJob)
-            .Where(job => job.ReservedAt != null)
-            .OrderBy(job => job.Id)
-            .Take(limit)
-            .ToListAsync(cancellationToken);
+        List<QueueJob> jobs = await QueueTaskQueries.RunningEncodersAsync(
+            context,
+            limit,
+            cancellationToken
+        );
 
         return [.. jobs.Select(ToModel)];
     }
@@ -115,18 +94,11 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<ReleaseTrackCountRow> counts = await context
-            .Database.SqlQueryRaw<ReleaseTrackCountRow>(
-                """
-                SELECT json_extract(Payload, '$.releaseId') AS ReleaseId,
-                       COUNT(*) AS Remaining
-                FROM QueueJobs
-                WHERE Queue = 'encoder-cpu'
-                  AND Payload LIKE '%MusicEncodeJob%'
-                GROUP BY json_extract(Payload, '$.releaseId')
-                """
-            )
-            .ToListAsync(cancellationToken);
+        List<ReleaseTrackCountRow> counts =
+            await EncoderCountQueries.QueuedTracksAsync<ReleaseTrackCountRow>(
+                context,
+                cancellationToken
+            );
 
         Dictionary<Guid, int> byRelease = [];
         foreach (ReleaseTrackCountRow count in counts)
@@ -145,9 +117,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        return await context
-            .QueueJobs.AsNoTracking()
-            .AnyAsync(job => job.Queue == queueName, cancellationToken);
+        return await QueueTaskQueries.HasQueueAsync(context, queueName, cancellationToken);
     }
 
     public async Task<List<QueueJobModel>> GetJobsForQueueAsync(
@@ -159,13 +129,11 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<QueueJob> jobs = await context
-            .QueueJobs.AsNoTracking()
-            .Where(job => job.Queue == queueName)
-            .OrderByDescending(job => job.Priority)
-            .ThenBy(job => job.CreatedAt)
-            .ThenBy(job => job.Id)
-            .ToListAsync(cancellationToken);
+        List<QueueJob> jobs = await QueueTaskQueries.ByQueueAsync(
+            context,
+            queueName,
+            cancellationToken
+        );
 
         return [.. jobs.Select(ToModel)];
     }
@@ -183,9 +151,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
         );
 
         List<int> ids = [.. priorityByJobId.Keys];
-        List<QueueJob> jobs = await context
-            .QueueJobs.Where(job => ids.Contains(job.Id))
-            .ToListAsync(cancellationToken);
+        List<QueueJob> jobs = await QueueTaskQueries.TrackedAsync(context, ids, cancellationToken);
 
         foreach (QueueJob job in jobs)
             job.Priority = priorityByJobId[job.Id];
@@ -201,10 +167,10 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<FailedJob> failedJobs = await context
-            .FailedJobs.AsNoTracking()
-            .OrderByDescending(job => job.FailedAt)
-            .ToListAsync(cancellationToken);
+        List<FailedJob> failedJobs = await QueueTaskQueries.FailuresAsync(
+            context,
+            cancellationToken
+        );
 
         return [.. failedJobs.Select(ToFailedModel)];
     }
@@ -218,9 +184,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        FailedJob? failedJob = await context
-            .FailedJobs.AsNoTracking()
-            .FirstOrDefaultAsync(job => job.Id == id, cancellationToken);
+        FailedJob? failedJob = await QueueTaskQueries.FailureAsync(context, id, cancellationToken);
 
         return failedJob switch
         {
@@ -238,16 +202,13 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        QueueJob? job = await context.QueueJobs.FirstOrDefaultAsync(
-            j => j.Id == id,
-            cancellationToken
-        );
+        QueueJob? job = await QueueTaskQueries.ByIdAsync(context, id, cancellationToken);
         if (job is null)
             return null;
 
         QueueJobModel model = ToModel(job);
 
-        context.QueueJobs.Remove(job);
+        QueueJobQueries.Remove(context, job);
         await context.SaveChangesAsync(cancellationToken);
 
         return model;
@@ -263,10 +224,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        QueueJob? job = await context.QueueJobs.FirstOrDefaultAsync(
-            j => j.Id == id,
-            cancellationToken
-        );
+        QueueJob? job = await QueueTaskQueries.ByIdAsync(context, id, cancellationToken);
         if (job is null)
             return false;
 
@@ -284,23 +242,11 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<QueueKindCountRow> counts = await context
-            .Database.SqlQueryRaw<QueueKindCountRow>(
-                """
-                SELECT CASE
-                         WHEN Payload LIKE '%VideoEncodeJob%' THEN 'video'
-                         WHEN Payload LIKE '%MusicEncodeJob%' THEN 'music'
-                         ELSE 'maintenance'
-                       END AS Kind,
-                       SUM(CASE WHEN ReservedAt IS NULL THEN 1 ELSE 0 END) AS Pending,
-                       SUM(CASE WHEN ReservedAt IS NULL THEN 0 ELSE 1 END) AS Running
-                FROM QueueJobs
-                WHERE Queue = 'encoder'
-                   OR (Queue = 'encoder-cpu' AND Payload LIKE '%MusicEncodeJob%')
-                GROUP BY Kind
-                """
-            )
-            .ToListAsync(cancellationToken);
+        List<QueueKindCountRow> counts =
+            await EncoderCountQueries.QueueCountsAsync<QueueKindCountRow>(
+                context,
+                cancellationToken
+            );
 
         int videoPending = counts.FirstOrDefault(row => row.Kind == "video")?.Pending ?? 0;
         int maintenancePending = counts.FirstOrDefault(row => row.Kind == "maintenance")?.Pending
@@ -316,10 +262,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        return await context
-            .QueueJobs.AsNoTracking()
-            .Where(IsEncoderFamilyJob)
-            .CountAsync(cancellationToken);
+        return await QueueTaskQueries.EncoderDepthAsync(context, cancellationToken);
     }
 
     public async Task<List<QueueJobModel>> GetEncoderQueueJobsAsync(
@@ -330,13 +273,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        List<QueueJob> jobs = await context
-            .QueueJobs.AsNoTracking()
-            .Where(IsEncoderFamilyJob)
-            .OrderByDescending(job => job.Priority)
-            .ThenBy(job => job.CreatedAt)
-            .ThenBy(job => job.Id)
-            .ToListAsync(cancellationToken);
+        List<QueueJob> jobs = await QueueTaskQueries.EncoderQueueAsync(context, cancellationToken);
 
         return [.. jobs.Select(ToModel)];
     }
@@ -347,7 +284,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        return await context.QueueJobs.AsNoTracking().CountAsync(cancellationToken);
+        return await QueueTaskQueries.CountAsync(context, cancellationToken);
     }
 
     public async Task<int> GetFailedJobCountAsync(CancellationToken cancellationToken = default)
@@ -356,7 +293,7 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             cancellationToken
         );
 
-        return await context.FailedJobs.AsNoTracking().CountAsync(cancellationToken);
+        return await QueueTaskQueries.FailureCountAsync(context, cancellationToken);
     }
 
     private static QueueJobModel ToModel(QueueJob entity)

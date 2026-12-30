@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.Storage;
 
 namespace NoMercy.Data.Resolvers;
@@ -27,7 +28,7 @@ public class DriverConfigResolver(IDbContextFactory<MediaContext> contextFactory
     public (string Type, string? ConfigJson)? Resolve(Ulid driverId)
     {
         using MediaContext context = contextFactory.CreateDbContext();
-        Driver? driver = context.Drivers.AsNoTracking().FirstOrDefault(d => d.Id == driverId);
+        Driver? driver = StorageDriverQueries.Find(context, driverId);
 
         if (driver is null)
             return null;

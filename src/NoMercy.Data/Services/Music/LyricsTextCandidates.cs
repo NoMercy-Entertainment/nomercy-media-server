@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.MediaProcessing.Lyrics;
 using NoMercy.NmSystem.Lifecycle;
 using NoMercy.PluginSdk.Abstractions;
@@ -99,9 +100,8 @@ public class LyricsTextCandidates(
 
         // Unmarked: the player may await the fetch a paused job started.
         return _inFlight
-            .GetOrAdd(
-                trackId,
-                _ => new(() => BackgroundWork.StartUnmarked(() => FetchAsync(trackId, ct)))
+            .GetOrAdd(trackId, _ =>
+                new(() => BackgroundWork.StartUnmarked(() => FetchAsync(trackId, ct)))
             )
             .Value;
     }
@@ -111,13 +111,7 @@ public class LyricsTextCandidates(
         try
         {
             await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-            Track? track = await context
-                .Tracks.AsNoTracking()
-                .Include(t => t.ArtistTrack)
-                    .ThenInclude(at => at.Artist)
-                .Include(t => t.AlbumTrack)
-                    .ThenInclude(at => at.Album)
-                .FirstOrDefaultAsync(t => t.Id == trackId, ct);
+            Track? track = await MusicScanQueries.WithCreditsAsync(context, trackId, ct);
             if (track is null)
                 return Nothing;
 

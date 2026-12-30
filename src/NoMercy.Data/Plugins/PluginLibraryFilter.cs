@@ -9,6 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
+using NoMercy.Database;
+
 namespace NoMercy.Data.Plugins;
 
 /// <summary>
@@ -22,6 +25,20 @@ namespace NoMercy.Data.Plugins;
 /// </summary>
 internal static class PluginLibraryFilter
 {
+    public static async Task<IReadOnlyList<T>> ReadAsync<T>(
+        IDbContextFactory<MediaContext> factory,
+        string? libraryId,
+        Func<MediaContext, Ulid?, Task<IReadOnlyList<T>>> read,
+        CancellationToken ct
+    )
+    {
+        if (!TryRead(libraryId, out Ulid? library))
+            return [];
+
+        await using MediaContext context = await factory.CreateDbContextAsync(ct);
+        return await read(context, library);
+    }
+
     /// <summary>
     /// False when the id is not a library id, and the query answers an empty
     /// list. Otherwise <paramref name="library" /> is the library to filter

@@ -11,6 +11,7 @@
 
 using CommandLine;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
@@ -215,9 +216,7 @@ public class StartupOptions
         try
         {
             AppDbContext appContext = new();
-            ConfigurationModel? portConfig = appContext.Configuration.FirstOrDefault(c =>
-                c.Key == configKey
-            );
+            ConfigurationModel? portConfig = ConfigurationLookup.Find(appContext, configKey);
             dbValue = portConfig?.Value;
             appContext.Dispose();
         }

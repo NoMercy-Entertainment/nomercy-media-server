@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -19,6 +19,8 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.NmSystem.Domain;
@@ -87,16 +89,7 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector, IReportsProg
         );
 
         await using MediaContext context = new();
-        Library? library = await context
-            .Libraries.AsTracking()
-            .Where(f => f.Id == Library.Id)
-            .Include(l => l.FolderLibraries)
-                .ThenInclude(fl => fl.Folder)
-            .Include(l => l.LibraryMovies.Where(lm => lm.Movie.Id == Id))
-                .ThenInclude(lm => lm.Movie)
-            .Include(l => l.LibraryTvs.Where(lt => lt.Tv.Id == Id))
-                .ThenInclude(lt => lt.Tv)
-            .FirstOrDefaultAsync();
+        Library? library = await LibraryFileQueries.WithTitleAsync(context, Library.Id, Id);
 
         if (library == null)
             return;
@@ -182,9 +175,10 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector, IReportsProg
     {
         public (string Type, string? ConfigJson)? Resolve(Ulid driverId)
         {
-            NoMercy.Database.Models.Storage.Driver? driver = context
-                .Drivers.AsNoTracking()
-                .FirstOrDefault(d => d.Id == driverId);
+            NoMercy.Database.Models.Storage.Driver? driver = StorageDriverQueries.Find(
+                context,
+                driverId
+            );
 
             return driver switch
             {

@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.NmSystem.SystemCalls;
@@ -41,11 +42,7 @@ public static class FolderRootsSeed
 
         try
         {
-            await dbContext
-                .Folders.UpsertRange(folders)
-                .On(v => new { v.Id })
-                .WhenMatched((vs, vi) => new() { Id = vi.Id, Path = vi.Path })
-                .RunAsync();
+            await LibrarySeedQueries.StoreFoldersAsync(dbContext, folders);
         }
         catch (Exception e)
         {

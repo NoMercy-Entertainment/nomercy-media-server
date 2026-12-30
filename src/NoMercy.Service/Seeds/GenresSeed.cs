@@ -15,6 +15,8 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Seeds;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.SystemCalls;
@@ -44,30 +46,14 @@ public static class GenresSeed
 
     private static async Task Seed(MediaContext dbContext, AppDbContext appDbContext)
     {
-        bool hasGenres = await dbContext.Genres.AnyAsync();
-        List<Language> languages = await dbContext
-            .Languages.AsNoTracking()
-            .Where(language => language.Iso6391 != "en")
-            .ToListAsync();
-        List<int> genreIds = await dbContext
-            .Genres.AsNoTracking()
-            .Select(genre => genre.Id)
-            .ToListAsync();
-        List<Translation> existingTranslations = await dbContext
-            .Translations.AsNoTracking()
-            .Where(translation => translation.GenreId != null)
-            .Select(translation => new Translation
-            {
-                GenreId = translation.GenreId,
-                Iso6391 = translation.Iso6391,
-            })
-            .ToListAsync();
+        bool hasGenres = await CatalogSeedQueries.HasGenreRowsAsync(dbContext);
+        List<Language> languages = await CatalogSeedQueries.TranslationLanguagesAsync(dbContext);
+        List<int> genreIds = await CatalogSeedQueries.GenreIdsAsync(dbContext);
+        List<Translation> existingTranslations = await CatalogSeedQueries.TranslationsAsync(
+            dbContext
+        );
         HashSet<string> knownMisses = (
-            await appDbContext
-                .Configuration.AsNoTracking()
-                .Where(c => c.Key.StartsWith(MissKeyPrefix))
-                .Select(c => c.Key)
-                .ToListAsync()
+            await SeedSettings.KeysAsync(appDbContext, MissKeyPrefix)
         ).ToHashSet();
         List<Language> missingLanguages = hasGenres switch
         {
@@ -115,11 +101,7 @@ public static class GenresSeed
                     .ToList();
                 genres.AddRange(tvGenres ?? []);
 
-                await dbContext
-                    .Genres.UpsertRange(genres)
-                    .On(v => new { v.Id })
-                    .WhenMatched(v => new() { Id = v.Id, Name = v.Name })
-                    .RunAsync();
+                await CatalogSeedQueries.StoreGenreRowsAsync(dbContext, genres);
             }
             catch (Exception e)
             {
@@ -202,18 +184,7 @@ public static class GenresSeed
                     LogEventLevel.Verbose
                 );
 
-                await dbContext
-                    .Translations.UpsertRange(translations.Where(genre => genre.Name != null))
-                    .On(v => new { v.GenreId, v.Iso6391 })
-                    .WhenMatched(v =>
-                        new()
-                        {
-                            GenreId = v.GenreId,
-                            Name = v.Name,
-                            Iso6391 = v.Iso6391,
-                        }
-                    )
-                    .RunAsync();
+                await CatalogSeedQueries.StoreTranslationsAsync(dbContext, translations);
             }
             catch (Exception e)
             {
@@ -227,9 +198,9 @@ public static class GenresSeed
         foreach (string code in iso.Distinct())
         {
             string key = MissKeyPrefix + code;
-            if (await dbContext.Configuration.AnyAsync(c => c.Key == key))
+            if (await SeedSettings.ContainsAsync(dbContext, key))
                 continue;
-            dbContext.Configuration.Add(new() { Key = key, Value = "1" });
+            SeedSettings.Add(dbContext, key, "1");
         }
 
         await dbContext.SaveChangesAsync();

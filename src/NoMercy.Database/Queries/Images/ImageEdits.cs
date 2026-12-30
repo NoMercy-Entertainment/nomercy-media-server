@@ -8,6 +8,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using FlexLabs.EntityFrameworkCore.Upsert;
 using Microsoft.EntityFrameworkCore;
 
 namespace NoMercy.Database.Queries.Images;
@@ -19,7 +20,18 @@ public static class ImageEdits
         IEnumerable<Image> images
     )
     {
-        return await context
+        return await ArtistImages(context, images).RunAndReturnAsync();
+    }
+
+    public static Task UpsertArtistImagesAsync(MediaContext context, IEnumerable<Image> images) =>
+        ArtistImages(context, images).RunAsync();
+
+    private static UpsertCommandBuilder<Image> ArtistImages(
+        MediaContext context,
+        IEnumerable<Image> images
+    )
+    {
+        return context
             .Images.UpsertRange(images)
             .On(image => new { image.FilePath, image.ArtistId })
             .WhenMatched(
@@ -35,8 +47,7 @@ public static class ImageEdits
                         Type = incoming.Type,
                         Site = incoming.Site,
                     }
-            )
-            .RunAndReturnAsync();
+            );
     }
 
     public static async Task<ICollection<Image>> StoreReleaseImagesAsync(
@@ -44,7 +55,18 @@ public static class ImageEdits
         IEnumerable<Image> images
     )
     {
-        return await context
+        return await ReleaseImages(context, images).RunAndReturnAsync();
+    }
+
+    public static Task UpsertReleaseImagesAsync(MediaContext context, IEnumerable<Image> images) =>
+        ReleaseImages(context, images).RunAsync();
+
+    private static UpsertCommandBuilder<Image> ReleaseImages(
+        MediaContext context,
+        IEnumerable<Image> images
+    )
+    {
+        return context
             .Images.UpsertRange(images)
             .On(image => new { image.FilePath, image.AlbumId })
             .WhenMatched(
@@ -61,7 +83,6 @@ public static class ImageEdits
                         Type = incoming.Type,
                         Site = incoming.Site,
                     }
-            )
-            .RunAndReturnAsync();
+            );
     }
 }

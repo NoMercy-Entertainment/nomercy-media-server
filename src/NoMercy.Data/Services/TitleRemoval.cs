@@ -23,32 +23,15 @@ public sealed class TitleRemoval(IDbContextFactory<MediaContext> contextFactory)
     public Task<IReadOnlyList<RemovedTitle>> DeleteMovieAsync(
         int id,
         CancellationToken ct = default
-    ) =>
-        RemovedTitle.DeleteAsync(
-            contextFactory,
-            c => c.Movies,
-            id,
-            MediaSubtreeDelete.MovieAsync,
-            ct
-        );
+    ) => LibraryTitleRemoval.MovieAsync(contextFactory, id, ct);
 
     public Task<IReadOnlyList<RemovedTitle>> DeleteCollectionAsync(
         int id,
         CancellationToken ct = default
-    ) =>
-        RemovedTitle.DeleteAsync(
-            contextFactory,
-            context =>
-                context
-                    .CollectionLibrary.Where(row => row.CollectionId == id)
-                    .Select(row => new RemovedTitle(row.Collection.Title, row.LibraryId)),
-            id,
-            MediaSubtreeDelete.CollectionAsync,
-            ct
-        );
+    ) => LibraryTitleRemoval.CollectionAsync(contextFactory, id, ct);
 
     public Task<IReadOnlyList<RemovedTitle>> DeleteShowAsync(
         int id,
         CancellationToken ct = default
-    ) => RemovedTitle.DeleteAsync(contextFactory, c => c.Tvs, id, MediaSubtreeDelete.ShowAsync, ct);
+    ) => LibraryTitleRemoval.ShowAsync(contextFactory, id, ct);
 }

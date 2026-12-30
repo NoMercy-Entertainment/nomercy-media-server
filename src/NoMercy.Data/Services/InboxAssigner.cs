@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Inbox;
 using NoMercy.MediaProcessing.Inbox;
 
 namespace NoMercy.Data.Services;
@@ -33,7 +34,7 @@ public sealed class InboxAssigner(
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        InboxItem? item = await context.InboxItems.FirstOrDefaultAsync(row => row.Id == itemId, ct);
+        InboxItem? item = await InboxAssignmentQueries.FindTrackedAsync(context, itemId, ct);
         if (item is null)
             return null;
 

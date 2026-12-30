@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Monitoring;
 using NoMercy.NmSystem;
 using NoMercy.NmSystem.Domain;
@@ -48,22 +49,7 @@ public class StorageJob : IShouldQueue, IReportsProgress
     {
         await using MediaContext context = new();
 
-        List<Library> libraries = await context
-            .Libraries.Include(library => library.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .Include(library => library.LibraryTvs)
-                .ThenInclude(folder => folder.Tv)
-                    .ThenInclude(tv => tv.Episodes)
-                        .ThenInclude(episode => episode.VideoFiles)
-                            .ThenInclude(file => file.Metadata)
-            .Include(folder => folder.LibraryMovies)
-                .ThenInclude(folder => folder.Movie)
-                    .ThenInclude(movie => movie.VideoFiles)
-                        .ThenInclude(file => file.Metadata)
-            .Include(folder => folder.AlbumLibraries)
-                .ThenInclude(folder => folder.Album)
-                    .ThenInclude(file => file.Metadata)
-            .ToListAsync();
+        List<Library> libraries = await LibraryFileQueries.WithFileMetadataAsync(context);
 
         _progress.Report(40);
 

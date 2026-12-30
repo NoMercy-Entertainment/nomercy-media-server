@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Providers.TMDB.Client;
 using Serilog.Events;
@@ -22,7 +23,7 @@ public static class CountriesSeed
 {
     public static async Task Init(this MediaContext dbContext)
     {
-        bool hasCountries = await dbContext.Countries.AnyAsync();
+        bool hasCountries = await CatalogSeedQueries.HasCountryRowsAsync(dbContext);
         if (hasCountries)
             return;
 
@@ -45,18 +46,7 @@ public static class CountriesSeed
 
         try
         {
-            await dbContext
-                .Countries.UpsertRange(countries)
-                .On(v => new { v.Iso31661 })
-                .WhenMatched(v =>
-                    new()
-                    {
-                        Iso31661 = v.Iso31661,
-                        NativeName = v.NativeName,
-                        EnglishName = v.EnglishName,
-                    }
-                )
-                .RunAsync();
+            await CatalogSeedQueries.StoreCountryRowsAsync(dbContext, countries);
         }
         catch (Exception e)
         {

@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -19,6 +19,7 @@ using NoMercy.Api.Middleware;
 using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.Networking.Certificate;
 using NoMercy.Networking.Connectivity;
 using NoMercy.NmSystem.Configuration;
@@ -349,7 +350,7 @@ public static class ApplicationConfiguration
             // here, which we don't have access to in the sync startup path).
             IServedFolderRegistry servedFolders =
                 app.ApplicationServices.GetRequiredService<IServedFolderRegistry>();
-            List<Folder> folderLibraries = mediaContext.Folders.ToList();
+            List<Folder> folderLibraries = LibrarySeedQueries.Folders(mediaContext);
             foreach (Folder folder in folderLibraries)
                 servedFolders.Add(folder.Id, folder.DriverId, folder.Path);
 

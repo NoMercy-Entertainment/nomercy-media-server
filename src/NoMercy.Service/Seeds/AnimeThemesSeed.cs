@@ -13,6 +13,8 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Seeds;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Providers.AniList;
 using NoMercy.Providers.AniList.Models;
@@ -137,11 +139,7 @@ public static class AnimeThemesSeed
 
     private static async Task<bool> IsWithin(AppDbContext appDbContext, string key, TimeSpan window)
     {
-        string? stored = await appDbContext
-            .Configuration.AsNoTracking()
-            .Where(c => c.Key == key)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync();
+        string? stored = await ServerConfigurationQueries.GetValueAsync(appDbContext, key, default);
         if (
             !DateTime.TryParse(
                 stored,
@@ -165,16 +163,14 @@ public static class AnimeThemesSeed
             false => FailedAtKey,
         };
 
-        DbConfiguration? row = await appDbContext.Configuration.FirstOrDefaultAsync(c =>
-            c.Key == key
-        );
+        DbConfiguration? row = await SeedSettings.FindAsync(appDbContext, key);
         if (row is null)
-            appDbContext.Configuration.Add(new() { Key = key, Value = now });
+            SeedSettings.Add(appDbContext, key, now);
         else
             row.Value = now;
 
         if (complete)
-            await appDbContext.Configuration.Where(c => c.Key == FailedAtKey).ExecuteDeleteAsync();
+            await SeedSettings.DeleteAsync(appDbContext, FailedAtKey);
 
         await appDbContext.SaveChangesAsync();
     }
@@ -203,7 +199,7 @@ public static class AnimeThemesSeed
         Dictionary<string, string?> wanted
     )
     {
-        List<AnimeTheme> existing = await dbContext.AnimeThemes.OrderBy(t => t.Id).ToListAsync();
+        List<AnimeTheme> existing = await AnimeSeedQueries.ThemesAsync(dbContext);
         Dictionary<string, AnimeTheme> byName = new(StringComparer.OrdinalIgnoreCase);
         foreach (AnimeTheme theme in existing)
             byName.TryAdd(theme.Name.Trim(), theme);
@@ -212,7 +208,7 @@ public static class AnimeThemesSeed
         {
             if (!byName.TryGetValue(name, out AnimeTheme? theme))
             {
-                dbContext.AnimeThemes.Add(new() { Name = name, Description = description });
+                AnimeSeedQueries.AddTheme(dbContext, name, description);
                 continue;
             }
 
@@ -228,14 +224,12 @@ public static class AnimeThemesSeed
         Dictionary<string, string?> wanted
     )
     {
-        HashSet<string> existing = (
-            await dbContext.AnimeDemographics.Select(d => d.Name).ToListAsync()
-        )
+        HashSet<string> existing = (await AnimeSeedQueries.DemographicsAsync(dbContext))
             .Select(name => name.Trim())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (string name in wanted.Keys.Where(name => !existing.Contains(name)))
-            dbContext.AnimeDemographics.Add(new() { Name = name });
+            AnimeSeedQueries.AddDemographic(dbContext, name);
 
         await dbContext.SaveChangesAsync();
     }

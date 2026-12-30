@@ -15,6 +15,8 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Images;
+using NoMercy.Database.Queries.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.FanArt.Client;
@@ -220,7 +222,7 @@ public class FanArtImagesJob : IShouldQueue, IJobStorageInjector, IReportsProgre
             .Concat(artistBackgrounds)
             .ToList();
 
-        Artist dbArtist = await mediaContext.Artists.FirstAsync(a => a.Id == artistId);
+        Artist dbArtist = await MusicScanQueries.RequireArtistAsync(mediaContext, artistId);
 
         if (dbArtist.Cover is null || !await CoverFiles.IsStoredAsync(dbArtist.Cover))
             dbArtist.Cover = await CoverFiles.StoreFirstFanArtAsync(
@@ -229,24 +231,7 @@ public class FanArtImagesJob : IShouldQueue, IJobStorageInjector, IReportsProgre
 
         await mediaContext.SaveChangesAsync();
 
-        await mediaContext
-            .Images.UpsertRange(images)
-            .On(v => new { v.FilePath, v.ArtistId })
-            .WhenMatched(
-                (s, i) =>
-                    new()
-                    {
-                        AspectRatio = i.AspectRatio,
-                        Height = i.Height,
-                        FilePath = i.FilePath,
-                        Width = i.Width,
-                        VoteCount = i.VoteCount,
-                        ArtistId = i.ArtistId,
-                        Type = i.Type,
-                        Site = i.Site,
-                    }
-            )
-            .RunAsync();
+        await ImageEdits.UpsertArtistImagesAsync(mediaContext, images);
     }
 
     public async Task StoreRelease(Guid releaseGroupId)
@@ -275,10 +260,10 @@ public class FanArtImagesJob : IShouldQueue, IJobStorageInjector, IReportsProgre
         Guid releaseGroupId
     )
     {
-        ReleaseGroup dbRelease = await mediaContext
-            .ReleaseGroups.Include(a => a.AlbumReleaseGroup)
-                .ThenInclude(a => a.Album)
-            .FirstAsync(a => a.Id == releaseGroupId);
+        ReleaseGroup dbRelease = await MusicArtworkQueries.FindReleaseGroupWithAlbumsAsync(
+            mediaContext,
+            releaseGroupId
+        );
 
         List<Image> covers = [];
         List<Image> cdArts = [];
@@ -332,24 +317,6 @@ public class FanArtImagesJob : IShouldQueue, IJobStorageInjector, IReportsProgre
 
         await mediaContext.SaveChangesAsync();
 
-        await mediaContext
-            .Images.UpsertRange(images)
-            .On(v => new { v.FilePath, v.AlbumId })
-            .WhenMatched(
-                (s, i) =>
-                    new()
-                    {
-                        AspectRatio = i.AspectRatio,
-                        Name = i.Name,
-                        Height = i.Height,
-                        FilePath = i.FilePath,
-                        Width = i.Width,
-                        VoteCount = i.VoteCount,
-                        AlbumId = i.AlbumId,
-                        Type = i.Type,
-                        Site = i.Site,
-                    }
-            )
-            .RunAsync();
+        await ImageEdits.UpsertReleaseImagesAsync(mediaContext, images);
     }
 }

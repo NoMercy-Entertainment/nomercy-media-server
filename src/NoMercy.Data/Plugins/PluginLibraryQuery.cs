@@ -9,10 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
-using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.PluginSdk.Abstractions;
 
 namespace NoMercy.Data.Plugins;
@@ -42,68 +43,68 @@ public class PluginLibraryQuery(
         CancellationToken ct = default
     )
     {
-        if (!PluginLibraryFilter.TryRead(libraryId, out Ulid? library))
-            return [];
-
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        IQueryable<Tv> shows = context.Tvs.AsNoTracking();
-
-        if (library is { } only)
-            shows = shows.Where(show => show.LibraryId == only);
-
-        // The link for the show's own library says why it is there (one row at
-        // most: the link's key is library and show). A correlated scalar
-        // subquery, so SQLite needs no APPLY.
-        return await shows
-            .Select(show => new PluginLibraryShow(
-                show.Id,
-                show.Title,
-                show.FirstAirDate == null ? null : show.FirstAirDate!.Value.Year,
-                show.LibraryId.ToString(),
-                show.Folder,
-                show.NumberOfEpisodes,
-                show.HaveEpisodes ?? 0
-            )
-            {
-                AddedBy = context
-                    .LibraryTv.Where(link =>
-                        link.TvId == show.Id && link.LibraryId == show.LibraryId
-                    )
-                    .Select(link => link.AddedBy)
-                    .FirstOrDefault(),
-            })
-            .ToListAsync(ct);
+        return await PluginLibraryFilter.ReadAsync<PluginLibraryShow>(
+            factory: contextFactory,
+            libraryId: libraryId,
+            read: async (context, library) =>
+                await LibraryExportQueries.ShowsAsync<PluginLibraryShow>(
+                    context: context,
+                    library: library,
+                    projection: ProjectShow,
+                    ct: ct
+                ),
+            ct: ct
+        );
     }
+
+    private static Expression<Func<Tv, PluginLibraryShow>> ProjectShow(
+        IQueryable<LibraryTv> links
+    ) =>
+        show => new PluginLibraryShow(
+            show.Id,
+            show.Title,
+            Year(show.FirstAirDate),
+            show.LibraryId.ToString(),
+            show.Folder,
+            show.NumberOfEpisodes,
+            show.HaveEpisodes ?? 0
+        )
+        {
+            AddedBy = links
+                .Where(link => link.TvId == show.Id && link.LibraryId == show.LibraryId)
+                .Select(link => link.AddedBy)
+                .FirstOrDefault(),
+        };
+
+    private static int? Year(DateTime? date) => date?.Year;
 
     public async Task<IReadOnlyList<PluginLibraryMovie>> GetMoviesAsync(
         string? libraryId = null,
         CancellationToken ct = default
     )
     {
-        if (!PluginLibraryFilter.TryRead(libraryId, out Ulid? library))
-            return [];
-
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        IQueryable<Movie> movies = context.Movies.AsNoTracking();
-
-        if (library is { } only)
-            movies = movies.Where(movie => movie.LibraryId == only);
-
-        return await movies
-            .Select(movie => new PluginLibraryMovie(
-                movie.Id,
-                movie.Title,
-                movie.ReleaseDate == null ? null : movie.ReleaseDate!.Value.Year,
-                movie.LibraryId.ToString(),
-                movie.Folder,
-                movie.VideoFiles.Any()
-            )
-            {
-                ReleaseDate = movie.ReleaseDate,
-            })
-            .ToListAsync(ct);
+        return await PluginLibraryFilter.ReadAsync<PluginLibraryMovie>(
+            factory: contextFactory,
+            libraryId: libraryId,
+            read: async (context, library) =>
+                await LibraryExportQueries.MoviesAsync(
+                    context: context,
+                    library: library,
+                    projection: movie => new PluginLibraryMovie(
+                        movie.Id,
+                        movie.Title,
+                        Year(movie.ReleaseDate),
+                        movie.LibraryId.ToString(),
+                        movie.Folder,
+                        movie.VideoFiles.Any()
+                    )
+                    {
+                        ReleaseDate = movie.ReleaseDate,
+                    },
+                    ct: ct
+                ),
+            ct: ct
+        );
     }
 
     public async Task<IReadOnlyList<PluginLibraryEpisode>> GetEpisodesAsync(
@@ -116,12 +117,10 @@ public class PluginLibraryQuery(
         // Every episode, including the ones with no file. A plugin working out
         // what is missing is looking for exactly those, so omitting them would
         // make the contract useless for its main purpose.
-        return await context
-            .Episodes.AsNoTracking()
-            .Where(episode => episode.TvId == showId)
-            .OrderBy(episode => episode.SeasonNumber)
-            .ThenBy(episode => episode.EpisodeNumber)
-            .Select(episode => new PluginLibraryEpisode(
+        return await LibraryExportQueries.EpisodesAsync(
+            context,
+            showId,
+            episode => new PluginLibraryEpisode(
                 episode.TvId,
                 episode.SeasonNumber,
                 episode.EpisodeNumber,
@@ -131,8 +130,9 @@ public class PluginLibraryQuery(
             )
             {
                 Id = episode.Id,
-            })
-            .ToListAsync(ct);
+            },
+            ct
+        );
     }
 
     public async Task<IReadOnlyList<PluginLibraryFile>> GetShowFilesAsync(
@@ -144,18 +144,19 @@ public class PluginLibraryQuery(
 
         // Flat projection then shape in memory: a GroupBy/First projection is
         // the SQLite APPLY trap this codebase avoids everywhere else.
-        var rows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(file => file.Episode != null && file.Episode.TvId == showId)
-            .Select(file => new
+        var rows = await LibraryExportQueries.ShowFilesAsync(
+            context,
+            showId,
+            file => new
             {
                 file.Filename,
                 file.HostFolder,
                 file.Quality,
                 SeasonNumber = file.Episode!.SeasonNumber,
                 EpisodeNumber = file.Episode!.EpisodeNumber,
-            })
-            .ToListAsync(ct);
+            },
+            ct
+        );
 
         return rows.Select(row => new PluginLibraryFile(
                 showId,
@@ -174,16 +175,17 @@ public class PluginLibraryQuery(
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        var rows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(file => file.MovieId == movieId)
-            .Select(file => new
+        var rows = await LibraryExportQueries.MovieFilesAsync(
+            context,
+            movieId,
+            file => new
             {
                 file.Filename,
                 file.HostFolder,
                 file.Quality,
-            })
-            .ToListAsync(ct);
+            },
+            ct
+        );
 
         return
         [

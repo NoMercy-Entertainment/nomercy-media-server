@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Activity;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 
@@ -48,9 +49,7 @@ public class ActivityLogRetentionCronJob : ICronJobExecutor
         await using MediaContext ctx = await _contextFactory.CreateDbContextAsync(
             cancellationToken
         );
-        int deleted = await ctx
-            .ActivityLogs.Where(x => x.CreatedAt < cutoff)
-            .ExecuteDeleteAsync(cancellationToken);
+        int deleted = await ActivityRetention.DeleteBeforeAsync(ctx, cutoff, cancellationToken);
 
         _logger.LogInformation("Activity retention sweep complete; removed {Count} rows", deleted);
     }

@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.CoverArt.Client;
@@ -131,10 +132,7 @@ public class CoverArtImageJob : IShouldQueue, IJobStorageInjector, IReportsProgr
         if (cover is null)
             return;
 
-        Album? album = await mediaContext
-            .Albums.Include(a => a.AlbumTrack)
-                .ThenInclude(a => a.Track)
-            .FirstOrDefaultAsync(a => a.Id == ReleaseId);
+        Album? album = await MusicScanQueries.WithTracksAsync(mediaContext, ReleaseId);
         if (album is null)
             return;
 

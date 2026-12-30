@@ -17,6 +17,7 @@ using Newtonsoft.Json;
 using NoMercy.Data.Services.Music;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.PluginSdk.Abstractions;
 
@@ -116,15 +117,16 @@ public class PluginLyricsWriter(
             _logger
         );
 
-    private async Task<PluginLyricsState?> GetStateCoreAsync(Guid trackId, CancellationToken ct)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Track? track = await context
-            .Tracks.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == trackId, ct);
-        if (track is null)
-            return null;
+    private async Task<PluginLyricsState?> GetStateCoreAsync(Guid trackId, CancellationToken ct) =>
+        await MusicScanQueries.ReadTrackAsync<PluginLyricsState>(
+            contextFactory,
+            trackId,
+            StateOf,
+            ct
+        );
 
+    private static PluginLyricsState StateOf(Track track)
+    {
         Lyric[]? lines = track.Lyrics;
         return new(
             lines?.Select(ToPluginLine).ToList(),
@@ -140,19 +142,32 @@ public class PluginLyricsWriter(
         Guid trackId,
         PluginLyricsWrite write,
         CancellationToken ct
+    ) =>
+        await EditAsync(trackId, write.ExpectedVersion, ct, (context, track) =>
+            StoreAsync(context, track, write, ct)
+        );
+
+    private async Task<PluginWriteResult> EditAsync(
+        Guid trackId,
+        long expectedVersion,
+        CancellationToken ct,
+        Func<MediaContext, Track, Task<PluginWriteResult>> edit
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Track? track = await context
-            .Tracks.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == trackId, ct);
+        Track? track = await MusicScanQueries.TrackAsync(context, trackId, ct);
 
         if (track is null)
             return Refuse(PluginLyricsRefusal.UnknownTrack, $"track {trackId} does not exist");
 
-        if (track.LyricsVersion != write.ExpectedVersion)
-            return VersionConflict(track.LyricsVersion, write.ExpectedVersion);
+        if (track.LyricsVersion != expectedVersion)
+            return VersionConflict(track.LyricsVersion, expectedVersion);
 
+        return await edit(context, track);
+    }
+
+    private static PluginWriteResult? ValidateWrite(Track track, PluginLyricsWrite write)
+    {
         // The host's rule, not the plugin's: timing a provider supplied is
         // what the owner already hears in sync, and a legacy row with times
         // but no recorded provenance is the same thing from before #72.
@@ -172,73 +187,60 @@ public class PluginLyricsWriter(
         if (invalidLines is not null)
             return Refuse(PluginLyricsRefusal.InvalidLines, invalidLines);
 
+        return null;
+    }
+
+    private static async Task<PluginWriteResult> StoreAsync(
+        MediaContext context,
+        Track track,
+        PluginLyricsWrite write,
+        CancellationToken ct
+    )
+    {
+        if (ValidateWrite(track, write) is { } refusal)
+            return refusal;
+
         string json = JsonConvert.SerializeObject(write.Lines.Select(ToLyric).ToArray());
 
         // The offset was tuned for the previous timing. Kept, it would shift
         // lines that are now correct.
-        int changed = await context
-            .Tracks.Where(t => t.Id == trackId && t.LyricsVersion == write.ExpectedVersion)
-            .ExecuteUpdateAsync(
-                set =>
-                    set.SetProperty(t => t._lyrics, json)
-                        .SetProperty(t => t.LyricsSource, write.Source)
-                        .SetProperty(t => t.LyricsTiming, LyricsTimings.Generated)
-                        .SetProperty(t => t.LyricsOffset, (int?)null)
-                        .SetProperty(t => t.LyricsVersion, t => t.LyricsVersion + 1),
-                ct
-            );
+        int changed = await TrackLyricsEdits.WriteAsync(
+            context,
+            track.Id,
+            (write.ExpectedVersion, write.Source, json),
+            ct
+        );
 
         // Checked once more at the write itself: another writer may have
         // landed between the read above and this statement.
-        return changed switch
-        {
-            0 => VersionConflict(track.LyricsVersion + 1, write.ExpectedVersion),
-            _ => PluginWriteResult.Accepted(),
-        };
+        return WriteResult(changed, track.LyricsVersion, write.ExpectedVersion);
     }
 
     private async Task<PluginWriteResult> ClearCoreAsync(
         Guid trackId,
         long expectedVersion,
         CancellationToken ct
-    )
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Track? track = await context
-            .Tracks.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == trackId, ct);
-
-        if (track is null)
-            return Refuse(PluginLyricsRefusal.UnknownTrack, $"track {trackId} does not exist");
-
-        if (track.LyricsVersion != expectedVersion)
-            return VersionConflict(track.LyricsVersion, expectedVersion);
-
-        if (track.LyricsTiming != LyricsTimings.Generated)
-            return Refuse(
-                PluginLyricsRefusal.NotGenerated,
-                $"the timing is '{track.LyricsTiming ?? "null"}', and only generated lyrics can be cleared"
-            );
-
-        // Back to "never checked": the resolver fetches provider lyrics again
-        // on the next request, which is the state from before the plugin.
-        int changed = await context
-            .Tracks.Where(t => t.Id == trackId && t.LyricsVersion == expectedVersion)
-            .ExecuteUpdateAsync(
-                set =>
-                    set.SetProperty(t => t._lyrics, (string?)null)
-                        .SetProperty(t => t.LyricsSource, (string?)null)
-                        .SetProperty(t => t.LyricsTiming, (string?)null)
-                        .SetProperty(t => t.LyricsVersion, t => t.LyricsVersion + 1),
-                ct
-            );
-
-        return changed switch
+    ) => await EditAsync(trackId, expectedVersion, ct, async (context, track) =>
         {
-            0 => VersionConflict(track.LyricsVersion + 1, expectedVersion),
+            if (track.LyricsTiming != LyricsTimings.Generated)
+                return Refuse(
+                    PluginLyricsRefusal.NotGenerated,
+                    $"the timing is '{track.LyricsTiming ?? "null"}', and only generated lyrics can be cleared"
+                );
+
+            // Back to "never checked": the resolver fetches provider lyrics again
+            // on the next request, which is the state from before the plugin.
+            int changed = await TrackLyricsEdits.ClearAsync(context, trackId, expectedVersion, ct);
+
+            return WriteResult(changed, track.LyricsVersion, expectedVersion);
+        });
+
+    private static PluginWriteResult WriteResult(int changed, long version, long expectedVersion) =>
+        changed switch
+        {
+            0 => VersionConflict(version + 1, expectedVersion),
             _ => PluginWriteResult.Accepted(),
         };
-    }
 
     /// <summary>
     /// Why the lines are not a timeline the player can follow, or null when

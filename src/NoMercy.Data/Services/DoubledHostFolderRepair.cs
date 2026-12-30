@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.Storage;
 
 namespace NoMercy.Data.Services;
@@ -62,11 +63,11 @@ public class DoubledHostFolderRepair(
         // The Linux shape carries no marker a database can filter on — a path
         // repeated is just a longer path — so every stored folder is read and
         // judged in memory. One query, no disk access until a row looks wrong.
-        List<TrackPath> candidates = await mediaContext
-            .Tracks.AsNoTracking()
-            .Where(track => track.HostFolder != null && track.HostFolder != "")
-            .Select(track => new TrackPath(track.Id, track.HostFolder!, track.Filename))
-            .ToListAsync(cancellationToken);
+        List<TrackPath> candidates = await HostFolderQueries.TracksAsync(
+            mediaContext,
+            track => new TrackPath(track.Id, track.HostFolder!, track.Filename),
+            cancellationToken
+        );
 
         Dictionary<Guid, string> repairs = [];
         int leftAloneStoredPathResolves = 0;
@@ -202,34 +203,22 @@ public class DoubledHostFolderRepair(
         CancellationToken cancellationToken
     )
     {
-        List<HostFolderRow<Guid>> albums = await mediaContext
-            .Albums.AsNoTracking()
-            .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new HostFolderRow<Guid>(row.Id, row.HostFolder!, null))
-            .ToListAsync();
-        List<HostFolderRow<Guid>> artists = await mediaContext
-            .Artists.AsNoTracking()
-            .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new HostFolderRow<Guid>(row.Id, row.HostFolder!, null))
-            .ToListAsync();
-        List<HostFolderRow<Ulid>> videoFiles = await mediaContext
-            .VideoFiles.AsNoTracking()
-            .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new HostFolderRow<Ulid>(
-                row.Id,
-                row.HostFolder,
-                row.Filename ?? string.Empty
-            ))
-            .ToListAsync();
-        List<HostFolderRow<Ulid>> metadata = await mediaContext
-            .Metadata.AsNoTracking()
-            .Where(row => row.HostFolder != null && row.HostFolder != "")
-            .Select(row => new HostFolderRow<Ulid>(
-                row.Id,
-                row.HostFolder,
-                row.Filename ?? string.Empty
-            ))
-            .ToListAsync();
+        List<HostFolderRow<Guid>> albums = await HostFolderQueries.AlbumsAsync(
+            mediaContext,
+            row => new HostFolderRow<Guid>(row.Id, row.HostFolder!, null)
+        );
+        List<HostFolderRow<Guid>> artists = await HostFolderQueries.ArtistsAsync(
+            mediaContext,
+            row => new HostFolderRow<Guid>(row.Id, row.HostFolder!, null)
+        );
+        List<HostFolderRow<Ulid>> videoFiles = await HostFolderQueries.FilesAsync(
+            mediaContext,
+            row => new HostFolderRow<Ulid>(row.Id, row.HostFolder, row.Filename ?? string.Empty)
+        );
+        List<HostFolderRow<Ulid>> metadata = await HostFolderQueries.MetadataAsync(
+            mediaContext,
+            row => new HostFolderRow<Ulid>(row.Id, row.HostFolder, row.Filename ?? string.Empty)
+        );
 
         HostFolderRepairFinder finder = new(storageDriver, logger);
         Dictionary<Guid, string> albumRepairs = finder.Find(
@@ -263,28 +252,24 @@ public class DoubledHostFolderRepair(
         )
             return 0;
 
-        foreach (
-            Album row in await mediaContext
-                .Albums.Where(row => albumRepairs.Keys.Contains(row.Id))
-                .ToListAsync()
-        )
+        foreach (Album row in await HostFolderQueries.TrackedAlbumAsync(mediaContext, albumRepairs))
             row.HostFolder = albumRepairs[row.Id];
         foreach (
-            Artist row in await mediaContext
-                .Artists.Where(row => artistRepairs.Keys.Contains(row.Id))
-                .ToListAsync()
+            Artist row in await HostFolderQueries.TrackedArtistAsync(mediaContext, artistRepairs)
         )
             row.HostFolder = artistRepairs[row.Id];
         foreach (
-            VideoFile row in await mediaContext
-                .VideoFiles.Where(row => videoRepairs.Keys.Contains(row.Id))
-                .ToListAsync()
+            VideoFile row in await HostFolderQueries.TrackedVideoFileAsync(
+                mediaContext,
+                videoRepairs
+            )
         )
             row.HostFolder = videoRepairs[row.Id];
         foreach (
-            Metadata row in await mediaContext
-                .Metadata.Where(row => metadataRepairs.Keys.Contains(row.Id))
-                .ToListAsync()
+            Metadata row in await HostFolderQueries.TrackedMetadataAsync(
+                mediaContext,
+                metadataRepairs
+            )
         )
             row.HostFolder = metadataRepairs[row.Id];
 
@@ -309,9 +294,7 @@ public class DoubledHostFolderRepair(
     {
         List<Guid> trackIds = [.. repairs.Keys];
 
-        List<Track> tracks = await mediaContext
-            .Tracks.Where(track => trackIds.Contains(track.Id))
-            .ToListAsync();
+        List<Track> tracks = await HostFolderQueries.TrackedTracksAsync(mediaContext, trackIds);
 
         foreach (Track track in tracks)
             track.HostFolder = repairs[track.Id];

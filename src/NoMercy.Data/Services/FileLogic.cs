@@ -22,6 +22,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.Database.Streams;
 using NoMercy.Encoder.Subtitles;
 using NoMercy.NmSystem.Domain;
@@ -218,11 +219,12 @@ public partial class FileLogic(
             }
         }
 
-        Episode? episode = await mediaContext
-            .Episodes.Where(e => Show != null && e.TvId == Show.Id)
-            .Where(e => e.SeasonNumber == item.Parsed.Season)
-            .Where(e => e.EpisodeNumber == item.Parsed.Episode)
-            .FirstOrDefaultAsync();
+        Episode? episode = await VideoFileImportQueries.FindTrackedEpisodeAsync(
+            mediaContext,
+            Show?.Id,
+            item.Parsed.Season,
+            item.Parsed.Episode
+        );
 
         try
         {
@@ -279,11 +281,7 @@ public partial class FileLogic(
         await mediaContext.AdoptSlashlessRowAsync(videoFile);
         await UpsertAsync(videoFile);
 
-        VideoFile stored = await mediaContext
-            .VideoFiles.AsNoTracking()
-            .FirstAsync(file =>
-                file.Filename == videoFile.Filename && file.HostFolder == videoFile.HostFolder
-            );
+        VideoFile stored = await ScanFileQueries.StoredAsync(mediaContext, videoFile);
         await mediaContext.SaveWithStreamsAsync([stored]);
 
         if (transaction is not null)
@@ -294,42 +292,22 @@ public partial class FileLogic(
     // SQLite refuses a conflict target that names anything else. The
     // matched row keeps its Id, which UserData rows point at.
     private Task UpsertAsync(VideoFile videoFile) =>
-        mediaContext
-            .VideoFiles.Upsert(videoFile)
-            .On(vf => new { vf.Filename, vf.HostFolder })
-            .WhenMatched(
-                (vs, vi) =>
-                    new()
-                    {
-                        EpisodeId = vi.EpisodeId,
-                        MovieId = vi.MovieId,
-                        Folder = vi.Folder,
-                        HostFolder = vi.HostFolder,
-                        Filename = vi.Filename,
-                        FolderId = vi.FolderId,
-                        Share = vi.Share,
-                        Duration = vi.Duration,
-                        Languages = vi.Languages,
-                        Quality = vi.Quality,
-                        Subtitles = vi.Subtitles,
-                    }
-            )
-            .RunAsync();
+        ScanFileQueries.UpsertAsync(mediaContext, videoFile);
 
     private async Task MediaType()
     {
         switch (Library.Type)
         {
             case MediaTypes.MovieMediaType:
-                Movie = await mediaContext.Movies.Where(m => m.Id == Id).FirstOrDefaultAsync();
+                Movie = await ScanFileQueries.MovieAsync(mediaContext, Id);
                 Type = MediaTypes.MovieMediaType;
                 break;
             case MediaTypes.TvMediaType:
-                Show = await mediaContext.Tvs.Where(t => t.Id == Id).FirstOrDefaultAsync();
+                Show = await ScanFileQueries.ShowAsync(mediaContext, Id);
                 Type = MediaTypes.TvMediaType;
                 break;
             case MediaTypes.AnimeMediaType:
-                Show = await mediaContext.Tvs.Where(t => t.Id == Id).FirstOrDefaultAsync();
+                Show = await ScanFileQueries.ShowAsync(mediaContext, Id);
                 Type = MediaTypes.AnimeMediaType;
                 break;
         }

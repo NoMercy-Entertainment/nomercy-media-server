@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Visualizers;
 
 namespace NoMercy.Data.Visualizers;
 
@@ -23,134 +23,63 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
     public async Task<VisualizerPage> ListAsync(VisualizerListQuery query)
     {
         Dictionary<Ulid, VisualizerUser> links = (
-            await context
-                .VisualizerUsers.AsNoTracking()
-                .Where(link => link.UserId == query.UserId)
-                .ToListAsync()
+            await VisualizerQueries.LinksAsync(context, query.UserId)
         ).ToDictionary(link => link.VisualizerId);
 
-        IQueryable<Visualizer> rows = context.Visualizers.AsNoTracking();
-        if (!query.IncludeDisabled)
-            rows = rows.Where(v => v.Enabled);
-        if (query.Formats.Count > 0)
-            rows = rows.Where(v => query.Formats.Contains(v.Format));
-        if (!string.IsNullOrWhiteSpace(query.Tag))
-        {
-            string tag = "," + query.Tag.Trim().ToLowerInvariant() + ",";
-            rows = rows.Where(v => ("," + v.Tags + ",").ToLower().Contains(tag));
-        }
-        if (!string.IsNullOrWhiteSpace(query.Author))
-        {
-            string author = query.Author.Trim().ToLowerInvariant();
-            rows = rows.Where(v => v.Author.ToLower() == author);
-        }
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            string text = query.Search.Trim().ToLowerInvariant();
-            rows = rows.Where(v =>
-                v.Name.ToLower().Contains(text)
-                || v.Author.ToLower().Contains(text)
-                || v.Tags.ToLower().Contains(text)
-            );
-        }
-
+        IQueryable<Visualizer> rows = VisualizerCatalogQueries.Filter(
+            context,
+            query.IncludeDisabled,
+            query.Formats,
+            (query.Tag, query.Author, query.Search)
+        );
         bool recent = query.Sort == VisualizerListQuery.SortRecent;
-        if (query.FavoritesOnly || recent)
-        {
-            List<Ulid> wanted = links
-                .Values.Where(link =>
-                    recent switch
-                    {
-                        true => link.LastUsedAt is not null,
-                        false => link.IsFavorite,
-                    }
-                )
-                .Select(link => link.VisualizerId)
-                .ToList();
-            rows = rows.Where(v => wanted.Contains(v.Id));
-        }
-
-        IQueryable<Visualizer> summaries = rows.Select(v => new Visualizer
-        {
-            Id = v.Id,
-            Slug = v.Slug,
-            Name = v.Name,
-            Author = v.Author,
-            License = v.License,
-            SourceUrl = v.SourceUrl,
-            SourceSha1 = v.SourceSha1,
-            Format = v.Format,
-            Tags = v.Tags,
-            Textures = v.Textures,
-            Schema = v.Schema,
-            ContentHash = v.ContentHash,
-            PayloadBytes = v.PayloadBytes,
-            RenderableWebgl2 = v.RenderableWebgl2,
-            IsBuiltIn = v.IsBuiltIn,
-            Source = v.Source,
-            Enabled = v.Enabled,
-            CreatedAt = v.CreatedAt,
-            UpdatedAt = v.UpdatedAt,
-            PayloadJson = "",
-        });
-
-        List<Visualizer> page;
+        List<Ulid>? wanted = WantedIds(query, links.Values, recent);
+        List<Visualizer> page = await VisualizerCatalogQueries.PageAsync(
+            rows: rows,
+            wanted: wanted,
+            recent: recent,
+            sortByAuthor: query.Sort == VisualizerListQuery.SortAuthor,
+            window: (query.Page, query.Take)
+        );
         if (recent)
-        {
-            List<Visualizer> all = await summaries.ToListAsync();
-            page = all.OrderByDescending(v => links[v.Id].LastUsedAt)
+            page = page.OrderByDescending(row => links[row.Id].LastUsedAt)
                 .Skip(query.Page * query.Take)
                 .Take(query.Take + 1)
                 .ToList();
-        }
-        else
-        {
-            IOrderedQueryable<Visualizer> ordered = query.Sort switch
-            {
-                VisualizerListQuery.SortAuthor => summaries.OrderBy(v => v.Author.ToLower()),
-                _ => summaries.OrderBy(v => v.Name.ToLower()),
-            };
-            page = await ordered
-                .ThenBy(v => v.Id)
-                .Skip(query.Page * query.Take)
-                .Take(query.Take + 1)
-                .ToListAsync();
-        }
 
-        bool hasMore = page.Count > query.Take;
-        return new(page.Take(query.Take).ToList(), links, hasMore);
+        return new(page.Take(query.Take).ToList(), links, page.Count > query.Take);
+    }
+
+    private static List<Ulid>? WantedIds(
+        VisualizerListQuery query,
+        IEnumerable<VisualizerUser> links,
+        bool recent
+    )
+    {
+        if (!query.FavoritesOnly && !recent)
+            return null;
+
+        return links
+            .Where(link =>
+                recent switch
+                {
+                    true => link.LastUsedAt is not null,
+                    false => link.IsFavorite,
+                }
+            )
+            .Select(link => link.VisualizerId)
+            .ToList();
     }
 
     public async Task<Visualizer?> GetAsync(Ulid id, bool includeDisabled)
     {
-        return await context
-            .Visualizers.AsNoTracking()
-            .FirstOrDefaultAsync(v => v.Id == id && (includeDisabled || v.Enabled));
+        return await VisualizerQueries.FindAsync(context, id, includeDisabled);
     }
 
     /// <summary>The pinned hash while nothing local differs; user entries and disabled built-ins fold in.</summary>
     public async Task<VisualizerBundleVersion> GetBundleVersionAsync()
     {
-        List<Visualizer> rows = await context
-            .Visualizers.AsNoTracking()
-            .Select(v => new Visualizer
-            {
-                Id = v.Id,
-                Slug = v.Slug,
-                Name = v.Name,
-                Author = v.Author,
-                License = v.License,
-                SourceUrl = v.SourceUrl,
-                Format = v.Format,
-                Tags = v.Tags,
-                Textures = v.Textures,
-                ContentHash = v.ContentHash,
-                IsBuiltIn = v.IsBuiltIn,
-                Enabled = v.Enabled,
-                UpdatedAt = v.UpdatedAt,
-                PayloadJson = "",
-            })
-            .ToListAsync();
+        List<Visualizer> rows = await VisualizerQueries.VersionsAsync(context);
 
         List<string> local = rows.Where(v => !v.IsBuiltIn)
             .Select(v =>
@@ -192,17 +121,17 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
 
     public async Task<Visualizer> CreateAsync(Visualizer visualizer)
     {
-        while (await context.Visualizers.AnyAsync(v => v.Slug == visualizer.Slug))
+        while (await VisualizerQueries.SlugTakenAsync(context, visualizer))
             visualizer.Slug = VisualizerSlug.Create(visualizer.Format, visualizer.Name);
 
-        context.Visualizers.Add(visualizer);
+        VisualizerEdits.Add(context, visualizer);
         await context.SaveChangesAsync();
         return visualizer;
     }
 
     public async Task<Visualizer?> UpdateAsync(Ulid id, Action<Visualizer> update)
     {
-        Visualizer? visualizer = await context.Visualizers.FirstOrDefaultAsync(v => v.Id == id);
+        Visualizer? visualizer = await VisualizerQueries.TrackedAsync(context, id);
         if (visualizer is null)
             return null;
 
@@ -214,22 +143,20 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
 
     public async Task<bool> DeleteAsync(Ulid id)
     {
-        Visualizer? visualizer = await context.Visualizers.FirstOrDefaultAsync(v => v.Id == id);
+        Visualizer? visualizer = await VisualizerQueries.TrackedAsync(context, id);
         if (visualizer is null)
             return false;
 
-        List<VisualizerUser> links = await context
-            .VisualizerUsers.Where(link => link.VisualizerId == id)
-            .ToListAsync();
-        context.VisualizerUsers.RemoveRange(links);
-        context.Visualizers.Remove(visualizer);
+        List<VisualizerUser> links = await VisualizerQueries.OwnersAsync(context, id);
+        VisualizerEdits.RemoveLinks(context, links);
+        VisualizerEdits.Remove(context, visualizer);
         await context.SaveChangesAsync();
         return true;
     }
 
     public async Task<bool> SetEnabledAsync(Ulid id, bool enabled)
     {
-        Visualizer? visualizer = await context.Visualizers.FirstOrDefaultAsync(v => v.Id == id);
+        Visualizer? visualizer = await VisualizerQueries.TrackedAsync(context, id);
         if (visualizer is null)
             return false;
 
@@ -246,18 +173,14 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
         bool includeDisabled
     )
     {
-        if (!await context.Visualizers.AnyAsync(v => v.Id == id && (includeDisabled || v.Enabled)))
+        if (!await VisualizerQueries.ExistsAsync(context, id, includeDisabled))
             return VisualizerWriteResult.NotFound;
 
-        VisualizerUser? link = await context.VisualizerUsers.FirstOrDefaultAsync(l =>
-            l.VisualizerId == id && l.UserId == userId
-        );
+        VisualizerUser? link = await VisualizerQueries.LinkAsync(context, id, userId);
 
         if (favorite && link?.IsFavorite != true)
         {
-            int count = await context.VisualizerUsers.CountAsync(l =>
-                l.UserId == userId && l.IsFavorite
-            );
+            int count = await VisualizerQueries.FavoritesAsync(context, userId);
             if (count >= MaxFavorites)
                 return VisualizerWriteResult.LimitReached;
         }
@@ -267,7 +190,7 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
             if (!favorite)
                 return VisualizerWriteResult.Ok;
             link = new() { VisualizerId = id, UserId = userId };
-            context.VisualizerUsers.Add(link);
+            VisualizerEdits.AddLink(context, link);
         }
 
         link.IsFavorite = favorite;
@@ -277,15 +200,11 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
 
     public async Task<VisualizerChoiceState> GetChoiceAsync(Guid userId)
     {
-        VisualizerUser? chosen = await context
-            .VisualizerUsers.AsNoTracking()
-            .FirstOrDefaultAsync(l => l.UserId == userId && l.ChosenAt != null);
+        VisualizerUser? chosen = await VisualizerQueries.ChosenAsync(context, userId);
         if (chosen is null)
             return new(null, null);
 
-        bool enabled = await context.Visualizers.AnyAsync(v =>
-            v.Id == chosen.VisualizerId && v.Enabled
-        );
+        bool enabled = await VisualizerQueries.EnabledAsync(context, chosen.VisualizerId);
         return new(
             enabled switch
             {
@@ -298,10 +217,7 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
 
     public async Task<VisualizerWriteResult> SetChoiceAsync(Guid userId, Ulid? id)
     {
-        if (
-            id is { } wanted
-            && !await context.Visualizers.AnyAsync(v => v.Id == wanted && v.Enabled)
-        )
+        if (id is { } wanted && !await VisualizerQueries.EnabledAsync(context, wanted))
             return VisualizerWriteResult.NotFound;
 
         await ApplyChoiceAsync(userId, id, DateTime.UtcNow);
@@ -326,9 +242,7 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
                 _ => new[] { choice },
             },
         ]);
-        List<VisualizerUser> links = await context
-            .VisualizerUsers.Where(l => l.UserId == userId)
-            .ToListAsync();
+        List<VisualizerUser> links = await VisualizerQueries.TrackedLinksAsync(context, userId);
         DateTime now = DateTime.UtcNow;
 
         VisualizerUser Link(Ulid id)
@@ -338,7 +252,7 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
                 return link;
             link = new() { VisualizerId = id, UserId = userId };
             links.Add(link);
-            context.VisualizerUsers.Add(link);
+            VisualizerEdits.AddLink(context, link);
             return link;
         }
 
@@ -429,30 +343,13 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
     private async Task<Dictionary<string, Visualizer>> ResolveAsync(IEnumerable<string> values)
     {
         List<string> slugs = values.Select(ToSlug).Distinct().ToList();
-        List<Visualizer> rows = await context
-            .Visualizers.AsNoTracking()
-            .Where(v => slugs.Contains(v.Slug))
-            .Select(v => new Visualizer
-            {
-                Id = v.Id,
-                Slug = v.Slug,
-                Name = "",
-                Author = "",
-                License = "",
-                Format = "",
-                ContentHash = "",
-                Enabled = v.Enabled,
-                PayloadJson = "",
-            })
-            .ToListAsync();
+        List<Visualizer> rows = await VisualizerQueries.BySlugsAsync(context, slugs);
         return rows.ToDictionary(v => v.Slug);
     }
 
     private async Task ApplyChoiceAsync(Guid userId, Ulid? id, DateTime now)
     {
-        List<VisualizerUser> links = await context
-            .VisualizerUsers.Where(l => l.UserId == userId)
-            .ToListAsync();
+        List<VisualizerUser> links = await VisualizerQueries.TrackedLinksAsync(context, userId);
         foreach (VisualizerUser link in links)
             link.ChosenAt = null;
 
@@ -463,7 +360,7 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
         if (target is null)
         {
             target = new() { VisualizerId = chosen, UserId = userId };
-            context.VisualizerUsers.Add(target);
+            VisualizerEdits.AddLink(context, target);
         }
         target.ChosenAt = now;
         target.LastUsedAt = now;
@@ -473,9 +370,7 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
     private async Task NormalizeAsync(Guid userId)
     {
         await context.SaveChangesAsync();
-        List<VisualizerUser> links = await context
-            .VisualizerUsers.Where(l => l.UserId == userId)
-            .ToListAsync();
+        List<VisualizerUser> links = await VisualizerQueries.TrackedLinksAsync(context, userId);
 
         foreach (
             VisualizerUser old in links
@@ -485,7 +380,8 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
         )
             old.LastUsedAt = null;
 
-        context.VisualizerUsers.RemoveRange(
+        VisualizerEdits.RemoveLinks(
+            context,
             links.Where(l => !l.IsFavorite && l.LastUsedAt is null && l.ChosenAt is null)
         );
         await context.SaveChangesAsync();

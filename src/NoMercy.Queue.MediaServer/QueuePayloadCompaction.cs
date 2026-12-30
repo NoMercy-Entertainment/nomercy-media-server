@@ -15,6 +15,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoMercy.Database;
 using NoMercy.Database.Models.Queue;
+using NoMercy.Database.Queries.Jobs;
 using NoMercyQueue.Core;
 
 namespace NoMercy.Queue.MediaServer;
@@ -58,11 +59,11 @@ public class QueuePayloadCompaction(
                 cancellationToken
             );
 
-            List<QueueJob> batch = await context
-                .QueueJobs.Where(job => job.PayloadHash == string.Empty)
-                .OrderBy(job => job.Id)
-                .Take(BatchSize)
-                .ToListAsync(cancellationToken);
+            List<QueueJob> batch = await QueueJobQueries.UnhashedAsync(
+                context,
+                BatchSize,
+                cancellationToken
+            );
 
             if (batch.Count == 0)
                 break;

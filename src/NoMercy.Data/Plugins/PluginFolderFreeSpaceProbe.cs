@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.PluginSdk.Storage;
 
 namespace NoMercy.Data.Plugins;
@@ -37,10 +38,7 @@ public class PluginFolderFreeSpaceProbe(IDbContextFactory<MediaContext> contextF
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        Folder? folder = await context
-            .Folders.AsNoTracking()
-            .Include(item => item.Driver)
-            .FirstOrDefaultAsync(item => item.Id == parsed, ct);
+        Folder? folder = await StorageDriverQueries.FolderAsync(context, parsed, ct);
 
         if (folder?.Driver is null)
             return NotMeasurable;

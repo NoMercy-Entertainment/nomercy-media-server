@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.PluginSdk.Abstractions;
@@ -51,10 +52,7 @@ public class PluginEncoder(
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        Library? target = await context
-            .Libraries.AsNoTracking()
-            .Include(item => item.FolderLibraries)
-            .FirstOrDefaultAsync(item => item.Id == library, ct);
+        Library? target = await LibraryFileQueries.WithLinksAsync(context, library, ct);
 
         if (target is null)
             return PluginEncodeResult.Refused("the server knows no library with that id");

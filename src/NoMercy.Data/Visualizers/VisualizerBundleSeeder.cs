@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Visualizers;
 
 namespace NoMercy.Data.Visualizers;
 
@@ -36,12 +37,14 @@ public class VisualizerBundleSeeder(MediaContext context)
         CancellationToken ct = default
     )
     {
-        List<Visualizer> existing = await context
-            .Visualizers.Where(v => v.IsBuiltIn || v.Source == RetiredSource)
-            .ToListAsync(ct);
+        List<Visualizer> existing = await VisualizerBundleQueries.BundledAsync(
+            context,
+            RetiredSource,
+            ct
+        );
         Dictionary<Ulid, Visualizer> byId = existing.ToDictionary(v => v.Id);
         HashSet<string> takenSlugs = (
-            await context.Visualizers.Select(v => v.Slug).ToListAsync(ct)
+            await VisualizerBundleQueries.SlugsAsync(context, ct)
         ).ToHashSet(StringComparer.Ordinal);
 
         HashSet<Ulid> shipped = [];
@@ -73,7 +76,7 @@ public class VisualizerBundleSeeder(MediaContext context)
                     PayloadJson = "",
                 };
                 Apply(created, entry);
-                context.Visualizers.Add(created);
+                VisualizerEdits.Add(context, created);
             }
         }
 
@@ -122,11 +125,7 @@ public class VisualizerBundleSeeder(MediaContext context)
 
         List<Ulid> staleIds = stale.Select(v => v.Id).ToList();
         HashSet<Ulid> linked = (
-            await context
-                .VisualizerUsers.Where(link => staleIds.Contains(link.VisualizerId))
-                .Select(link => link.VisualizerId)
-                .Distinct()
-                .ToListAsync(ct)
+            await VisualizerBundleQueries.LinkedAsync(context, staleIds, ct)
         ).ToHashSet();
 
         foreach (Visualizer visualizer in stale)
@@ -138,7 +137,7 @@ public class VisualizerBundleSeeder(MediaContext context)
             }
             else
             {
-                context.Visualizers.Remove(visualizer);
+                VisualizerEdits.Remove(context, visualizer);
             }
         }
 

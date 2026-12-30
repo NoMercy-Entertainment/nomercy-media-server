@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
@@ -72,7 +73,7 @@ public class PluginLibraryWriter(
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context.Libraries.AsNoTracking().AnyAsync(library => library.Id == id, ct);
+        return await LibraryFileQueries.ExistsAsync(context, id, ct);
     }
 
     public async Task<bool> CanWriteAsync(string path, CancellationToken ct = default)
@@ -219,16 +220,17 @@ public class PluginLibraryWriter(
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        var folders = await context
-            .FolderLibrary.AsNoTracking()
-            .Select(folderLibrary => new
+        var folders = await LibraryExportQueries.FoldersAsync(
+            context,
+            folderLibrary => new
             {
                 LibraryId = folderLibrary.LibraryId,
                 FolderId = folderLibrary.Folder.Id,
                 DriverId = folderLibrary.Folder.DriverId,
                 FolderPath = folderLibrary.Folder.Path,
-            })
-            .ToListAsync(ct);
+            },
+            ct
+        );
 
         foreach (var folder in folders)
         {

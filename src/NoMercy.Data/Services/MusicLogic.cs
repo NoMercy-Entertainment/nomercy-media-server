@@ -17,6 +17,7 @@ using NoMercy.Data.Jobs;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -502,9 +503,10 @@ public partial class MusicLogic : IAsyncDisposable
             musicBrainzRelease.MusicBrainzReleaseGroup.Title
         );
 
-        bool hasReleaseGroup = mediaContext
-            .ReleaseGroups.AsNoTracking()
-            .Any(r => r.Id == musicBrainzRelease.MusicBrainzReleaseGroup.Id);
+        bool hasReleaseGroup = MusicScanQueries.HasGroup(
+            mediaContext,
+            musicBrainzRelease.MusicBrainzReleaseGroup.Id
+        );
 
         if (hasReleaseGroup)
             return null;
@@ -526,21 +528,7 @@ public partial class MusicLogic : IAsyncDisposable
 
         try
         {
-            await mediaContext
-                .ReleaseGroups.Upsert(insert)
-                .On(e => new { e.Id })
-                .WhenMatched(
-                    (s, i) =>
-                        new()
-                        {
-                            Id = i.Id,
-                            Title = i.Title,
-                            Description = i.Description,
-                            Year = i.Year,
-                            LibraryId = i.LibraryId,
-                        }
-                )
-                .RunAsync();
+            await MusicScanEdits.StoreGroupAsync(mediaContext, insert);
 
             foreach (
                 MusicBrainzGenreDetails genre in musicBrainzRelease.MusicBrainzReleaseGroup.Genres
@@ -580,9 +568,7 @@ public partial class MusicLogic : IAsyncDisposable
         if (media is null)
             return null;
 
-        bool hasAlbum = mediaContext
-            .Albums.AsNoTracking()
-            .Any(a => a.Id == musicBrainzRelease.Id && a.Cover != null);
+        bool hasAlbum = MusicScanQueries.HasCover(mediaContext, musicBrainzRelease.Id);
 
         if (hasAlbum)
             return musicBrainzRelease;
@@ -628,28 +614,7 @@ public partial class MusicLogic : IAsyncDisposable
 
         try
         {
-            await mediaContext
-                .Albums.Upsert(insert)
-                .On(e => new { e.Id })
-                .WhenMatched(
-                    (s, i) =>
-                        new()
-                        {
-                            Id = i.Id,
-                            Name = i.Name,
-                            TitleSort = i.TitleSort,
-                            Disambiguation = i.Disambiguation,
-                            Description = i.Description,
-                            Year = i.Year,
-                            Country = i.Country,
-                            Tracks = i.Tracks,
-                            LibraryId = i.LibraryId,
-                            Folder = i.Folder,
-                            FolderId = i.FolderId,
-                            HostFolder = i.HostFolder,
-                        }
-                )
-                .RunAsync();
+            await MusicScanEdits.StoreAlbumAsync(mediaContext, insert);
 
             foreach (MusicBrainzGenreDetails genre in musicBrainzRelease.Genres)
                 await LinkGenreToRelease(mediaContext, musicBrainzRelease, genre);
@@ -687,7 +652,7 @@ public partial class MusicLogic : IAsyncDisposable
     {
         _logger.LogTrace("Processing Artist: {Name}", musicBrainzArtist.Name);
 
-        bool hasArtist = mediaContext.Artists.AsNoTracking().Any(a => a.Id == musicBrainzArtist.Id);
+        bool hasArtist = MusicScanQueries.HasArtist(mediaContext, musicBrainzArtist.Id);
 
         if (hasArtist)
             return;
@@ -727,26 +692,7 @@ public partial class MusicLogic : IAsyncDisposable
 
         try
         {
-            await mediaContext
-                .Artists.Upsert(insert)
-                .On(e => new { e.Id })
-                .WhenMatched(
-                    (s, i) =>
-                        new()
-                        {
-                            Id = i.Id,
-                            Name = i.Name,
-                            TitleSort = i.TitleSort,
-                            Disambiguation = i.Disambiguation,
-                            Description = i.Description,
-
-                            Folder = i.Folder,
-                            HostFolder = i.HostFolder,
-                            LibraryId = i.LibraryId,
-                            FolderId = i.FolderId,
-                        }
-                )
-                .RunAsync();
+            await MusicScanEdits.StoreArtistAsync(mediaContext, insert);
         }
         catch (Exception e)
         {
@@ -790,9 +736,7 @@ public partial class MusicLogic : IAsyncDisposable
     {
         _logger.LogTrace("Processing Track: {Title}", musicBrainzTrack.Title);
 
-        bool hasTrack = mediaContext
-            .Tracks.AsNoTracking()
-            .Any(t => t.Id == musicBrainzTrack.Id && t.Filename != null && t.Duration != null);
+        bool hasTrack = MusicScanQueries.HasRecording(mediaContext, musicBrainzTrack.Id);
 
         if (hasTrack)
             return null;
@@ -876,7 +820,7 @@ public partial class MusicLogic : IAsyncDisposable
         // A track with no file on disk has no folder and no filename, so its
         // composed URL (/{FolderId}{Folder}{Filename}) can never resolve. Only
         // refresh the metadata of a row that already exists; never create one.
-        if (file is null && !mediaContext.Tracks.AsNoTracking().Any(t => t.Id == insert.Id))
+        if (file is null && !MusicScanQueries.HasTrack(mediaContext, insert.Id))
         {
             _logger.LogTrace("No file matched for track {Title}", musicBrainzTrack.Title);
             return null;
@@ -884,28 +828,11 @@ public partial class MusicLogic : IAsyncDisposable
 
         try
         {
-            await mediaContext
-                .Tracks.Upsert(insert)
-                .On(e => new { e.Id })
-                .WhenMatched(
-                    (ts, ti) =>
-                        new()
-                        {
-                            Id = ti.Id,
-                            Name = ti.Name,
-                            DiscNumber = ti.DiscNumber,
-                            TrackNumber = ti.TrackNumber,
-                            Date = ti.Date,
-
-                            Folder = string.IsNullOrEmpty(file) ? ts.Folder : ti.Folder,
-                            FolderId = string.IsNullOrEmpty(file) ? ts.FolderId : ti.FolderId,
-                            HostFolder = string.IsNullOrEmpty(file) ? ts.HostFolder : ti.HostFolder,
-                            Duration = string.IsNullOrEmpty(file) ? ts.Duration : ti.Duration,
-                            Filename = string.IsNullOrEmpty(file) ? ts.Filename : ti.Filename,
-                            Quality = string.IsNullOrEmpty(file) ? ts.Quality : ti.Quality,
-                        }
-                )
-                .RunAsync();
+            await MusicScanEdits.StoreTrackAsync(
+                mediaContext,
+                insert,
+                keepPlacement: string.IsNullOrEmpty(file)
+            );
         }
         catch (Exception e)
         {
@@ -994,11 +921,7 @@ public partial class MusicLogic : IAsyncDisposable
             ReleaseGroupId = musicBrainzRelease.MusicBrainzReleaseGroup.Id,
         };
 
-        await mediaContext
-            .AlbumReleaseGroup.Upsert(insert)
-            .On(e => new { e.AlbumId, e.ReleaseGroupId })
-            .WhenMatched((s, i) => new() { AlbumId = i.AlbumId, ReleaseGroupId = i.ReleaseGroupId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreAlbumReleaseGroupAsync(mediaContext, insert);
     }
 
     private async Task LinkArtistToReleaseGroup(
@@ -1017,13 +940,7 @@ public partial class MusicLogic : IAsyncDisposable
             ReleaseGroupId = musicBrainzRelease.MusicBrainzReleaseGroup.Id,
         };
 
-        await mediaContext
-            .ArtistReleaseGroup.Upsert(insert)
-            .On(e => new { e.ArtistId, e.ReleaseGroupId })
-            .WhenMatched(
-                (s, i) => new() { ArtistId = i.ArtistId, ReleaseGroupId = i.ReleaseGroupId }
-            )
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreArtistReleaseGroupAsync(mediaContext, insert);
     }
 
     private async Task LinkReleaseToLibrary(
@@ -1034,11 +951,7 @@ public partial class MusicLogic : IAsyncDisposable
         _logger.LogTrace("Linking Release to Library: {Title}", musicBrainzRelease.Title);
         AlbumLibrary insert = new() { AlbumId = musicBrainzRelease.Id, LibraryId = Library.Id };
 
-        await mediaContext
-            .AlbumLibrary.Upsert(insert)
-            .On(e => new { e.AlbumId, e.LibraryId })
-            .WhenMatched((s, i) => new() { AlbumId = i.AlbumId, LibraryId = i.LibraryId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreAlbumLibraryAsync(mediaContext, insert);
     }
 
     private async Task LinkArtistToLibrary(
@@ -1056,11 +969,7 @@ public partial class MusicLogic : IAsyncDisposable
             LibraryId = Library.Id,
         };
 
-        await mediaContext
-            .ArtistLibrary.Upsert(insert)
-            .On(e => new { e.ArtistId, e.LibraryId })
-            .WhenMatched((s, i) => new() { ArtistId = i.ArtistId, LibraryId = i.LibraryId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreArtistLibraryAsync(mediaContext, insert);
     }
 
     private async Task LinkTrackToRelease(
@@ -1075,11 +984,7 @@ public partial class MusicLogic : IAsyncDisposable
 
         AlbumTrack insert = new() { AlbumId = release.Id, TrackId = track.Id };
 
-        await mediaContext
-            .AlbumTrack.Upsert(insert)
-            .On(e => new { e.AlbumId, e.TrackId })
-            .WhenMatched((s, i) => new() { AlbumId = i.AlbumId, TrackId = i.TrackId })
-            .RunAsync();
+        await RecordingImportEdits.LinkToRelease(mediaContext, insert);
     }
 
     private async Task LinkArtistToAlbum(
@@ -1095,11 +1000,7 @@ public partial class MusicLogic : IAsyncDisposable
             ArtistId = musicBrainzArtistMusicBrainzArtist.Id,
         };
 
-        await mediaContext
-            .AlbumArtist.Upsert(insert)
-            .On(e => new { e.AlbumId, e.ArtistId })
-            .WhenMatched((s, i) => new() { AlbumId = i.AlbumId, ArtistId = i.ArtistId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreAlbumArtistAsync(mediaContext, insert);
     }
 
     private async Task LinkArtistToTrack(
@@ -1115,11 +1016,7 @@ public partial class MusicLogic : IAsyncDisposable
             TrackId = musicBrainzTrack.Id,
         };
 
-        await mediaContext
-            .ArtistTrack.Upsert(insert)
-            .On(e => new { e.ArtistId, e.TrackId })
-            .WhenMatched((s, i) => new() { ArtistId = i.ArtistId, TrackId = i.TrackId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreArtistTrackAsync(mediaContext, insert);
     }
 
     private async Task LinkGenreToReleaseGroup(
@@ -1135,11 +1032,7 @@ public partial class MusicLogic : IAsyncDisposable
             ReleaseGroupId = musicBrainzReleaseGroup.Id,
         };
 
-        await mediaContext
-            .MusicGenreReleaseGroup.Upsert(insert)
-            .On(e => new { e.GenreId, e.ReleaseGroupId })
-            .WhenMatched((s, i) => new() { GenreId = i.GenreId, ReleaseGroupId = i.ReleaseGroupId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreReleaseGroupGenreAsync(mediaContext, insert);
     }
 
     private async Task LinkGenreToArtist(
@@ -1150,9 +1043,7 @@ public partial class MusicLogic : IAsyncDisposable
     {
         _logger.LogTrace("Linking Genre to Artist: {Name}", musicBrainzArtist.Name);
 
-        bool genreExists = mediaContext
-            .MusicGenres.AsNoTracking()
-            .Any(g => g.Id == musicBrainzGenre.Id);
+        bool genreExists = MusicScanQueries.HasGenre(mediaContext, musicBrainzGenre.Id);
 
         if (!genreExists)
         {
@@ -1163,11 +1054,7 @@ public partial class MusicLogic : IAsyncDisposable
                 Name = musicBrainzGenre.Name,
             };
 
-            await mediaContext
-                .MusicGenres.Upsert(genreInsert)
-                .On(e => new { e.Id })
-                .WhenMatched((s, i) => new() { Id = i.Id, Name = i.Name })
-                .RunAsync();
+            await MusicScanEdits.StoreGenreAsync(mediaContext, genreInsert);
         }
 
         ArtistMusicGenre insert = new()
@@ -1176,11 +1063,7 @@ public partial class MusicLogic : IAsyncDisposable
             ArtistId = musicBrainzArtist.Id,
         };
 
-        await mediaContext
-            .ArtistMusicGenre.Upsert(insert)
-            .On(e => new { e.MusicGenreId, e.ArtistId })
-            .WhenMatched((s, i) => new() { MusicGenreId = i.MusicGenreId, ArtistId = i.ArtistId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreArtistGenresAsync(mediaContext, [insert]);
     }
 
     private async Task LinkGenreToRelease(
@@ -1192,11 +1075,7 @@ public partial class MusicLogic : IAsyncDisposable
         _logger.LogTrace("Linking Genre to Album: {Title}", artist.Title);
         AlbumMusicGenre insert = new() { MusicGenreId = musicBrainzGenre.Id, AlbumId = artist.Id };
 
-        await mediaContext
-            .AlbumMusicGenre.Upsert(insert)
-            .On(e => new { e.MusicGenreId, e.AlbumId })
-            .WhenMatched((s, i) => new() { MusicGenreId = i.MusicGenreId, AlbumId = i.AlbumId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreAlbumGenresAsync(mediaContext, [insert]);
     }
 
     private async Task LinkGenreToTrack(
@@ -1212,11 +1091,7 @@ public partial class MusicLogic : IAsyncDisposable
             TrackId = musicBrainzTrack.Id,
         };
 
-        await mediaContext
-            .MusicGenreTrack.Upsert(insert)
-            .On(e => new { e.GenreId, e.TrackId })
-            .WhenMatched((s, i) => new() { GenreId = i.GenreId, TrackId = i.TrackId })
-            .RunAsync();
+        await MusicCatalogImportEdits.StoreTrackGenresAsync(mediaContext, [insert]);
     }
 
     private string? FindTrackWithoutAlbumNumberByNumberPadded(

@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Settings;
 using NoMercyQueue.Core.Interfaces;
 using DbConfiguration = NoMercy.Database.Models.Common.Configuration;
 
@@ -22,7 +23,7 @@ public class MediaConfigurationStore(IDbContextFactory<AppDbContext> contextFact
     public string? GetValue(string key)
     {
         using AppDbContext context = contextFactory.CreateDbContext();
-        DbConfiguration? config = context.Configuration.FirstOrDefault(c => c.Key == key);
+        DbConfiguration? config = ConfigurationLookup.Find(context, key);
         return config?.Value;
     }
 
@@ -41,6 +42,6 @@ public class MediaConfigurationStore(IDbContextFactory<AppDbContext> contextFact
     public bool HasKey(string key)
     {
         using AppDbContext context = contextFactory.CreateDbContext();
-        return context.Configuration.Any(c => c.Key == key);
+        return ConfigurationLookup.Contains(context, key);
     }
 }

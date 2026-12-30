@@ -13,6 +13,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Storage;
 
@@ -39,10 +40,7 @@ public class PluginStorage(
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        List<Folder> folders = await context
-            .Folders.AsNoTracking()
-            .Include(folder => folder.Driver)
-            .ToListAsync(ct);
+        List<Folder> folders = await StorageDriverQueries.FoldersAsync(context, ct);
 
         return
         [
@@ -70,10 +68,7 @@ public class PluginStorage(
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        Folder? folder = await context
-            .Folders.AsNoTracking()
-            .Include(item => item.Driver)
-            .FirstOrDefaultAsync(item => item.Id == folderId, ct);
+        Folder? folder = await StorageDriverQueries.FolderAsync(context, folderId, ct);
 
         if (folder?.Driver is null)
             return null;

@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
 using NoMercy.Realtime;
@@ -84,11 +85,7 @@ internal sealed class RealtimePlaybackDevices(
     private async Task<Device?> StoredRowOf(Guid ownerId, string deviceId)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        return await context
-            .Devices.AsNoTracking()
-            .Where(device => device.DeviceId == deviceId)
-            .Where(device => device.OwnerUserId == null || device.OwnerUserId == ownerId)
-            .FirstOrDefaultAsync();
+        return await DeviceRegistryQueries.AvailableAsync(context, deviceId, ownerId);
     }
 
     private Client ClientOf(Device row, Guid ownerId, string connectionId) =>

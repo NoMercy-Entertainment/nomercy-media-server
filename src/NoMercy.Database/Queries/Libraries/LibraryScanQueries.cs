@@ -70,7 +70,7 @@ public static class LibraryScanQueries
     public static List<Library> ListTrackedLibrariesWithFolders(MediaContext context) =>
         [.. WithFolders(context.Libraries)];
 
-    private static IQueryable<Library> WithFolders(IQueryable<Library> libraries) =>
+    internal static IQueryable<Library> WithFolders(IQueryable<Library> libraries) =>
         libraries.Include(library => library.FolderLibraries).ThenInclude(link => link.Folder);
 
     public static Task<List<Folder>> ListFoldersAsync(

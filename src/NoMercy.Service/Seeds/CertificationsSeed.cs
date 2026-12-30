@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Seeds;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Certifications;
@@ -23,7 +24,7 @@ public static class CertificationsSeed
 {
     public static async Task Init(this MediaContext dbContext)
     {
-        bool hasCertifications = await dbContext.Certifications.AnyAsync();
+        bool hasCertifications = await CatalogSeedQueries.HasCertificationRowsAsync(dbContext);
         if (hasCertifications)
             return;
 
@@ -70,19 +71,7 @@ public static class CertificationsSeed
 
         try
         {
-            await dbContext
-                .Certifications.UpsertRange(certifications)
-                .On(v => new { v.Iso31661, v.Rating })
-                .WhenMatched(v =>
-                    new()
-                    {
-                        Iso31661 = v.Iso31661,
-                        Rating = v.Rating,
-                        Meaning = v.Meaning,
-                        Order = v.Order,
-                    }
-                )
-                .RunAsync();
+            await CatalogSeedQueries.StoreCertificationRowsAsync(dbContext, certifications);
         }
         catch (Exception e)
         {
