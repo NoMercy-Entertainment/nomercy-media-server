@@ -64,7 +64,7 @@ public sealed class AdminHubNonModeratorRefusalTests : IClassFixture<NoMercyApiF
             hubPath,
             userId
         );
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource timeout = new(TestDeadlines.SafetyNet);
         return await connection.InvokeCoreAsync<JsonElement>(method, args, timeout.Token);
     }
 

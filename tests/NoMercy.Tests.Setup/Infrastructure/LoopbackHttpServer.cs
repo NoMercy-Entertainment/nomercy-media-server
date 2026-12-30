@@ -141,7 +141,7 @@ public sealed class LoopbackHttpServer : IDisposable
         _listener.Close();
         try
         {
-            _acceptLoop.Wait(TimeSpan.FromSeconds(2));
+            _acceptLoop.Wait(TestDeadlines.SafetyNet);
         }
         catch (Exception)
         {

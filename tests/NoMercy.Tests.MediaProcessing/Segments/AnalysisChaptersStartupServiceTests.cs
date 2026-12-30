@@ -106,7 +106,7 @@ public sealed class AnalysisChaptersStartupServiceTests : IDisposable
         );
 
         await _started.CancelAsync();
-        await published.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await published.Task.WaitAsync(TestDeadlines.SafetyNet);
         await service.StopAsync(CancellationToken.None);
     }
 

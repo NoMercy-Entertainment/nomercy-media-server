@@ -129,7 +129,7 @@ public class PluginRevocationStartupRefreshTests : IDisposable
             TimeSpan.FromMilliseconds(50)
         );
 
-        await refresh.RefreshBeforeLoadAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await refresh.RefreshBeforeLoadAsync().WaitAsync(TestDeadlines.SafetyNet);
         await Loader().LoadPluginFromManifestAsync(Path.Combine(_echoDir, "plugin.json"));
 
         _store.Current.Entries.Should().BeEmpty("the stored list is kept");

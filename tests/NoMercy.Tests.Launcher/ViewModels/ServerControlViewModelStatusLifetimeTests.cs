@@ -41,8 +41,8 @@ public sealed class ServerControlViewModelStatusLifetimeTests
             OpenUrl = _ => { },
             SuccessStatusLifetime = lifetime,
         };
-        await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
-        await model.LaunchAppAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await model.RefreshStatusAsync().WaitAsync(TestDeadlines.SafetyNet);
+        await model.LaunchAppAsync().WaitAsync(TestDeadlines.SafetyNet);
         return model;
     }
 

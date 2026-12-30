@@ -316,7 +316,7 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
                 return;
             if (!stillToOpen.IsSet)
                 stillToOpen.Signal();
-            metTheOther.Add(stillToOpen.Wait(TimeSpan.FromSeconds(5)));
+            metTheOther.Add(stillToOpen.Wait(TestDeadlines.SafetyNet));
         };
 
         await ScanNewItemsAsync();

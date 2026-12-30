@@ -155,7 +155,7 @@ public class PushHealthTests
         using CancellationTokenSource cts = new();
         Task drain = queue.DrainAsync(cts.Token);
 
-        Assert.Equal(4, await _log.Dropped.Task.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(4, await _log.Dropped.Task.WaitAsync(TestDeadlines.SafetyNet));
         await cts.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => drain);
     }

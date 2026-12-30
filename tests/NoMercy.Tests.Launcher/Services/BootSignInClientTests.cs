@@ -29,7 +29,7 @@ public sealed class BootSignInClientTests
         using ServerConnection connection = new(server.PipeName);
         BootSignInClient client = new(connection);
 
-        SignInPrompt? prompt = await client.StartAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        SignInPrompt? prompt = await client.StartAsync().WaitAsync(TestDeadlines.SafetyNet);
 
         prompt.Should().NotBeNull();
         prompt!.UserCode.Should().Be("ABCD-1234");
@@ -49,7 +49,7 @@ public sealed class BootSignInClientTests
         using ServerConnection connection = new(server.PipeName);
         BootSignInClient client = new(connection);
 
-        SignInPrompt? prompt = await client.GetCurrentAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        SignInPrompt? prompt = await client.GetCurrentAsync().WaitAsync(TestDeadlines.SafetyNet);
 
         prompt!.State.Should().Be("open");
         prompt.NeedsSignIn.Should().BeFalse();
@@ -70,7 +70,7 @@ public sealed class BootSignInClientTests
         using ServerConnection connection = new(server.PipeName);
         BootSignInClient client = new(connection);
 
-        BootStatus? status = await client.GetStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        BootStatus? status = await client.GetStatusAsync().WaitAsync(TestDeadlines.SafetyNet);
 
         status!.Steps.Select(s => s.State).Should().Equal("done", "failed", "waiting");
         status.Steps[1].Label.Should().Be("Updating the database");
@@ -86,6 +86,8 @@ public sealed class BootSignInClientTests
     [InlineData("signed_in", false)]
     public void NeedsSignIn_IsTrueOnlyWhenNoCodeIsLive(string state, bool expected)
     {
-        new SignInPrompt { State = state }.NeedsSignIn.Should().Be(expected);
+        new SignInPrompt { State = state }
+            .NeedsSignIn.Should()
+            .Be(expected);
     }
 }

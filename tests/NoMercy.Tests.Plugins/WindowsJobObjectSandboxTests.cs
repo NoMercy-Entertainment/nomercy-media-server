@@ -74,7 +74,7 @@ public class WindowsJobObjectSandboxTests
         }
 
         process
-            .WaitForExit(milliseconds: 10_000)
+            .WaitForExit(TestDeadlines.SafetyNet)
             .Should()
             .BeTrue("closing the job kills its processes");
         process.Dispose();
@@ -118,7 +118,7 @@ public class WindowsJobObjectSandboxTests
             sandbox.Confine(process, Quota(memoryBytes: 0)).Should().BeTrue();
 
         process
-            .WaitForExit(milliseconds: 10_000)
+            .WaitForExit(TestDeadlines.SafetyNet)
             .Should()
             .BeTrue("closing the job kills its processes");
         process.Dispose();

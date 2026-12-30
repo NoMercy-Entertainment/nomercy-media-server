@@ -483,7 +483,7 @@ public sealed class SetupEndpointsTests : IDisposable
 
         await Task.Delay(100);
         cts.Cancel();
-        await handling.WaitAsync(TimeSpan.FromSeconds(5));
+        await handling.WaitAsync(TestDeadlines.SafetyNet);
 
         string body = ReadBody(context);
         string expected = JsonConvert.ToString(SetupPhaseWords.Label(SetupPhase.Unauthenticated));
@@ -517,7 +517,7 @@ public sealed class SetupEndpointsTests : IDisposable
 
         await Task.Delay(100);
         cts.Cancel();
-        await handling.WaitAsync(TimeSpan.FromSeconds(5));
+        await handling.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.Equal("text/event-stream", context.Response.ContentType);
         string body = ReadBody(context);

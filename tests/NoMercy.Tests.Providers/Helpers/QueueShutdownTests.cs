@@ -15,8 +15,6 @@ namespace NoMercy.Tests.Providers.Helpers;
 
 public class QueueShutdownTests
 {
-    private static readonly TimeSpan Bound = TimeSpan.FromSeconds(5);
-
     [Fact]
     public async Task Shutdown_WorkWaitingForASlot_FailsWithoutRunning()
     {
@@ -32,7 +30,7 @@ public class QueueShutdownTests
             },
             "running"
         );
-        await started.Task.WaitAsync(Bound);
+        await started.Task.WaitAsync(TestDeadlines.SafetyNet);
         bool waitingRan = false;
         Task<int> waiting = queue.Enqueue(
             () =>
@@ -45,10 +43,12 @@ public class QueueShutdownTests
 
         queue.Shutdown();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting.WaitAsync(Bound));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            waiting.WaitAsync(TestDeadlines.SafetyNet)
+        );
         waitingRan.Should().BeFalse();
         release.SetResult();
-        (await running.WaitAsync(Bound)).Should().Be(1);
+        (await running.WaitAsync(TestDeadlines.SafetyNet)).Should().Be(1);
     }
 
     [Fact]
@@ -68,7 +68,9 @@ public class QueueShutdownTests
 
         queue.Shutdown();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second.WaitAsync(Bound));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            second.WaitAsync(TestDeadlines.SafetyNet)
+        );
         secondRan.Should().BeFalse();
     }
 

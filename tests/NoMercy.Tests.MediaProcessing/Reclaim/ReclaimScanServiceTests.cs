@@ -195,7 +195,7 @@ public class ReclaimScanServiceTests
 
     private static async Task WaitUntilNotScanningAsync(IReclaimScanService service)
     {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        DateTime deadline = DateTime.UtcNow + TestDeadlines.SafetyNet;
         while (service.State == ReclaimScanState.Scanning && DateTime.UtcNow < deadline)
             await Task.Delay(10);
     }
@@ -397,7 +397,7 @@ public class ReclaimScanServiceTests
             (_, _, _) =>
             {
                 Interlocked.Increment(ref listCallCount);
-                gate.Wait(TimeSpan.FromSeconds(5));
+                gate.Wait(TestDeadlines.SafetyNet);
                 return [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)];
             }
         );

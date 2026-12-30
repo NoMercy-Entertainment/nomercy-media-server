@@ -120,7 +120,7 @@ public class WriteLockTests : IDisposable
             });
         }
 
-        bool completed = countdown.Wait(TimeSpan.FromSeconds(10));
+        bool completed = countdown.Wait(TestDeadlines.SafetyNet);
 
         // Assert
         Assert.True(completed, "Not all enqueue operations completed within timeout");
@@ -213,7 +213,7 @@ public class WriteLockTests : IDisposable
             });
         }
 
-        bool completed = countdown.Wait(TimeSpan.FromSeconds(10));
+        bool completed = countdown.Wait(TestDeadlines.SafetyNet);
 
         // Assert
         Assert.True(completed, "Not all operations completed within timeout");

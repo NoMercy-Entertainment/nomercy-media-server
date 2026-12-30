@@ -110,7 +110,7 @@ public class LiveSessionPresenceTrackerTests
         tracker.OnSubscribed(ConnA, sessionId);
         tracker.OnConnectionClosed(ConnA);
 
-        bool removed = await WaitForRemovalAsync(service, sessionId, TimeSpan.FromSeconds(3));
+        bool removed = await WaitForRemovalAsync(service, sessionId, TestDeadlines.SafetyNet);
 
         removed.Should().BeTrue("the watching connection closed and no reconnect arrived");
     }

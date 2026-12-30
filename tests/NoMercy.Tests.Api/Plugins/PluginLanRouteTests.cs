@@ -413,7 +413,7 @@ public class PluginLanRouteTests
         factory.Devices.Revoke(LiveTv, device.DeviceId);
 
         Task reading = ReadToEndOrFailAsync(body);
-        Task finished = await Task.WhenAny(reading, Task.Delay(TimeSpan.FromSeconds(10)));
+        Task finished = await Task.WhenAny(reading, Task.Delay(TestDeadlines.SafetyNet));
 
         finished.Should().BeSameAs(reading, "revoking the device ends what it is reading");
     }

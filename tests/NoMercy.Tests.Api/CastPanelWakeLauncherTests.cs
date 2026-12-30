@@ -133,7 +133,7 @@ public class CastPanelWakeLauncherTests
             isAppOnlineNow: () => false,
             targetHasApp: false
         );
-        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(5_000));
+        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(TestDeadlines.SafetyNet));
 
         finished.Should().BeSameAs(webLaunch.Task);
     }
@@ -353,7 +353,7 @@ public class CastPanelWakeLauncherTests
             resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
             isAppOnlineNow: () => false
         );
-        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(TestDeadlines.SafetyNet));
 
         finished.Should().BeSameAs(webLaunch.Task);
         chromeCast.Verify(c => c.LaunchAndroidReceiver(ReceiverName, launchData, true), Times.Once);
@@ -382,7 +382,7 @@ public class CastPanelWakeLauncherTests
             isAppOnlineNow: () => false,
             targetHasApp: true
         );
-        await Task.WhenAny(fallbackLaunch.Task, Task.Delay(5000));
+        await fallbackLaunch.Task.WaitAsync(TestDeadlines.SafetyNet);
         CastLaunchOutcome cast = await launcher.LaunchIfColdAsync(
             targetIsLive: false,
             targetIp: TargetIp,
@@ -425,7 +425,7 @@ public class CastPanelWakeLauncherTests
             resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
             isAppOnlineNow: () => false
         );
-        await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+        await webLaunch.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         selectsBeforeWebLaunch.Should().Be(2);
     }
@@ -516,7 +516,7 @@ public class CastPanelWakeLauncherTests
             isAppOnlineNow: () => false,
             targetHasApp: true
         );
-        await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+        await webLaunch.Task.WaitAsync(TestDeadlines.SafetyNet);
         CastLaunchOutcome handoff = await launcher.LaunchIfColdAsync(
             targetIsLive: false,
             targetIp: TargetIp,
@@ -560,7 +560,7 @@ public class CastPanelWakeLauncherTests
             isAppOnlineNow: () => false,
             targetHasApp: false
         );
-        await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+        await webLaunch.Task.WaitAsync(TestDeadlines.SafetyNet);
         CastLaunchOutcome handoff = await launcher.LaunchIfColdAsync(
             targetIsLive: false,
             targetIp: TargetIp,

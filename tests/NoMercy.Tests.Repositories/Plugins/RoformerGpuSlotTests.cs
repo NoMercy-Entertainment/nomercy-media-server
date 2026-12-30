@@ -28,7 +28,7 @@ public class RoformerGpuSlotTests
         second.IsCompleted.Should().BeFalse();
 
         first.Dispose();
-        (await second.WaitAsync(TimeSpan.FromSeconds(5))).Dispose();
+        (await second.WaitAsync(TestDeadlines.SafetyNet)).Dispose();
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class RoformerGpuSlotTests
 
         third.IsCompleted.Should().BeFalse("the second run still holds the GPU");
         second.Dispose();
-        (await third.WaitAsync(TimeSpan.FromSeconds(5))).Dispose();
+        (await third.WaitAsync(TestDeadlines.SafetyNet)).Dispose();
     }
 
     [Fact]

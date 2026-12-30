@@ -48,7 +48,7 @@ public class FolderWatcherDropFileTests
             string dropped = Path.Combine(dir, "Heat (1995).mkv");
             await File.WriteAllTextAsync(dropped, "x");
 
-            Task finished = await Task.WhenAny(created.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+            Task finished = await Task.WhenAny(created.Task, Task.Delay(TestDeadlines.SafetyNet));
 
             Assert.Same(created.Task, finished);
             Assert.Equal(dropped, await created.Task, ignoreCase: true);

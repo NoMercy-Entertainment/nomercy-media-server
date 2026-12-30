@@ -156,7 +156,7 @@ public class DashboardHubAudienceTests
         service.Start();
         try
         {
-            await sent.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await sent.Task.WaitAsync(TestDeadlines.SafetyNet);
         }
         finally
         {

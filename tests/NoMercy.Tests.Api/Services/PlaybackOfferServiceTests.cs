@@ -40,9 +40,6 @@ public sealed class PlaybackOfferServiceTests : IDisposable
         video/video.m3u8
         """;
 
-    // Far above the second that the masters get, far below a storage that never answers.
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
     private readonly Mock<IStorage> _storage = new();
     private readonly ManualResetEventSlim _storageWakesUp = new();
 
@@ -215,7 +212,9 @@ public sealed class PlaybackOfferServiceTests : IDisposable
             askedFiles
         );
 
-        await service.AddOffersAsync(items, CancellationToken.None).WaitAsync(Patience);
+        await service
+            .AddOffersAsync(items, CancellationToken.None)
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         items[0].Offer.Should().BeNull();
         items[1].Offer?.FileId.Should().Be(probed.Id.ToString());
@@ -279,7 +278,7 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
         await MakeServiceOnDatabase(never.Task)
             .AddOffersAsync(items, CancellationToken.None)
-            .WaitAsync(Patience);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         items[0].Offer.Should().BeNull();
     }
@@ -295,7 +294,7 @@ public sealed class PlaybackOfferServiceTests : IDisposable
         await request.CancelAsync();
 
         await adding
-            .Invoking(task => task.WaitAsync(Patience))
+            .Invoking(task => task.WaitAsync(TestDeadlines.SafetyNet))
             .Should()
             .ThrowAsync<OperationCanceledException>();
     }
@@ -310,7 +309,7 @@ public sealed class PlaybackOfferServiceTests : IDisposable
             )
             .Returns(() =>
             {
-                _storageWakesUp.Wait(Patience * 2);
+                _storageWakesUp.Wait(TestDeadlines.SafetyNet * 2);
                 return Task.FromResult(Master);
             });
 
@@ -337,7 +336,7 @@ public sealed class PlaybackOfferServiceTests : IDisposable
 
         await MakeService(playlist, probed)
             .AddOffersAsync(items, CancellationToken.None)
-            .WaitAsync(Patience);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         items[0].Offer.Should().BeNull();
         items[1].Offer?.FileId.Should().Be(probed.Id.ToString());

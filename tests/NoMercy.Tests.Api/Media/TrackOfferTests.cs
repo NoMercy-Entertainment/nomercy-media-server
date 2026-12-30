@@ -276,7 +276,7 @@ public sealed class TrackOfferTests : IClassFixture<NoMercyApiFactory>, IDisposa
 
         HttpResponseMessage response = await _viewer
             .GetAsync(OfferUrl)
-            .WaitAsync(TimeSpan.FromSeconds(30));
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         _analyzer.Invocations.Should().NotBeEmpty();

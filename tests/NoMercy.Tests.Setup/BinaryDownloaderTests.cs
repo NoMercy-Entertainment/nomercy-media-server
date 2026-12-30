@@ -80,11 +80,11 @@ public class BinaryDownloaderTests : IDisposable
             "stalled.bin",
             enforceSignedManifest: false
         );
-        Func<Task> download = () => transfer.WaitAsync(TimeSpan.FromSeconds(30));
+        Func<Task> download = () => transfer.WaitAsync(TestDeadlines.SafetyNet);
 
         try
         {
-            await stalledBody.ReadStarted(1).WaitAsync(TimeSpan.FromSeconds(30));
+            await stalledBody.ReadStarted(1).WaitAsync(TestDeadlines.SafetyNet);
             clock.Advance(binaries.DownloadIdleTimeout);
 
             await download.Should().ThrowAsync<OperationCanceledException>();

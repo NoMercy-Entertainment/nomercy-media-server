@@ -67,7 +67,7 @@ public class WorkerSelfRegistrationServiceLicenseTests
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
-        await refreshCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await refreshCalled.Task.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
 
@@ -107,11 +107,10 @@ public class WorkerSelfRegistrationServiceLicenseTests
             licenseClient: licenseClient
         );
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(3));
-        await sut.StartAsync(cts.Token);
-
-        // Give service time to reach the 403 path and exit.
-        await Task.Delay(200);
+        await sut.StartAsync(CancellationToken.None);
+        Task running =
+            sut.ExecuteTask ?? throw new InvalidOperationException("The worker did not start.");
+        await running.WaitAsync(TestDeadlines.SafetyNet);
         await sut.StopAsync(CancellationToken.None);
 
         holder.IsRevoked.Should().BeTrue();
@@ -173,7 +172,7 @@ public class WorkerSelfRegistrationServiceLicenseTests
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
-        await doneTcs.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        await doneTcs.Task.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
 

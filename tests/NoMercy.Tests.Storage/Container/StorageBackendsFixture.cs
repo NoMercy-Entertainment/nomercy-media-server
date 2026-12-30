@@ -169,20 +169,16 @@ public sealed class StorageBackendsFixture : IAsyncLifetime
             S3Endpoint = "http://localhost:9000";
             WebDavBaseUrl = "http://localhost:8080/";
 
-            await WaitForTcpAsync(9000, TimeSpan.FromSeconds(20));
-            await WaitForHttpAsync($"{S3Endpoint}/minio/health/live", TimeSpan.FromSeconds(20));
-            await WaitForHttpAsync(
-                WebDavBaseUrl,
-                TimeSpan.FromSeconds(20),
-                expectAnyResponse: true
-            );
+            await WaitForTcpAsync(9000, TestDeadlines.SafetyNet);
+            await WaitForHttpAsync($"{S3Endpoint}/minio/health/live", TestDeadlines.SafetyNet);
+            await WaitForHttpAsync(WebDavBaseUrl, TestDeadlines.SafetyNet, expectAnyResponse: true);
             await SeedAsync();
             // Samba listens on 1445 (445 is taken by the Windows SMB server).
-            await WaitForTcpAsync(SmbPort, TimeSpan.FromSeconds(20));
+            await WaitForTcpAsync(SmbPort, TestDeadlines.SafetyNet);
             // NFS readiness can't be proven by a TCP probe alone — nfsd may
             // accept the connection before the export is serviceable. Retry an
             // actual libnfs mount until it succeeds (or libnfs is absent).
-            NfsMountable = await WaitForNfsMountAsync(TimeSpan.FromSeconds(30));
+            NfsMountable = await WaitForNfsMountAsync(TestDeadlines.SafetyNet);
 
             Available = true;
         }

@@ -48,16 +48,9 @@ namespace NoMercy.Tests.Setup.Server;
 /// <remarks>
 /// Drives the private <c>PollDeviceGrant</c> loop through the public
 /// <c>HandleDeviceCode</c> handler (which starts it fire-and-forget) — there is no
-/// direct entry point. Each device response's <c>Interval</c> is set to 1 second (the
-/// RFC 8628 minimum <c>Math.Clamp</c> floor already enforces >= 1s), so most scenarios
-/// here cost only 1-2 real seconds of wall-clock wait.
+/// direct entry point. The fake clock drives poll intervals. HTTP requests still use loopback.
 /// </remarks>
-// Every scenario here spins up a real LoopbackHttpServer and polls real
-// wall-clock time against it -- a real HTTP round trip, not a deterministic
-// unit -- so it was mislabeled as Unit and forced into the "fast tests" job's
-// tight budget. It also shares process-wide state
-// (ExternalServicesConfig.Current.AuthBaseUrl), which is what
-// ProcessWideSetupStateCollection exists to serialize.
+// The tests share ExternalServicesConfig.Current.AuthBaseUrl across the process.
 [Trait("Category", "Integration")]
 [Collection(ProcessWideSetupStateCollection.Name)]
 public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
@@ -159,11 +152,20 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
     /// poll task's own continuations). The deadline is only a safety net, not a timing
     /// assumption.
     /// </summary>
-    private static async Task WaitUntilAsync(Func<bool> condition, string what)
+    private static async Task WaitUntilAsync(
+        Func<bool> condition,
+        string what,
+        RecordingTimeProvider? clock = null
+    )
     {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(30);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
+        int ticks = 0;
         while (!condition() && DateTime.UtcNow < deadline)
+        {
+            if (clock is not null && clock.RequestedDelays.Count > ticks)
+                clock.Advance(clock.RequestedDelays[ticks++]);
             await Task.Delay(20);
+        }
 
         Assert.True(condition(), $"timed out waiting for {what}");
     }
@@ -189,10 +191,10 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
             TimeSpan period
         )
         {
+            ITimer timer = base.CreateTimer(callback, state, dueTime, period);
             lock (_requestedDelays)
                 _requestedDelays.Add(dueTime);
-
-            return base.CreateTimer(callback, state, dueTime, period);
+            return timer;
         }
     }
 
@@ -302,15 +304,18 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
         );
         using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
 
-        SetupEndpoints endpoints = BuildEndpoints();
+        RecordingTimeProvider clock = new();
+        SetupEndpoints endpoints = BuildEndpoints(clock);
         DefaultHttpContext context = BuildPostContext("/setup/device-code");
 
         await endpoints.HandleRequestAsync(context);
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
-        while (_setupState.CurrentPhase < SetupPhase.Authenticated && DateTime.UtcNow < deadline)
-            await Task.Delay(100);
+        await WaitUntilAsync(
+            () => _setupState.CurrentPhase >= SetupPhase.Authenticated,
+            "device login to authenticate",
+            clock
+        );
 
         Assert.True(
             _setupState.CurrentPhase >= SetupPhase.Authenticated,
@@ -340,13 +345,12 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
         );
         using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
 
-        SetupEndpoints endpoints = BuildEndpoints();
+        RecordingTimeProvider clock = new();
+        SetupEndpoints endpoints = BuildEndpoints(clock);
         DefaultHttpContext context = BuildPostContext("/setup/device-code");
         await endpoints.HandleRequestAsync(context);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
-        while (_setupState.ErrorMessage is null && DateTime.UtcNow < deadline)
-            await Task.Delay(100);
+        await WaitUntilAsync(() => _setupState.ErrorMessage is not null, "access denied", clock);
 
         Assert.Equal(SetupPhase.Unauthenticated, _setupState.CurrentPhase);
         Assert.NotNull(_setupState.ErrorMessage);
@@ -449,38 +453,17 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
                 : LoopbackResponse.Aborted();
         using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
 
-        SetupEndpoints endpoints = BuildEndpoints();
+        RecordingTimeProvider clock = new();
+        SetupEndpoints endpoints = BuildEndpoints(clock);
         DefaultHttpContext context = BuildPostContext("/setup/device-code");
         await endpoints.HandleRequestAsync(context);
 
-        // Root-caused a real bug (fixed in SetupEndpoints.cs, PollDeviceGrant):
-        // consecutiveTransientFailures reset to 0 the instant PostAsync returned,
-        // BEFORE the body was read, so a connection that failed between headers
-        // and body could never accumulate past 1 -- a persistently dead IdP
-        // polled silently forever. But the last two CI runs (30s, then 60s
-        // budget) BOTH still failed at just over their own deadline (32s, 65s),
-        // which is exactly as consistent with "still not converging" as with
-        // "converging under variance" -- inconclusive without seeing whether the
-        // wait actually resolves before its own deadline. Logging every tick so
-        // the next run answers that with real data instead of another
-        // deadline-size guess.
-        DateTime start = DateTime.UtcNow;
-        DateTime deadline = start.AddSeconds(60);
-        DateTime nextLog = start;
-        while (_setupState.ErrorMessage is null && DateTime.UtcNow < deadline)
-        {
-            if (DateTime.UtcNow >= nextLog)
-            {
-                nextLog = DateTime.UtcNow.AddSeconds(2);
-                _output.WriteLine(
-                    $"[{(DateTime.UtcNow - start).TotalSeconds:F1}s] waiting: phase={_setupState.CurrentPhase}, requests={server.RequestCount}"
-                );
-            }
-            await Task.Delay(100);
-        }
-        _output.WriteLine(
-            $"[{(DateTime.UtcNow - start).TotalSeconds:F1}s] ended: phase={_setupState.CurrentPhase}, error={_setupState.ErrorMessage ?? "(null)"}, requests={server.RequestCount}"
+        await WaitUntilAsync(
+            () => _setupState.ErrorMessage is not null,
+            "persistent polling failures to end login",
+            clock
         );
+        _output.WriteLine($"Polling ended after {server.RequestCount} requests.");
 
         Assert.Equal(SetupPhase.Unauthenticated, _setupState.CurrentPhase);
         Assert.NotNull(_setupState.ErrorMessage);
@@ -533,13 +516,16 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
         };
         using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
 
-        SetupEndpoints endpoints = BuildEndpoints();
+        RecordingTimeProvider clock = new();
+        SetupEndpoints endpoints = BuildEndpoints(clock);
         DefaultHttpContext context = BuildPostContext("/setup/device-code");
         await endpoints.HandleRequestAsync(context);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(15);
-        while (_setupState.CurrentPhase < SetupPhase.Authenticated && DateTime.UtcNow < deadline)
-            await Task.Delay(100);
+        await WaitUntilAsync(
+            () => _setupState.CurrentPhase >= SetupPhase.Authenticated,
+            "device login to authenticate",
+            clock
+        );
 
         Assert.True(
             _setupState.CurrentPhase >= SetupPhase.Authenticated,

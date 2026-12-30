@@ -18,11 +18,6 @@ namespace NoMercy.Tests.Notifications.Push;
 
 public class PushDispatchQueueTests
 {
-    // Long enough that a runner busy with a whole coverage pass cannot hit it,
-    // short enough that a loop which genuinely stopped still fails fast. Five
-    // seconds was neither: CI timed out here on a queue that was working.
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
-
     private static PushDispatchRequest Request(string channel = "encode-finished") =>
         new(channel, new PushPayload("Done", "body", null), "token");
 
@@ -60,7 +55,7 @@ public class PushDispatchQueueTests
         Task drain = queue.DrainAsync(cts.Token);
 
         queue.Enqueue(Request());
-        await entered.Task.WaitAsync(Patience);
+        await entered.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         queue.Enqueue(Request());
         queue.Enqueue(Request());
@@ -107,7 +102,7 @@ public class PushDispatchQueueTests
 
         queue.Enqueue(Request("encode-failed"));
 
-        await delivered.Task.WaitAsync(Patience);
+        await delivered.Task.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
 
         dispatcher.Verify(
@@ -162,7 +157,7 @@ public class PushDispatchQueueTests
         queue.Enqueue(Request());
         queue.Enqueue(Request());
 
-        await second.Task.WaitAsync(Patience);
+        await second.Task.WaitAsync(TestDeadlines.SafetyNet);
         Assert.False(drain.IsCompleted);
 
         await cts.CancelAsync();
@@ -205,7 +200,7 @@ public class PushDispatchQueueTests
         queue.Enqueue(Request());
         queue.Enqueue(Request());
 
-        await second.Task.WaitAsync(Patience);
+        await second.Task.WaitAsync(TestDeadlines.SafetyNet);
         Assert.False(drain.IsCompleted);
 
         await cts.CancelAsync();
@@ -261,7 +256,7 @@ public class PushDispatchQueueTests
             )
         );
 
-        await delivered.Task.WaitAsync(Patience);
+        await delivered.Task.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
 
         Assert.NotNull(captured);

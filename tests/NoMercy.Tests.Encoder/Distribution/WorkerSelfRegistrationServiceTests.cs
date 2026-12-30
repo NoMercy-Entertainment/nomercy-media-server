@@ -67,7 +67,7 @@ public class WorkerSelfRegistrationServiceTests
         );
 
         await sut.StartAsync(CancellationToken.None);
-        Func<Task> run = () => sut.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+        Func<Task> run = () => sut.ExecuteTask!.WaitAsync(TestDeadlines.SafetyNet);
         await run.Should().NotThrowAsync("the service must log and stay off, not fault");
         await sut.StopAsync(CancellationToken.None);
 
@@ -96,7 +96,7 @@ public class WorkerSelfRegistrationServiceTests
         );
 
         await sut.StartAsync(CancellationToken.None);
-        Func<Task> run = () => sut.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+        Func<Task> run = () => sut.ExecuteTask!.WaitAsync(TestDeadlines.SafetyNet);
         await run.Should().NotThrowAsync("the service must log and stay off, not fault");
         await sut.StopAsync(CancellationToken.None);
 
@@ -129,7 +129,7 @@ public class WorkerSelfRegistrationServiceTests
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
-        await registerSeen.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await registerSeen.Task.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
 
@@ -164,7 +164,7 @@ public class WorkerSelfRegistrationServiceTests
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
-        await registerSeen.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await registerSeen.Task.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
 
@@ -199,7 +199,7 @@ public class WorkerSelfRegistrationServiceTests
         await sut.StartAsync(cts.Token);
 
         // Deterministic wait: signal fires when register is observed.
-        await registerSeen.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await registerSeen.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
@@ -232,7 +232,7 @@ public class WorkerSelfRegistrationServiceTests
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
-        await registerSeen.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await registerSeen.Task.WaitAsync(TestDeadlines.SafetyNet);
         await sut.StopAsync(CancellationToken.None);
 
         handler
@@ -279,7 +279,7 @@ public class WorkerSelfRegistrationServiceTests
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
-        await secondRegister.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await secondRegister.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
@@ -328,7 +328,7 @@ public class WorkerSelfRegistrationServiceTests
 
         // Proves the loop survived the register timeout: it reached the next
         // heartbeat instead of the ExecuteAsync task faulting.
-        await heartbeatSeen.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await heartbeatSeen.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         await cts.CancelAsync();
 

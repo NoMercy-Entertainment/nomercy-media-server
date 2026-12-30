@@ -88,7 +88,10 @@ public class ProbeStopsWithItsHostTests : IDisposable
 
         // Completing at all is the assertion: before StopAsync cancelled it, this task
         // stayed alive past its host and woke up holding a disposed provider.
-        Task finished = await Task.WhenAny(service.DetectionTask, Task.Delay(5000));
+        Task finished = await Task.WhenAny(
+            service.DetectionTask,
+            Task.Delay(TestDeadlines.SafetyNet)
+        );
 
         finished.Should().BeSameAs(service.DetectionTask, "the probe must end with its host");
     }

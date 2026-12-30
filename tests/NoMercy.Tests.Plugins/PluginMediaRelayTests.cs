@@ -40,7 +40,6 @@ public class PluginMediaRelayTests
     private static readonly Ulid LiveTv = Ulid.Parse("01J9ZK5V8Y0000000000000000");
     private static readonly Guid Viewer = Guid.Parse("55555555-5555-5555-5555-555555555555");
     private static readonly TimeSpan SilenceLimit = TimeSpan.FromMilliseconds(200);
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private readonly Channel<PluginFetchReport> _reports =
         Channel.CreateUnbounded<PluginFetchReport>();
@@ -59,7 +58,8 @@ public class PluginMediaRelayTests
         );
         MemoryStream received = new();
 
-        Func<Task> watching = () => response.Content.CopyToAsync(received).WaitAsync(Patience);
+        Func<Task> watching = () =>
+            response.Content.CopyToAsync(received).WaitAsync(TestDeadlines.SafetyNet);
 
         (
             await watching.Should().ThrowAsync<OperationCanceledException>()
@@ -99,7 +99,9 @@ public class PluginMediaRelayTests
         using HttpClient player = new();
 
         Func<Task> watching = () =>
-            player.GetByteArrayAsync($"{server.Urls.Single()}/segment").WaitAsync(Patience);
+            player
+                .GetByteArrayAsync($"{server.Urls.Single()}/segment")
+                .WaitAsync(TestDeadlines.SafetyNet);
 
         await watching.Should().ThrowAsync<HttpRequestException>("a player retries only an error");
     }
@@ -267,7 +269,7 @@ public class PluginMediaRelayTests
             .FetchAsync(new() { Links = [link] }, range: null, CancellationToken.None);
 
         (await response.Content.ReadAsByteArrayAsync()).Should().Equal(1, 2, 3);
-        await called.Task.WaitAsync(Patience);
+        await called.Task.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     private static HttpResponseMessage Video(Stream body)
@@ -298,7 +300,7 @@ public class PluginMediaRelayTests
                 range: null,
                 CancellationToken.None
             )
-            .WaitAsync(Patience);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
     private PluginMediaProxy Proxy(Func<HttpRequestMessage, HttpResponseMessage> provider) =>
         new(
@@ -314,7 +316,7 @@ public class PluginMediaRelayTests
     // By address: two reports leave on their own tasks and may arrive in any order.
     private async Task<PluginFetchReport> ReportOnAsync(string url)
     {
-        using CancellationTokenSource patience = new(Patience);
+        using CancellationTokenSource patience = new(TestDeadlines.SafetyNet);
 
         return await _reports
             .Reader.ReadAllAsync(patience.Token)

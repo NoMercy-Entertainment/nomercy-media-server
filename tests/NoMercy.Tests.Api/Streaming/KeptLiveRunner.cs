@@ -17,8 +17,6 @@ namespace NoMercy.Tests.Api.Streaming;
 /// <summary>Stands in for ffmpeg: keeps the command of each run, and runs until the session ends.</summary>
 public sealed class KeptLiveRunner : ILiveFfmpegRunner
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
-
     private readonly Channel<LiveRunInput> _runs = Channel.CreateUnbounded<LiveRunInput>();
 
     public int Count => _runs.Reader.Count;
@@ -32,7 +30,7 @@ public sealed class KeptLiveRunner : ILiveFfmpegRunner
     /// <returns>The next runs, each as the text of its ffmpeg arguments, in a fixed order.</returns>
     public async Task<string[]> ReadCommandsAsync(int count)
     {
-        using CancellationTokenSource timeLimit = new(Patience);
+        using CancellationTokenSource timeLimit = new(TestDeadlines.SafetyNet);
         List<string> commands = [];
         while (commands.Count < count)
         {

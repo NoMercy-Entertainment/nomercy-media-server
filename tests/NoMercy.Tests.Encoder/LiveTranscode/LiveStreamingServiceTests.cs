@@ -396,9 +396,9 @@ public class LiveStreamingServiceTests
         });
     }
 
-    private static async Task WaitForConditionAsync(Func<bool> condition, int timeoutMs = 2000)
+    private static async Task WaitForConditionAsync(Func<bool> condition)
     {
-        DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (DateTime.UtcNow < deadline)
         {
             if (condition())

@@ -74,7 +74,7 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         };
 
         Task update = viewModel.ApplyUpdateAsync();
-        DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (
             !update.IsCompleted
             && !viewModel.ActionStatus.Contains("still starting")
@@ -94,7 +94,7 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         (await File.ReadAllTextAsync(AppFiles.ServerExePath)).Should().Be("new");
 
         Volatile.Write(ref answering, true);
-        await update.WaitAsync(TimeSpan.FromSeconds(15));
+        await update.WaitAsync(TestDeadlines.SafetyNet);
 
         viewModel.ActionStatus.Should().Be("Update complete");
         File.Exists(BackupPath).Should().BeFalse();

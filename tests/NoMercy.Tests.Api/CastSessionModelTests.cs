@@ -55,9 +55,6 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
     private const int MovieId = 129;
     private const int RandomSteps = 20;
 
-    // The longest wait for the server to match the model after one step; a match ends it early.
-    private static readonly TimeSpan StepSettleLimit = TimeSpan.FromSeconds(10);
-
     // How far a playing clock may move on its own while one test step runs.
     private const int PlayingClockAllowanceMs = 5_000;
 
@@ -107,7 +104,7 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
                     .Clients.Values.Any(c =>
                         c.DeviceId.StartsWith("cast-model-", StringComparison.Ordinal)
                     ),
-            TimeSpan.FromSeconds(3)
+            TestDeadlines.SafetyNet
         );
         ClearSessions();
     }
@@ -142,7 +139,7 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
                         .Clients.Values.Any(c =>
                             c.DeviceId == actor.DeviceId && c.Endpoint == "/" + HubName(kind)
                         ),
-                StepSettleLimit
+                TestDeadlines.SafetyNet
             )
         )
             .Should()
@@ -157,13 +154,14 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
         await actor.Connection.StopAsync();
         await actor.Connection.DisposeAsync();
         actor.Connection = null;
-        await SettleAsync(
+        bool disconnected = await SettleAsync(
             () =>
                 !factory
                     .GetConnectedClients()
                     .Clients.Values.Any(c => c.DeviceId == actor.DeviceId),
-            TimeSpan.FromSeconds(3)
+            TestDeadlines.SafetyNet
         );
+        disconnected.Should().BeTrue("the hub must unregister the disconnected client");
     }
 
     private static async Task<bool> SettleAsync(Func<bool> condition, TimeSpan limit)
@@ -184,7 +182,7 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
         params object?[] args
     )
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
+        using CancellationTokenSource timeout = new(TestDeadlines.SafetyNet);
         return await caller.Connection!.InvokeCoreAsync<JsonElement>(method, args, timeout.Token);
     }
 
@@ -476,7 +474,7 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
         View(kind).Active.Should().Be(tv.DeviceId, "the TV must hold the session before it drops");
 
         await DisconnectAsync(tv);
-        await SettleAsync(() => View(kind).Active != tv.DeviceId, TimeSpan.FromSeconds(3));
+        await SettleAsync(() => View(kind).Active != tv.DeviceId, TestDeadlines.SafetyNet);
 
         View(kind).Active.Should().NotBe(tv.DeviceId);
     }
@@ -720,7 +718,7 @@ public partial class CastSessionModelTests(NoMercyApiFactory factory, ITestOutpu
 
             // The hub's disconnect work (a database read, then dropping the session) runs after
             // the client entry is gone; on a loaded CI runner it took longer than 2 s (2026-11-28).
-            await SettleAsync(() => Matches(kind, model), StepSettleLimit);
+            await SettleAsync(() => Matches(kind, model), TestDeadlines.SafetyNet);
             SessionView actual = View(kind);
             string story =
                 $"seed {seed} kind {kind}\n{string.Join("\n", trace)}\nexpected active={Name(actors, model.Active)} item={model.Item} time={model.TimeMs}\nactual   active={Name(actors, actual.Active)} item={actual.HasItem} time={actual.TimeMs}";

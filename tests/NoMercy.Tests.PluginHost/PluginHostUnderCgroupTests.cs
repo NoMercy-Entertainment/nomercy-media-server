@@ -98,7 +98,7 @@ public sealed class PluginHostUnderCgroupTests : IDisposable
             if (!host.HasExited)
                 host.Kill(entireProcessTree: true);
 
-            await output.WaitAsync(TimeSpan.FromSeconds(5));
+            await output.WaitAsync(TestDeadlines.SafetyNet);
             PluginLocalTransport.ClearStaleEndpoint(hostEndpoint);
         }
     }

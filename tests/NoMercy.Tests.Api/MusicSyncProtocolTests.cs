@@ -313,7 +313,7 @@ public class MusicSyncProtocolTests
         service.DebouncedUpdatePlaybackState(user, state);
 
         // Absorb thread-pool starvation: a missing broadcast throws TimeoutException.
-        await firstBroadcast.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await firstBroadcast.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         // An erroneous second broadcast would arrive within another debounce
         // window (150ms); settle briefly, then confirm the debounce coalesced.

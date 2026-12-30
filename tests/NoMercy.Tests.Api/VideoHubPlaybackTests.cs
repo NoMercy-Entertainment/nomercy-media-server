@@ -1139,7 +1139,8 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
 
         public async Task<bool> WaitForAsync(LogLevel level, string text)
         {
-            for (int attempt = 0; attempt < 100; attempt++)
+            using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
+            while (!deadline.IsCancellationRequested)
             {
                 lock (Lines)
                     if (Lines.Any(l => l.Level == level && l.Message.Contains(text)))
@@ -1174,7 +1175,7 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             clientMessenger: messenger.Object
         );
         Task<HubCommandResult> call = hub.ChangeDeviceCommand(tv.DeviceId);
-        await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(5)));
+        await Task.WhenAny(call, Task.Delay(TestDeadlines.SafetyNet));
         return (logger, messenger, call);
     }
 

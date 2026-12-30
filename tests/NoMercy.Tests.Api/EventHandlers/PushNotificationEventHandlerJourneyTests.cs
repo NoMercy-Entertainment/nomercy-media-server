@@ -30,8 +30,6 @@ namespace NoMercy.Tests.Api.EventHandlers;
 
 public class PushNotificationEventHandlerJourneyTests
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
-
     private static (
         InMemoryEventBus bus,
         Mock<IPushDispatchQueue> queueMock,
@@ -469,7 +467,7 @@ public class PushNotificationEventHandlerJourneyTests
         );
 
         await bus.PublishAsync(AnEncodeFinishing());
-        await entered.Task.WaitAsync(Patience);
+        await entered.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         Task laterPublishes = Task.WhenAll(
             bus.PublishAsync(AnEncodeFinishing("/output/movie/Gattaca.m3u8")),
@@ -694,7 +692,7 @@ public class PushNotificationEventHandlerJourneyTests
         using UserNotifiedChain chain = BuildUserNotifiedChain(userId, connected: true);
 
         await chain.Bus.PublishAsync(ANotificationFor(userId));
-        await chain.Settled.Task.WaitAsync(Patience);
+        await chain.Settled.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         chain.Socket.Verify(
             s => s.SendCoreAsync("Notify", It.IsAny<object?[]>(), It.IsAny<CancellationToken>()),
@@ -731,7 +729,7 @@ public class PushNotificationEventHandlerJourneyTests
                 Args = ["Example plugin"],
             }
         );
-        await chain.Settled.Task.WaitAsync(Patience);
+        await chain.Settled.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         chain.Socket.Verify(
             s =>
@@ -766,7 +764,7 @@ public class PushNotificationEventHandlerJourneyTests
         );
 
         await chain.Bus.PublishAsync(ANotificationFor(userId, hub: "videoHub"));
-        await chain.Settled.Task.WaitAsync(Patience);
+        await chain.Settled.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         chain.Socket.Verify(
             s =>
@@ -797,7 +795,7 @@ public class PushNotificationEventHandlerJourneyTests
         using UserNotifiedChain chain = BuildUserNotifiedChain(userId, connected: false);
 
         await chain.Bus.PublishAsync(ANotificationFor(userId));
-        await chain.Settled.Task.WaitAsync(Patience);
+        await chain.Settled.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         chain.Socket.Verify(
             s =>
@@ -887,7 +885,7 @@ public class PushNotificationEventHandlerJourneyTests
         );
 
         await bus.PublishAsync(ANotificationFor(userId));
-        await entered.Task.WaitAsync(Patience);
+        await entered.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         Task laterPublishes = Task.WhenAll(
             bus.PublishAsync(ANotificationFor(userId)),

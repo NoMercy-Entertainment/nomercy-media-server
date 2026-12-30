@@ -32,13 +32,10 @@ public sealed class ServerControlViewModelOpenAppTests
         List<string> opened = [];
         // No local app binary here, so the server path is the one under test.
         ServerProcessLauncher launcher = new(null, null, launchApp: _ => Task.FromResult(false));
-        ServerControlViewModel model = new(connection, launcher)
-        {
-            OpenUrl = opened.Add,
-        };
-        await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        ServerControlViewModel model = new(connection, launcher) { OpenUrl = opened.Add };
+        await model.RefreshStatusAsync().WaitAsync(TestDeadlines.SafetyNet);
 
-        await model.LaunchAppAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await model.LaunchAppAsync().WaitAsync(TestDeadlines.SafetyNet);
 
         return opened;
     }
@@ -52,15 +49,19 @@ public sealed class ServerControlViewModelOpenAppTests
         );
         using ServerConnection connection = new(server.PipeName);
         int localStarts = 0;
-        ServerProcessLauncher launcher = new(null, null, launchApp: _ =>
-        {
-            localStarts++;
-            return Task.FromResult(true);
-        });
+        ServerProcessLauncher launcher = new(
+            null,
+            null,
+            launchApp: _ =>
+            {
+                localStarts++;
+                return Task.FromResult(true);
+            }
+        );
         ServerControlViewModel model = new(connection, launcher) { OpenUrl = _ => { } };
-        await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await model.RefreshStatusAsync().WaitAsync(TestDeadlines.SafetyNet);
 
-        await model.LaunchAppAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await model.LaunchAppAsync().WaitAsync(TestDeadlines.SafetyNet);
 
         localStarts.Should().Be(1);
         server.Requests.Should().NotContain("POST /manage/app/start");

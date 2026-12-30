@@ -164,7 +164,7 @@ public class LinuxCgroupSandboxTests
         }
 
         process
-            .WaitForExit(milliseconds: 10_000)
+            .WaitForExit(TestDeadlines.SafetyNet)
             .Should()
             .BeTrue("closing the slice kills its processes");
         process.Dispose();

@@ -220,7 +220,7 @@ public class TmdbErrorHandlingTests : TmdbTestBase
         Task<TmdbMovieAppends?> task = client.WithAllAppends();
 
         // Wait for either completion or a reasonable timeout
-        Task completedTask = await Task.WhenAny(task, Task.Delay(5000));
+        Task completedTask = await Task.WhenAny(task, Task.Delay(TestDeadlines.SafetyNet));
 
         // Assert
         completedTask.Should().Be(task); // Should complete, not timeout

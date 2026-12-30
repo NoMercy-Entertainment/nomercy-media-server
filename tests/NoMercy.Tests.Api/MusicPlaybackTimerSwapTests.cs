@@ -68,7 +68,7 @@ public class MusicPlaybackTimerSwapTests
         stateManager.UpdateState(user.Id, state);
 
         service.StartPlaybackTimer(user);
-        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (!activity.IsActive && DateTime.UtcNow < deadline)
             await Task.Delay(50);
         service.RemoveTimer(user.Id);

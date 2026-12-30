@@ -373,7 +373,7 @@ public class StuckReservationReaperHostedServiceTests
         using CancellationTokenSource cts = new(QueueTestTiming.WaitWindow);
         Task executeTask = service.StartAsync(cts.Token);
 
-        using CancellationTokenSource waitCts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource waitCts = new(TestDeadlines.SafetyNet);
         while (!waitCts.IsCancellationRequested)
         {
             if (context.Jobs.Any(j => j.Payload == stuck.Payload && j.ReservedAt == null))

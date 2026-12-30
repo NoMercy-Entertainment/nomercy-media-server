@@ -358,7 +358,7 @@ public sealed class MusicPlaybackAnnouncerTests : IDisposable
 
         _announcer.Observe(Listener, state);
         _announcer.Observe(Listener, null);
-        await both.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await both.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         published
             .Select(message => message.Name)
@@ -395,7 +395,7 @@ public sealed class MusicPlaybackAnnouncerTests : IDisposable
         _announcer.Observe(Listener, Playing(out _, out _));
         _announcer.Observe(Listener, null);
 
-        await second.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await second.Task.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     private IReadOnlyList<MusicPlaybackAnnouncer.Announcement> Changes(

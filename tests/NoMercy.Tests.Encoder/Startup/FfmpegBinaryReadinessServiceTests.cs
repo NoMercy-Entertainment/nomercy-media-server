@@ -64,7 +64,7 @@ public sealed class FfmpegBinaryReadinessServiceTests : IDisposable
 
     private static async Task WaitUntilAsync(Func<bool> predicate, string failureMessage)
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         while (!cts.IsCancellationRequested)
         {
             if (predicate())

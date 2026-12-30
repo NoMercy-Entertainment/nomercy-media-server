@@ -39,7 +39,7 @@ public partial class CastSessionModelTests
         (Actor phone, Actor tv) = await PlayingPhoneAndSeededTvAsync(kind);
         Task<JsonElement> failure = NextLaunchFailure(phone);
         await ChangeDeviceAsync(phone, tv);
-        (await SettleAsync(() => LaunchesAsked() > 0, StepSettleLimit)).Should().BeTrue();
+        (await SettleAsync(() => LaunchesAsked() > 0, TestDeadlines.SafetyNet)).Should().BeTrue();
         return (phone, tv, failure);
     }
 
@@ -164,7 +164,7 @@ public partial class CastSessionModelTests
         await SeekAsync(phone, 60);
         Task<JsonElement> failure = NextLaunchFailure(phone);
         await ChangeDeviceAsync(phone, tv);
-        (await SettleAsync(() => LaunchesAsked() > 0, StepSettleLimit)).Should().BeTrue();
+        (await SettleAsync(() => LaunchesAsked() > 0, TestDeadlines.SafetyNet)).Should().BeTrue();
 
         await ChangeDeviceAsync(phone, tv);
         launch.SetException(new InvalidOperationException("the TV did not answer"));
@@ -272,7 +272,7 @@ public partial class CastSessionModelTests
         (Actor phone, Actor tv) = await PlayingPhoneAndSeededTvAsync(Kind.Music);
         Task<JsonElement> failure = NextLaunchFailure(phone);
         await ChangeDeviceAsync(phone, tv);
-        (await SettleAsync(() => LaunchesAsked() > 0, StepSettleLimit)).Should().BeTrue();
+        (await SettleAsync(() => LaunchesAsked() > 0, TestDeadlines.SafetyNet)).Should().BeTrue();
 
         Actor tvApp = await OpenTvAppAsync(Kind.Music, tv);
         await InvokeAsync(tvApp, "ChangeDeviceCommand", string.Empty);

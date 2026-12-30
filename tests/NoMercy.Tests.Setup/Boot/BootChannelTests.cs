@@ -72,7 +72,7 @@ public class BootChannelTests : IAsyncLifetime
         int count
     )
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource timeout = new(TestDeadlines.SafetyNet);
         List<(string, string?, string)> events = [];
         string eventName = "message";
         string? id = null;

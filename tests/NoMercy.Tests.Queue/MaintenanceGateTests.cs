@@ -52,7 +52,7 @@ public class MaintenanceGateTests
         waiting.IsCompleted.Should().BeFalse();
 
         first.Dispose();
-        using IDisposable second = await waiting.WaitAsync(TimeSpan.FromSeconds(5));
+        using IDisposable second = await waiting.WaitAsync(TestDeadlines.SafetyNet);
 
         gate.TryEnter().Should().BeNull();
     }

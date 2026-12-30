@@ -90,7 +90,7 @@ public sealed class DatabaseSeederMigrationTests
             clearStaleMigrationLock: true,
             async (run, _) =>
             {
-                Task finished = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20)));
+                Task finished = await Task.WhenAny(run, Task.Delay(TestDeadlines.SafetyNet));
                 Assert.Same(run, finished);
                 await run;
             }

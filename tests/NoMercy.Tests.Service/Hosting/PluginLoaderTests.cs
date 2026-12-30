@@ -311,10 +311,10 @@ public class PluginLoaderTests
 
         Task<IReadOnlyList<PluginLoadResult>> loading = loader.LoadPlugins(CancellationToken.None);
 
-        (await Task.WhenAny(loading, Task.Delay(TimeSpan.FromSeconds(10))))
+        (await Task.WhenAny(loading, Task.Delay(TestDeadlines.SafetyNet)))
             .Should()
             .BeSameAs(loading, "a refresh that never answers must not hold up the boot");
-        (await Task.WhenAny(refreshStarted.Task, Task.Delay(TimeSpan.FromSeconds(10))))
+        (await Task.WhenAny(refreshStarted.Task, Task.Delay(TestDeadlines.SafetyNet)))
             .Should()
             .BeSameAs(refreshStarted.Task, "the catalogue is refreshed at start");
     }

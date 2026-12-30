@@ -92,7 +92,7 @@ public partial class CastSessionModelTests
             "CastLaunchFailed",
             notice => heard.TrySetResult(notice)
         );
-        return heard.Task.WaitAsync(StepSettleLimit);
+        return heard.Task.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     [Theory(
@@ -184,7 +184,7 @@ public partial class CastSessionModelTests
 
         await ChangeDeviceAsync(phone, tv);
 
-        (await SettleAsync(() => LaunchesAsked() > asked, StepSettleLimit))
+        (await SettleAsync(() => LaunchesAsked() > asked, TestDeadlines.SafetyNet))
             .Should()
             .BeTrue("the TV is asked again");
         View(kind).Active.Should().Be(tv.DeviceId);
@@ -258,7 +258,7 @@ public partial class CastSessionModelTests
         (Actor phone, Actor tv) = await PlayingPhoneAndSeededTvAsync(kind);
         Task<JsonElement> failure = NextLaunchFailure(phone);
         await ChangeDeviceAsync(phone, tv);
-        (await SettleAsync(() => LaunchesAsked() > 0, StepSettleLimit)).Should().BeTrue();
+        (await SettleAsync(() => LaunchesAsked() > 0, TestDeadlines.SafetyNet)).Should().BeTrue();
 
         await OpenTvAppAsync(kind, tv);
         launch.SetException(new InvalidOperationException("the TV did not answer"));
@@ -295,7 +295,7 @@ public partial class CastSessionModelTests
         (Actor phone, Actor tv) = await PlayingPhoneAndSeededTvAsync(kind);
         Task<JsonElement> failure = NextLaunchFailure(phone);
         await ChangeDeviceAsync(phone, tv);
-        (await SettleAsync(() => LaunchesAsked() > 0, StepSettleLimit)).Should().BeTrue();
+        (await SettleAsync(() => LaunchesAsked() > 0, TestDeadlines.SafetyNet)).Should().BeTrue();
 
         await OpenTvAppAsync(kind, tv);
 

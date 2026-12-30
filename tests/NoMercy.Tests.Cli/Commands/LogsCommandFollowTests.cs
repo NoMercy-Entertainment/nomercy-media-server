@@ -158,7 +158,7 @@ public sealed class LogsCommandFollowTests
         using CancellationTokenSource cts = new();
         using ConsoleCapture console = new();
         Task<int> runTask = RunAsync(EmptyBatchFactory().Object, server.PipeName, cts.Token);
-        await responseSent.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await responseSent.Task.WaitAsync(TestDeadlines.SafetyNet);
         cts.CancelAfter(TimeSpan.FromMilliseconds(150));
         int exitCode = await runTask;
 

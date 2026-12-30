@@ -221,7 +221,7 @@ public sealed class SetupTerminalUiTests : IDisposable
 
     private static bool WaitUntil(Func<bool> condition)
     {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (DateTime.UtcNow < deadline)
         {
             if (condition())

@@ -206,7 +206,7 @@ public class ProcessRunnerBackgroundPauseTests
         Stopwatch elapsed = Stopwatch.StartNew();
 
         await stop.CancelAsync();
-        Task ended = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(4)));
+        Task ended = await Task.WhenAny(run, Task.Delay(TestDeadlines.SafetyNet));
         TimeSpan took = elapsed.Elapsed;
 
         if (ended != run)

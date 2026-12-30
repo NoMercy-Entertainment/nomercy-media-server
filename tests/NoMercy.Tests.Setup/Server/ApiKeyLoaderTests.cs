@@ -278,7 +278,7 @@ public sealed class ApiKeyLoaderTests : IDisposable
         );
 
         await loader.LoadKeys(_stop.Token);
-        await firstWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await firstWait.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         await loader.LoadKeys(_stop.Token);
         await loader.LoadKeys(_stop.Token);
@@ -310,14 +310,14 @@ public sealed class ApiKeyLoaderTests : IDisposable
             }
         );
         await first.LoadKeys(_stop.Token);
-        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await waiting.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         // A loader of a later host shares the store and gets the keys from the API.
         server.Handler = _ => new(200, ApiInfoJson("fresh-tmdb-token"));
         ApiKeyLoader later = BuildLoader(delay: (_, _) => Task.CompletedTask);
         await later.LoadKeys(_stop.Token);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (_apiKeyStore.TmdbToken != "fresh-tmdb-token" && DateTime.UtcNow < deadline)
             await Task.Delay(20);
         Assert.Equal("fresh-tmdb-token", _apiKeyStore.TmdbToken);
@@ -340,7 +340,7 @@ public sealed class ApiKeyLoaderTests : IDisposable
         server.Handler = _ =>
         {
             asked.TrySetResult();
-            answer.Wait(TimeSpan.FromSeconds(30));
+            answer.Wait(TestDeadlines.SafetyNet);
             return new(400, "too late");
         };
         using ExternalServicesConfigScope scope = new(apiBaseUrl: server.BaseUrl);
@@ -350,7 +350,7 @@ public sealed class ApiKeyLoaderTests : IDisposable
         try
         {
             Task loading = loader.LoadKeys(cts.Token);
-            await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await asked.Task.WaitAsync(TestDeadlines.SafetyNet);
             await cts.CancelAsync();
 
             // The HTTP client gives each try 5 seconds; a stopped fetch must not wait for it.
@@ -407,7 +407,7 @@ public sealed class ApiKeyLoaderTests : IDisposable
         using CancellationTokenSource cts = new();
         await loader.LoadKeys(cts.Token);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (_apiKeyStore.TmdbToken != "refreshed-token" && DateTime.UtcNow < deadline)
             await Task.Delay(20);
 
@@ -461,7 +461,7 @@ public sealed class ApiKeyLoaderTests : IDisposable
             await loader.LoadKeys(cts.Token);
         }
 
-        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await waiting.Task.WaitAsync(TestDeadlines.SafetyNet);
         cts.Cancel();
 
         // The address now belongs to someone else, as it does for the next test.

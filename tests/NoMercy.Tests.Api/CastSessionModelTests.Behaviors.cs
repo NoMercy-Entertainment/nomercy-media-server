@@ -53,7 +53,7 @@ public partial class CastSessionModelTests
 
     private async Task ShouldBeAtAsync(Kind kind, string tvId, int seconds)
     {
-        await SettleAsync(() => View(kind).TimeMs >= seconds * 1000, StepSettleLimit);
+        await SettleAsync(() => View(kind).TimeMs >= seconds * 1000, TestDeadlines.SafetyNet);
         View(kind).Active.Should().Be(tvId);
         View(kind)
             .TimeMs.Should()
@@ -190,7 +190,9 @@ public partial class CastSessionModelTests
         await StartAsync(kind, tv);
         await SeekAsync(tv, 120);
         await DisconnectAsync(tv);
-        await SettleAsync(() => !Playing(kind), StepSettleLimit);
+        (await SettleAsync(() => !Playing(kind), TestDeadlines.SafetyNet))
+            .Should()
+            .BeTrue("the disconnected TV must stop playing before it reconnects");
         Actor returned = await ConnectAsync(kind, "tv");
 
         await ChangeDeviceAsync(phone, returned);

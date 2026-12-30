@@ -23,7 +23,6 @@ namespace NoMercy.Tests.Queue;
 public sealed class HungJobDoesNotStallItsQueueTests : IDisposable
 {
     private const string QueueName = "hanging";
-    private static readonly TimeSpan NextJobWindow = TimeSpan.FromSeconds(8);
 
     private readonly string _hungGate = Guid.NewGuid().ToString();
     private readonly string _freeGate = Guid.NewGuid().ToString();
@@ -90,7 +89,7 @@ public sealed class HungJobDoesNotStallItsQueueTests : IDisposable
         (await RanWithinAsync(hung, QueueTestTiming.WaitWindow)).Should().BeTrue();
         HangingProbeJob next = Enqueue(runner, _freeGate);
 
-        bool nextRan = await RanWithinAsync(next, NextJobWindow);
+        bool nextRan = await RanWithinAsync(next, TestDeadlines.SafetyNet);
 
         await runner.StopAll();
         nextRan.Should().BeTrue("the hung job passed its timeout, so its worker must move on");
@@ -111,7 +110,7 @@ public sealed class HungJobDoesNotStallItsQueueTests : IDisposable
         await runner.SetWorkerCount(QueueName, 2, null);
         HangingProbeJob next = Enqueue(runner, _freeGate);
 
-        bool nextRan = await RanWithinAsync(next, NextJobWindow);
+        bool nextRan = await RanWithinAsync(next, TestDeadlines.SafetyNet);
 
         await runner.StopAll();
         nextRan

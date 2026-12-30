@@ -126,7 +126,7 @@ public class BufferAdaptiveServiceTests
             .TryGetRuntime(session.SessionId, out LiveRuntimeSession runtime)
             .Should()
             .BeTrue();
-        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (runtime.HighestSegmentIndex < segment.Index && DateTime.UtcNow < deadline)
             await Task.Delay(5);
         runtime
@@ -222,7 +222,7 @@ public class BufferAdaptiveServiceTests
 
         session.State.Should().Be(LiveSessionState.Transcoding);
         // The runner starts on its own task; wait for it, not for a fixed time.
-        await runnerSpawned.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await runnerSpawned.Task.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     // ──────────────────────────────────────────────────────────────────────────

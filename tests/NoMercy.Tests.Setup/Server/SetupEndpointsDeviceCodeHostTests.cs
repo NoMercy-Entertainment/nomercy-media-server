@@ -210,7 +210,7 @@ public sealed class SetupEndpointsDeviceCodeHostTests : IDisposable
         );
         Assert.DoesNotContain(UserCode, body);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(30);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (_setupState.CurrentPhase < SetupPhase.Authenticated && DateTime.UtcNow < deadline)
             await Task.Delay(50);
 

@@ -141,7 +141,7 @@ public sealed class SubtitlePartsTests
                     _ =>
                     {
                         opening.SetResult();
-                        release.Wait(TimeSpan.FromSeconds(10));
+                        release.Wait(TestDeadlines.SafetyNet);
                         throw new IOException("made up");
                     }
                 )
@@ -164,7 +164,7 @@ public sealed class SubtitlePartsTests
 
         release.Set();
 
-        SpinWait.SpinUntil(() => indexes.Building == 0, TimeSpan.FromSeconds(10)).Should().BeTrue();
+        SpinWait.SpinUntil(() => indexes.Building == 0, TestDeadlines.SafetyNet).Should().BeTrue();
     }
 
     [Fact]
@@ -268,11 +268,11 @@ public sealed class SubtitlePartsTests
         files.BeforeOpen = () =>
         {
             entered.Set();
-            release.Wait(TimeSpan.FromSeconds(30));
+            release.Wait(TestDeadlines.SafetyNet);
         };
 
         Task<(int Status, JObject Body)> first = Task.Run(() => files.GetAsync(Parts));
-        entered.Wait(TimeSpan.FromSeconds(30)).Should().BeTrue();
+        entered.Wait(TestDeadlines.SafetyNet).Should().BeTrue();
         Task<(int Status, JObject Body)> second = files.GetAsync(Parts);
         release.Set();
         (int Status, JObject Body)[] answers = await Task.WhenAll(first, second);

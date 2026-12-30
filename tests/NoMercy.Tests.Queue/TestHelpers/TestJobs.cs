@@ -139,7 +139,7 @@ public class ConcurrencyProbeJob : IShouldQueue
     {
         (CountdownEvent started, ManualResetEventSlim release) = Probes[ProbeKey];
         started.Signal();
-        release.Wait(TimeSpan.FromSeconds(10));
+        release.Wait(TestDeadlines.SafetyNet);
         return Task.CompletedTask;
     }
 }

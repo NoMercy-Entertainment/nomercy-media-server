@@ -225,9 +225,6 @@ public class LiveFfmpegRunnerCapTests
         drops.Should().Be(expectedDrops);
     }
 
-    // #646: the GPU lease wait is bounded; a viewer falls back to CPU.
-    private static readonly TimeSpan LeaseDeadline = TimeSpan.FromSeconds(3);
-
     private static Mock<IResourceBudget> MakeBudget(bool gpuGrantable, bool cpuGrantable)
     {
         Mock<IResourceBudget> budget = new();
@@ -318,7 +315,7 @@ public class LiveFfmpegRunnerCapTests
 
         await runner
             .RunAsync(MakeInput(hw, dir), session, CancellationToken.None)
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         session.CurrentQuality.IsHardwareAccelerated.Should().BeFalse();
         pushed
@@ -371,7 +368,7 @@ public class LiveFfmpegRunnerCapTests
 
         await runner
             .RunAsync(MakeInput(hw, dir), session, CancellationToken.None)
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         TranscodeErrorMessage error = pushed.OfType<TranscodeErrorMessage>().Single();
         error.Kind.Should().Be(EncodingErrorKind.ResourceExhausted);
@@ -408,7 +405,7 @@ public class LiveFfmpegRunnerCapTests
 
         await runner
             .RunAsync(MakeInput(hw, dir), session, CancellationToken.None)
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         session.CurrentQuality.IsHardwareAccelerated.Should().BeTrue();
         pushed.Should().BeEmpty();
@@ -465,7 +462,7 @@ public class LiveFfmpegRunnerCapTests
         budget.Acquire(new ResourceRequirement("GPU", 1, 0));
         await budget
             .AcquireAsync(new ResourceRequirement("GPU", 1, 0, Interactive: true))
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
         budget.Acquire(new ResourceRequirement(null, 0, 31));
         List<ResourceLease> seen = [];
         LiveFfmpegRunner runner = BuildRealBudgetRunner(budget, seen);
@@ -475,7 +472,7 @@ public class LiveFfmpegRunnerCapTests
 
         await runner
             .RunAsync(MakeInput(hw, dir), session, CancellationToken.None)
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         session.State.Should().NotBe(LiveSessionState.Error);
         session.CurrentQuality.IsHardwareAccelerated.Should().BeFalse();
@@ -519,7 +516,7 @@ public class LiveFfmpegRunnerCapTests
         BackgroundWork.MarkFlow(pause, CancellationToken.None);
         await runner
             .RunAsync(MakeInput(hw, dir), session, CancellationToken.None)
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         heldByThePause.Should().BeFalse("a live transcode is playback");
         session.State.Should().NotBe(LiveSessionState.Error);
@@ -539,7 +536,7 @@ public class LiveFfmpegRunnerCapTests
 
         await runner
             .RunAsync(MakeInput(hw, dir), session, CancellationToken.None)
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         session.CurrentQuality.IsHardwareAccelerated.Should().BeTrue();
         seen.Should().ContainSingle();
@@ -608,7 +605,7 @@ public class LiveFfmpegRunnerCapTests
         ResourceLease queue = budget.Acquire(new ResourceRequirement("GPU", 1, 0));
         ResourceLease first = await budget
             .AcquireAsync(new ResourceRequirement("GPU", 1, 2, Interactive: true))
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         Task<ResourceLease> second = budget.AcquireAsync(
             new ResourceRequirement("GPU", 1, 2, Interactive: true)
@@ -617,7 +614,7 @@ public class LiveFfmpegRunnerCapTests
         await Task.Delay(200);
         second.IsCompleted.Should().BeFalse();
         budget.Release(queue);
-        ResourceLease granted = await second.WaitAsync(LeaseDeadline);
+        ResourceLease granted = await second.WaitAsync(TestDeadlines.SafetyNet);
         budget.Release(granted);
         budget.Release(first);
     }
@@ -629,7 +626,7 @@ public class LiveFfmpegRunnerCapTests
         ResourceLease queue = budget.Acquire(new ResourceRequirement("GPU", 1, 0));
         ResourceLease live = await budget
             .AcquireAsync(new ResourceRequirement("GPU", 1, 2, Interactive: true))
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         budget.Release(live);
         budget.Release(queue);

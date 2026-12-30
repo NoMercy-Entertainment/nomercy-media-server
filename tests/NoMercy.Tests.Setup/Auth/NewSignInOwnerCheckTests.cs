@@ -478,7 +478,7 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
                 BindingFlags.NonPublic | BindingFlags.Instance
             ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         Task task = (Task)attempt.Invoke(orchestrator, [cts.Token])!;
         await task;
         return task.GetType().GetProperty("Result")!.GetValue(task)!.ToString()!;

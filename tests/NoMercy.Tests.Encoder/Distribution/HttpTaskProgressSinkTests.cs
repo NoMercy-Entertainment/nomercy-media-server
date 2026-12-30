@@ -68,14 +68,7 @@ public class HttpTaskProgressSinkTests
             .Returns(() => new(handler, disposeHandler: false));
         EncoderOptions options = new() { CoordinatorUrl = coordinatorUrl, WorkerId = "w1" };
 
-        return (
-            new(
-                factory.Object,
-                options,
-                NullLogger<HttpTaskProgressSink>.Instance
-            ),
-            handler
-        );
+        return (new(factory.Object, options, NullLogger<HttpTaskProgressSink>.Instance), handler);
     }
 
     [Fact]
@@ -170,7 +163,8 @@ public class HttpTaskProgressSinkTests
     private static async Task WaitForCount(TestHandler handler, int expected)
     {
         // Fire-and-forget — poll briefly so the background task can run.
-        for (int i = 0; i < 50 && handler.RequestCount < expected; i++)
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
+        while (!deadline.IsCancellationRequested && handler.RequestCount < expected)
             await Task.Delay(10);
     }
 }
