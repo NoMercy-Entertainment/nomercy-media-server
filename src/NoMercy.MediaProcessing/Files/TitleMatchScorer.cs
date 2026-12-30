@@ -49,50 +49,64 @@ public static class TitleMatchScorer
 
     /// <summary>
     /// The best scored candidate, or null when its title does not look like the
-    /// parsed one closely enough to trust.
+    /// parsed one closely enough to trust, or when two are too close to call.
     /// </summary>
+    /// <param name="names">Every name the candidate is known by; the closest one counts.</param>
+    /// <param name="tieBreakers">Asked in order; one that no tied candidate passes is skipped.</param>
     public static T? PickBest<T>(
         IEnumerable<T> candidates,
-        Func<T, string> title,
-        Func<T, string?> originalTitle,
+        Func<T, IEnumerable<string?>> names,
         Func<T, DateTime?> date,
         string parsedTitle,
-        string? parsedYear
+        string? parsedYear,
+        IReadOnlyList<Func<T, bool>> tieBreakers
     )
         where T : class
     {
-        List<(T Candidate, double Score)> ranked = candidates
-            .Select(candidate =>
-                (
-                    candidate,
-                    Math.Max(
-                        Score(title(candidate), date(candidate), parsedTitle, parsedYear),
-                        Score(
-                            originalTitle(candidate) ?? string.Empty,
-                            date(candidate),
-                            parsedTitle,
-                            parsedYear
-                        )
+        List<(T Candidate, double Score)> ranked =
+        [
+            .. candidates
+                .Select(candidate =>
+                    (
+                        Candidate: candidate,
+                        Score: names(candidate)
+                            .Select(name =>
+                                Score(
+                                    name ?? string.Empty,
+                                    date(candidate),
+                                    parsedTitle,
+                                    parsedYear
+                                )
+                            )
+                            .DefaultIfEmpty()
+                            .Max()
                     )
                 )
-            )
-            .OrderByDescending(entry => entry.Item2)
-            .Take(2)
-            .ToList();
-
+                .OrderByDescending(entry => entry.Score),
+        ];
         if (ranked.Count == 0)
             return null;
 
-        T best = ranked[0].Candidate;
+        List<T> tied =
+        [
+            .. ranked
+                .Where(entry => ranked[0].Score - entry.Score < AmbiguityMargin)
+                .Select(entry => entry.Candidate),
+        ];
+        foreach (Func<T, bool> passes in tieBreakers)
+        {
+            if (tied.Count > 1 && tied.Any(passes))
+                tied.RemoveAll(candidate => !passes(candidate));
+        }
 
         // Too close to call: the caller skips it so the item is not guessed.
-        if (ranked.Count > 1 && ranked[0].Score - ranked[1].Score < AmbiguityMargin)
+        if (tied.Count > 1)
             return null;
 
-        double similarity = Math.Max(
-            FuzzyMatcher.MatchPercentage(title(best), parsedTitle),
-            FuzzyMatcher.MatchPercentage(originalTitle(best) ?? string.Empty, parsedTitle)
-        );
-        return similarity < MinConfidence ? null : best;
+        double similarity = names(tied[0])
+            .Select(name => FuzzyMatcher.MatchPercentage(name ?? string.Empty, parsedTitle))
+            .DefaultIfEmpty()
+            .Max();
+        return similarity < MinConfidence ? null : tied[0];
     }
 }

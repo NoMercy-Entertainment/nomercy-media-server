@@ -653,11 +653,8 @@ public class LibraryManager(
         if (paginatedMovieResponse?.Results.Count <= 0)
             return;
 
-        TmdbMovie? movie = TitleMatchScorer.PickBest(
+        TmdbMovie? movie = await TmdbTitlePicker.PickMovieAsync(
             paginatedMovieResponse?.Results ?? [],
-            result => result.Title,
-            result => result.OriginalTitle,
-            result => result.ReleaseDate,
             folderExtend.Parsed.Title!,
             folderExtend.Parsed.Year
         );
@@ -683,13 +680,11 @@ public class LibraryManager(
         if (paginatedTvShowResponse?.Results.Count <= 0)
             return;
 
-        TmdbTvShow? show = TitleMatchScorer.PickBest(
+        TmdbTvShow? show = await TmdbTitlePicker.PickShowAsync(
             paginatedTvShowResponse?.Results ?? [],
-            result => result.Name,
-            result => result.OriginalName,
-            result => result.FirstAirDate,
             folderExtend.Parsed.Title!,
-            folderExtend.Parsed.Year
+            folderExtend.Parsed.Year,
+            _library.Type
         );
         if (show is null)
             return;

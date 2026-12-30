@@ -71,6 +71,58 @@ public class FansubBatchRealPathTests
         }
     }
 
+    /// <summary>"Season 02 - 05": the number after the season word is the season, the last one the episode.</summary>
+    [Theory]
+    [InlineData("Season 01", 1, 1)]
+    [InlineData("Season 01", 1, 15)]
+    [InlineData("Season 02", 2, 1)]
+    [InlineData("Season 02", 2, 2)]
+    [InlineData("Season 02", 2, 5)]
+    [InlineData("Season 03", 3, 12)]
+    [InlineData("Season 05", 5, 4)]
+    [InlineData("S2", 2, 8)]
+    [InlineData("2nd Season", 2, 7)]
+    public void Resolver_ReadsTheEpisodeAfterTheSeasonWord(string word, int season, int episode)
+    {
+        string file = $"[Anime Time] The Daily Life Of The Immortal King {word} - {episode:D2}.mkv";
+        string folder =
+            "Download/complete/[Anime Time] The Daily Life Of The Immortal King (S01+S02+S03+S04+S05) "
+            + $"[Dual Audio] [1080p][HEVC 10bit x265][AAC][Eng Sub]/Season {season:D2}";
+
+        foreach (string libraryType in new[] { "anime", "tv" })
+        {
+            MovieFile parsed = new FilenameResolver(ProductionPipeline())
+                .Resolve(file, folder, $"{folder}/{file}", libraryType)
+                .Parsed;
+
+            parsed.Title.Should().Be("The Daily Life Of The Immortal King", libraryType);
+            parsed.Season.Should().Be(season, libraryType);
+            parsed.Episode.Should().Be(episode, libraryType);
+        }
+    }
+
+    /// <summary>"16 (S01E00)": an episode 0 stands outside the count, so 16 would take season 2's first place.</summary>
+    [Theory]
+    [InlineData("16 (S01E00)", 0)]
+    [InlineData("05 (S01E05)", 5)]
+    public void Resolver_ReadsEpisodeZeroFromTheMarkerBehindTheCount(string number, int episode)
+    {
+        string file = $"[Anime Time] The Daily Life Of The Immortal King - {number}.mkv";
+        const string folder =
+            "Download/complete/[Anime Time] The Daily Life Of The Immortal King/Season 01";
+
+        foreach (string libraryType in new[] { "anime", "tv" })
+        {
+            MovieFile parsed = new FilenameResolver(ProductionPipeline())
+                .Resolve(file, folder, $"{folder}/{file}", libraryType)
+                .Parsed;
+
+            parsed.Title.Should().Be("The Daily Life Of The Immortal King", libraryType);
+            parsed.Season.Should().Be(1, libraryType);
+            parsed.Episode.Should().Be(episode, libraryType);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Files))]
     public async Task Inbox_SearchesTheShowNameOnly(string path, string title)

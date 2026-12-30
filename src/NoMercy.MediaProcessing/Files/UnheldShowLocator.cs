@@ -12,6 +12,7 @@
 using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.TMDB.Client;
+using NoMercy.Providers.TMDB.Models.Episode;
 using NoMercy.Providers.TMDB.Models.Shared;
 using NoMercy.Providers.TMDB.Models.TV;
 
@@ -48,13 +49,21 @@ public static class UnheldShowLocator
                 resolved.Parsed.Year.OrEmpty(),
                 true
             );
-            TmdbTvShow? first = shows?.Results.FirstOrDefault();
-            if (first == null)
+            TmdbTvShow? show = await TmdbTitlePicker.PickShowAsync(
+                shows?.Results ?? [],
+                resolved.Parsed.Title.OrEmpty(),
+                resolved.Parsed.Year.OrEmpty(),
+                libraryType
+            );
+            if (show == null)
                 return null;
-            showId = first.Id;
+            showId = show.Id;
         }
 
-        return (showId, resolved.Parsed.Season ?? 1, resolved.Parsed.Episode.Value);
+        int season = resolved.Parsed.Season ?? 1;
+        int episode = resolved.Parsed.Episode.Value;
+        TmdbEpisodeDetails? details = await SeasonGroupLookup.DetailsAsync(showId, season, episode);
+        return (showId, details?.SeasonNumber ?? season, details?.EpisodeNumber ?? episode);
     }
 
     internal static ResolvedName ResolveName(

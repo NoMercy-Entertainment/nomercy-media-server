@@ -14,8 +14,8 @@ using NoMercy.Tests.Common;
 namespace NoMercy.Tests.MediaProcessing.Files;
 
 /// <summary>
-/// The folder scan, the file watcher and Add content choose among TMDB search results through
-/// <c>TitleMatchScorer.PickBest</c> alone, so one file name gives one decision on every path.
+/// The folder scan, the file watcher, the Add content list and the add itself choose among TMDB
+/// search results through <c>TmdbTitlePicker</c> alone, so one file name gives one decision.
 /// </summary>
 [Trait("Category", "Unit")]
 public class IdentificationPathsShareTheScorerTests
@@ -25,6 +25,7 @@ public class IdentificationPathsShareTheScorerTests
         "src/NoMercy.MediaProcessing/Libraries/LibraryManager.cs",
         "src/NoMercy.MediaProcessing/EventHandlers/FileWatcherEventHandler.cs",
         "src/NoMercy.MediaProcessing/Files/MediaIdentificationService.cs",
+        "src/NoMercy.MediaProcessing/Files/UnheldShowLocator.cs",
     ];
 
     private static readonly string[] FirstResultPicks =
@@ -38,8 +39,8 @@ public class IdentificationPathsShareTheScorerTests
     private static List<string> Violations(string source)
     {
         List<string> violations = [];
-        if (!source.Contains("TitleMatchScorer.PickBest("))
-            violations.Add("does not call TitleMatchScorer.PickBest");
+        if (!source.Contains("TmdbTitlePicker.Pick"))
+            violations.Add("does not call TmdbTitlePicker");
 
         violations.AddRange(
             FirstResultPicks
@@ -69,7 +70,7 @@ public class IdentificationPathsShareTheScorerTests
     [InlineData("int id = res.FirstOrDefault()?.Id ?? 0;")]
     public void Rule_FlagsAFirstResultPickWithoutTheScorer(string source)
     {
-        Violations("TitleMatchScorer.PickBest(a, b);\n" + source).Should().ContainSingle();
+        Violations("TmdbTitlePicker.PickMovieAsync(a, b);\n" + source).Should().ContainSingle();
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public class IdentificationPathsShareTheScorerTests
     [Fact]
     public void Rule_PassesAFileThatOnlyScores()
     {
-        Violations("TmdbMovie? m = TitleMatchScorer.PickBest(r, t, o, d, p, y);")
+        Violations("TmdbMovie? movie = await TmdbTitlePicker.PickMovieAsync(results, title, year);")
             .Should()
             .BeEmpty();
     }
