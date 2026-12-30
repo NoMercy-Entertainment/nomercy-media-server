@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using System.Diagnostics;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -20,6 +19,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Decomposition;
@@ -825,11 +825,10 @@ public class VideoEncodeJob
 
         // Every Pass1 bundle has succeeded — resolve the shared stats file
         // path and patch it onto the pending Pass2 bundles.
-        EncodeTaskOutcome? anyPass1Outcome = await context
-            .EncodeTaskOutcomes.AsNoTracking()
-            .FirstOrDefaultAsync(o =>
-                o.GroupTag == state.GroupTag && o.Kind == nameof(EncodeTaskKind.Pass1)
-            );
+        EncodeTaskOutcome? anyPass1Outcome = await context.FirstOutcomeOfKindAsync(
+            state.GroupTag,
+            nameof(EncodeTaskKind.Pass1)
+        );
 
         string pass1StatsPath = anyPass1Outcome?.OutputArtifactsJson?.Split('\n').FirstOrDefault()
             ?? string.Empty;
@@ -929,10 +928,10 @@ public class VideoEncodeJob
         DecomposedTask current = bundles[state.CurrentBundleIndex];
         string[] currentTaskIds = current.BundledTaskIds ?? [current.TaskId];
 
-        List<EncodeTaskOutcome> currentOutcomes = await context
-            .EncodeTaskOutcomes.AsNoTracking()
-            .Where(o => o.GroupTag == state.GroupTag && currentTaskIds.Contains(o.TaskId))
-            .ToListAsync();
+        List<EncodeTaskOutcome> currentOutcomes = await context.OutcomesForTasksAsync(
+            state.GroupTag,
+            currentTaskIds
+        );
 
         bool alreadySucceeded =
             currentOutcomes.Count > 0 && currentOutcomes.All(outcome => outcome.Success);
@@ -1038,10 +1037,7 @@ public class VideoEncodeJob
                 $"Finalize metadata for folder {FolderId} could not be resolved."
             );
 
-        List<EncodeTaskOutcome> outcomes = await context
-            .EncodeTaskOutcomes.AsNoTracking()
-            .Where(o => o.GroupTag == state.GroupTag)
-            .ToListAsync();
+        List<EncodeTaskOutcome> outcomes = await context.OutcomesForGroupAsync(state.GroupTag);
 
         int failedCount = outcomes.Count(o => !o.Success);
 
@@ -1520,12 +1516,8 @@ public class VideoEncodeJob
         await using MediaContext context = new();
         return libraryType switch
         {
-            MediaTypes.MovieMediaType => await context
-                .VideoFiles.AsNoTracking()
-                .AnyAsync(file => file.MovieId == mediaId),
-            _ => await context
-                .VideoFiles.AsNoTracking()
-                .AnyAsync(file => file.EpisodeId == mediaId),
+            MediaTypes.MovieMediaType => await context.HasMovieVideoFileAsync(mediaId),
+            _ => await context.HasEpisodeVideoFileAsync(mediaId),
         };
     }
 
@@ -2346,15 +2338,7 @@ public class VideoEncodeJob
     }
 
     /// <summary>
-    /// Upserts the durable <see cref="EncodeTaskOutcome"/> row(s) for
-    /// <paramref name="task"/> — one row per <see cref="DecomposedTask.BundledTaskIds"/>
-    /// entry when the bundle covers more than one original stream-task, else
-    /// one row for <see cref="DecomposedTask.TaskId"/> itself. Upsert, not
-    /// insert-only: a queue-level retry of this same coordinator row must be
-    /// able to overwrite a prior failed attempt's row and actually re-run the
-    /// bundle, rather than finding a permanently "already recorded" failure
-    /// and refusing to try again — there is no longer a separate child row
-    /// with its own independent retry budget to fall back on.
+    /// Coordinator retries replace earlier failures for each task in the bundle.
     /// </summary>
     private async Task WriteBundleOutcomeAsync(
         DecomposedTask task,
@@ -2368,59 +2352,49 @@ public class VideoEncodeJob
             { Length: > 0 } bundled => bundled,
             _ => [task.TaskId],
         };
-        string? artifactsJson = (artifacts.Count > 0) switch
-        {
-            true => string.Join("\n", artifacts),
-            false => null,
-        };
+        Func<string, EncodeTaskOutcome> createOutcome = OutcomeFactory(
+            task: task,
+            success: success,
+            error: error,
+            artifacts: artifacts
+        );
+        await PersistBundleOutcomeAsync(task.TaskId, taskIds, createOutcome);
+        await PublishBundleOutcomeAsync(
+            task: task,
+            success: success,
+            error: error,
+            artifacts: artifacts
+        );
+    }
 
+    private async Task PersistBundleOutcomeAsync(
+        string taskId,
+        string[] taskIds,
+        Func<string, EncodeTaskOutcome> createOutcome
+    )
+    {
         try
         {
             await using MediaContext outcomeContext = new();
-
-            foreach (string taskId in taskIds)
-            {
-                EncodeTaskOutcome? existing =
-                    await outcomeContext.EncodeTaskOutcomes.FirstOrDefaultAsync(row =>
-                        row.TaskId == taskId
-                    );
-
-                if (existing is not null)
-                {
-                    existing.Success = success;
-                    existing.ErrorMessage = error;
-                    existing.OutputArtifactsJson = artifactsJson;
-                    existing.CompletedAt = DateTime.UtcNow;
-                }
-                else
-                {
-                    outcomeContext.EncodeTaskOutcomes.Add(
-                        new()
-                        {
-                            TaskId = taskId,
-                            ParentJobId = task.ParentJobId,
-                            GroupTag = task.GroupTag,
-                            Success = success,
-                            ErrorMessage = error,
-                            Kind = task.Kind.ToString(),
-                            OutputArtifactsJson = artifactsJson,
-                            CompletedAt = DateTime.UtcNow,
-                        }
-                    );
-                }
-            }
-
-            await outcomeContext.SaveChangesAsync();
+            await outcomeContext.RecordTaskOutcomesAsync(taskIds, createOutcome);
         }
         catch (Exception ex)
         {
             Log.LogWarning(
                 "[VideoEncodeJob] Failed to write outcome row(s) for bundle '{TaskId}': {Message}",
-                task.TaskId,
+                taskId,
                 ex.Message
             );
         }
+    }
 
+    private static async Task PublishBundleOutcomeAsync(
+        DecomposedTask task,
+        bool success,
+        string? error,
+        IReadOnlyList<string> artifacts
+    )
+    {
         if (!EventBusProvider.IsConfigured)
             return;
 
@@ -2436,6 +2410,32 @@ public class VideoEncodeJob
                 OutputArtifacts = artifacts,
             }
         );
+    }
+
+    private static Func<string, EncodeTaskOutcome> OutcomeFactory(
+        DecomposedTask task,
+        bool success,
+        string? error,
+        IReadOnlyList<string> artifacts
+    )
+    {
+        string? artifactsJson = (artifacts.Count > 0) switch
+        {
+            true => string.Join("\n", artifacts),
+            false => null,
+        };
+        return taskId =>
+            new()
+            {
+                TaskId = taskId,
+                ParentJobId = task.ParentJobId,
+                GroupTag = task.GroupTag,
+                Success = success,
+                ErrorMessage = error,
+                Kind = task.Kind.ToString(),
+                OutputArtifactsJson = artifactsJson,
+                CompletedAt = DateTime.UtcNow,
+            };
     }
 
     // ------------------------------------------------------------------
@@ -2909,9 +2909,7 @@ public class VideoEncodeJob
             x.Library.Type == MediaTypes.MovieMediaType
         ) switch
         {
-            true => await context
-                .Movies.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(x => x.Id == Id.ToInt()),
+            true => await context.FindMovieForEncodeAsync(Id.ToInt()),
             false => null,
         };
 
@@ -2919,9 +2917,7 @@ public class VideoEncodeJob
             x.Library.Type == MediaTypes.TvMediaType || x.Library.Type == MediaTypes.AnimeMediaType
         ) switch
         {
-            true => await context
-                .Episodes.Include(x => x.Tv)
-                .FirstOrDefaultAsync(x => x.Id == Id.ToInt()),
+            true => await context.FindEpisodeForEncodeAsync(Id.ToInt()),
             false => null,
         };
 

@@ -9,12 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
-using NoMercy.Database.Maintenance;
-using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 
 namespace NoMercy.MediaProcessing.Music;
 
@@ -27,42 +24,28 @@ public class MissingTrackPruner(MediaContext mediaContext, ILogger logger)
 {
     public static readonly TimeSpan GracePeriod = TimeSpan.FromDays(30);
 
-    private const int BatchSize = 500;
-
-    public async Task<int> MarkMissingAsync(
+    public Task<int> MarkMissingAsync(
         IReadOnlyCollection<Guid> trackIds,
         DateTime nowUtc,
         CancellationToken cancellationToken = default
-    )
-    {
-        int marked = 0;
-        foreach (Guid[] batch in trackIds.Chunk(BatchSize))
-            marked += await mediaContext
-                .Tracks.Where(track => batch.Contains(track.Id) && track.MissingSince == null)
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(track => track.MissingSince, nowUtc),
-                    cancellationToken
-                );
+    ) =>
+        MissingTrackEdits.SetMissingTimeAsync(
+            context: mediaContext,
+            trackIds: trackIds,
+            marker: nowUtc,
+            ct: cancellationToken
+        );
 
-        return marked;
-    }
-
-    public async Task<int> ClearMissingAsync(
+    public Task<int> ClearMissingAsync(
         IReadOnlyCollection<Guid> trackIds,
         CancellationToken cancellationToken = default
-    )
-    {
-        int cleared = 0;
-        foreach (Guid[] batch in trackIds.Chunk(BatchSize))
-            cleared += await mediaContext
-                .Tracks.Where(track => batch.Contains(track.Id) && track.MissingSince != null)
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(track => track.MissingSince, (DateTime?)null),
-                    cancellationToken
-                );
-
-        return cleared;
-    }
+    ) =>
+        MissingTrackEdits.SetMissingTimeAsync(
+            context: mediaContext,
+            trackIds: trackIds,
+            marker: null,
+            ct: cancellationToken
+        );
 
     /// <summary>Removes the rows a user does not hold; returns (removed, kept).</summary>
     public async Task<(int Removed, int Kept)> RemoveUnheldAsync(
@@ -73,11 +56,15 @@ public class MissingTrackPruner(MediaContext mediaContext, ILogger logger)
         if (trackIds.Count == 0)
             return (0, 0);
 
-        HashSet<Guid> heldByUsers = await UserHeldAsync(trackIds, cancellationToken);
+        HashSet<Guid> heldByUsers = await MissingTrackQueries.UserHeldAsync(
+            mediaContext,
+            trackIds,
+            cancellationToken
+        );
         List<Guid> removable = [.. trackIds.Where(id => !heldByUsers.Contains(id))];
 
         if (removable.Count > 0)
-            await RemoveAsync(removable, cancellationToken);
+            await MissingTrackEdits.RemoveAsync(mediaContext, removable, cancellationToken);
 
         logger.LogInformation(
             "Removed {Removed} track row(s) missing past the grace period; kept {Kept} that a playlist or like still holds",
@@ -86,52 +73,5 @@ public class MissingTrackPruner(MediaContext mediaContext, ILogger logger)
         );
 
         return (removable.Count, heldByUsers.Count);
-    }
-
-    private async Task<HashSet<Guid>> UserHeldAsync(
-        IReadOnlyCollection<Guid> trackIds,
-        CancellationToken cancellationToken
-    )
-    {
-        HashSet<Guid> held = [];
-        foreach (Guid[] batch in trackIds.Chunk(BatchSize))
-        {
-            held.UnionWith(
-                await mediaContext
-                    .PlaylistTrack.AsNoTracking()
-                    .Where(link => batch.Contains(link.TrackId))
-                    .Select(link => link.TrackId)
-                    .ToListAsync(cancellationToken)
-            );
-            held.UnionWith(
-                await mediaContext
-                    .TrackUser.AsNoTracking()
-                    .Where(link => batch.Contains(link.TrackId))
-                    .Select(link => link.TrackId)
-                    .ToListAsync(cancellationToken)
-            );
-        }
-
-        return held;
-    }
-
-    private async Task RemoveAsync(List<Guid> trackIds, CancellationToken cancellationToken)
-    {
-        await using IDbContextTransaction transaction =
-            await mediaContext.Database.BeginTransactionAsync(cancellationToken);
-
-        await RestrictedChildren.ClearAsync(
-            mediaContext,
-            typeof(Track),
-            trackIds,
-            cancellationToken
-        );
-
-        foreach (Guid[] batch in trackIds.Chunk(BatchSize))
-            await mediaContext
-                .Tracks.Where(track => batch.Contains(track.Id))
-                .ExecuteDeleteAsync(cancellationToken);
-
-        await transaction.CommitAsync(cancellationToken);
     }
 }

@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
+using NoMercy.Database.Queries.Encoder;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -32,21 +32,22 @@ public sealed class IncompleteEncodeRecorder
         CancellationToken ct
     )
     {
-        int previousAttempts = await context
-            .IncompleteEncodes.AsNoTracking()
-            .Where(r => r.MediaId == mediaId && r.FolderId == folderId)
-            .Select(r => r.AttemptsMade)
-            .FirstOrDefaultAsync(ct);
+        int previousAttempts = await IncompleteEncodeQueries.PreviousAttemptsAsync(
+            context: context,
+            mediaId: mediaId,
+            folderId: folderId,
+            ct: ct
+        );
 
         await RecordAsync(
-            context,
-            mediaId,
-            folderId,
-            title,
-            missingKeys,
-            lastError,
-            previousAttempts + 1,
-            ct
+            context: context,
+            mediaId: mediaId,
+            folderId: folderId,
+            title: title,
+            missingKeys: missingKeys,
+            lastError: lastError,
+            attemptsMade: previousAttempts + 1,
+            ct: ct
         );
     }
 
@@ -61,50 +62,30 @@ public sealed class IncompleteEncodeRecorder
         CancellationToken ct
     )
     {
-        string renditions = string.Join('\n', missingKeys);
-
-        IncompleteEncode? existing = await context.IncompleteEncodes.FirstOrDefaultAsync(
-            r => r.MediaId == mediaId && r.FolderId == folderId,
-            ct
-        );
-
-        if (existing is null)
+        IncompleteEncode attempt = new()
         {
-            DateTime now = DateTime.UtcNow;
-            context.IncompleteEncodes.Add(
-                new()
-                {
-                    MediaId = mediaId,
-                    FolderId = folderId,
-                    Title = title,
-                    MissingRenditions = renditions,
-                    LastError = lastError,
-                    AttemptsMade = attemptsMade,
-                    FirstSeenAt = now,
-                    LastSeenAt = now,
-                }
-            );
-        }
-        else
-        {
-            existing.MissingRenditions = renditions;
-            existing.LastError = lastError;
-            existing.AttemptsMade = attemptsMade;
-            existing.LastSeenAt = DateTime.UtcNow;
-        }
-
-        await context.SaveChangesAsync(ct);
+            MediaId = mediaId,
+            FolderId = folderId,
+            Title = title,
+            MissingRenditions = string.Join('\n', missingKeys),
+            LastError = lastError,
+            AttemptsMade = attemptsMade,
+            FirstSeenAt = default,
+            LastSeenAt = default,
+        };
+        await IncompleteEncodeEdits.RecordAsync(context, attempt, ct);
     }
 
-    public async Task ClearAsync(
+    public Task ClearAsync(
         MediaContext context,
         long mediaId,
         string folderId,
         CancellationToken ct
-    )
-    {
-        await context
-            .IncompleteEncodes.Where(r => r.MediaId == mediaId && r.FolderId == folderId)
-            .ExecuteDeleteAsync(ct);
-    }
+    ) =>
+        IncompleteEncodeEdits.RemoveForMediaAsync(
+            context: context,
+            mediaId: mediaId,
+            folderId: folderId,
+            ct: ct
+        );
 }

@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.Composition;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
@@ -74,47 +75,10 @@ public sealed class SegmentAnalysisScheduler(
         try
         {
             await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-            if (evt.EpisodeId is { } episodeId)
-            {
-                int? seasonId = await context
-                    .Episodes.AsNoTracking()
-                    .Where(e => e.Id == episodeId && e.VideoFiles.Any())
-                    .Select(e => (int?)e.SeasonId)
-                    .FirstOrDefaultAsync(ct);
-                if (seasonId is not null)
-                {
-                    await state.ResetFailuresAsync(
-                        SegmentAnalysisTarget.Season,
-                        seasonId.Value,
-                        ct
-                    );
-                    Dictionary<int, string> titles = await SeasonTitlesAsync(
-                        context,
-                        [seasonId.Value],
-                        ct
-                    );
-                    Dispatch(
-                        SegmentAnalysisJob.ForSeason(
-                            seasonId.Value,
-                            titles.GetValueOrDefault(seasonId.Value, string.Empty)
-                        )
-                    );
-                }
-            }
-
+            if (evt.EpisodeId is int episodeId)
+                await ScheduleSeasonAsync(context, episodeId, ct);
             if (evt.MovieId is { } movieId)
-            {
-                string? movieTitle = await context
-                    .Movies.AsNoTracking()
-                    .Where(m => m.Id == movieId && m.VideoFiles.Any())
-                    .Select(m => m.Title)
-                    .FirstOrDefaultAsync(ct);
-                if (movieTitle is not null)
-                {
-                    await state.ResetFailuresAsync(SegmentAnalysisTarget.Movie, movieId, ct);
-                    Dispatch(SegmentAnalysisJob.ForMovie(movieId, movieTitle));
-                }
-            }
+                await ScheduleMovieAsync(context, movieId, ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -126,24 +90,41 @@ public sealed class SegmentAnalysisScheduler(
         }
     }
 
-    /// <summary>"Show, season N" for the tasks panel.</summary>
-    private static async Task<Dictionary<int, string>> SeasonTitlesAsync(
+    private async Task ScheduleSeasonAsync(
         MediaContext context,
-        List<int> seasonIds,
+        int episodeId,
         CancellationToken ct
     )
     {
-        var rows = await context
-            .Seasons.AsNoTracking()
-            .Where(s => seasonIds.Contains(s.Id))
-            .Select(s => new
-            {
-                s.Id,
-                Show = s.Tv.Title,
-                s.SeasonNumber,
-            })
-            .ToListAsync(ct);
-        return rows.ToDictionary(r => r.Id, r => $"{r.Show}, season {r.SeasonNumber}");
+        int? seasonId = await SegmentAnalysisQueries.FindEncodedEpisodeSeasonAsync(
+            context,
+            episodeId,
+            ct
+        );
+        if (seasonId is not int id)
+            return;
+
+        await state.ResetFailuresAsync(SegmentAnalysisTarget.Season, id, ct);
+        Dictionary<int, string> titles = await SegmentAnalysisQueries.SeasonTitlesAsync(
+            context,
+            [id],
+            ct
+        );
+        Dispatch(SegmentAnalysisJob.ForSeason(id, titles.GetValueOrDefault(id, string.Empty)));
+    }
+
+    private async Task ScheduleMovieAsync(MediaContext context, int movieId, CancellationToken ct)
+    {
+        string? title = await SegmentAnalysisQueries.FindEncodedMovieTitleAsync(
+            context,
+            movieId,
+            ct
+        );
+        if (title is null)
+            return;
+
+        await state.ResetFailuresAsync(SegmentAnalysisTarget.Movie, movieId, ct);
+        Dispatch(SegmentAnalysisJob.ForMovie(movieId, title));
     }
 
     private void Dispatch(SegmentAnalysisJob job) =>

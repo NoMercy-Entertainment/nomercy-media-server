@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -32,8 +32,7 @@ internal static class EncodingHistoryRecorder
     {
         try
         {
-            context.EncodingHistory.Add(entry);
-            await context.SaveChangesAsync();
+            await EncodingHistoryEdits.AddAsync(context, entry);
             return true;
         }
         catch (Exception ex)
@@ -48,7 +47,7 @@ internal static class EncodingHistoryRecorder
             // A row left Added would be saved again, and fail again, by the context's next save.
             try
             {
-                context.Entry(entry).State = EntityState.Detached;
+                EncodingHistoryEdits.Detach(context, entry);
             }
             catch (Exception detachError)
             {

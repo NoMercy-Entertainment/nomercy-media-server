@@ -15,11 +15,11 @@
 
 using System.Collections.Concurrent;
 using System.Globalization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
@@ -160,11 +160,10 @@ public class ShowImportJob : AbstractMediaJob
             LoggerFactory.CreateLogger<EpisodeManager>()
         );
 
-        Library tvLibrary = await context
-            .Libraries.Where(f => f.Id == LibraryId)
-            .Include(f => f.FolderLibraries)
-                .ThenInclude(f => f.Folder)
-            .FirstAsync();
+        Library tvLibrary = await LibraryScanQueries.RequireTrackedWithFoldersAsync(
+            context,
+            LibraryId
+        );
 
         TmdbTvShowAppends? show = await ImportAndPublishAsync(
             context,
@@ -233,9 +232,7 @@ public class ShowImportJob : AbstractMediaJob
         IEventBus? eventBus
     )
     {
-        bool isNewToLibrary =
-            !await context.Tvs.AsNoTracking().AnyAsync(tv => tv.Id == Id && tv.LibraryId != default)
-            && !await context.LibraryTv.AsNoTracking().AnyAsync(link => link.TvId == Id);
+        bool isNewToLibrary = !await LibraryMembershipQueries.ShowHasLibraryAsync(context, Id);
         TmdbTvShowAppends? show = await add();
         _addedToLibrary = isNewToLibrary && show is not null;
         if (isNewToLibrary && show is not null && eventBus is not null)

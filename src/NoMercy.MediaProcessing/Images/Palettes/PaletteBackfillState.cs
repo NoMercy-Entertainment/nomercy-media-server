@@ -9,9 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
-using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Settings;
 
 namespace NoMercy.MediaProcessing.Images.Palettes;
 
@@ -47,75 +46,43 @@ public class PaletteBackfillState
         if (stored >= currentVersion)
             return false;
 
-        await UpsertConfigAsync(db, CompleteKey, "false", ct);
+        await db.SetValueAsync(CompleteKey, "false", ct: ct);
         foreach (string entityType in entityTypes)
-            await UpsertConfigAsync(db, CursorKey(entityType), "0", ct);
-        await UpsertConfigAsync(db, VersionKey, currentVersion.ToString(), ct);
+            await db.SetValueAsync(CursorKey(entityType), "0", ct: ct);
+        await db.SetValueAsync(VersionKey, currentVersion.ToString(), ct: ct);
         return true;
     }
 
-    private static async Task<int> GetVersionAsync(AppDbContext db, CancellationToken ct)
-    {
-        string? value = await db
-            .Configuration.Where(c => c.Key == VersionKey)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
-        return value switch
-        {
-            null => 1,
-            _ => int.Parse(value),
-        };
-    }
+    private static Task<int> GetVersionAsync(AppDbContext db, CancellationToken ct) =>
+        ServerConfigurationQueries.GetNumberAsync(
+            context: db,
+            key: VersionKey,
+            fallback: 1,
+            ct: ct
+        );
 
-    public static async Task<bool> IsCompleteAsync(AppDbContext db, CancellationToken ct)
-    {
-        string? value = await db
-            .Configuration.Where(c => c.Key == CompleteKey)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
-        return value == "true";
-    }
-
-    public static async Task SetCompleteAsync(AppDbContext db, CancellationToken ct)
-    {
-        await UpsertConfigAsync(db, CompleteKey, "true", ct);
-    }
-
-    public static async Task<long> GetCursorAsync(
+    public static Task<long> GetCursorAsync(
         AppDbContext db,
         string entityType,
         CancellationToken ct
-    )
-    {
-        string key = CursorKey(entityType);
-        string? value = await db
-            .Configuration.Where(c => c.Key == key)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
-        return value switch
-        {
-            null => 0L,
-            _ => long.Parse(value),
-        };
-    }
+    ) =>
+        ServerConfigurationQueries.GetNumberAsync(
+            context: db,
+            key: CursorKey(entityType),
+            fallback: 0L,
+            ct: ct
+        );
 
-    public static async Task SetCursorAsync(
+    public static Task SetCursorAsync(
         AppDbContext db,
         string entityType,
         long cursor,
         CancellationToken ct
-    )
-    {
-        await UpsertConfigAsync(db, CursorKey(entityType), cursor.ToString(), ct);
-    }
+    ) => db.SetValueAsync(CursorKey(entityType), cursor.ToString(), ct: ct);
 
-    private static async Task UpsertConfigAsync(
-        AppDbContext db,
-        string key,
-        string value,
-        CancellationToken ct
-    )
-    {
-        await db.SetValueAsync(key, value, ct: ct);
-    }
+    public static Task<bool> IsCompleteAsync(AppDbContext db, CancellationToken ct) =>
+        ServerConfigurationQueries.IsEnabledAsync(db, CompleteKey, ct);
+
+    public static Task SetCompleteAsync(AppDbContext db, CancellationToken ct) =>
+        db.SetValueAsync(CompleteKey, "true", ct: ct);
 }

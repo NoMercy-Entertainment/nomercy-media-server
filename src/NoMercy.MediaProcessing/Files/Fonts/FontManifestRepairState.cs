@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Settings;
 
 namespace NoMercy.MediaProcessing.Files.Fonts;
 
@@ -23,14 +23,8 @@ public static class FontManifestRepairState
 {
     public const string DoneKey = "font_manifest_repair_done";
 
-    public static async Task<bool> IsDoneAsync(AppDbContext db, CancellationToken ct)
-    {
-        string? value = await db
-            .Configuration.Where(c => c.Key == DoneKey)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
-        return value == "true";
-    }
+    public static Task<bool> IsDoneAsync(AppDbContext db, CancellationToken ct) =>
+        ServerConfigurationQueries.IsEnabledAsync(db, DoneKey, ct);
 
     public static Task MarkDoneAsync(AppDbContext db, CancellationToken ct) =>
         db.SetValueAsync(DoneKey, "true", ct: ct);

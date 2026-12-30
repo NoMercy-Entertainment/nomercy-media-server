@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -51,10 +52,7 @@ public sealed class LibraryStartupScanService(
         await using MediaContext context = await contextFactory.CreateDbContextAsync(
             cancellationToken
         );
-        List<Ulid> libraryIds = await context
-            .Libraries.AsNoTracking()
-            .Select(library => library.Id)
-            .ToListAsync(cancellationToken);
+        List<Ulid> libraryIds = await LibraryScanQueries.IdsAsync(context, cancellationToken);
 
         foreach (Ulid libraryId in libraryIds)
             // This overload never announces the scan to clients.

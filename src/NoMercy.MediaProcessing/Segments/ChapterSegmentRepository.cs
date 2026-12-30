@@ -13,24 +13,16 @@ using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Database.Segments;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.MediaProcessing.Segments;
 
-/// <summary>
-/// Reads the chapter list the scan stored for each video file (the parsed
-/// chapters.vtt that clients get with the playlist) and writes the segments
-/// classified from it. When an item has several video files, the newest one
-/// counts, as everywhere else on the server. An item without any video file
-/// gets an empty chapter list, so its old chapter rows are removed.
-/// </summary>
+/// <summary>The newest video file supplies chapters. Missing files clear old chapter segments.</summary>
 public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFactory)
     : IChapterSegmentRepository
 {
-    private const string EmptyJsonValue = "null";
-    private const string EmptyJsonList = "[]";
-
     public async Task<List<ChapterSource>> GetEpisodeSourcesAsync(
         IReadOnlyList<int> episodeIds,
         CancellationToken ct
@@ -40,37 +32,9 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
             return [];
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        List<StoredChapters> rows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf => vf.EpisodeId != null && episodeIds.Contains(vf.EpisodeId.Value))
-            .Select(vf => new StoredChapters(
-                vf.Id,
-                vf.EpisodeId!.Value,
-                vf.Metadata!._chapters,
-                vf.Episode!.Tv.Library.Type,
-                vf.Metadata!._chapters_file
-            ))
-            .ToListAsync(ct);
+        List<StoredChapters> rows = await context.ForEpisodesAsync(episodeIds, ct);
 
-        List<ChapterSource> sources =
-        [
-            .. Newest(rows)
-                .Select(row => new ChapterSource(
-                    row.MediaId,
-                    null,
-                    row.LibraryType == MediaTypes.AnimeMediaType,
-                    ParseChapters(row.ChaptersJson),
-                    IsFromAnalysis(row.ChaptersFileJson)
-                )),
-        ];
-        HashSet<int> withFiles = [.. rows.Select(row => row.MediaId)];
-        sources.AddRange(
-            episodeIds
-                .Where(id => !withFiles.Contains(id))
-                .Distinct()
-                .Select(id => new ChapterSource(id, null, false, []))
-        );
-        return sources;
+        return BuildSources(rows, episodeIds, forEpisodes: true);
     }
 
     public async Task<List<ChapterSource>> GetMovieSourcesAsync(
@@ -82,90 +46,25 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
             return [];
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        List<StoredChapters> rows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf => vf.MovieId != null && movieIds.Contains(vf.MovieId.Value))
-            .Select(vf => new StoredChapters(
-                vf.Id,
-                vf.MovieId!.Value,
-                vf.Metadata!._chapters,
-                null,
-                vf.Metadata!._chapters_file
-            ))
-            .ToListAsync(ct);
+        List<StoredChapters> rows = await context.ForMoviesAsync(movieIds, ct);
 
-        // The length rules describe anime episodes; a movie is classified by title only.
-        List<ChapterSource> sources =
-        [
-            .. Newest(rows)
-                .Select(row => new ChapterSource(
-                    null,
-                    row.MediaId,
-                    false,
-                    ParseChapters(row.ChaptersJson),
-                    IsFromAnalysis(row.ChaptersFileJson)
-                )),
-        ];
-        HashSet<int> withFiles = [.. rows.Select(row => row.MediaId)];
-        sources.AddRange(
-            movieIds
-                .Where(id => !withFiles.Contains(id))
-                .Distinct()
-                .Select(id => new ChapterSource(null, id, false, []))
-        );
-        return sources;
+        return BuildSources(rows, movieIds, forEpisodes: false);
     }
 
     public async Task<List<int>> GetEpisodeIdsToClassifyAsync(CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        List<int> withChapters = await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf =>
-                vf.EpisodeId != null
-                && vf.Metadata != null
-                && vf.Metadata._chapters != null
-                && vf.Metadata._chapters != EmptyJsonValue
-                && vf.Metadata._chapters != EmptyJsonList
-            )
-            .Select(vf => vf.EpisodeId!.Value)
-            .Distinct()
-            .ToListAsync(ct);
-
-        List<int> withSegments = await context
-            .ContentSegments.AsNoTracking()
-            .Where(cs => cs.EpisodeId != null && cs.Source == ContentSegmentSource.Chapters)
-            .Select(cs => cs.EpisodeId!.Value)
-            .Distinct()
-            .ToListAsync(ct);
-
-        return [.. withChapters.Union(withSegments).Order()];
+        List<int?> withChapters = await context.EpisodeIdsWithChaptersAsync(ct);
+        List<int?> withSegments = await context.EpisodeIdsFromChaptersAsync(ct);
+        return ClassificationIds(withChapters, withSegments);
     }
 
     public async Task<List<int>> GetMovieIdsToClassifyAsync(CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        List<int> withChapters = await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf =>
-                vf.MovieId != null
-                && vf.Metadata != null
-                && vf.Metadata._chapters != null
-                && vf.Metadata._chapters != EmptyJsonValue
-                && vf.Metadata._chapters != EmptyJsonList
-            )
-            .Select(vf => vf.MovieId!.Value)
-            .Distinct()
-            .ToListAsync(ct);
-
-        List<int> withSegments = await context
-            .ContentSegments.AsNoTracking()
-            .Where(cs => cs.MovieId != null && cs.Source == ContentSegmentSource.Chapters)
-            .Select(cs => cs.MovieId!.Value)
-            .Distinct()
-            .ToListAsync(ct);
-
-        return [.. withChapters.Union(withSegments).Order()];
+        List<int?> withChapters = await context.MovieIdsWithChaptersAsync(ct);
+        List<int?> withSegments = await context.MovieIdsFromChaptersAsync(ct);
+        return ClassificationIds(withChapters, withSegments);
     }
 
     public async Task<List<ContentSegment>> GetSegmentsAsync(
@@ -178,13 +77,7 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
             return [];
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .ContentSegments.AsNoTracking()
-            .Where(cs =>
-                (cs.EpisodeId != null && episodeIds.Contains(cs.EpisodeId.Value))
-                || (cs.MovieId != null && movieIds.Contains(cs.MovieId.Value))
-            )
-            .ToListAsync(ct);
+        return await context.ForMediaAsync(episodeIds, movieIds, ct);
     }
 
     public async Task ApplyAsync(IReadOnlyList<ContentSegmentWritePlan> plans, CancellationToken ct)
@@ -194,6 +87,62 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         await context.ApplySegmentPlansAsync(plans, ct);
+    }
+
+    private static List<ChapterSource> BuildSources(
+        List<StoredChapters> rows,
+        IReadOnlyList<int> requestedIds,
+        bool forEpisodes
+    )
+    {
+        HashSet<int?> withFiles = [.. rows.Select(row => row.MediaId)];
+        return
+        [
+            .. Newest(rows).Select(row => ToSource(row, forEpisodes)),
+            .. requestedIds
+                .Where(id => !withFiles.Contains(id))
+                .Distinct()
+                .Select(id =>
+                    forEpisodes switch
+                    {
+                        true => new ChapterSource(
+                            EpisodeId: id,
+                            MovieId: null,
+                            IsAnime: false,
+                            Chapters: []
+                        ),
+                        false => new ChapterSource(
+                            EpisodeId: null,
+                            MovieId: id,
+                            IsAnime: false,
+                            Chapters: []
+                        ),
+                    }
+                ),
+        ];
+    }
+
+    private static ChapterSource ToSource(StoredChapters row, bool forEpisodes)
+    {
+        List<ChapterSpan> chapters = ParseChapters(row.ChaptersJson);
+        bool fromAnalysis = IsFromAnalysis(row.ChaptersFileJson);
+        return forEpisodes switch
+        {
+            true => new(
+                EpisodeId: row.MediaId,
+                MovieId: null,
+                IsAnime: row.LibraryType == MediaTypes.AnimeMediaType,
+                Chapters: chapters,
+                FromAnalysis: fromAnalysis
+            ),
+            false => new(
+                EpisodeId: null,
+                MovieId: row.MediaId,
+                IsAnime: false,
+                Chapters: chapters,
+                FromAnalysis: fromAnalysis
+            ),
+        };
     }
 
     private static IEnumerable<StoredChapters> Newest(List<StoredChapters> rows) =>
@@ -233,11 +182,6 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
         }
     }
 
-    private sealed record StoredChapters(
-        Ulid VideoFileId,
-        int MediaId,
-        string? ChaptersJson,
-        string? LibraryType,
-        string? ChaptersFileJson
-    );
+    private static List<int> ClassificationIds(List<int?> withChapters, List<int?> withSegments) =>
+        [.. withChapters.Union(withSegments).OfType<int>().Order()];
 }

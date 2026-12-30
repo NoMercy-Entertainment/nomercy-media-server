@@ -9,14 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Linq.Expressions;
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
-using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Images;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
@@ -187,22 +185,6 @@ public class PaletteBackfillJob : IShouldQueue, IReportsProgress
         return rows.Count == BatchSize;
     }
 
-    /// <summary>
-    /// SQL twin of <see cref="ColorPalette.IsFinished"/>: a row needs a palette
-    /// when the column is blank, or holds a colourless entry such as
-    /// {"poster":{}} (an older build's record of a failed image download). The
-    /// "{}" no-image marker is terminal and stays out.
-    /// </summary>
-    private static Expression<Func<T, bool>> NeedsPalette<T>()
-        where T : ColorPaletteTimeStamps =>
-        x =>
-            x._colorPalette == null
-            || x._colorPalette == ""
-            || (
-                x._colorPalette != ColorPalette.NoImageJson
-                && x._colorPalette.Contains(ColorPalette.ColourlessEntryJson)
-            );
-
     private static Task<List<(int Id, string? Palette)>> GetIntPendingRowsAsync(
         MediaContext db,
         string entityType,
@@ -210,69 +192,23 @@ public class PaletteBackfillJob : IShouldQueue, IReportsProgress
     ) =>
         entityType switch
         {
-            "movie" => db
-                .Movies.Where(m => m.Id > cursor)
-                .Where(NeedsPalette<Movie>())
-                .OrderBy(m => m.Id)
-                .Take(BatchSize)
-                .Select(m => new ValueTuple<int, string?>(m.Id, m._colorPalette))
-                .ToListAsync(),
-            "tv" => db
-                .Tvs.Where(t => t.Id > cursor)
-                .Where(NeedsPalette<Tv>())
-                .OrderBy(t => t.Id)
-                .Take(BatchSize)
-                .Select(t => new ValueTuple<int, string?>(t.Id, t._colorPalette))
-                .ToListAsync(),
-            "season" => db
-                .Seasons.Where(s => s.Id > cursor)
-                .Where(NeedsPalette<Season>())
-                .OrderBy(s => s.Id)
-                .Take(BatchSize)
-                .Select(s => new ValueTuple<int, string?>(s.Id, s._colorPalette))
-                .ToListAsync(),
-            "episode" => db
-                .Episodes.Where(e => e.Id > cursor)
-                .Where(NeedsPalette<Episode>())
-                .OrderBy(e => e.Id)
-                .Take(BatchSize)
-                .Select(e => new ValueTuple<int, string?>(e.Id, e._colorPalette))
-                .ToListAsync(),
-            "collection" => db
-                .Collections.Where(c => c.Id > cursor)
-                .Where(NeedsPalette<Collection>())
-                .OrderBy(c => c.Id)
-                .Take(BatchSize)
-                .Select(c => new ValueTuple<int, string?>(c.Id, c._colorPalette))
-                .ToListAsync(),
-            "person" => db
-                .People.Where(p => p.Id > cursor)
-                .Where(NeedsPalette<Person>())
-                .OrderBy(p => p.Id)
-                .Take(BatchSize)
-                .Select(p => new ValueTuple<int, string?>(p.Id, p._colorPalette))
-                .ToListAsync(),
-            "recommendation" => db
-                .Recommendations.Where(r => r.Id > cursor)
-                .Where(NeedsPalette<Recommendation>())
-                .OrderBy(r => r.Id)
-                .Take(BatchSize)
-                .Select(r => new ValueTuple<int, string?>(r.Id, r._colorPalette))
-                .ToListAsync(),
-            "similar" => db
-                .Similar.Where(s => s.Id > cursor)
-                .Where(NeedsPalette<Similar>())
-                .OrderBy(s => s.Id)
-                .Take(BatchSize)
-                .Select(s => new ValueTuple<int, string?>(s.Id, s._colorPalette))
-                .ToListAsync(),
-            "image" => db
-                .Images.Where(i => i.Id > cursor && i.Site == "https://image.tmdb.org/t/p/")
-                .Where(NeedsPalette<Image>())
-                .OrderBy(i => i.Id)
-                .Take(BatchSize)
-                .Select(i => new ValueTuple<int, string?>(i.Id, i._colorPalette))
-                .ToListAsync(),
+            "movie" => PaletteBackfillQueries.PendingIntsAsync<Movie>(db, cursor, BatchSize),
+            "tv" => PaletteBackfillQueries.PendingIntsAsync<Tv>(db, cursor, BatchSize),
+            "season" => PaletteBackfillQueries.PendingIntsAsync<Season>(db, cursor, BatchSize),
+            "episode" => PaletteBackfillQueries.PendingIntsAsync<Episode>(db, cursor, BatchSize),
+            "collection" => PaletteBackfillQueries.PendingIntsAsync<Collection>(
+                db,
+                cursor,
+                BatchSize
+            ),
+            "person" => PaletteBackfillQueries.PendingIntsAsync<Person>(db, cursor, BatchSize),
+            "recommendation" => PaletteBackfillQueries.PendingIntsAsync<Recommendation>(
+                db,
+                cursor,
+                BatchSize
+            ),
+            "similar" => PaletteBackfillQueries.PendingIntsAsync<Similar>(db, cursor, BatchSize),
+            "image" => PaletteBackfillQueries.PendingImagesAsync(db, cursor, BatchSize),
             _ => Task.FromResult(new List<(int, string?)>()),
         };
 
@@ -283,46 +219,15 @@ public class PaletteBackfillJob : IShouldQueue, IReportsProgress
     ) =>
         entityType switch
         {
-            "artist" => db
-                .Artists.Where(NeedsPalette<Artist>())
-                .AsNoTracking()
-                .Where(a => !skip.Contains(a.Id))
-                .OrderBy(a => a.Id)
-                .Take(BatchSize)
-                .Select(a => new ValueTuple<Guid, string?>(a.Id, a._colorPalette))
-                .ToListAsync(),
-            "album" => db
-                .Albums.Where(NeedsPalette<Album>())
-                .AsNoTracking()
-                .Where(a => !skip.Contains(a.Id))
-                .OrderBy(a => a.Id)
-                .Take(BatchSize)
-                .Select(a => new ValueTuple<Guid, string?>(a.Id, a._colorPalette))
-                .ToListAsync(),
-            "track" => db
-                .Tracks.Where(NeedsPalette<Track>())
-                .AsNoTracking()
-                .Where(t => !skip.Contains(t.Id))
-                .OrderBy(t => t.Id)
-                .Take(BatchSize)
-                .Select(t => new ValueTuple<Guid, string?>(t.Id, t._colorPalette))
-                .ToListAsync(),
-            "playlist" => db
-                .Playlists.Where(NeedsPalette<Playlist>())
-                .AsNoTracking()
-                .Where(p => !skip.Contains(p.Id))
-                .OrderBy(p => p.Id)
-                .Take(BatchSize)
-                .Select(p => new ValueTuple<Guid, string?>(p.Id, p._colorPalette))
-                .ToListAsync(),
-            "releasegroup" => db
-                .ReleaseGroups.Where(NeedsPalette<ReleaseGroup>())
-                .AsNoTracking()
-                .Where(r => !skip.Contains(r.Id))
-                .OrderBy(r => r.Id)
-                .Take(BatchSize)
-                .Select(r => new ValueTuple<Guid, string?>(r.Id, r._colorPalette))
-                .ToListAsync(),
+            "artist" => PaletteBackfillQueries.PendingGuidsAsync<Artist>(db, skip, BatchSize),
+            "album" => PaletteBackfillQueries.PendingGuidsAsync<Album>(db, skip, BatchSize),
+            "track" => PaletteBackfillQueries.PendingGuidsAsync<Track>(db, skip, BatchSize),
+            "playlist" => PaletteBackfillQueries.PendingGuidsAsync<Playlist>(db, skip, BatchSize),
+            "releasegroup" => PaletteBackfillQueries.PendingGuidsAsync<ReleaseGroup>(
+                db,
+                skip,
+                BatchSize
+            ),
             _ => Task.FromResult(new List<(Guid, string?)>()),
         };
 }

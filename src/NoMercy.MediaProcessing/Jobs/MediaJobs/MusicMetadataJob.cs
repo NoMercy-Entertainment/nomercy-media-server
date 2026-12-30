@@ -9,12 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
-using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercy.Providers.Tadb.Client;
@@ -25,6 +24,7 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 [Serializable]
 public class MusicMetadataJob : AbstractMusicDescriptionJob
 {
+    private const string English = "EN";
     public override string QueueName => "music";
     public override int Priority => 6;
 
@@ -83,119 +83,93 @@ public class MusicMetadataJob : AbstractMusicDescriptionJob
             ReleaseGroupId = MusicBrainzReleaseGroup.Id;
 
         if (ArtistId != Guid.Empty)
-            await HandleArtist();
+            await TryHandleAsync(HandleArtistAsync);
         else if (ReleaseGroupId != Guid.Empty)
-            await HandleReleaseGroup();
+            await TryHandleAsync(HandleReleaseGroupAsync);
     }
 
-    private async Task HandleArtist()
+    private async Task HandleArtistAsync()
     {
-        if (ArtistId == Guid.Empty)
-            return;
+        TadbArtistClient artistClient = new();
+        TadbArtist? result = await artistClient.ByMusicBrainzId(ArtistId);
 
-        try
-        {
-            TadbArtistClient artistClient = new();
-            TadbArtist? result = await artistClient.ByMusicBrainzId(ArtistId);
-            if (result?.Descriptions is null)
-                return;
-
-            await using MediaContext context = new();
-            Artist? artist = await context.Artists.FindAsync(ArtistId);
-            if (artist == null)
-                return;
-
-            artist.Description = result
-                .Descriptions.Where(x => x.Iso31661 == "EN")
-                .Select(x => x.Description)
-                .FirstOrDefault();
-            artist.Year = result.IntFormedYear?.ToInt();
-            await context.SaveChangesAsync();
-
-            List<Translation> translations = result.Descriptions.ConvertAll(x => new Translation
-            {
-                ArtistId = this.ArtistId,
-                Iso31661 = x.Iso31661,
-                Description = x.Description,
-            });
-
-            await context
-                .Translations.UpsertRange(translations)
-                .On(x => new { x.ArtistId, x.Iso31661 })
-                .WhenMatched(
-                    (s, i) =>
-                        new()
-                        {
-                            ArtistId = s.ArtistId,
-                            Iso31661 = s.Iso31661,
-                            Description = s.Description,
-                        }
+        await StoreFetchedDescriptionAsync(
+            descriptions: result?.Descriptions,
+            store: (context, descriptions) =>
+                MusicDescriptionEdits.StoreArtistAsync(
+                    context: context,
+                    artistId: ArtistId,
+                    readDetails: () =>
+                        (EnglishDescription(descriptions), result?.IntFormedYear?.ToInt()),
+                    createTranslations: () =>
+                        TranslationRows(descriptions, artistId: ArtistId, releaseGroupId: null)
                 )
-                .RunAsync();
-        }
-        catch (Exception e)
-        {
-            if (e.Message.Contains("404"))
-                return;
-            Log.LogTrace(e.Message);
-        }
+        );
     }
 
-    private async Task HandleReleaseGroup()
+    private async Task HandleReleaseGroupAsync()
     {
-        if (ReleaseGroupId == Guid.Empty)
+        TadbReleaseGroupClient releaseClient = new();
+        TadbAlbum? result = await releaseClient.ByMusicBrainzId(ReleaseGroupId);
+
+        await StoreFetchedDescriptionAsync(
+            descriptions: result?.Descriptions,
+            store: (context, descriptions) =>
+                MusicDescriptionEdits.StoreReleaseGroupAsync(
+                    context: context,
+                    releaseGroupId: ReleaseGroupId,
+                    readDescription: () => EnglishDescription(descriptions),
+                    createTranslations: () =>
+                        TranslationRows(
+                            descriptions,
+                            artistId: null,
+                            releaseGroupId: ReleaseGroupId
+                        )
+                )
+        );
+    }
+
+    private static async Task StoreFetchedDescriptionAsync(
+        List<TadbLanguageDescription>? descriptions,
+        Func<MediaContext, List<TadbLanguageDescription>, Task> store
+    )
+    {
+        if (descriptions is null)
             return;
 
+        await using MediaContext context = new();
+        await store(context, descriptions);
+    }
+
+    private static string? EnglishDescription(List<TadbLanguageDescription> descriptions) =>
+        descriptions
+            .Where(entry => entry.Iso31661 == English)
+            .Select(entry => entry.Description)
+            .FirstOrDefault();
+
+    private static List<Translation> TranslationRows(
+        List<TadbLanguageDescription> descriptions,
+        Guid? artistId,
+        Guid? releaseGroupId
+    ) =>
+        descriptions.ConvertAll(entry => new Translation
+        {
+            ArtistId = artistId,
+            ReleaseGroupId = releaseGroupId,
+            Iso31661 = entry.Iso31661,
+            Description = entry.Description,
+        });
+
+    private async Task TryHandleAsync(Func<Task> handle)
+    {
         try
         {
-            TadbReleaseGroupClient releaseClient = new();
-            TadbAlbum? result = await releaseClient.ByMusicBrainzId(ReleaseGroupId);
-            if (result?.Descriptions is null)
-                return;
-
-            await using MediaContext context = new();
-            ReleaseGroup? releaseGroup = await context.ReleaseGroups.FindAsync(ReleaseGroupId);
-            if (releaseGroup == null)
-                return;
-
-            string? description = result
-                .Descriptions.Where(x => x.Iso31661 == "EN")
-                .Select(x => x.Description)
-                .FirstOrDefault();
-
-            bool hasUpdatedDescription =
-                !string.IsNullOrEmpty(description) && releaseGroup.Description != description;
-
-            releaseGroup.Description = description;
-            if (hasUpdatedDescription)
-                await context.SaveChangesAsync();
-
-            List<Translation> translations = result.Descriptions.ConvertAll(x => new Translation
-            {
-                ReleaseGroupId = this.ReleaseGroupId,
-                Iso31661 = x.Iso31661,
-                Description = x.Description,
-            });
-
-            await context
-                .Translations.UpsertRange(translations)
-                .On(x => new { x.ReleaseGroupId, x.Iso31661 })
-                .WhenMatched(
-                    (s, i) =>
-                        new()
-                        {
-                            ReleaseGroupId = s.ReleaseGroupId,
-                            Iso31661 = s.Iso31661,
-                            Description = s.Description,
-                        }
-                )
-                .RunAsync();
+            await handle();
         }
-        catch (Exception e)
+        catch (Exception error)
         {
-            if (e.Message.Contains("404"))
-                return;
-            Log.LogTrace(e.Message);
+            if (!error.Message.Contains("404"))
+                Log.LogTrace("{Message}", error.Message);
         }
     }
 }

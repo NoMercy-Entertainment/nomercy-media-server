@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
@@ -45,6 +46,33 @@ public sealed class IncompleteEncodeRecorderTests : IDisposable
     {
         _context.Dispose();
         _connection.Dispose();
+    }
+
+    [Fact]
+    public async Task Null_renditions_fault_the_returned_task()
+    {
+        MethodInfo? record = typeof(IncompleteEncodeRecorder).GetMethod(
+            nameof(IncompleteEncodeRecorder.RecordAsync)
+        );
+        Assert.NotNull(record);
+        object?[] arguments =
+        [
+            _context,
+            42L,
+            "example-folder",
+            "Example encode",
+            null,
+            null,
+            1,
+            CancellationToken.None,
+        ];
+
+        Task returned = Assert.IsAssignableFrom<Task>(record.Invoke(_recorder, arguments));
+
+        ArgumentNullException error = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            returned
+        );
+        error.ParamName.Should().Be("values");
     }
 
     [Fact]

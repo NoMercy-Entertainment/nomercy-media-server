@@ -53,6 +53,27 @@ public class BundleHostStopTests
             LoggerFactory = NullLoggerFactory.Instance,
         };
 
+    [Fact]
+    public async Task Artifact_preparation_failure_escapes_the_outcome_warning_handler()
+    {
+        InvalidOperationException failure = new("Example artifact list failure");
+        Mock<IReadOnlyList<string>> artifacts = new();
+        artifacts.SetupGet(list => list.Count).Throws(failure);
+        MethodInfo? write = typeof(VideoEncodeJob).GetMethod(
+            "WriteBundleOutcomeAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        Assert.NotNull(write);
+
+        Task completion = Assert.IsAssignableFrom<Task>(
+            write.Invoke(BuildJob(), [Task1, true, null, artifacts.Object])
+        );
+
+        (await Assert.ThrowsAsync<InvalidOperationException>(() => completion))
+            .Should()
+            .BeSameAs(failure);
+    }
+
     private static EncodingRequest BuildRequest() =>
         new(
             InputPath: "/media/source/movie.mkv",

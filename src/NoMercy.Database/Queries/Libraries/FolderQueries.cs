@@ -21,13 +21,35 @@ public sealed class FolderQueries(IDbContextFactory<MediaContext> contextFactory
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
 
-        return await context
-            .Folders.Where(folder => folder.Id == folderId)
-            .Include(folder => folder.Driver)
-            .Include(folder => folder.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Library)
+        return await WithLibraries(
+                context
+                    .Folders.Where(folder => folder.Id == folderId)
+                    .Include(folder => folder.Driver)
+            )
             .FirstOrDefaultAsync();
     }
+
+    public static Task<Folder?> FindWithLibrariesAsync(
+        MediaContext context,
+        Ulid folderId,
+        CancellationToken ct
+    ) =>
+        WithLibraries(context.Folders.AsNoTracking())
+            .FirstOrDefaultAsync(folder => folder.Id == folderId, ct);
+
+    private static IQueryable<Folder> WithLibraries(IQueryable<Folder> folders) =>
+        folders.Include(folder => folder.FolderLibraries).ThenInclude(link => link.Library);
+
+    public static Task<Dictionary<Ulid, Folder>> FindWithDriversAsync(
+        MediaContext context,
+        IReadOnlyList<Ulid> folderIds,
+        CancellationToken ct
+    ) =>
+        context
+            .Folders.AsNoTracking()
+            .Include(folder => folder.Driver)
+            .Where(folder => folderIds.Contains(folder.Id))
+            .ToDictionaryAsync(folder => folder.Id, ct);
 
     public async Task<Folder?> GetFirstFolderOfLibraryAsync(
         Ulid libraryId,
@@ -114,10 +136,6 @@ public sealed class FolderQueries(IDbContextFactory<MediaContext> contextFactory
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
-            .Folders.Include(folder => folder.FolderLibraries)
-                .ThenInclude(link => link.Library)
-            .AsNoTracking()
-            .ToListAsync(ct);
+        return await WithLibraries(context.Folders.AsNoTracking()).ToListAsync(ct);
     }
 }

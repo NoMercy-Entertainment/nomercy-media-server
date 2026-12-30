@@ -32,6 +32,26 @@ public sealed class IncompleteEncodeQueries(IDbContextFactory<MediaContext> cont
             .ToListAsync();
     }
 
+    public static Task<int> PreviousAttemptsAsync(
+        MediaContext context,
+        long mediaId,
+        string folderId,
+        CancellationToken ct
+    ) =>
+        ForMedia(context, mediaId, folderId)
+            .AsNoTracking()
+            .Select(encode => encode.AttemptsMade)
+            .FirstOrDefaultAsync(ct);
+
+    internal static IQueryable<IncompleteEncode> ForMedia(
+        MediaContext context,
+        long mediaId,
+        string folderId
+    ) =>
+        context.IncompleteEncodes.Where(encode =>
+            encode.MediaId == mediaId && encode.FolderId == folderId
+        );
+
     public async Task<IncompleteEncode?> FindAsync(int id)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();

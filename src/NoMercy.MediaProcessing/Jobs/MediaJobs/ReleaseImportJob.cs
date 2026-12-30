@@ -14,10 +14,10 @@
 // ---------------------------------------------------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Libraries;
 using NoMercy.NmSystem;
 using NoMercy.NmSystem.Dto;
@@ -72,11 +72,10 @@ public class ReleaseImportJob : AbstractMusicFolderJob
         await using MediaContext context = new();
         JobDispatcher jobDispatcher = new();
 
-        Library albumLibrary = await context
-            .Libraries.Where(f => f.Id == LibraryId)
-            .Include(f => f.FolderLibraries)
-                .ThenInclude(f => f.Folder)
-            .FirstAsync();
+        Library albumLibrary = await LibraryScanQueries.RequireTrackedWithFoldersAsync(
+            context,
+            LibraryId
+        );
 
         await using MediaScan mediaScan = new(StorageDriver);
         ConcurrentBag<MediaFolderExtend> rootFolders = await mediaScan

@@ -20,10 +20,21 @@ public sealed class EncodingHistoryEdits(IDbContextFactory<MediaContext> context
     public async Task AddAsync(EncodingHistory entry)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
-
-        context.EncodingHistory.Add(entry);
-        await context.SaveChangesAsync();
+        await AddAsync(context, entry);
     }
+
+    public static async Task AddAsync(
+        MediaContext context,
+        EncodingHistory entry,
+        CancellationToken ct = default
+    )
+    {
+        context.EncodingHistory.Add(entry);
+        await context.SaveChangesAsync(ct);
+    }
+
+    public static void Detach(MediaContext context, EncodingHistory entry) =>
+        context.Entry(entry).State = EntityState.Detached;
 
     public async Task<bool> DeleteAsync(Ulid id)
     {

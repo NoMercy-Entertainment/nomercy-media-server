@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
+using NoMercy.Tests.Database.Queries;
 
 namespace NoMercy.Tests.MediaProcessing.Jobs;
 
@@ -56,6 +57,28 @@ public class EncodingHistoryRecorderTests
             ProfileName = "profile",
             EncoderUsed = "libx264",
         };
+
+    [Fact]
+    public async Task TryRecordAsync_Success_PersistsTheHistoryRow()
+    {
+        using InMemoryMedia media = new();
+        await using MediaContext writer = media.CreateDbContext();
+        EncodingHistory entry = Entry();
+
+        bool recorded = await EncodingHistoryRecorder.TryRecordAsync(
+            context: writer,
+            entry: entry,
+            jobId: "example-encode",
+            log: new ListLogger()
+        );
+
+        recorded.Should().BeTrue();
+        await using MediaContext reader = media.CreateDbContext();
+        EncodingHistory saved = await reader.EncodingHistory.AsNoTracking().SingleAsync();
+        saved.Id.Should().Be(entry.Id);
+        saved.InputPath.Should().Be(entry.InputPath);
+        saved.OutputPath.Should().Be(entry.OutputPath);
+    }
 
     [Fact]
     public async Task TryRecordAsync_SaveFails_LogsWarningWithJobIdAndExceptionAndReturnsFalse()

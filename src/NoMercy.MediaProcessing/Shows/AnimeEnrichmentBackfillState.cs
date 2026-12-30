@@ -9,9 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
-using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Settings;
 
 namespace NoMercy.MediaProcessing.Shows;
 
@@ -32,47 +31,30 @@ public class AnimeEnrichmentBackfillState
     private static string UnansweredKey(string entityType) =>
         $"anime_enrichment_backfill_unanswered_{entityType}";
 
-    public static async Task<bool> IsCompleteAsync(AppDbContext db, CancellationToken ct)
-    {
-        string? value = await db
-            .Configuration.Where(c => c.Key == CompleteKey)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
-        return value == "true";
-    }
+    public static Task<bool> IsCompleteAsync(AppDbContext db, CancellationToken ct) =>
+        ServerConfigurationQueries.IsEnabledAsync(db, CompleteKey, ct);
 
-    public static async Task SetCompleteAsync(AppDbContext db, CancellationToken ct)
-    {
-        await UpsertConfigAsync(db, CompleteKey, "true", ct);
-    }
-
-    public static async Task<int> GetCursorAsync(
+    public static Task<int> GetCursorAsync(
         AppDbContext db,
         string entityType,
         CancellationToken ct
-    )
-    {
-        string key = CursorKey(entityType);
-        string? value = await db
-            .Configuration.Where(c => c.Key == key)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
-        return value switch
-        {
-            null => 0,
-            _ => int.Parse(value),
-        };
-    }
+    ) =>
+        ServerConfigurationQueries.GetNumberAsync(
+            context: db,
+            key: CursorKey(entityType),
+            fallback: 0,
+            ct: ct
+        );
 
-    public static async Task SetCursorAsync(
+    public static Task SetCursorAsync(
         AppDbContext db,
         string entityType,
         int cursor,
         CancellationToken ct
-    )
-    {
-        await UpsertConfigAsync(db, CursorKey(entityType), cursor.ToString(), ct);
-    }
+    ) => db.SetValueAsync(CursorKey(entityType), cursor.ToString(), ct: ct);
+
+    public static Task SetCompleteAsync(AppDbContext db, CancellationToken ct) =>
+        db.SetValueAsync(CompleteKey, "true", ct: ct);
 
     /// <summary>
     /// Ids of the titles the providers could not answer (an outage, a timeout, a
@@ -86,10 +68,7 @@ public class AnimeEnrichmentBackfillState
     )
     {
         string key = UnansweredKey(entityType);
-        string? value = await db
-            .Configuration.Where(c => c.Key == key)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
+        string? value = await ServerConfigurationQueries.GetValueAsync(db, key, ct);
         if (string.IsNullOrEmpty(value))
             return [];
 
@@ -104,16 +83,6 @@ public class AnimeEnrichmentBackfillState
     )
     {
         string value = string.Join(',', ids.Distinct().Order());
-        await UpsertConfigAsync(db, UnansweredKey(entityType), value, ct);
-    }
-
-    private static async Task UpsertConfigAsync(
-        AppDbContext db,
-        string key,
-        string value,
-        CancellationToken ct
-    )
-    {
-        await db.SetValueAsync(key, value, ct: ct);
+        await db.SetValueAsync(UnansweredKey(entityType), value, ct: ct);
     }
 }

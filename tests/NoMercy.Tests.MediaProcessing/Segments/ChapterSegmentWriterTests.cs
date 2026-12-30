@@ -193,6 +193,51 @@ public sealed class ChapterSegmentWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task Movie_classification_ids_include_new_chapters_and_existing_chapter_segments()
+    {
+        const int GoneMovieId = 302;
+        const int EmptyMovieId = 303;
+        AddFile(movieId: MovieId, chapters: [Chapter(0, 0, 5000, "Opening")]);
+        AddFile(movieId: EmptyMovieId, chapters: []);
+        AddMovieSegment(GoneMovieId, ContentSegmentSource.Chapters, ContentSegmentType.Outro);
+        AddSegment(TvEpisodeId, ContentSegmentSource.Chapters, ContentSegmentType.Intro, 0, 30);
+
+        List<int> ids = await _repository.GetMovieIdsToClassifyAsync(CancellationToken.None);
+
+        ids.Should().Equal(MovieId, GoneMovieId);
+    }
+
+    [Fact]
+    public async Task Segment_batch_includes_all_sources_for_both_requested_media_types()
+    {
+        AddSegment(
+            episodeId: AnimeEpisodeId,
+            source: ContentSegmentSource.Manual,
+            type: ContentSegmentType.Intro,
+            start: 5,
+            end: 15
+        );
+        AddMovieSegment(MovieId, ContentSegmentSource.Chapters, ContentSegmentType.Outro);
+        AddSegment(
+            episodeId: TvEpisodeId,
+            source: ContentSegmentSource.Analysis,
+            type: ContentSegmentType.Intro,
+            start: 5,
+            end: 15
+        );
+
+        List<ContentSegment> rows = await _repository.GetSegmentsAsync(
+            [AnimeEpisodeId, AnimeEpisodeId],
+            [MovieId],
+            CancellationToken.None
+        );
+
+        rows.Select(row => row.Source)
+            .Should()
+            .BeEquivalentTo([ContentSegmentSource.Manual, ContentSegmentSource.Chapters]);
+    }
+
+    [Fact]
     public async Task Chapters_generated_from_the_analysis_never_become_chapter_segments()
     {
         AddSegment(

@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using NoMercy.Database.Infrastructure;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Segments;
 
 namespace NoMercy.Database.Segments;
 
@@ -111,15 +112,9 @@ public static class ContentSegmentStore
                 .Distinct(),
         ];
 
-        return context
-            .ContentSegments.AsNoTracking()
-            .Where(row =>
-                row.Source == ContentSegmentSource.Manual
-                && (
-                    (row.EpisodeId != null && episodeIds.Contains(row.EpisodeId.Value))
-                    || (row.MovieId != null && movieIds.Contains(row.MovieId.Value))
-                )
-            )
+        return SegmentBatchQueries
+            .ForMedia(context, episodeIds, movieIds)
+            .Where(row => row.Source == ContentSegmentSource.Manual)
             .ToListAsync(ct);
     }
 }

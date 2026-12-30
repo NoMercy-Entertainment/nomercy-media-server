@@ -13,10 +13,10 @@
 // Imports
 // ---------------------------------------------------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
@@ -84,11 +84,10 @@ public class MovieImportJob : AbstractMediaJob
             PluginMetadata
         );
 
-        Library? movieLibrary = await context
-            .Libraries.Where(library => library.Id == LibraryId)
-            .Include(library => library.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .FirstOrDefaultAsync();
+        Library? movieLibrary = await LibraryScanQueries.FindTrackedWithFoldersAsync(
+            context,
+            LibraryId
+        );
 
         if (movieLibrary is null)
         {
@@ -161,17 +160,7 @@ public class MovieImportJob : AbstractMediaJob
         IEventBus? eventBus
     )
     {
-        // Membership lives in two stores (Movie.LibraryId and LibraryMovie),
-        // as for shows; older rows may only have Movie.LibraryId.
-        bool isNewToLibrary =
-            !await context
-                .Movies.IgnoreQueryFilters()
-                .AsNoTracking()
-                .AnyAsync(movie => movie.Id == Id && movie.LibraryId != default)
-            && !await context
-                .LibraryMovie.IgnoreQueryFilters()
-                .AsNoTracking()
-                .AnyAsync(link => link.MovieId == Id);
+        bool isNewToLibrary = !await LibraryMembershipQueries.MovieHasLibraryAsync(context, Id);
         TmdbMovieAppends? movieAppends = await add();
         _addedToLibrary = isNewToLibrary && movieAppends is not null;
         if (isNewToLibrary && movieAppends is not null && eventBus is not null)

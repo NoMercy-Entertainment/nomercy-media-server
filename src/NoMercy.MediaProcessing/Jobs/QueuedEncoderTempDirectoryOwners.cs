@@ -13,6 +13,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Jobs;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Encoder.Orchestration;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercyQueue;
@@ -44,36 +46,17 @@ public class QueuedEncoderTempDirectoryOwners(
         CancellationToken ct
     )
     {
-        List<string> payloads;
-        await using (QueueContext queueContext = await queueContextFactory.CreateDbContextAsync(ct))
-        {
-            payloads = await queueContext
-                .QueueJobs.AsNoTracking()
-                .Where(job => EncoderQueues.Contains(job.Queue))
-                .Select(job => job.Payload)
-                .ToListAsync(ct);
-        }
-
+        List<string> payloads = await ReadEncoderPayloadsAsync(ct);
         List<string> owned = [];
         MediaContext? mediaContext = null;
+        async Task<MediaContext> OpenMediaAsync() =>
+            mediaContext ??= await mediaContextFactory.CreateDbContextAsync(ct);
 
         try
         {
             foreach (string payload in payloads)
             {
-                // A payload that cannot be read throws: the caller keeps every dir
-                // when it cannot tell whose they are.
-                if (SerializationHelper.Deserialize<object>(payload) is not VideoEncodeJob job)
-                    continue;
-
-                string? outputDirectory = job.Coordinator?.OutputDirectory;
-                if (string.IsNullOrEmpty(outputDirectory))
-                {
-                    mediaContext ??= await mediaContextFactory.CreateDbContextAsync(ct);
-                    outputDirectory = await ResolveOutputDirectoryAsync(job, mediaContext, ct);
-                }
-
-                string? tempDir = EncoderTempDirectory.MirroredPath(outputDirectory);
+                string? tempDir = await ResolveTempDirectoryAsync(payload, OpenMediaAsync, ct);
                 if (tempDir is not null)
                     owned.Add(tempDir);
             }
@@ -87,17 +70,36 @@ public class QueuedEncoderTempDirectoryOwners(
         return owned;
     }
 
+    private static async Task<string?> ResolveTempDirectoryAsync(
+        string payload,
+        Func<Task<MediaContext>> openMedia,
+        CancellationToken ct
+    )
+    {
+        // A bad payload must propagate so the caller keeps directories of unknown ownership.
+        if (SerializationHelper.Deserialize<object>(payload) is not VideoEncodeJob job)
+            return null;
+
+        string? outputDirectory = job.Coordinator?.OutputDirectory;
+        if (string.IsNullOrEmpty(outputDirectory))
+            outputDirectory = await ResolveOutputDirectoryAsync(job, await openMedia(), ct);
+
+        return EncoderTempDirectory.MirroredPath(outputDirectory);
+    }
+
+    private async Task<List<string>> ReadEncoderPayloadsAsync(CancellationToken ct)
+    {
+        await using QueueContext context = await queueContextFactory.CreateDbContextAsync(ct);
+        return await JobQueries.PayloadsForQueuesAsync(context, EncoderQueues, ct);
+    }
+
     private static async Task<string?> ResolveOutputDirectoryAsync(
         VideoEncodeJob job,
         MediaContext mediaContext,
         CancellationToken ct
     )
     {
-        Folder? folder = await mediaContext
-            .Folders.AsNoTracking()
-            .Include(f => f.FolderLibraries)
-                .ThenInclude(fl => fl.Library)
-            .FirstOrDefaultAsync(f => f.Id == job.FolderId, ct);
+        Folder? folder = await FolderQueries.FindWithLibrariesAsync(mediaContext, job.FolderId, ct);
         if (folder is null)
             return null;
 

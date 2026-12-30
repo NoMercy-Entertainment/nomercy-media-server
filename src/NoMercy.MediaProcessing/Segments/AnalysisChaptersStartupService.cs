@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Database.Segments;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.NmSystem.Monitoring;
@@ -43,8 +44,6 @@ public sealed class AnalysisChaptersStartupService(
 {
     internal static readonly TimeSpan DefaultInitialGrace = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan MaxPlaybackWait = TimeSpan.FromMinutes(10);
-    private const string EmptyJsonValue = "null";
-    private const string EmptyJsonList = "[]";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -70,45 +69,8 @@ public sealed class AnalysisChaptersStartupService(
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        List<ItemChapters> episodeRows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf =>
-                vf.EpisodeId != null
-                && context.ContentSegments.Any(cs =>
-                    cs.EpisodeId == vf.EpisodeId && cs.Source == ContentSegmentSource.Analysis
-                )
-            )
-            .Select(vf => new ItemChapters(
-                vf.Episode!.SeasonId,
-                vf.Metadata!._chapters
-            ))
-            .ToListAsync(ct);
-        List<int> seasons =
-        [
-            .. episodeRows
-                .Where(r => NeedsChapters(r.Chapters))
-                .Select(r => r.Id)
-                .Distinct()
-                .Order(),
-        ];
-
-        List<ItemChapters> movieRows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf =>
-                vf.MovieId != null
-                && context.ContentSegments.Any(cs =>
-                    cs.MovieId == vf.MovieId && cs.Source == ContentSegmentSource.Analysis
-                )
-            )
-            .Select(vf => new ItemChapters(
-                vf.MovieId!.Value,
-                vf.Metadata!._chapters
-            ))
-            .ToListAsync(ct);
-        List<int> movies =
-        [
-            .. movieRows.Where(r => NeedsChapters(r.Chapters)).Select(r => r.Id).Distinct().Order(),
-        ];
+        List<int> seasons = ItemsNeedingChapters(await context.ForAnalyzedEpisodesAsync(ct));
+        List<int> movies = ItemsNeedingChapters(await context.ForAnalyzedMoviesAsync(ct));
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         IAnalysisChapterPublisher publisher =
@@ -122,16 +84,19 @@ public sealed class AnalysisChaptersStartupService(
         return written;
     }
 
-    private sealed record ItemChapters(int Id, string? Chapters);
+    private static List<int> ItemsNeedingChapters(List<AnalyzedFileChapters> rows) =>
+        [
+            .. rows.Where(row => NeedsChapters(row.Chapters))
+                .Select(row => row.Id)
+                .OfType<int>()
+                .Distinct()
+                .Order(),
+        ];
 
     // Missing (null, empty) or broken (unnamed, point marker, unreadable) stored chapters.
     private static bool NeedsChapters(string? stored)
     {
-        if (
-            string.IsNullOrWhiteSpace(stored)
-            || stored == EmptyJsonValue
-            || stored == EmptyJsonList
-        )
+        if (ChapterQueries.IsMissing(stored))
             return true;
 
         try

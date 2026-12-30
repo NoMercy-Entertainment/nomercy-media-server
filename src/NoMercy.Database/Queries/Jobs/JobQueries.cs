@@ -15,6 +15,17 @@ namespace NoMercy.Database.Queries.Jobs;
 
 public sealed class JobQueries(IDbContextFactory<QueueContext> contextFactory)
 {
+    public static Task<List<string>> PayloadsForQueuesAsync(
+        QueueContext context,
+        IReadOnlyList<string> queues,
+        CancellationToken ct
+    ) =>
+        context
+            .QueueJobs.AsNoTracking()
+            .Where(job => queues.Contains(job.Queue))
+            .Select(job => job.Payload)
+            .ToListAsync(ct);
+
     /// <summary>The jobs a worker holds now, longest running first, at most <paramref name="limit"/>.</summary>
     public async Task<List<RunningJobRow>> Running(int limit, CancellationToken ct)
     {

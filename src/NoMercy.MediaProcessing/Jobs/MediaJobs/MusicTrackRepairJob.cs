@@ -10,10 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Artists;
 using NoMercy.MediaProcessing.Jobs.Dto;
 using NoMercy.MediaProcessing.MusicGenres;
@@ -106,11 +106,10 @@ public class MusicTrackRepairJob : AbstractMusicFolderJob
             return;
         }
 
-        Library albumLibrary = await mediaContext
-            .Libraries.Where(f => f.Id == LibraryId)
-            .Include(f => f.FolderLibraries)
-                .ThenInclude(f => f.Folder)
-            .FirstAsync();
+        Library albumLibrary = await LibraryScanQueries.RequireTrackedWithFoldersAsync(
+            mediaContext,
+            LibraryId
+        );
         Folder folderLibrary = ResolveDestinationFolder(albumLibrary);
 
         List<(MediaFile MediaFile, AudioTagModel AudioTag)> audioFiles = [];

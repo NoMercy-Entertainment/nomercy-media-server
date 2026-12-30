@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Music;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
@@ -44,11 +44,7 @@ public class TrackCoverBackfillJob : IShouldQueue, IReportsProgress
     {
         await using MediaContext db = new();
 
-        List<TrackAlbumCover> pairs = await db
-            .AlbumTrack.Where(at => at.Track.Cover == null && at.Album.Cover != null)
-            .Take(BatchSize)
-            .Select(at => new TrackAlbumCover(at.TrackId, at.Album.Cover!))
-            .ToListAsync();
+        List<TrackAlbumCover> pairs = await TrackCoverBackfillQueries.PendingAsync(db, BatchSize);
 
         if (pairs.Count == 0)
             return;
@@ -56,9 +52,7 @@ public class TrackCoverBackfillJob : IShouldQueue, IReportsProgress
         int done = 0;
         foreach (TrackAlbumCover pair in pairs)
         {
-            await db
-                .Tracks.Where(t => t.Id == pair.TrackId && t.Cover == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Cover, pair.Cover));
+            await TrackCoverBackfillQueries.CopyIfMissingAsync(db, pair);
             _progress.ReportStep(++done, pairs.Count);
         }
 
@@ -70,6 +64,4 @@ public class TrackCoverBackfillJob : IShouldQueue, IReportsProgress
             PalettePriority.BackfillCoordinator
         );
     }
-
-    private sealed record TrackAlbumCover(Guid TrackId, string Cover);
 }

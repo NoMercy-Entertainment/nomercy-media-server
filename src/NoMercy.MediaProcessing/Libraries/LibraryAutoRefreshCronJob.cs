@@ -14,6 +14,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercyQueue.Core;
@@ -112,14 +113,7 @@ public class LibraryAutoRefreshCronJob(
             await using MediaContext context = await contextFactory.CreateDbContextAsync(
                 cancellationToken
             );
-            libraries = (
-                await context
-                    .Libraries.AsNoTracking()
-                    .Select(library => new { library.Id, library.AutoRefreshInterval })
-                    .ToListAsync(cancellationToken)
-            )
-                .Select(library => (library.Id, library.AutoRefreshInterval))
-                .ToList();
+            libraries = await LibraryScanQueries.RefreshIntervalsAsync(context, cancellationToken);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {

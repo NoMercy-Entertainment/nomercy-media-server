@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Settings;
 
 namespace NoMercy.MediaProcessing.Libraries;
 
@@ -27,11 +28,11 @@ public sealed class ConfigurationLibraryProfileMemory(
     public async Task<IReadOnlyList<Ulid>> RecalledAsync(string libraryType, CancellationToken ct)
     {
         await using AppDbContext db = await contextFactory.CreateDbContextAsync(ct);
-        string? raw = await db
-            .Configuration.AsNoTracking()
-            .Where(c => c.Key == KeyPrefix + libraryType)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
+        string? raw = await ServerConfigurationQueries.GetValueAsync(
+            db,
+            KeyPrefix + libraryType,
+            ct
+        );
 
         List<Ulid> ids = [];
         foreach (

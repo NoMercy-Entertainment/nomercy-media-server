@@ -14,6 +14,8 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.ContentAnalysis.Segments.Probes;
 using NoMercy.MediaProcessing.Files.AudioTracks;
 using NoMercy.Storage;
@@ -35,19 +37,8 @@ public sealed class SegmentSourceResolver(
 {
     private const string LocalDriverType = "local";
 
-    private sealed record FileRow(
-        Ulid Id,
-        int? EpisodeId,
-        int? MovieId,
-        string Share,
-        string HostFolder,
-        string Filename,
-        string Languages,
-        string? Duration
-    );
-
     private sealed record Candidate(
-        FileRow File,
+        SegmentSourceFile File,
         IStorage Storage,
         string Path,
         IReadOnlyList<string> Languages,
@@ -61,96 +52,133 @@ public sealed class SegmentSourceResolver(
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        string? originalLanguage = await context
-            .Seasons.AsNoTracking()
-            .Where(s => s.Id == seasonId)
-            .Select(s => s.Tv.OriginalLanguage)
-            .FirstOrDefaultAsync(ct);
-        List<int> episodeIds = await context
-            .Episodes.AsNoTracking()
-            .Where(e => e.SeasonId == seasonId)
-            .OrderBy(e => e.EpisodeNumber)
-            .Select(e => e.Id)
-            .ToListAsync(ct);
-
-        List<FileRow> rows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(v => v.EpisodeId != null && episodeIds.Contains(v.EpisodeId.Value))
-            .Select(v => new FileRow(
-                v.Id,
-                v.EpisodeId,
-                v.MovieId,
-                v.Share,
-                v.HostFolder,
-                v.Filename,
-                v.Languages,
-                v.Duration
-            ))
-            .ToListAsync(ct);
-
-        // Newest file per episode, in episode order (grouped in memory: no APPLY on SQLite).
-        List<FileRow> newest =
-        [
-            .. episodeIds
-                .Select(id =>
-                    rows.Where(r => r.EpisodeId == id).OrderByDescending(r => r.Id).FirstOrDefault()
-                )
-                .OfType<FileRow>(),
-        ];
-
-        List<Candidate> candidates = await CandidatesAsync(context, newest, ct);
-        string? language = AudioLanguagePicker.Pick(
-            originalLanguage,
-            [.. candidates.Select(c => c.Languages)]
+        string? originalLanguage = await SegmentSourceQueries.SeasonLanguageAsync(
+            context,
+            seasonId,
+            ct
         );
-        return [.. candidates.Select(c => Resolve(c, language)).OfType<ResolvedSegmentSource>()];
+        List<SegmentSourceFile> newest = await NewestSeasonFilesAsync(context, seasonId, ct);
+        List<Candidate> candidates = await CandidatesAsync(context, newest, ct);
+        return [.. PlayableSources(candidates, originalLanguage)];
     }
 
     public async Task<ResolvedSegmentSource?> ResolveMovieAsync(int movieId, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        string? originalLanguage = await context
-            .Movies.AsNoTracking()
-            .Where(m => m.Id == movieId)
-            .Select(m => m.OriginalLanguage)
-            .FirstOrDefaultAsync(ct);
-        List<FileRow> rows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(v => v.MovieId == movieId)
-            .Select(v => new FileRow(
-                v.Id,
-                v.EpisodeId,
-                v.MovieId,
-                v.Share,
-                v.HostFolder,
-                v.Filename,
-                v.Languages,
-                v.Duration
-            ))
-            .ToListAsync(ct);
-        FileRow? newest = rows.OrderByDescending(r => r.Id).FirstOrDefault();
+        string? originalLanguage = await SegmentSourceQueries.MovieLanguageAsync(
+            context,
+            movieId,
+            ct
+        );
+        List<SegmentSourceFile> rows = await SegmentSourceQueries.MovieFilesAsync(
+            context,
+            movieId,
+            ct
+        );
+        SegmentSourceFile? newest = rows.OrderByDescending(row => row.Id).FirstOrDefault();
         if (newest is null)
             return null;
 
         List<Candidate> candidates = await CandidatesAsync(context, [newest], ct);
-        string? language = AudioLanguagePicker.Pick(
-            originalLanguage,
-            [.. candidates.Select(c => c.Languages)]
-        );
-        return candidates.Select(c => Resolve(c, language)).FirstOrDefault(r => r is not null);
+        return PlayableSources(candidates, originalLanguage).FirstOrDefault();
     }
 
-    private async Task<List<Candidate>> CandidatesAsync(
+    private static IEnumerable<ResolvedSegmentSource> PlayableSources(
+        List<Candidate> candidates,
+        string? originalLanguage
+    )
+    {
+        string? language = AudioLanguagePicker.Pick(
+            originalLanguage,
+            [.. candidates.Select(candidate => candidate.Languages)]
+        );
+        return candidates
+            .Select(candidate => Resolve(candidate, language))
+            .OfType<ResolvedSegmentSource>();
+    }
+
+    private static async Task<List<SegmentSourceFile>> NewestSeasonFilesAsync(
         MediaContext context,
-        List<FileRow> files,
+        int seasonId,
         CancellationToken ct
     )
     {
-        List<Ulid> folderIds =
+        List<int> episodeIds = await SegmentSourceQueries.OrderedEpisodeIdsAsync(
+            context,
+            seasonId,
+            ct
+        );
+        List<SegmentSourceFile> rows = await SegmentSourceQueries.EpisodeFilesAsync(
+            context,
+            episodeIds,
+            ct
+        );
+        return NewestInEpisodeOrder(episodeIds, rows);
+    }
+
+    // Keep episode order in memory because SQLite does not support APPLY.
+    private static List<SegmentSourceFile> NewestInEpisodeOrder(
+        List<int> episodeIds,
+        List<SegmentSourceFile> rows
+    ) =>
+        [
+            .. episodeIds
+                .Select(id =>
+                    rows.Where(row => row.EpisodeId == id)
+                        .OrderByDescending(row => row.Id)
+                        .FirstOrDefault()
+                )
+                .OfType<SegmentSourceFile>(),
+        ];
+
+    private async Task<List<Candidate>> CandidatesAsync(
+        MediaContext context,
+        List<SegmentSourceFile> files,
+        CancellationToken ct
+    )
+    {
+        Dictionary<Ulid, Folder> folders = await FolderQueries.FindWithDriversAsync(
+            context,
+            FolderIds(files),
+            ct
+        );
+        List<Ulid> fileIds = [.. files.Select(file => file.Id)];
+        List<SegmentSourceTrack> tracks = await SegmentSourceQueries.AudioTracksAsync(
+            context,
+            fileIds,
+            ct
+        );
+        return await StorageCandidatesAsync(files: files, folders: folders, tracks: tracks, ct: ct);
+    }
+
+    private async Task<List<Candidate>> StorageCandidatesAsync(
+        List<SegmentSourceFile> files,
+        Dictionary<Ulid, Folder> folders,
+        List<SegmentSourceTrack> tracks,
+        CancellationToken ct
+    )
+    {
+        List<Candidate> candidates = [];
+        foreach (SegmentSourceFile file in files)
+        {
+            Candidate? candidate = await CandidateAsync(
+                file: file,
+                storage: StorageFor(file, folders),
+                tracks: tracks,
+                ct: ct
+            );
+            if (candidate is not null)
+                candidates.Add(candidate);
+        }
+
+        return candidates;
+    }
+
+    private static List<Ulid> FolderIds(List<SegmentSourceFile> files) =>
         [
             .. files
-                .Select(f =>
-                    Ulid.TryParse(f.Share, out Ulid id) switch
+                .Select(file =>
+                    Ulid.TryParse(file.Share, out Ulid id) switch
                     {
                         true => id,
                         false => Ulid.Empty,
@@ -159,73 +187,59 @@ public sealed class SegmentSourceResolver(
                 .Where(id => id != Ulid.Empty)
                 .Distinct(),
         ];
-        Dictionary<Ulid, Folder> folders = await context
-            .Folders.AsNoTracking()
-            .Include(f => f.Driver)
-            .Where(f => folderIds.Contains(f.Id))
-            .ToDictionaryAsync(f => f.Id, ct);
 
-        List<Ulid> fileIds = [.. files.Select(f => f.Id)];
-        List<(Ulid VideoFileId, Ulid Id, string Language, bool IsDefault)> tracks =
-        [
-            .. (
-                await context
-                    .VideoFileAudioTracks.AsNoTracking()
-                    .Where(t => fileIds.Contains(t.VideoFileId))
-                    .Select(t => new
-                    {
-                        t.VideoFileId,
-                        t.Id,
-                        t.Language,
-                        t.IsDefault,
-                    })
-                    .ToListAsync(ct)
-            ).Select(t => (t.VideoFileId, t.Id, t.Language, t.IsDefault)),
-        ];
+    private async Task<Candidate?> CandidateAsync(
+        SegmentSourceFile file,
+        IStorage? storage,
+        List<SegmentSourceTrack> tracks,
+        CancellationToken ct
+    )
+    {
+        if (storage is null)
+            return null;
 
-        List<Candidate> candidates = [];
-        foreach (FileRow file in files)
+        string path = storage.CombinePath(file.HostFolder, file.Filename.TrimStart('/'));
+        if (!storage.Exists(path))
         {
-            IStorage? storage = StorageFor(file, folders);
-            if (storage is null)
-                continue;
-
-            string path = storage.CombinePath(file.HostFolder, file.Filename.TrimStart('/'));
-            if (!storage.Exists(path))
-            {
-                logger.LogDebug("Segment analysis: {Path} not found, skipped", path);
-                continue;
-            }
-
-            // Stream order: track rows are written in it; without rows, the file's
-            // language list (no default known).
-            List<(string Language, bool IsDefault)> fileTracks =
-            [
-                .. tracks
-                    .Where(t => t.VideoFileId == file.Id)
-                    .OrderBy(t => t.Id)
-                    .Select(t => (t.Language, t.IsDefault)),
-            ];
-            if (fileTracks.Count == 0)
-                fileTracks = [.. StoredLanguages(file.Languages).Select(l => (l, false))];
-            HlsMasterPlaylist? master = null;
-            if (path.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
-                master = HlsMasterPlaylist.Parse(await storage.ReadAllTextAsync(path, ct));
-
-            List<string> languages = master switch
-            {
-                null => [.. fileTracks.Select(t => t.Language)],
-                _ => [.. master.Audio.Select(a => a.Language)],
-            };
-            candidates.Add(new(file, storage, path, languages, master, fileTracks));
+            logger.LogDebug("Segment analysis: {Path} not found, skipped", path);
+            return null;
         }
 
-        return candidates;
+        List<(string Language, bool IsDefault)> fileTracks = TracksFor(file, tracks);
+        HlsMasterPlaylist? master = null;
+        if (path.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
+            master = HlsMasterPlaylist.Parse(await storage.ReadAllTextAsync(path, ct));
+
+        List<string> languages = master switch
+        {
+            null => [.. fileTracks.Select(track => track.Language)],
+            _ => [.. master.Audio.Select(audio => audio.Language)],
+        };
+        return new(file, storage, path, languages, master, fileTracks);
+    }
+
+    private static List<(string Language, bool IsDefault)> TracksFor(
+        SegmentSourceFile file,
+        List<SegmentSourceTrack> tracks
+    )
+    {
+        List<(string Language, bool IsDefault)> fileTracks =
+        [
+            .. tracks
+                .Where(track => track.VideoFileId == file.Id)
+                .OrderBy(track => track.Id)
+                .Select(track => (track.Language, track.IsDefault)),
+        ];
+        return fileTracks.Count switch
+        {
+            0 => [.. StoredLanguages(file.Languages).Select(language => (language, false))],
+            _ => fileTracks,
+        };
     }
 
     private static ResolvedSegmentSource? Resolve(Candidate candidate, string? language)
     {
-        FileRow file = candidate.File;
+        SegmentSourceFile file = candidate.File;
         string folder = candidate.Storage.GetParent(candidate.Path) ?? string.Empty;
 
         if (candidate.Master is { } master)
@@ -292,7 +306,7 @@ public sealed class SegmentSourceResolver(
         }
     }
 
-    private IStorage? StorageFor(FileRow file, Dictionary<Ulid, Folder> folders)
+    private IStorage? StorageFor(SegmentSourceFile file, Dictionary<Ulid, Folder> folders)
     {
         if (
             !Ulid.TryParse(file.Share, out Ulid folderId)

@@ -12,6 +12,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Settings;
 
 namespace NoMercy.MediaProcessing.Segments;
 
@@ -173,11 +174,7 @@ public sealed class SegmentAnalysisState(IDbContextFactory<AppDbContext> context
     private async Task<string?> ReadAsync(string key, CancellationToken ct)
     {
         await using AppDbContext db = await contextFactory.CreateDbContextAsync(ct);
-        return await db
-            .Configuration.AsNoTracking()
-            .Where(c => c.Key == key)
-            .Select(c => c.Value)
-            .FirstOrDefaultAsync(ct);
+        return await ServerConfigurationQueries.GetValueAsync(db, key, ct);
     }
 
     private async Task<T> WriteAsync<T>(Func<AppDbContext, Task<T>> write, CancellationToken ct)
