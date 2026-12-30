@@ -101,6 +101,28 @@ public class FansubBatchRealPathTests
         }
     }
 
+    /// <summary>"16 (S01E00)": an episode 0 stands outside the count, so 16 would take season 2's first place.</summary>
+    [Theory]
+    [InlineData("16 (S01E00)", 0)]
+    [InlineData("05 (S01E05)", 5)]
+    public void Resolver_ReadsEpisodeZeroFromTheMarkerBehindTheCount(string number, int episode)
+    {
+        string file = $"[Anime Time] The Daily Life Of The Immortal King - {number}.mkv";
+        const string folder =
+            "Download/complete/[Anime Time] The Daily Life Of The Immortal King/Season 01";
+
+        foreach (string libraryType in new[] { "anime", "tv" })
+        {
+            MovieFile parsed = new FilenameResolver(ProductionPipeline())
+                .Resolve(file, folder, $"{folder}/{file}", libraryType)
+                .Parsed;
+
+            parsed.Title.Should().Be("The Daily Life Of The Immortal King", libraryType);
+            parsed.Season.Should().Be(1, libraryType);
+            parsed.Episode.Should().Be(episode, libraryType);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Files))]
     public async Task Inbox_SearchesTheShowNameOnly(string path, string title)

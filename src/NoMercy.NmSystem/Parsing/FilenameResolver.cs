@@ -779,8 +779,10 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         if (FractionRightAfter().IsMatch(cleanedFileName[at..]))
             return;
 
+        // "16 (S01E00)": an episode 0 stands outside the count, so the count cannot name it.
         bool absoluteBefore =
-            parsed.Episode is not null
+            marker.Episode > 0
+            && parsed.Episode is not null
             && AbsoluteEpisodeForm().IsMatch(cleanedFileName[..Math.Min(marker.Index, at)]);
         if (absoluteBefore)
             return;
