@@ -24,11 +24,11 @@ public class TitleMatchScorerTests
     ) =>
         TitleMatchScorer.PickBest(
             all,
-            c => c.Title,
-            c => null,
-            c => c.Date,
+            candidate => [candidate.Title],
+            candidate => candidate.Date,
             parsedTitle,
-            parsedYear
+            parsedYear,
+            tieBreakers: []
         );
 
     [Fact]

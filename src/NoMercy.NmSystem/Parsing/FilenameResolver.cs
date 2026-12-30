@@ -357,10 +357,7 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         }
 
         if (
-            (
-                parsed.Episode is null
-                || (parsed.Episode == 1 && SeasonWordBeforeEpisode().IsMatch(rawFileName))
-            )
+            (parsed.Episode is null || IsOneOrTheSeasonNumber(parsed.Episode.Value, rawFileName))
             && libraryType is MediaTypes.TvMediaType or MediaTypes.AnimeMediaType
             && !TitleEpisodeMarker().IsMatch(rawFileName)
             && DashedEpisodeAtEnd().Match(cleanedFileName) is { Success: true } dashed
@@ -686,6 +683,19 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         // right about, and a file it cannot place now says so and goes to the
         // operator instead of quietly taking someone else's slot.
         return new(parsed, overrideTmdbId, seasonExplicit, airDate);
+    }
+
+    /// <summary>"Season 02 - 05": an adapter that stops at the season word reads episode 2 or 1.</summary>
+    private static bool IsOneOrTheSeasonNumber(int episode, string rawFileName)
+    {
+        Match seasonWord = SeasonWordBeforeEpisode().Match(rawFileName);
+        if (!seasonWord.Success)
+            return false;
+
+        Group digits = seasonWord.Groups["n"].Success
+            ? seasonWord.Groups["n"]
+            : seasonWord.Groups["n2"];
+        return episode == 1 || episode == int.Parse(digits.Value, CultureInfo.InvariantCulture);
     }
 
     /// <summary>"2012.AC3.720p": a number followed by release tags is a title; a bare "01" is an episode.</summary>

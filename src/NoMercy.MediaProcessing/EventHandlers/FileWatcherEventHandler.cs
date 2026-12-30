@@ -515,11 +515,8 @@ public class FileWatcherEventHandler : IDisposable
             return;
         }
 
-        TmdbMovie? movie = TitleMatchScorer.PickBest(
+        TmdbMovie? movie = await TmdbTitlePicker.PickMovieAsync(
             response.Results,
-            result => result.Title,
-            result => result.OriginalTitle,
-            result => result.ReleaseDate,
             mediaFolder.Parsed.Title,
             mediaFolder.Parsed.Year
         );
@@ -569,13 +566,11 @@ public class FileWatcherEventHandler : IDisposable
             return;
         }
 
-        TmdbTvShow? show = TitleMatchScorer.PickBest(
+        TmdbTvShow? show = await TmdbTitlePicker.PickShowAsync(
             response.Results,
-            result => result.Name,
-            result => result.OriginalName,
-            result => result.FirstAirDate,
             mediaFolder.Parsed.Title,
-            mediaFolder.Parsed.Year
+            mediaFolder.Parsed.Year,
+            @event.LibraryType
         );
         if (show is null)
         {

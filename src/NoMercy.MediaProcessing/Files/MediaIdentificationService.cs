@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,13 +116,11 @@ public partial class MediaIdentificationService(
         else
         {
             shows = await searchClient.TvShow(parsed.Title.OrEmpty(), parsed.Year.OrEmpty(), true);
-            show = TitleMatchScorer.PickBest(
+            show = await TmdbTitlePicker.PickShowAsync(
                 shows?.Results ?? [],
-                result => result.Name,
-                result => result.OriginalName,
-                result => result.FirstAirDate,
                 parsed.Title.OrEmpty(),
-                parsed.Year.OrEmpty()
+                parsed.Year.OrEmpty(),
+                libraryType
             );
         }
 
@@ -434,8 +433,11 @@ public partial class MediaIdentificationService(
             return null;
 
         int season = parsed.Season ?? 1;
-        TmdbEpisodeClient episodeClient = new(show.Id, season, parsed.Episode.Value);
-        TmdbEpisodeDetails? details = await episodeClient.Details(true);
+        TmdbEpisodeDetails? details = await SeasonGroupLookup.DetailsAsync(
+            show.Id,
+            season,
+            parsed.Episode.Value
+        );
         if (details == null)
             return null;
 
@@ -508,11 +510,8 @@ public partial class MediaIdentificationService(
                 parsed.Year.OrEmpty(),
                 true
             );
-            movie = TitleMatchScorer.PickBest(
+            movie = await TmdbTitlePicker.PickMovieAsync(
                 movies?.Results ?? [],
-                result => result.Title,
-                result => result.OriginalTitle,
-                result => result.ReleaseDate,
                 parsed.Title.OrEmpty(),
                 parsed.Year.OrEmpty()
             );
@@ -681,8 +680,6 @@ public partial class MediaIdentificationService(
     /// <summary>
     /// Resolves an episode using TMDB episode groups when the default season structure doesn't match.
     /// E.g. Crunchyroll splits a show into S01/S02 but TMDB has it as a single season.
-    /// Searches all episode group types for a group whose season/order matches the parsed season,
-    /// then finds the episode by number within that group.
     /// </summary>
     private static async Task<Episode?> ResolveSeasonedEpisodeFromGroupsAsync(
         MediaContext ctx,
@@ -691,119 +688,19 @@ public partial class MediaIdentificationService(
         int episodeNumber
     )
     {
-        TmdbTvClient tvClient = new(showId);
-        TmdbTvEpisodeGroups? episodeGroups = await tvClient.EpisodeGroups(true);
-        if (episodeGroups?.Results is not { Length: > 0 })
-            return null;
-
-        // Prefer episode groups with the fewest sub-groups that still cover the target season.
-        // E.g. for Season 2, a 2-group set (S1+S2) is better than a 3-group set (Specials+S1+S2).
-        IEnumerable<TmdbEpisodeGroupsResult> sortedResults = episodeGroups
-            .Results.Where(g => g.GroupCount >= seasonNumber)
-            .OrderBy(g => g.GroupCount);
-
-        foreach (TmdbEpisodeGroupsResult groupResult in sortedResults)
+        await foreach (
+            TmdbEpisodeGroupEpisode place in SeasonGroupLookup.PlacesAsync(
+                showId,
+                seasonNumber,
+                episodeNumber
+            )
+        )
         {
-            TmdbEpisodeGroupClient groupClient = new(groupResult.Id);
-            TmdbEpisodeGroupDetails? groupDetails = await groupClient.Details(true);
-            if (groupDetails == null)
-                continue;
-
-            // A group's sub-groups are not always just "one per real season" — "Ah! My
-            // Goddess"'s own "Intended Order" group has THREE: "Special Episodes" (2 eps),
-            // "Season 1" (27 eps), "Season 2" (24 eps). Picking sub-group N-1 by position
-            // assumed sub-groups are ordered season-1-first with nothing else mixed in; if
-            // TMDB's real curation instead sorts "Special Episodes" before the seasons (a
-            // real, unverifiable-by-scraping possibility), every single file for the whole
-            // show resolved to nothing — not just the edge cases. Selecting by CONTENT
-            // (whichever sub-group's episodes are actually dominated by the target season
-            // number) is correct regardless of how the provider chose to order them, and a
-            // standalone probe against this show's real 3-sub-group data confirmed the old
-            // positional approach fails outright under one of the two possible orderings
-            // while this one resolves all 50 real local files correctly under either.
-            // Season 0 has no sub-group of its own to select this way — every sub-group
-            // here carries SOME season-0 entries (the recap inside "Season 1", the trailing
-            // specials inside both season sub-groups, plus the dedicated "Special Episodes"
-            // sub-group itself), so "most season-0 episodes" would pick one essentially at
-            // random. A season-0-explicit file was never in scope for this resolver.
-            TmdbEpisodeGroup? targetGroup =
-                seasonNumber < 1
-                    ? null
-                    : groupDetails
-                        .Groups.Where(g => g.Episodes.Length > 0)
-                        .Select(g => new
-                        {
-                            Group = g,
-                            SameSeasonCount = g.Episodes.Count(e => e.SeasonNumber == seasonNumber),
-                        })
-                        .Where(g => g.SameSeasonCount > 0)
-                        .OrderByDescending(g => g.SameSeasonCount)
-                        .Select(g => g.Group)
-                        .FirstOrDefault();
-
-            if (targetGroup == null)
-                continue;
-
-            // Find the episode by position within this group. Order values are show-global
-            // (e.g. 24-47 for Season 2), so use sorted index instead.
-            //
-            // A "season" group can interleave season-0 specials AMONG its real episodes —
-            // TMDB's "Ah! My Goddess" intended-order group inserts a recap special between
-            // real episodes 12 and 13 of season 1 — and separately can carry more season-0
-            // content AFTER the season's own episodes end ("Ah! Urd's Little Romance" /
-            // "Ah! Is My Heart Pounding..." trail season 1's 24 real episodes in the same
-            // group). Both are season-0 entries, but they are NOT interchangeable: a file
-            // numbered past the season's real count ("25.mkv" in a 24-episode "Season 1"
-            // folder) means the release keeps counting past the real episodes into the
-            // TRAILING bonus content — never into a special that happened to interrupt the
-            // real run partway through. Filtering "every non-matching-season entry" without
-            // that distinction put the interleaved recap (season-0, but positioned BEFORE
-            // the season finishes) ahead of the real trailing specials, so file 25 resolved
-            // to the recap instead of "Urd's Little Romance" — confirmed live against the
-            // real 26-file release: episodes 1-24 carry their real titles verbatim (episode
-            // 13 is genuinely "Who Does Onee-Sama Belong To", not the recap — this release
-            // does not even include the recap as a separate file), so "trailing" must mean
-            // AFTER the season's last real episode, not merely "some other season".
-            List<TmdbEpisodeGroupEpisode> orderedGroupEpisodes =
-            [
-                .. targetGroup.Episodes.OrderBy(e => e.Order),
-            ];
-            List<TmdbEpisodeGroupEpisode> sameSeasonEpisodes =
-            [
-                .. orderedGroupEpisodes.Where(e => e.SeasonNumber == seasonNumber),
-            ];
-            int lastSameSeasonIndex = orderedGroupEpisodes.FindLastIndex(e =>
-                e.SeasonNumber == seasonNumber
-            );
-            List<TmdbEpisodeGroupEpisode> trailingExtras =
-                lastSameSeasonIndex >= 0
-                    ? [.. orderedGroupEpisodes.Skip(lastSameSeasonIndex + 1)]
-                    : [];
-
-            // episodeNumber is 1-based and can be 0 or negative for a file the filename
-            // parser could not read an episode number out of — ElementAtOrDefault (not
-            // the list indexer) is what keeps that a null-and-continue instead of an
-            // unhandled ArgumentOutOfRangeException that aborts identification for the
-            // whole file, TVDB fallback included, before it ever runs.
-            TmdbEpisodeGroupEpisode? target =
-                episodeNumber <= sameSeasonEpisodes.Count
-                    ? sameSeasonEpisodes.ElementAtOrDefault(episodeNumber - 1)
-                    : trailingExtras.ElementAtOrDefault(
-                        episodeNumber - sameSeasonEpisodes.Count - 1
-                    );
-
-            if (target == null)
-                continue;
-
-            Logger.App(
-                $"Resolved S{seasonNumber:D2}E{episodeNumber:D2} → TMDB S{target.SeasonNumber:D2}E{target.EpisodeNumber:D2} ({target.Name}) via episode group '{groupResult.Name}'"
-            );
-
             Episode? episode = await LookupOrCreateTmdbEpisodeAsync(
                 ctx,
                 showId,
-                target.SeasonNumber,
-                target.EpisodeNumber
+                place.SeasonNumber,
+                place.EpisodeNumber
             );
             if (episode != null)
                 return episode;
@@ -903,6 +800,12 @@ public partial class MediaIdentificationService(
             target.SeasonNumber,
             target.Number
         );
+        resolvedEpisode ??= await PlaceInOneLongSeasonAsync(
+            ctx,
+            showId,
+            target,
+            orderedTvdbEpisodes
+        );
         if (resolvedEpisode == null)
             Logger.App(
                 $"TheTVDB named S{target.SeasonNumber:D2}E{target.Number:D2} for show {showId}, but TMDB itself has no matching episode there — cannot build a TMDB-keyed row from it",
@@ -910,6 +813,38 @@ public partial class MediaIdentificationService(
             );
 
         return resolvedEpisode;
+    }
+
+    /// <summary>TMDB holds the show in one season, so S03E01 is number 48 there.
+    /// The number counts only when both catalogs name the same air date.</summary>
+    private static async Task<Episode?> PlaceInOneLongSeasonAsync(
+        MediaContext ctx,
+        int showId,
+        TvdbEpisode target,
+        List<TvdbEpisode> orderedTvdbEpisodes
+    )
+    {
+        if (
+            target.SeasonNumber < 2
+            || !DateOnly.TryParse(target.Aired, CultureInfo.InvariantCulture, out DateOnly aired)
+            || await ctx.Episodes.AnyAsync(e => e.TvId == showId && e.SeasonNumber > 1)
+        )
+            return null;
+
+        int number =
+            orderedTvdbEpisodes.Where(e => e.SeasonNumber > 0).ToList().IndexOf(target) + 1;
+        Episode? episode = await ctx
+            .Episodes.AsNoTracking()
+            .Where(e => e.TvId == showId && e.SeasonNumber == 1 && e.EpisodeNumber == number)
+            .OrderByDescending(e => e.Id)
+            .FirstOrDefaultAsync();
+
+        // A catalog in another time zone can print the day before or after.
+        return
+            episode?.AirDate is { } date
+            && Math.Abs(DateOnly.FromDateTime(date).DayNumber - aired.DayNumber) <= 1
+            ? episode
+            : null;
     }
 
     /// <summary>
@@ -926,11 +861,14 @@ public partial class MediaIdentificationService(
     {
         Episode? episode = await ctx
             .Episodes.AsNoTracking()
-            .FirstOrDefaultAsync(e =>
+            .Where(e =>
                 e.TvId == showId
                 && e.SeasonNumber == seasonNumber
                 && e.EpisodeNumber == episodeNumber
-            );
+            )
+            // TMDB can replace an announced episode with a new id; the newest one is real.
+            .OrderByDescending(e => e.Id)
+            .FirstOrDefaultAsync();
         if (episode != null)
             return episode;
 
@@ -1019,6 +957,10 @@ public partial class MediaIdentificationService(
         HashSet<string> embeddedTokens = TokenizeTitle(embeddedTitle);
         HashSet<string> candidateTokens = TokenizeTitle(candidateTitle);
         if (embeddedTokens.Count == 0 || candidateTokens.Count == 0)
+            return false;
+
+        // "Episode 49" is what TMDB prints before a title is known, so it rules nothing out.
+        if (candidateTokens.Count <= 2 && candidateTokens.Any(token => token.All(char.IsDigit)))
             return false;
 
         int commonTokenCount = embeddedTokens.Intersect(candidateTokens).Count();
