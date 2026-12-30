@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -13,17 +13,12 @@
 // Imports
 // ---------------------------------------------------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Collections;
-using NoMercy.MediaProcessing.Movies;
-using NoMercy.MediaProcessing.Shows;
-using NoMercy.Providers.AniList;
-using NoMercy.Providers.Jikan;
 using NoMercy.Providers.TMDB.Models.Collections;
 using NoMercy.Storage;
 
@@ -50,63 +45,37 @@ public class CollectionImportJob : AbstractMediaJob
     public override async Task Handle()
     {
         await using MediaContext context = new();
-        JobDispatcher jobDispatcher = new();
-
-        MovieRepository movieRepository = new(context);
-        AnimeEnrichmentService animeEnrichmentService = new(
-            new MediaTypeClassifier(new AniListMetadataProvider(), new JikanMetadataProvider()),
-            new AniListMetadataProvider(),
-            new JikanMetadataProvider(),
-            new ShowRepository(context),
-            movieRepository
-        );
-        MovieManager movieManager = new(
-            movieRepository,
-            jobDispatcher,
-            StorageFactory,
-            LoggerFactory.CreateLogger<MovieManager>(),
-            animeEnrichmentService,
-            PluginMetadata
-        );
-
-        CollectionRepository collectionRepository = new(context);
-        CollectionManager collectionManager = new(
-            collectionRepository,
-            movieManager,
-            jobDispatcher,
-            LoggerFactory.CreateLogger<CollectionManager>()
-        );
-
-        Library collectionLibrary = await context
-            .Libraries.Where(f => f.Id == LibraryId)
-            .Include(f => f.FolderLibraries)
-                .ThenInclude(f => f.Folder)
-            .FirstAsync();
+        CollectionJobFactory factory = new(StorageFactory, LoggerFactory, PluginMetadata);
+        (CollectionManager collectionManager, Library collectionLibrary) =
+            await factory.CreateForImportAsync(context, LibraryId);
 
         TmdbCollectionAppends? collectionAppends = await collectionManager.Add(
             Id,
             collectionLibrary
         );
-        if (collectionAppends == null)
+        if (collectionAppends is null)
             return;
 
         await collectionManager.AddCollectionMovies(collectionAppends, collectionLibrary);
 
         if (EventBusProvider.IsConfigured)
-        {
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
-            );
+            await PublishRefreshAsync();
+    }
 
-            await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
+    private async Task PublishRefreshAsync()
+    {
+        await EventBusProvider.Current.PublishAsync(
+            new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
+        );
 
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["collection"] }
-            );
+        await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
 
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["collection", Id.ToString()] }
-            );
-        }
+        await EventBusProvider.Current.PublishAsync(
+            new LibraryRefreshedEvent { QueryKey = ["collection"] }
+        );
+
+        await EventBusProvider.Current.PublishAsync(
+            new LibraryRefreshedEvent { QueryKey = ["collection", Id.ToString()] }
+        );
     }
 }

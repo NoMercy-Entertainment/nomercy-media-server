@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.NmSystem.Extensions;
 
@@ -29,20 +30,18 @@ public class AnimeClassificationAuditService(
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        List<TvLibraryProjection> rows = await context
-            .Tvs.AsNoTracking()
-            .Select(tv => new TvLibraryProjection(
-                tv.Id,
-                tv.Title,
-                tv.FirstAirDate,
-                tv.Library.Type,
-                tv.OriginCountry
-            ))
-            .ToListAsync(ct);
+        List<ShowLibraryClassification> rows =
+            await AnimeEnrichmentQueries.ListShowClassificationsAsync(context, ct);
+        return await ClassifyAsync(rows);
+    }
 
+    private async Task<List<AnimeClassificationMismatch>> ClassifyAsync(
+        List<ShowLibraryClassification> rows
+    )
+    {
         List<AnimeClassificationMismatch> mismatches = [];
 
-        foreach (TvLibraryProjection row in rows)
+        foreach (ShowLibraryClassification row in rows)
         {
             string? classifiedType = await mediaTypeClassifier.ClassifyAsync(
                 row.Title,
@@ -50,10 +49,7 @@ public class AnimeClassificationAuditService(
                 OriginCountries.Parse(row.OriginCountry)
             );
 
-            // An inconclusive lookup (provider failure, e.g. AniList rate-limiting a
-            // run over hundreds of shows) is not a verdict — reporting it as a
-            // mismatch would flood the audit with false positives on every show the
-            // lookup happened to fail for.
+            // An unanswered provider lookup is not a classification.
             if (classifiedType is null || classifiedType == row.LibraryType)
                 continue;
 
@@ -67,12 +63,4 @@ public class AnimeClassificationAuditService(
 
         return mismatches;
     }
-
-    private sealed record TvLibraryProjection(
-        int Id,
-        string Title,
-        DateTime? FirstAirDate,
-        string LibraryType,
-        string? OriginCountry
-    );
 }

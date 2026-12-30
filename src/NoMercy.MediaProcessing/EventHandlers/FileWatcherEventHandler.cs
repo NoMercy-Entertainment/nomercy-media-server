@@ -14,6 +14,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Music;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.Events;
 using NoMercy.Events.FileWatcher;
 using NoMercy.Events.Library;
@@ -160,12 +163,7 @@ public class FileWatcherEventHandler : IDisposable
         MediaContext mediaContext,
         Ulid libraryId,
         CancellationToken ct
-    ) =>
-        mediaContext
-            .FolderLibrary.AsNoTracking()
-            .Where(link => link.LibraryId == libraryId)
-            .Select(link => link.Folder)
-            .ToListAsync(ct);
+    ) => LibraryScanQueries.ListFoldersAsync(mediaContext, libraryId, ct);
 
     internal async Task OnFileDeleted(FileDeletedEvent @event, CancellationToken ct)
     {
@@ -199,33 +197,22 @@ public class FileWatcherEventHandler : IDisposable
                 return;
             }
 
-            int knownFiles = await mediaContext.VideoFiles.CountAsync(ct);
+            int knownFiles = await VideoFileWatcherQueries.CountAsync(mediaContext, ct);
             if (_deleteGuard.IsBurst(@event.LibraryId, knownFiles, DateTime.UtcNow))
                 return;
 
-            List<int> affectedMovieIds = await mediaContext
-                .VideoFiles.Where(vf =>
-                    hostFolders.Contains(vf.HostFolder)
-                    && vf.Filename == filename
-                    && vf.MovieId != null
-                )
-                .Select(vf => vf.MovieId!.Value)
-                .Distinct()
-                .ToListAsync(ct);
-            List<int> affectedTvIds = await mediaContext
-                .VideoFiles.Where(vf =>
-                    hostFolders.Contains(vf.HostFolder)
-                    && vf.Filename == filename
-                    && vf.EpisodeId != null
-                )
-                .Join(
-                    mediaContext.Episodes,
-                    vf => vf.EpisodeId,
-                    episode => episode.Id,
-                    (vf, episode) => episode.TvId
-                )
-                .Distinct()
-                .ToListAsync(ct);
+            List<int> affectedMovieIds = await VideoFileWatcherQueries.AffectedMoviesAsync(
+                context: mediaContext,
+                hostFolders: hostFolders,
+                filename: filename,
+                ct: ct
+            );
+            List<int> affectedTvIds = await VideoFileWatcherQueries.AffectedShowsAsync(
+                context: mediaContext,
+                hostFolders: hostFolders,
+                filename: filename,
+                ct: ct
+            );
 
             int videoFilesDeleted = 0;
             int metadataDeleted = 0;
@@ -260,27 +247,13 @@ public class FileWatcherEventHandler : IDisposable
                 foreach (int movieId in affectedMovieIds)
                 {
                     await EventBusProvider.Current.PublishAsync(
-                        new LibraryRefreshedEvent
-                        {
-                            QueryKey =
-                            [
-                                "movie",
-                                movieId.ToString(),
-                            ],
-                        }
+                        new LibraryRefreshedEvent { QueryKey = ["movie", movieId.ToString()] }
                     );
                 }
                 foreach (int tvId in affectedTvIds)
                 {
                     await EventBusProvider.Current.PublishAsync(
-                        new LibraryRefreshedEvent
-                        {
-                            QueryKey =
-                            [
-                                "tv",
-                                tvId.ToString(),
-                            ],
-                        }
+                        new LibraryRefreshedEvent { QueryKey = ["tv", tvId.ToString()] }
                     );
                 }
             }
@@ -402,15 +375,12 @@ public class FileWatcherEventHandler : IDisposable
         CancellationToken ct
     )
     {
-        List<Guid> trackIds = await mediaContext
-            .Tracks.AsNoTracking()
-            .Where(track =>
-                track.HostFolder != null
-                && hostFolders.Contains(track.HostFolder)
-                && track.Filename == filename
-            )
-            .Select(track => track.Id)
-            .ToListAsync(ct);
+        List<Guid> trackIds = await TrackReconcileQueries.ListTrackIdsAsync(
+            context: mediaContext,
+            hostFolders: hostFolders,
+            filename: filename,
+            ct: ct
+        );
 
         int marked = await new MissingTrackPruner(mediaContext, _logger).MarkMissingAsync(
             trackIds,
@@ -448,10 +418,7 @@ public class FileWatcherEventHandler : IDisposable
                 libraryFolder.Id,
                 LibraryManager.ResolveScanRoot(storage, libraryFolder.Path),
                 storage.Driver,
-                [
-                    newPath,
-                    @event.OldFullPath.Replace('\\', '/'),
-                ],
+                [newPath, @event.OldFullPath.Replace('\\', '/')],
                 cancellationToken: ct
             );
             return result.Moved > 0;
@@ -486,11 +453,12 @@ public class FileWatcherEventHandler : IDisposable
             return false;
 
         await new MissingTrackPruner(mediaContext, _logger).ClearMissingAsync(
-            await mediaContext
-                .Tracks.AsNoTracking()
-                .Where(track => track.HostFolder == newDirectory && track.Filename == filename)
-                .Select(track => track.Id)
-                .ToListAsync(ct),
+            await TrackReconcileQueries.ListTrackIdsAtPathAsync(
+                context: mediaContext,
+                hostFolder: newDirectory,
+                filename: filename,
+                ct: ct
+            ),
             ct
         );
         _logger.LogInformation(
@@ -622,10 +590,10 @@ public class FileWatcherEventHandler : IDisposable
         string directoryPath = Path.GetFullPath(mediaFolder.Path);
 
         using MediaContext mediaContext = new();
-        Library? library = mediaContext
-            .Libraries.Include(l => l.FolderLibraries)
-                .ThenInclude(fl => fl.Folder)
-            .FirstOrDefault(l => l.Id == @event.LibraryId);
+        Library? library = LibraryScanQueries.FindTrackedWithFolders(
+            mediaContext,
+            @event.LibraryId
+        );
 
         if (library is null)
             return;

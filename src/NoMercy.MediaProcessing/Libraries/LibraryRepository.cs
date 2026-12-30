@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.Extensions;
@@ -33,35 +33,14 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
         ];
     }
 
-    public Task<Library?> GetLibraryWithFolders(Ulid id)
-    {
-        return context
-            .Libraries.AsNoTracking()
-            .Include(library => library.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .FirstOrDefaultAsync(library => library.Id == id);
-    }
+    public Task<Library?> GetLibraryWithFolders(Ulid id) =>
+        LibraryScanQueries.FindWithFoldersAsync(context, id);
 
-    public Task<Folder?> GetLibraryFolder(Ulid folderId)
-    {
-        return context
-            .Folders.Include(folder => folder.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Library)
-                    .ThenInclude(f => f.FolderLibraries)
-                        .ThenInclude(f => f.Folder)
-            .Include(folder => folder.EncodingPresetFolders)
-                .ThenInclude(link => link.Preset)
-            .FirstOrDefaultAsync(folder => folder.Id == folderId);
-    }
+    public Task<Folder?> GetLibraryFolder(Ulid folderId) =>
+        LibraryScanQueries.FindTrackedFolderForScanAsync(context, folderId);
 
-    public Task<Library?> GetLibraryByIdWithFolders(Ulid libraryId)
-    {
-        return context
-            .Libraries.AsNoTracking()
-            .Include(library => library.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .FirstOrDefaultAsync(library => library.Id == libraryId);
-    }
+    public Task<Library?> GetLibraryByIdWithFolders(Ulid libraryId) =>
+        LibraryScanQueries.FindWithFoldersAsync(context, libraryId);
 
     public async Task<HashSet<string>> GetExistingFolderNamesAsync(
         Ulid libraryId,
@@ -71,57 +50,36 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
         if (libraryType == MediaTypes.MusicMediaType)
             return await GetAlbumFolderPathsAsync(libraryId);
 
-        IEnumerable<string?> folders = libraryType switch
+        List<string?> folders = libraryType switch
         {
-            MediaTypes.MovieMediaType => await context
-                .LibraryMovie.Where(lm => lm.LibraryId == libraryId)
-                .Include(lm => lm.Movie)
-                .Select(lm => lm.Movie.Folder)
-                .ToListAsync(),
-            _ => await context
-                .LibraryTv.Where(lt => lt.LibraryId == libraryId)
-                .Include(lt => lt.Tv)
-                .Select(lt => lt.Tv.Folder)
-                .ToListAsync(),
+            MediaTypes.MovieMediaType => await LibraryScanQueries.MovieFolderNamesAsync(
+                context,
+                libraryId
+            ),
+            _ => await LibraryScanQueries.ShowFolderNamesAsync(context, libraryId),
         };
-
         return
         [
             .. folders
-                .Where(f => f is not null)
-                .Select(f => f!.Replace("/", "").NormalizeForComparison()),
+                .OfType<string>()
+                .Select(folder => folder.Replace("/", "").NormalizeForComparison()),
         ];
     }
 
-    // Music folders live on Album rows (linked through AlbumLibrary), not LibraryTv.
-    // Album.Folder is the path under the library root (e.g. "/A/Artist/[2001] Album").
-    // The whole path is kept: the scan compares paths, because album names repeat
-    // across artists and the scan sees artist folders above the albums.
     private async Task<HashSet<string>> GetAlbumFolderPathsAsync(Ulid libraryId)
     {
-        List<string?> albumFolders = await context
-            .AlbumLibrary.Where(al => al.LibraryId == libraryId)
-            .Select(al => al.Album.Folder)
-            .ToListAsync();
-
-        // Albums imported without a folder still have tracks on disk under their folders.
-        List<string?> trackFolders = await context
-            .LibraryTrack.Where(lt => lt.LibraryId == libraryId)
-            .Select(lt => lt.Track.Folder)
-            .Distinct()
-            .ToListAsync();
-
+        List<string?> albums = await LibraryScanQueries.AlbumFolderNamesAsync(context, libraryId);
+        List<string?> tracks = await LibraryScanQueries.TrackFolderNamesAsync(context, libraryId);
         return
         [
-            .. albumFolders
-                .Concat(trackFolders)
+            .. albums
+                .Concat(tracks)
                 .OfType<string>()
                 .Where(folder => folder.Length > 0)
                 .Select(NormalizeAlbumPath),
         ];
     }
 
-    // Separators and case do not matter; every segment is normalized like a folder name.
     internal static string NormalizeAlbumPath(string path) =>
         string.Join(
             '/',
@@ -129,13 +87,7 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
                 .Select(segment => segment.NormalizeForComparison())
         );
 
-    public void Dispose()
-    {
-        context.Dispose();
-    }
+    public void Dispose() => context.Dispose();
 
-    public async ValueTask DisposeAsync()
-    {
-        await context.DisposeAsync();
-    }
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
 }

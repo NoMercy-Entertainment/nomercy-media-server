@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.VideoFiles;
 
 namespace NoMercy.Database.Queries.Dashboard;
 
@@ -31,9 +32,7 @@ public sealed class VideoFileQueries(IDbContextFactory<MediaContext> contextFact
     public async Task<VideoFile?> GetByIdAsync(Ulid id, CancellationToken ct = default)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .VideoFiles.AsNoTracking()
-            .FirstOrDefaultAsync(file => file.Id == id, ct);
+        return await VideoFileBackfillQueries.FindAsync(context, id, ct);
     }
 
     /// <summary>The file with its metadata when the user reaches it through its movie or episode; else null.</summary>

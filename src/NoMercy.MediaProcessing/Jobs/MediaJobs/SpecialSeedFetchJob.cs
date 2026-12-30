@@ -9,11 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Data;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Images;
@@ -47,17 +48,15 @@ public class SpecialSeedFetchJob : AbstractJob
             await using MediaContext mediaContext = new();
             JobDispatcher jobDispatcher = new();
 
-            Library movieLibrary = await mediaContext
-                .Libraries.Where(f => f.Type == MediaTypes.MovieMediaType)
-                .Include(l => l.FolderLibraries)
-                    .ThenInclude(fl => fl.Folder)
-                .FirstAsync();
+            Library movieLibrary = await LibraryScanQueries.GetTrackedByTypeWithFoldersAsync(
+                mediaContext,
+                MediaTypes.MovieMediaType
+            );
 
-            Library tvLibrary = await mediaContext
-                .Libraries.Where(f => f.Type == MediaTypes.TvMediaType)
-                .Include(l => l.FolderLibraries)
-                    .ThenInclude(fl => fl.Folder)
-                .FirstAsync();
+            Library tvLibrary = await LibraryScanQueries.GetTrackedByTypeWithFoldersAsync(
+                mediaContext,
+                MediaTypes.TvMediaType
+            );
 
             Special special = new()
             {
@@ -76,24 +75,7 @@ public class SpecialSeedFetchJob : AbstractJob
                 ),
             };
 
-            await mediaContext
-                .Specials.Upsert(special)
-                .On(v => new { v.Id })
-                .WhenMatched(
-                    (si, su) =>
-                        new()
-                        {
-                            Id = su.Id,
-                            Title = su.Title,
-                            Backdrop = su.Backdrop,
-                            Poster = su.Poster,
-                            Logo = su.Logo,
-                            Overview = su.Overview,
-                            Creator = su.Creator,
-                            _colorPalette = su._colorPalette,
-                        }
-                )
-                .RunAsync();
+            await SpecialSeedEdits.StoreAsync(mediaContext, special);
             EventBusProvider.Announce(
                 new SpecialChangedEvent { SpecialId = special.Id.ToString() }
             );
@@ -181,7 +163,7 @@ public class SpecialSeedFetchJob : AbstractJob
 
         try
         {
-            bool exists = context.Movies.Any(m => m.Id == movie.Id);
+            bool exists = SpecialSeedEdits.HasMovie(context, movie.Id);
             if (!exists)
             {
                 jobDispatcher.DispatchJob<MovieImportJob>(movie.Id, movieLibrary.Id);
@@ -220,7 +202,7 @@ public class SpecialSeedFetchJob : AbstractJob
 
         try
         {
-            bool exists = await context.Tvs.AnyAsync(x => x.Id == tv.Id);
+            bool exists = await SpecialSeedEdits.HasShowAsync(context, tv.Id);
             if (!exists)
             {
                 jobDispatcher.DispatchJob<ShowImportJob>(tv.Id, tvLibrary.Id);

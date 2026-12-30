@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.FileWatcher;
 using NoMercy.NmSystem.SystemCalls;
@@ -171,12 +172,7 @@ public partial class LibraryFileWatcher
     public static void RefreshLibraryCache()
     {
         using MediaContext mediaContext = new();
-        _libraries =
-        [
-            .. mediaContext
-                .Libraries.Include(library => library.FolderLibraries)
-                    .ThenInclude(folderLibrary => folderLibrary.Folder),
-        ];
+        _libraries = LibraryScanQueries.ListTrackedLibrariesWithFolders(mediaContext);
     }
 
     public static void SetRealtime(Ulid libraryId, bool realtime)

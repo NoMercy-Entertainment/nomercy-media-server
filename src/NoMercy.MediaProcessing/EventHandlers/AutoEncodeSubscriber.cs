@@ -15,6 +15,9 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -173,9 +176,7 @@ public class AutoEncodeSubscriber(
         {
             await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-            Library? library = await context
-                .Libraries.AsNoTracking()
-                .FirstOrDefaultAsync(l => l.Id == evt.LibraryId, ct);
+            Library? library = await LibraryScanQueries.FindAsync(context, evt.LibraryId, ct);
 
             if (library is null)
             {
@@ -206,15 +207,11 @@ public class AutoEncodeSubscriber(
 
             // All folders in this library that have a V2 encoding preset
             // attached — same table VideoEncodeJob resolves its presets from.
-            List<Folder> folders = await context
-                .Folders.Include(f => f.EncodingPresetFolders)
-                    .ThenInclude(link => link.Preset)
-                .Include(f => f.FolderLibraries)
-                .Where(f =>
-                    f.FolderLibraries.Any(fl => fl.LibraryId == evt.LibraryId)
-                    && f.EncodingPresetFolders.Any()
-                )
-                .ToListAsync(ct);
+            List<Folder> folders = await AutoEncodeLibraryQueries.ListPresetFoldersAsync(
+                context,
+                evt.LibraryId,
+                ct
+            );
 
             if (folders.Count == 0)
             {
@@ -230,9 +227,11 @@ public class AutoEncodeSubscriber(
             // by Filename and pick the best driver to read from. The encoder
             // publishes its output to every configured destination from a single
             // run, so we never need to encode the same content twice.
-            List<VideoFile> videoFiles = await context
-                .VideoFiles.Where(vf => vf.MovieId == evt.MediaId || vf.EpisodeId == evt.MediaId)
-                .ToListAsync(ct);
+            List<VideoFile> videoFiles = await VideoFileWatcherQueries.ListForAutoEncodeAsync(
+                context,
+                evt.MediaId,
+                ct
+            );
 
             if (videoFiles.Count == 0)
             {
@@ -247,9 +246,8 @@ public class AutoEncodeSubscriber(
 
             // Pre-load drivers so we can rank sources by storage type
             // (local > nfs/smb > webdav > r2/s3) without N+1 queries.
-            Dictionary<Ulid, string> driverTypeById = await context
-                .Drivers.AsNoTracking()
-                .ToDictionaryAsync(d => d.Id, d => d.Type, ct);
+            Dictionary<Ulid, string> driverTypeById =
+                await AutoEncodeLibraryQueries.ListDriverTypesAsync(context, ct);
 
             foreach (
                 (VideoFile bestSource, Folder folder) in SelectSourcesToEncode(

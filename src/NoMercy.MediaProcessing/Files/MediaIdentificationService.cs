@@ -16,6 +16,8 @@ using MovieFileLibrary;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Imports;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -148,7 +150,7 @@ public partial class MediaIdentificationService(
         // caller already handles. Import stays where it already was: the add-show
         // button, the file watcher, the inbox, and the changes cron all have
         // either a real file or a person behind them.
-        bool showIsInLibrary = await ctx.Tvs.AsNoTracking().AnyAsync(item => item.Id == show.Id);
+        bool showIsInLibrary = await TitleIdentificationQueries.HasShowAsync(ctx, show.Id);
 
         if (!showIsInLibrary)
             return await ResolveEpisodeOfUnheldShowAsync(show, parsed, seasonExplicit, duration);
@@ -157,18 +159,11 @@ public partial class MediaIdentificationService(
         // aired that day, then fall through to the normal season/episode resolution.
         if (airDate.HasValue && (!parsed.Season.HasValue || !parsed.Episode.HasValue))
         {
-            Episode? datedEpisode = await ctx
-                .Episodes.AsNoTracking()
-                .Where(item =>
-                    item.TvId == show.Id
-                    && item.AirDate.HasValue
-                    && item.AirDate.Value.Year == airDate.Value.Year
-                    && item.AirDate.Value.Month == airDate.Value.Month
-                    && item.AirDate.Value.Day == airDate.Value.Day
-                )
-                .OrderBy(item => item.SeasonNumber)
-                .ThenBy(item => item.EpisodeNumber)
-                .FirstOrDefaultAsync();
+            Episode? datedEpisode = await TitleIdentificationQueries.FindAiredEpisodeAsync(
+                ctx,
+                show.Id,
+                airDate.Value
+            );
 
             if (datedEpisode == null)
                 return null;
@@ -196,11 +191,12 @@ public partial class MediaIdentificationService(
         // Apply default season if needed for the lookup
         int seasonForLookup = parsed.Season ?? 1;
 
-        Episode? episode = ctx
-            .Episodes.AsNoTracking()
-            .Where(item => item.TvId == show.Id)
-            .Where(item => item.SeasonNumber == seasonForLookup)
-            .FirstOrDefault(item => item.EpisodeNumber == parsed.Episode);
+        Episode? episode = TitleIdentificationQueries.FindEpisode(
+            ctx,
+            show.Id,
+            seasonForLookup,
+            parsed.Episode
+        );
 
         if (episode != null && EmbeddedTitleContradicts(embeddedEpisodeTitle, episode.Title))
             episode = null;
@@ -254,29 +250,7 @@ public partial class MediaIdentificationService(
 
             if (details != null && episode == null)
             {
-                Season? season = await ctx
-                    .Seasons.AsNoTracking()
-                    .FirstOrDefaultAsync(s =>
-                        s.TvId == show.Id && s.SeasonNumber == details.SeasonNumber
-                    );
-
-                episode = new()
-                {
-                    Id = details.Id,
-                    TvId = show.Id,
-                    SeasonNumber = details.SeasonNumber,
-                    EpisodeNumber = details.EpisodeNumber,
-                    Title = details.Name,
-                    Overview = details.Overview,
-                    Still = details.StillPath,
-                    VoteAverage = details.VoteAverage,
-                    VoteCount = details.VoteCount,
-                    AirDate = details.AirDate,
-                    SeasonId = season?.Id ?? 0,
-                };
-
-                ctx.Episodes.Add(episode);
-                await ctx.SaveChangesAsync();
+                episode = await StoreResolvedEpisodeAsync(ctx, show.Id, details);
             }
         }
 
@@ -300,14 +274,7 @@ public partial class MediaIdentificationService(
         // for Chuunibyou demo Koi ga Shitai! Ren, every s02e14+ file wrapping onto S02E02-E12.
         if (episode == null && !seasonExplicit)
         {
-            List<Episode> episodes =
-            [
-                .. ctx
-                    .Episodes.Where(item => item.TvId == show.Id)
-                    .Where(item => item.SeasonNumber > 0)
-                    .OrderBy(item => item.SeasonNumber)
-                    .ThenBy(item => item.EpisodeNumber),
-            ];
+            List<Episode> episodes = TitleIdentificationQueries.ListNumberedEpisodes(ctx, show.Id);
 
             episode = episodes.ElementAtOrDefault(episodeNumber - 1);
         }
@@ -357,40 +324,14 @@ public partial class MediaIdentificationService(
             if (EmbeddedTitleContradicts(embeddedEpisodeTitle, details.Name))
                 return null;
 
-            Season? season = await ctx
-                .Seasons.AsNoTracking()
-                .FirstOrDefaultAsync(s =>
-                    s.TvId == show.Id && s.SeasonNumber == details.SeasonNumber
-                );
-
-            episode = new()
-            {
-                Id = details.Id,
-                TvId = show.Id,
-                SeasonNumber = details.SeasonNumber,
-                EpisodeNumber = details.EpisodeNumber,
-                Title = details.Name,
-                Overview = details.Overview,
-                Still = details.StillPath,
-                VoteAverage = details.VoteAverage,
-                VoteCount = details.VoteCount,
-                AirDate = details.AirDate,
-                SeasonId = season?.Id ?? 0,
-            };
-
-            ctx.Episodes.Add(episode);
-            await ctx.SaveChangesAsync();
+            episode = await StoreResolvedEpisodeAsync(ctx, show.Id, details);
         }
 
         // Prefer the DB row over the search-side TmdbTvShow.Name — the local
         // Tv table is the source of truth for show metadata after a scan, and
         // a freshly added show may have been written by EnsureShowInLibraryAsync
         // above.
-        string? showName = await ctx
-            .Tvs.AsNoTracking()
-            .Where(t => t.Id == show.Id)
-            .Select(t => t.Title)
-            .FirstOrDefaultAsync()
+        string? showName = await TitleIdentificationQueries.FindShowTitleAsync(ctx, show.Id)
             ?? show.Name;
 
         MovieOrEpisode match = new()
@@ -477,11 +418,7 @@ public partial class MediaIdentificationService(
         if (episodeNumber == 0)
             return null;
 
-        return ctx
-            .Episodes.AsNoTracking()
-            .Where(item => item.TvId == showId)
-            .Where(item => item.SeasonNumber == seasonNumber)
-            .FirstOrDefault(item => item.EpisodeNumber == episodeNumber);
+        return TitleIdentificationQueries.FindEpisode(ctx, showId, seasonNumber, episodeNumber);
     }
 
     private async Task<(MovieOrEpisode match, string? imdbId)?> ResolveMovieMatchAsync(
@@ -520,7 +457,7 @@ public partial class MediaIdentificationService(
         if (movie == null)
             return null;
 
-        Movie? movieItem = ctx.Movies.AsNoTracking().FirstOrDefault(item => item.Id == movie.Id);
+        Movie? movieItem = TitleIdentificationQueries.FindMovie(ctx, movie.Id);
 
         if (movieItem == null)
         {
@@ -626,13 +563,12 @@ public partial class MediaIdentificationService(
             );
 
             // Look up the resolved episode in the DB
-            Episode? episode = await ctx
-                .Episodes.AsNoTracking()
-                .FirstOrDefaultAsync(e =>
-                    e.TvId == showId
-                    && e.SeasonNumber == target.SeasonNumber
-                    && e.EpisodeNumber == target.EpisodeNumber
-                );
+            Episode? episode = await TitleIdentificationQueries.FindEpisodeAsync(
+                ctx,
+                showId,
+                target.SeasonNumber,
+                target.EpisodeNumber
+            );
 
             if (episode != null)
                 return episode;
@@ -647,29 +583,7 @@ public partial class MediaIdentificationService(
             if (details == null)
                 continue;
 
-            Season? season = await ctx
-                .Seasons.AsNoTracking()
-                .FirstOrDefaultAsync(s =>
-                    s.TvId == showId && s.SeasonNumber == details.SeasonNumber
-                );
-
-            episode = new()
-            {
-                Id = details.Id,
-                TvId = showId,
-                SeasonNumber = details.SeasonNumber,
-                EpisodeNumber = details.EpisodeNumber,
-                Title = details.Name,
-                Overview = details.Overview,
-                Still = details.StillPath,
-                VoteAverage = details.VoteAverage,
-                VoteCount = details.VoteCount,
-                AirDate = details.AirDate,
-                SeasonId = season?.Id ?? 0,
-            };
-
-            ctx.Episodes.Add(episode);
-            await ctx.SaveChangesAsync();
+            episode = await StoreResolvedEpisodeAsync(ctx, showId, details);
 
             return episode;
         }
@@ -829,7 +743,7 @@ public partial class MediaIdentificationService(
         int episodeNumber
     )
     {
-        Tv? tv = await ctx.Tvs.AsNoTracking().FirstOrDefaultAsync(t => t.Id == showId);
+        Tv? tv = await TitleIdentificationQueries.FindShowAsync(ctx, showId);
         if (tv?.TvdbId is not > 0)
         {
             Logger.App(
@@ -927,13 +841,12 @@ public partial class MediaIdentificationService(
         int episodeNumber
     )
     {
-        Episode? episode = await ctx
-            .Episodes.AsNoTracking()
-            .FirstOrDefaultAsync(e =>
-                e.TvId == showId
-                && e.SeasonNumber == seasonNumber
-                && e.EpisodeNumber == episodeNumber
-            );
+        Episode? episode = await TitleIdentificationQueries.FindEpisodeAsync(
+            ctx,
+            showId,
+            seasonNumber,
+            episodeNumber
+        );
         if (episode != null)
             return episode;
 
@@ -942,11 +855,23 @@ public partial class MediaIdentificationService(
         if (details == null)
             return null;
 
-        Season? season = await ctx
-            .Seasons.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.TvId == showId && s.SeasonNumber == details.SeasonNumber);
+        episode = await StoreResolvedEpisodeAsync(ctx, showId, details);
 
-        episode = new()
+        return episode;
+    }
+
+    private static async Task<Episode> StoreResolvedEpisodeAsync(
+        MediaContext context,
+        int showId,
+        TmdbEpisodeDetails details
+    )
+    {
+        Season? season = await TitleIdentificationQueries.FindSeasonAsync(
+            context,
+            showId,
+            details.SeasonNumber
+        );
+        Episode episode = new()
         {
             Id = details.Id,
             TvId = showId,
@@ -961,9 +886,7 @@ public partial class MediaIdentificationService(
             SeasonId = season?.Id ?? 0,
         };
 
-        ctx.Episodes.Add(episode);
-        await ctx.SaveChangesAsync();
-
+        await EpisodeImportEdits.SaveAddedEpisodeAsync(context, episode);
         return episode;
     }
 

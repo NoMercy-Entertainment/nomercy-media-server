@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage;
@@ -35,47 +35,12 @@ public class ReleaseRepository(MediaContext context) : IReleaseRepository
         if (string.IsNullOrEmpty(release.TitleSort))
             release.TitleSort = release.Name.TitleSort();
 
-        return context
-            .Albums.Upsert(release)
-            .On(e => new { e.Id })
-            .WhenMatched(
-                (s, i) =>
-                    new()
-                    {
-                        Id = i.Id,
-                        Name = i.Name,
-                        TitleSort = i.TitleSort,
-                        Disambiguation = i.Disambiguation,
-                        Description = i.Description,
-                        Year = i.Year,
-                        Country = i.Country,
-                        Tracks = i.Tracks,
-                        _colorPalette = i._colorPalette,
-                        LibraryId = i.LibraryId,
-                        Folder = i.Folder,
-                        FolderId = i.FolderId,
-                        HostFolder = i.HostFolder,
-                        Cover = i.Cover,
-                    }
-            )
-            .RunAsync();
+        return MusicCatalogImportEdits.StoreAlbumAsync(context, release);
     }
 
-    public Task LinkToReleaseGroup(AlbumReleaseGroup albumReleaseGroup)
-    {
-        return context
-            .AlbumReleaseGroup.Upsert(albumReleaseGroup)
-            .On(e => new { e.AlbumId, e.ReleaseGroupId })
-            .WhenMatched((s, i) => new() { AlbumId = i.AlbumId, ReleaseGroupId = i.ReleaseGroupId })
-            .RunAsync();
-    }
+    public Task LinkToReleaseGroup(AlbumReleaseGroup albumReleaseGroup) =>
+        MusicCatalogImportEdits.StoreAlbumReleaseGroupAsync(context, albumReleaseGroup);
 
-    public Task LinkToLibrary(AlbumLibrary albumLibrary)
-    {
-        return context
-            .AlbumLibrary.Upsert(albumLibrary)
-            .On(e => new { e.AlbumId, e.LibraryId })
-            .WhenMatched((s, i) => new() { AlbumId = i.AlbumId, LibraryId = i.LibraryId })
-            .RunAsync();
-    }
+    public Task LinkToLibrary(AlbumLibrary albumLibrary) =>
+        MusicCatalogImportEdits.StoreAlbumLibraryAsync(context, albumLibrary);
 }

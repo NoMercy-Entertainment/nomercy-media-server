@@ -11,10 +11,11 @@
 
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Inbox;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.FileWatcher;
 using NoMercy.Events.Inbox;
@@ -139,11 +140,11 @@ public class InboxClassifierEventHandler : EventSubscriber
 
         await using MediaContext context = _contextFactory();
 
-        Library? library = await context
-            .Libraries.AsNoTracking()
-            .Include(l => l.FolderLibraries)
-                .ThenInclude(fl => fl.Folder)
-            .FirstOrDefaultAsync(l => l.Id == @event.LibraryId, ct);
+        Library? library = await LibraryScanQueries.FindWithFoldersAsync(
+            context,
+            @event.LibraryId,
+            ct
+        );
 
         if (library is null)
         {
@@ -187,10 +188,7 @@ public class InboxClassifierEventHandler : EventSubscriber
             return;
         }
 
-        HashSet<string> tracked = await context
-            .InboxItems.AsNoTracking()
-            .Select(item => item.SourcePath)
-            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, ct);
+        HashSet<string> tracked = await InboxQueries.TrackedSourcePathsAsync(context, ct);
 
         foreach (StorageEntry child in children)
         {
@@ -244,8 +242,7 @@ public class InboxClassifierEventHandler : EventSubscriber
                 else
                 {
                     InboxItem item = outcome.Item;
-                    context.InboxItems.Add(item);
-                    await context.SaveChangesAsync(ct);
+                    await InboxEdits.AddDetectedItemAsync(context, item, ct);
 
                     await _eventBus.PublishAsync(
                         new InboxItemDetectedEvent
@@ -279,8 +276,7 @@ public class InboxClassifierEventHandler : EventSubscriber
                 try
                 {
                     await using MediaContext failContext = _contextFactory();
-                    failContext.InboxItems.Add(failedItem);
-                    await failContext.SaveChangesAsync(ct);
+                    await InboxEdits.AddDetectedItemAsync(failContext, failedItem, ct);
                 }
                 catch (Exception saveEx)
                 {

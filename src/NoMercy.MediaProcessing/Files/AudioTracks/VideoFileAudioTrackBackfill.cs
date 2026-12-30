@@ -13,6 +13,8 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Storage;
 using Serilog.Events;
@@ -34,56 +36,13 @@ public sealed class VideoFileAudioTrackBackfill(
     // Two sweeps running together would each insert rows for the same file.
     private static readonly SemaphoreSlim RunLock = new(1, 1);
 
-    private sealed record PendingFile(Ulid Id, string Share, string HostFolder, string Filename);
-
     /// <returns>How many video files got audio track rows.</returns>
     public async Task<int> RunAsync(CancellationToken ct = default)
     {
         await RunLock.WaitAsync(ct);
         try
         {
-            List<PendingFile> pending;
-            await using (MediaContext context = await contextFactory.CreateDbContextAsync(ct))
-            {
-                pending = await context
-                    .VideoFiles.AsNoTracking()
-                    // Only an HLS master lists renditions. Any other file (a direct-play .mp4 or .mkv)
-                    // is the whole video, and reading it as text loads gigabytes into memory.
-                    .Where(file => EF.Functions.Like(file.Filename, "%.m3u8"))
-                    .Where(file =>
-                        !context.VideoFileAudioTracks.Any(track => track.VideoFileId == file.Id)
-                    )
-                    .Select(file => new PendingFile(
-                        file.Id,
-                        file.Share,
-                        file.HostFolder,
-                        file.Filename
-                    ))
-                    .ToListAsync(ct);
-            }
-
-            int filled = 0;
-            foreach (PendingFile file in pending)
-            {
-                try
-                {
-                    if (await FillAsync(file, ct))
-                        filled++;
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    Logger.App(
-                        $"[AudioTrackBackfill] {file.HostFolder}{file.Filename}: {ex.Message}",
-                        LogEventLevel.Warning
-                    );
-                }
-            }
-
-            return filled;
+            return await FillPendingAsync(await ListPendingAsync(ct), ct);
         }
         finally
         {
@@ -91,7 +50,41 @@ public sealed class VideoFileAudioTrackBackfill(
         }
     }
 
-    private async Task<bool> FillAsync(PendingFile file, CancellationToken ct)
+    private async Task<List<PendingAudioTrackFile>> ListPendingAsync(CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        return await VideoFileBackfillQueries.ListWithoutAudioTracksAsync(context, ct);
+    }
+
+    private async Task<int> FillPendingAsync(
+        List<PendingAudioTrackFile> pending,
+        CancellationToken ct
+    )
+    {
+        int filled = 0;
+        foreach (PendingAudioTrackFile file in pending)
+        {
+            try
+            {
+                if (await FillAsync(file, ct))
+                    filled++;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Logger.App(
+                    $"[AudioTrackBackfill] {file.HostFolder}{file.Filename}: {ex.Message}",
+                    LogEventLevel.Warning
+                );
+            }
+        }
+        return filled;
+    }
+
+    private async Task<bool> FillAsync(PendingAudioTrackFile file, CancellationToken ct)
     {
         if (!Ulid.TryParse(file.Share, out Ulid folderId))
             return false;
@@ -99,9 +92,7 @@ public sealed class VideoFileAudioTrackBackfill(
         Folder? folder;
         await using (MediaContext context = await contextFactory.CreateDbContextAsync(ct))
         {
-            folder = await context
-                .Folders.AsNoTracking()
-                .FirstOrDefaultAsync(candidate => candidate.Id == folderId, ct);
+            folder = await FolderQueries.FindAsync(context, folderId, ct);
         }
         if (folder is null)
             return false;
@@ -113,6 +104,22 @@ public sealed class VideoFileAudioTrackBackfill(
 
         string master = await storage.ReadAllTextAsync(masterPath, ct);
 
+        List<VideoFileAudioTrack> tracks = await ProbeRenditionsAsync(storage, file, master, ct);
+        if (tracks.Count == 0)
+            return false;
+
+        await using MediaContext writeContext = await contextFactory.CreateDbContextAsync(ct);
+        await VideoFileBackfillQueries.StoreAudioTracksAsync(writeContext, tracks, ct);
+        return true;
+    }
+
+    private async Task<List<VideoFileAudioTrack>> ProbeRenditionsAsync(
+        IStorage storage,
+        PendingAudioTrackFile file,
+        string master,
+        CancellationToken ct
+    )
+    {
         List<VideoFileAudioTrack> tracks = [];
         foreach (HlsAudioRendition rendition in HlsAudioRenditionReader.Read(master))
         {
@@ -120,19 +127,12 @@ public sealed class VideoFileAudioTrackBackfill(
             if (track is not null)
                 tracks.Add(track);
         }
-
-        if (tracks.Count == 0)
-            return false;
-
-        await using MediaContext writeContext = await contextFactory.CreateDbContextAsync(ct);
-        writeContext.VideoFileAudioTracks.AddRange(tracks);
-        await writeContext.SaveChangesAsync(ct);
-        return true;
+        return tracks;
     }
 
     private async Task<VideoFileAudioTrack?> ProbeAsync(
         IStorage storage,
-        PendingFile file,
+        PendingAudioTrackFile file,
         HlsAudioRendition rendition,
         CancellationToken ct
     )

@@ -18,10 +18,6 @@ using NoMercy.Database;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Collections;
-using NoMercy.MediaProcessing.Movies;
-using NoMercy.MediaProcessing.Shows;
-using NoMercy.Providers.AniList;
-using NoMercy.Providers.Jikan;
 using NoMercy.Providers.TMDB.Models.Collections;
 using NoMercy.Storage;
 
@@ -48,32 +44,8 @@ public class CollectionExtrasJob : AbstractMediaExraDataJob<TmdbCollectionAppend
     public override async Task Handle()
     {
         await using MediaContext context = new();
-        JobDispatcher jobDispatcher = new();
-
-        MovieRepository movieRepository = new(context);
-        AnimeEnrichmentService animeEnrichmentService = new(
-            new MediaTypeClassifier(new AniListMetadataProvider(), new JikanMetadataProvider()),
-            new AniListMetadataProvider(),
-            new JikanMetadataProvider(),
-            new ShowRepository(context),
-            movieRepository
-        );
-        MovieManager movieManager = new(
-            movieRepository,
-            jobDispatcher,
-            StorageFactory,
-            LoggerFactory.CreateLogger<MovieManager>(),
-            animeEnrichmentService,
-            PluginMetadata
-        );
-
-        CollectionRepository collectionRepository = new(context);
-        CollectionManager collectionManager = new(
-            collectionRepository,
-            movieManager,
-            jobDispatcher,
-            LoggerFactory.CreateLogger<CollectionManager>()
-        );
+        CollectionJobFactory factory = new(StorageFactory, LoggerFactory, PluginMetadata);
+        CollectionManager collectionManager = factory.Create(context);
 
         await collectionManager
             .StoreImages(Storage)

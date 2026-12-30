@@ -9,10 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Inbox;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Storage;
@@ -45,13 +46,11 @@ public class InboxRoutingService
         CancellationToken ct = default
     )
     {
-        List<Folder> folders = await context
-            .Folders.AsNoTracking()
-            .Include(f => f.EncodingPresetFolders)
-            .Include(f => f.FolderLibraries)
-                .ThenInclude(fl => fl.Library)
-            .Where(f => f.FolderLibraries.Any(fl => fl.Library.Type == detectedType))
-            .ToListAsync(ct);
+        List<Folder> folders = await LibraryScanQueries.ListPresetFoldersForLibraryTypeAsync(
+            context,
+            detectedType,
+            ct
+        );
 
         List<InboxDestination> destinations = [];
 
@@ -257,10 +256,7 @@ public class InboxRoutingService
             };
             item.SelectedMatch = match;
 
-            if (context.Entry(item).State == EntityState.Detached)
-                context.InboxItems.Add(item);
-
-            await context.SaveChangesAsync(ct);
+            await InboxEdits.SaveRoutedItemAsync(context, item, ct);
         }
         catch
         {

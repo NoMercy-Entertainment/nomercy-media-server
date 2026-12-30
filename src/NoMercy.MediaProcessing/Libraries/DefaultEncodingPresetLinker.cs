@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Profiles;
 using NoMercy.NmSystem.Domain;
 
@@ -64,9 +64,7 @@ public class DefaultEncodingPresetLinker(
         CancellationToken ct = default
     )
     {
-        bool alreadyLinked = await context
-            .EncodingPresetFolders.AsNoTracking()
-            .AnyAsync(link => link.FolderId == folderId, ct);
+        bool alreadyLinked = await DefaultFolderPresetEdits.IsLinkedAsync(context, folderId, ct);
 
         if (alreadyLinked)
             return false;
@@ -74,15 +72,16 @@ public class DefaultEncodingPresetLinker(
         List<Ulid> remembered = await ResolveRememberedPresetIdsAsync(libraryType, ct);
         if (remembered.Count > 0)
         {
-            context.EncodingPresetFolders.AddRange(
+            await DefaultFolderPresetEdits.AttachManyAsync(
+                context,
                 remembered.Select(presetId => new EncodingPresetFolder
                 {
                     FolderId = folderId,
                     PresetId = presetId,
                     IsDefault = true,
-                })
+                }),
+                ct
             );
-            await context.SaveChangesAsync(ct);
             return true;
         }
 
@@ -96,16 +95,16 @@ public class DefaultEncodingPresetLinker(
             return false;
         }
 
-        context.EncodingPresetFolders.Add(
+        await DefaultFolderPresetEdits.AttachAsync(
+            context,
             new()
             {
                 FolderId = folderId,
                 PresetId = presetId.Value,
                 IsDefault = true,
-            }
+            },
+            ct
         );
-
-        await context.SaveChangesAsync(ct);
         return true;
     }
 
@@ -122,11 +121,7 @@ public class DefaultEncodingPresetLinker(
             return [];
 
         // A preset deleted since it was remembered must not leave a dangling link.
-        return await context
-            .EncodingPresets.AsNoTracking()
-            .Where(p => recalled.Contains(p.Id))
-            .Select(p => p.Id)
-            .ToListAsync(ct);
+        return await DefaultFolderPresetEdits.ExistingPresetIdsAsync(context, recalled, ct);
     }
 
     private async Task<Ulid?> ResolveDefaultPresetIdAsync(string? libraryType, CancellationToken ct)
@@ -137,27 +132,15 @@ public class DefaultEncodingPresetLinker(
             _ => DefaultBuiltinPresetName,
         };
 
-        EncodingPreset? standard = await context
-            .EncodingPresets.AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Name == defaultName && p.IsBuiltIn, ct);
+        EncodingPreset? standard = await DefaultFolderPresetEdits.FindBuiltinAsync(
+            context,
+            defaultName,
+            ct
+        );
 
         if (standard is not null)
             return standard.Id;
 
-        // Fallback: reuse whatever preset is already flagged as the default
-        // on some other folder's link, if one exists.
-        List<Ulid> fallback = await context
-            .EncodingPresetFolders.AsNoTracking()
-            .Where(link => link.IsDefault)
-            .Select(link => link.PresetId)
-            .Distinct()
-            .Take(1)
-            .ToListAsync(ct);
-
-        return (fallback.Count > 0) switch
-        {
-            true => fallback[0],
-            false => null,
-        };
+        return await DefaultFolderPresetEdits.FindLinkedDefaultAsync(context, ct);
     }
 }

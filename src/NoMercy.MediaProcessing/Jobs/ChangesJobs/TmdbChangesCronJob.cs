@@ -9,12 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Imports;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Providers.TMDB.Client;
+using NoMercy.Providers.TMDB.Models.Shared;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 
@@ -92,18 +93,18 @@ public class TmdbChangesCronJob : ICronJobExecutor
         CancellationToken cancellationToken
     )
     {
-        HashSet<int> changedIds = (
-            await changesClient.MovieChanges(startDate, endDate, MaxChangePages) ?? []
-        )
-            .Select(change => change.Id)
-            .ToHashSet();
+        HashSet<int> changedIds = await ReadChangedIdsAsync(
+            changesClient.MovieChanges(startDate, endDate, MaxChangePages)
+        );
 
         if (changedIds.Count == 0)
             return 0;
 
-        List<LibraryMovie> matches = (await _context.LibraryMovie.ToListAsync(cancellationToken))
-            .Where(link => changedIds.Contains(link.MovieId))
-            .ToList();
+        List<LibraryMovie> matches = await TitleRefreshQueries.ChangedMovieLinksAsync(
+            _context,
+            changedIds,
+            cancellationToken
+        );
 
         foreach (LibraryMovie link in matches)
             jobDispatcher.DispatchJob<MovieImportJob>(link.MovieId, link.LibraryId);
@@ -119,35 +120,24 @@ public class TmdbChangesCronJob : ICronJobExecutor
         CancellationToken cancellationToken
     )
     {
-        HashSet<int> changedIds = (
-            await changesClient.TvChanges(startDate, endDate, MaxChangePages) ?? []
-        )
-            .Select(change => change.Id)
-            .ToHashSet();
+        HashSet<int> changedIds = await ReadChangedIdsAsync(
+            changesClient.TvChanges(startDate, endDate, MaxChangePages)
+        );
 
         if (changedIds.Count == 0)
             return 0;
 
-        // Dispatch once per SHOW, using Tvs.LibraryId - the show's real,
-        // current library - never once per LibraryTv row. A stale LibraryTv
-        // link left behind by an earlier re-file must not steer a re-import
-        // back into the wrong library. A show with no library yet is
-        // skipped: there is nothing to re-import it into.
-        List<ShowLibraryRef> shows = await _context
-            .Tvs.Where(tv => changedIds.Contains(tv.Id))
-            .Select(tv => new ShowLibraryRef(tv.Id, tv.LibraryId))
-            .ToListAsync(cancellationToken);
+        List<(int Id, Ulid LibraryId)> matches = await TitleRefreshQueries.ChangedShowsAsync(
+            _context,
+            changedIds,
+            cancellationToken
+        );
 
-        List<ShowLibraryRef> matches = shows.Where(show => show.LibraryId != Ulid.Empty).ToList();
-
-        foreach (ShowLibraryRef match in matches)
-            jobDispatcher.DispatchJob<ShowImportJob>(match.Id, match.LibraryId);
+        foreach ((int id, Ulid libraryId) in matches)
+            jobDispatcher.DispatchJob<ShowImportJob>(id, libraryId);
 
         return matches.Count;
     }
-
-    /// <summary>A changed show and the library it is actually filed under.</summary>
-    private sealed record ShowLibraryRef(int Id, Ulid LibraryId);
 
     private async Task<int> SyncPeople(
         TmdbChangesClient changesClient,
@@ -157,24 +147,26 @@ public class TmdbChangesCronJob : ICronJobExecutor
         CancellationToken cancellationToken
     )
     {
-        HashSet<int> changedIds = (
-            await changesClient.PersonChanges(startDate, endDate, MaxChangePages) ?? []
-        )
-            .Select(change => change.Id)
-            .ToHashSet();
+        HashSet<int> changedIds = await ReadChangedIdsAsync(
+            changesClient.PersonChanges(startDate, endDate, MaxChangePages)
+        );
 
         if (changedIds.Count == 0)
             return 0;
 
-        List<int> matches = (
-            await _context.People.Select(person => person.Id).ToListAsync(cancellationToken)
-        )
-            .Where(changedIds.Contains)
-            .ToList();
+        List<int> matches = await TitleRefreshQueries.ChangedPeopleAsync(
+            _context,
+            changedIds,
+            cancellationToken
+        );
 
         foreach (int personId in matches)
             jobDispatcher.DispatchJob<PersonRefreshJob>(personId, Ulid.Empty);
 
         return matches.Count;
     }
+
+    private static async Task<HashSet<int>> ReadChangedIdsAsync(
+        Task<List<TmdbChangeListItem>?> changes
+    ) => (await changes ?? []).Select(change => change.Id).ToHashSet();
 }

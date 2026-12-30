@@ -16,6 +16,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Storage;
 using NoMercyQueue.Core.Interfaces;
@@ -449,22 +451,11 @@ public sealed class ReclaimScanService : IReclaimScanService
         CancellationToken ct
     )
     {
-        List<VideoFileScanRow> freshRows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(videoFile => videoFile.HostFolder == hostFolder)
-            .Select(videoFile => new VideoFileScanRow(
-                videoFile.HostFolder,
-                videoFile.Filename,
-                videoFile.Share,
-                videoFile.MovieId,
-                videoFile.EpisodeId,
-                null,
-                null,
-                null,
-                null,
-                null
-            ))
-            .ToListAsync(ct);
+        List<VideoFileScanRow> freshRows = await VideoFileReclaimQueries.ListFolderFilesAsync(
+            context,
+            hostFolder,
+            ct
+        );
 
         if (freshRows.Count == 0)
         {
@@ -535,21 +526,10 @@ public sealed class ReclaimScanService : IReclaimScanService
 
         await using MediaContext context = await _contextFactory.CreateDbContextAsync(ct);
 
-        List<VideoFileScanRow> rows = await context
-            .VideoFiles.AsNoTracking()
-            .Select(videoFile => new VideoFileScanRow(
-                videoFile.HostFolder,
-                videoFile.Filename,
-                videoFile.Share,
-                videoFile.MovieId,
-                videoFile.EpisodeId,
-                videoFile.Movie != null ? videoFile.Movie.Title : null,
-                videoFile.Episode != null ? videoFile.Episode.Tv.Title : null,
-                videoFile.Episode != null ? videoFile.Episode.Tv.MediaType : null,
-                videoFile.Episode != null ? (int?)videoFile.Episode.SeasonNumber : null,
-                videoFile.Episode != null ? (int?)videoFile.Episode.EpisodeNumber : null
-            ))
-            .ToListAsync(ct);
+        List<VideoFileScanRow> rows = await VideoFileReclaimQueries.ListFilesWithTitlesAsync(
+            context,
+            ct
+        );
 
         Dictionary<Ulid, Ulid> driverIdByFolderId = await ResolveDriverIdsAsync(context, rows, ct);
 
@@ -664,10 +644,7 @@ public sealed class ReclaimScanService : IReclaimScanService
         if (folderIds.Count == 0)
             return [];
 
-        List<Folder> folders = await context
-            .Folders.AsNoTracking()
-            .Where(folder => folderIds.Contains(folder.Id))
-            .ToListAsync(ct);
+        List<Folder> folders = await FolderQueries.FindByIdsAsync(context, folderIds, ct);
 
         return folders.ToDictionary(folder => folder.Id, folder => folder.DriverId);
     }
@@ -758,19 +735,6 @@ public sealed class ReclaimScanService : IReclaimScanService
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(hostFolder));
         return new Ulid([.. hash.AsSpan(0, 16)]).ToString();
     }
-
-    private sealed record VideoFileScanRow(
-        string HostFolder,
-        string Filename,
-        string Share,
-        int? MovieId,
-        int? EpisodeId,
-        string? MovieTitle,
-        string? ShowTitle,
-        string? ShowMediaType,
-        int? SeasonNumber,
-        int? EpisodeNumber
-    );
 
     private readonly record struct FreshFolderDbInfo(
         IReadOnlyList<VideoFileScanRow> Rows,

@@ -15,11 +15,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Newtonsoft.Json;
 using NoMercy.Database;
-using NoMercy.Database.Maintenance;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.Database.Streams;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.MediaProcessing.Images;
@@ -60,40 +60,13 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             return;
         }
 
-        await context.AdoptSlashlessRowAsync(videoFile);
-
-        VideoFile? existing = await context.VideoFiles.FirstOrDefaultAsync(v =>
-            v.Filename == videoFile.Filename && v.HostFolder == videoFile.HostFolder
-        );
-
-        if (existing is null)
+        bool inserted = await VideoFileImportEdits.StoreFileAsync(context, videoFile);
+        string operation = inserted switch
         {
-            context.VideoFiles.Add(videoFile);
-            await context.SaveWithStreamsAsync([videoFile]);
-            Logger.App(
-                $"[StoreVideoFile] inserted {videoFile.Filename}",
-                LogEventLevel.Information
-            );
-            return;
-        }
-
-        existing.EpisodeId = videoFile.EpisodeId;
-        existing.LastEpisodeNumber = videoFile.LastEpisodeNumber;
-        existing.MovieId = videoFile.MovieId;
-        existing.Folder = videoFile.Folder;
-        existing.HostFolder = videoFile.HostFolder;
-        existing.Filename = videoFile.Filename;
-        existing.FolderId = videoFile.FolderId;
-        existing.Share = videoFile.Share;
-        existing.Duration = videoFile.Duration;
-        existing.Languages = videoFile.Languages;
-        existing.Quality = videoFile.Quality;
-        existing.Subtitles = videoFile.Subtitles;
-        existing._tracks = videoFile._tracks;
-        existing.MetadataId = videoFile.MetadataId;
-
-        await context.SaveWithStreamsAsync([existing]);
-        Logger.App($"[StoreVideoFile] updated {videoFile.Filename}", LogEventLevel.Information);
+            true => "inserted",
+            false => "updated",
+        };
+        Logger.App($"[StoreVideoFile] {operation} {videoFile.Filename}", LogEventLevel.Information);
     }
 
     public async Task<Ulid> StoreMetadata(Metadata metadata)
@@ -107,65 +80,34 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             return metadata.Id;
         }
 
-        Metadata? existing = await context.Metadata.FirstOrDefaultAsync(m =>
-            m.Filename == metadata.Filename && m.HostFolder == metadata.HostFolder
-        );
-
-        if (existing is null)
+        (Ulid id, bool inserted) = await VideoFileImportEdits.StoreMetadataAsync(context, metadata);
+        string operation = inserted switch
         {
-            context.Metadata.Add(metadata);
-            await context.SaveChangesAsync();
-            Logger.App(
-                $"[StoreMetadata] inserted {metadata.Filename} (id={metadata.Id})",
-                LogEventLevel.Information
-            );
-            return metadata.Id;
-        }
-
-        existing.AudioTrackId = metadata.AudioTrackId;
-        existing.Duration = metadata.Duration;
-        existing.Filename = metadata.Filename;
-        existing.Folder = metadata.Folder;
-        existing.FolderSize = metadata.FolderSize;
-        existing.HostFolder = metadata.HostFolder;
-        existing.Type = metadata.Type;
-        existing._audio = metadata._audio;
-        existing._chapters = metadata._chapters;
-        existing._chapters_file = metadata._chapters_file;
-        existing._fonts = metadata._fonts;
-        existing._fonts_file = metadata._fonts_file;
-        existing._previews = metadata._previews;
-        existing._subtitles = metadata._subtitles;
-        existing._video = metadata._video;
-
-        List<VideoFile> files = await context
-            .VideoFiles.AsNoTracking()
-            .Where(file => file.MetadataId == existing.Id)
-            .ToListAsync();
-        await context.SaveWithStreamsAsync(files);
+            true => "inserted",
+            false => "updated",
+        };
         Logger.App(
-            $"[StoreMetadata] updated {metadata.Filename} (id={existing.Id})",
+            $"[StoreMetadata] {operation} {metadata.Filename} (id={id})",
             LogEventLevel.Information
         );
-        return existing.Id;
+        return id;
     }
 
     public async Task<Episode?> GetEpisode(int? showId, MediaFile item)
     {
-        if (item.Parsed == null)
+        if (item.Parsed is not { } parsed)
             return null;
 
-        return await context
-            .Episodes.Where(e => e.TvId == showId)
-            .Where(e => e.SeasonNumber == item.Parsed!.Season)
-            .Where(e => e.EpisodeNumber == item.Parsed!.Episode)
-            .FirstOrDefaultAsync();
+        return await VideoFileImportQueries.FindTrackedEpisodeAsync(
+            context: context,
+            showId: showId,
+            season: parsed.Season,
+            number: parsed.Episode
+        );
     }
 
-    public async Task<Episode?> GetEpisodeById(int episodeId)
-    {
-        return await context.Episodes.FirstOrDefaultAsync(e => e.Id == episodeId);
-    }
+    public async Task<Episode?> GetEpisodeById(int episodeId) =>
+        await VideoFileImportQueries.FindTrackedEpisodeByIdAsync(context, episodeId);
 
     public async Task RecordUnmatchedEpisodeFileAsync(
         string filePath,
@@ -182,45 +124,8 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         );
     }
 
-    public async Task<(Movie? movie, Tv? show, string type)> MediaType(int id, Library library)
-    {
-        Movie? movie = null;
-        Tv? show = null;
-        string type = "";
-
-        switch (library.Type)
-        {
-            case MediaTypes.MovieMediaType:
-                movie = await context
-                    .Movies.IgnoreQueryFilters()
-                    .Where(m => m.Id == id)
-                    .FirstOrDefaultAsync();
-                type = library.Type;
-                break;
-            case MediaTypes.TvMediaType:
-            case MediaTypes.AnimeMediaType:
-                show = await context.Tvs.Where(t => t.Id == id).FirstOrDefaultAsync();
-
-                if (show == null)
-                {
-                    Episode? episode = await context
-                        .Episodes.Where(e => e.Id == id)
-                        .FirstOrDefaultAsync();
-
-                    if (episode != null)
-                    {
-                        show = await context
-                            .Tvs.Where(t => t.Id == episode.TvId)
-                            .FirstOrDefaultAsync();
-                    }
-                }
-
-                type = library.Type;
-                break;
-        }
-
-        return (movie, show, type);
-    }
+    public async Task<(Movie? movie, Tv? show, string type)> MediaType(int id, Library library) =>
+        await VideoFileImportQueries.ResolveMediaTypeAsync(context, id, library);
 
     /// <summary>
     /// Extracts the underlying <see cref="IStorageDriver"/> from an <see cref="IStorage"/>
@@ -833,35 +738,17 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         return fileTitle.ContainsSanitized(trackTitle) || tagTitle.ContainsSanitized(trackTitle);
     }
 
-    public async Task<int> DeleteVideoFilesByHostFolderAsync(string hostFolder)
-    {
-        return await context
-            .VideoFiles.Where(vf => vf.HostFolder == hostFolder)
-            .ExecuteDeleteAsync();
-    }
+    public async Task<int> DeleteVideoFilesByHostFolderAsync(string hostFolder) =>
+        await VideoFileImportEdits.DeleteVideoFilesByHostFolderAsync(context, hostFolder);
 
-    public async Task<int> DeleteMetadataByHostFolderAsync(string hostFolder)
-    {
-        return await context.Metadata.Where(m => m.HostFolder == hostFolder).ExecuteDeleteAsync();
-    }
+    public async Task<int> DeleteMetadataByHostFolderAsync(string hostFolder) =>
+        await VideoFileImportEdits.DeleteMetadataByHostFolderAsync(context, hostFolder);
 
-    public async Task<int> DeleteVideoFileByPathAsync(string hostFolder, string filename)
-    {
-        hostFolder = hostFolder.Replace('\\', '/');
-        filename = filename.Replace('\\', '/');
-        return await context
-            .VideoFiles.Where(vf => vf.HostFolder == hostFolder && vf.Filename == filename)
-            .ExecuteDeleteAsync();
-    }
+    public async Task<int> DeleteVideoFileByPathAsync(string hostFolder, string filename) =>
+        await VideoFileImportEdits.DeleteVideoFileByPathAsync(context, hostFolder, filename);
 
-    public async Task<int> DeleteMetadataByPathAsync(string hostFolder, string filename)
-    {
-        hostFolder = hostFolder.Replace('\\', '/');
-        filename = filename.Replace('\\', '/');
-        return await context
-            .Metadata.Where(m => m.HostFolder == hostFolder && m.Filename == filename)
-            .ExecuteDeleteAsync();
-    }
+    public async Task<int> DeleteMetadataByPathAsync(string hostFolder, string filename) =>
+        await VideoFileImportEdits.DeleteMetadataByPathAsync(context, hostFolder, filename);
 
     public async Task<int> UpdateVideoFilePathsAsync(
         string oldHostFolder,
@@ -869,35 +756,24 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         string newHostFolder,
         string newFilename,
         string newFolder
-    )
-    {
-        return await context
-            .VideoFiles.Where(vf => vf.HostFolder == oldHostFolder && vf.Filename == oldFilename)
-            .ExecuteUpdateAsync(setters =>
-                setters
-                    .SetProperty(vf => vf.HostFolder, newHostFolder)
-                    .SetProperty(vf => vf.Filename, newFilename)
-                    .SetProperty(vf => vf.Folder, newFolder)
-            );
-    }
+    ) =>
+        await VideoFileImportEdits.UpdateVideoFilePathsAsync(
+            context,
+            (oldHostFolder, oldFilename),
+            (newHostFolder, newFilename, newFolder)
+        );
 
     public async Task<int> UpdateVideoFileSubtitlesAsync(
         Ulid videoFileId,
         string subtitlesJson,
         CancellationToken ct = default
-    )
-    {
-        VideoFile? videoFile = await context.VideoFiles.FirstOrDefaultAsync(
-            file => file.Id == videoFileId,
+    ) =>
+        await VideoFileImportEdits.UpdateVideoFileSubtitlesAsync(
+            context,
+            videoFileId,
+            subtitlesJson,
             ct
         );
-        if (videoFile is null)
-            return 0;
-
-        videoFile.Subtitles = subtitlesJson;
-        await context.SaveWithStreamsAsync([videoFile], ct);
-        return 1;
-    }
 
     /// <inheritdoc />
     public async Task<int> RepointPreviewTracksAsync(
@@ -911,10 +787,11 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         // has to be brought to the same shape before it will match anything.
         string folder = hostFolder.Replace("\\", "/");
 
-        List<VideoFile> videoFiles = await context
-            .VideoFiles.Include(videoFile => videoFile.Metadata)
-            .Where(videoFile => videoFile.HostFolder == folder)
-            .ToListAsync(ct);
+        List<VideoFile> videoFiles = await VideoFileImportQueries.FindTrackedWithMetadataAsync(
+            context,
+            folder,
+            ct
+        );
 
         List<VideoFile> repointed = [];
 
@@ -1004,237 +881,62 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         return changed;
     }
 
-    public async Task<List<string>> GetOtherKnownTitlesAsync(int mediaId, bool isMovie)
-    {
-        List<string?> titles = await context
-            .AlternativeTitles.AsNoTracking()
-            .Where(title => isMovie ? title.MovieId == mediaId : title.TvId == mediaId)
-            .Select(title => title.Title)
-            .ToListAsync();
-
-        titles.AddRange(
-            await context
-                .Translations.AsNoTracking()
-                .Where(translation =>
-                    isMovie ? translation.MovieId == mediaId : translation.TvId == mediaId
-                )
-                .Select(translation => translation.Title)
-                .ToListAsync()
-        );
-
-        if (isMovie)
-            titles.AddRange(
-                await context
-                    .Movies.AsNoTracking()
-                    .IgnoreQueryFilters()
-                    .Where(movie => movie.Id == mediaId)
-                    .Select(movie => movie.OriginalTitle)
-                    .ToListAsync()
-            );
-
-        return
-        [
-            .. titles
-                .Where(title => !string.IsNullOrWhiteSpace(title))
-                .Select(title => title!)
-                .Distinct(),
-        ];
-    }
+    public async Task<List<string>> GetOtherKnownTitlesAsync(int mediaId, bool isMovie) =>
+        await VideoFileImportQueries.GetOtherKnownTitlesAsync(context, mediaId, isMovie);
 
     public async Task<bool> IsFolderOfAnotherTitleAsync(
         int mediaId,
         bool isMovie,
         string folderName
-    )
-    {
-        List<string?> folders = isMovie switch
-        {
-            true => await context
-                .Movies.AsNoTracking()
-                .IgnoreQueryFilters()
-                .Where(movie => movie.Id != mediaId)
-                .Select(movie => movie.Folder)
-                .ToListAsync(),
-            false => await context
-                .Tvs.AsNoTracking()
-                .IgnoreQueryFilters()
-                .Where(show => show.Id != mediaId)
-                .Select(show => show.Folder)
-                .ToListAsync(),
-        };
-
-        string key = folderName.Replace("/", "").NormalizeForComparison();
-        return folders.Any(folder =>
-            folder is not null && folder.Replace("/", "").NormalizeForComparison() == key
+    ) =>
+        await VideoFileImportQueries.IsFolderOfAnotherTitleAsync(
+            context,
+            mediaId,
+            isMovie,
+            folderName
         );
-    }
 
-    public async Task<int> UpdateTitleFolderAsync(int mediaId, bool isMovie, string folder)
-    {
-        return isMovie switch
-        {
-            true => await context
-                .Movies.IgnoreQueryFilters()
-                .Where(movie => movie.Id == mediaId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(movie => movie.Folder, folder)),
-            false => await context
-                .Tvs.IgnoreQueryFilters()
-                .Where(show => show.Id == mediaId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(show => show.Folder, folder)),
-        };
-    }
+    public async Task<int> UpdateTitleFolderAsync(int mediaId, bool isMovie, string folder) =>
+        await VideoFileImportQueries.UpdateTitleFolderAsync(context, mediaId, isMovie, folder);
 
     public async Task<List<RecordedVideoFileLocation>> GetRecordedVideoFileLocationsByMovieIdAsync(
         int movieId
-    )
-    {
-        return await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf => vf.MovieId == movieId)
-            .Select(vf => new RecordedVideoFileLocation(vf.Share, vf.HostFolder, vf.Filename))
-            .ToListAsync();
-    }
+    ) => ToLocations(await RecordedVideoFileQueries.ForMovieAsync(context, movieId));
 
     public async Task<List<RecordedVideoFileLocation>> GetRecordedVideoFileLocationsByTvIdAsync(
         int tvId
-    )
-    {
-        List<int> episodeIds = await context
-            .Episodes.AsNoTracking()
-            .Where(e => e.TvId == tvId)
-            .Select(e => e.Id)
-            .ToListAsync();
-
-        return await context
-            .VideoFiles.AsNoTracking()
-            .Where(vf => vf.EpisodeId != null && episodeIds.Contains(vf.EpisodeId.Value))
-            .Select(vf => new RecordedVideoFileLocation(vf.Share, vf.HostFolder, vf.Filename))
-            .ToListAsync();
-    }
+    ) => ToLocations(await RecordedVideoFileQueries.ForShowAsync(context, tvId));
 
     public async Task<
         Dictionary<int, List<RecordedVideoFileLocation>>
     > GetRecordedVideoFileLocationsByLibraryAsync(Ulid libraryId, string libraryType)
     {
-        // Flat rows, grouped in memory: SQLite has no APPLY for a grouped projection.
-        List<KeyValuePair<int, RecordedVideoFileLocation>> rows = libraryType switch
-        {
-            MediaTypes.MovieMediaType => await (
-                from videoFile in context.VideoFiles.AsNoTracking().IgnoreQueryFilters()
-                join movie in context.Movies on videoFile.MovieId equals (int?)movie.Id
-                where movie.LibraryId == libraryId
-                select new KeyValuePair<int, RecordedVideoFileLocation>(
-                    movie.Id,
-                    new(videoFile.Share, videoFile.HostFolder, videoFile.Filename)
-                )
-            ).ToListAsync(),
-            MediaTypes.TvMediaType or MediaTypes.AnimeMediaType => await (
-                from videoFile in context.VideoFiles.AsNoTracking().IgnoreQueryFilters()
-                join episode in context.Episodes on videoFile.EpisodeId equals (int?)episode.Id
-                join show in context.Tvs on episode.TvId equals show.Id
-                where show.LibraryId == libraryId
-                select new KeyValuePair<int, RecordedVideoFileLocation>(
-                    show.Id,
-                    new(videoFile.Share, videoFile.HostFolder, videoFile.Filename)
-                )
-            ).ToListAsync(),
-            _ => [],
-        };
-
-        return rows.GroupBy(row => row.Key)
-            .ToDictionary(group => group.Key, group => group.Select(row => row.Value).ToList());
+        Dictionary<int, List<RecordedVideoFileRow>> rows =
+            await RecordedVideoFileQueries.ForLibraryAsync(context, libraryId, libraryType);
+        return rows.ToDictionary(group => group.Key, group => ToLocations(group.Value));
     }
 
-    public async Task<int> DeleteVideoFilesAndMetadataByMovieIdAsync(int movieId)
-    {
-        List<Ulid> metadataIds = await context
-            .VideoFiles.Where(vf => vf.MovieId == movieId && vf.MetadataId != null)
-            .Select(vf => vf.MetadataId!.Value)
-            .ToListAsync();
-
-        int removed = await context
-            .VideoFiles.Where(vf => vf.MovieId == movieId)
-            .ExecuteDeleteAsync();
-
-        if (metadataIds.Count > 0)
-        {
-            await context.Metadata.Where(m => metadataIds.Contains(m.Id)).ExecuteDeleteAsync();
-        }
-
-        return removed;
-    }
-
-    public async Task<int> DeleteVideoFilesAndMetadataByTvIdAsync(int tvId)
-    {
-        List<int> episodeIds = await context
-            .Episodes.Where(e => e.TvId == tvId)
-            .Select(e => e.Id)
-            .ToListAsync();
-
-        List<Ulid> metadataIds = await context
-            .VideoFiles.Where(vf =>
-                vf.EpisodeId != null
-                && episodeIds.Contains(vf.EpisodeId.Value)
-                && vf.MetadataId != null
-            )
-            .Select(vf => vf.MetadataId!.Value)
-            .ToListAsync();
-
-        int removed = await context
-            .VideoFiles.Where(vf => vf.EpisodeId != null && episodeIds.Contains(vf.EpisodeId.Value))
-            .ExecuteDeleteAsync();
-
-        if (metadataIds.Count > 0)
-        {
-            await context.Metadata.Where(m => metadataIds.Contains(m.Id)).ExecuteDeleteAsync();
-        }
-
-        return removed;
-    }
-
-    // Carries just enough of a VideoFiles row to decide, client-side, whether
-    // it is stale — SQLite has no APPLY, so a server-side .Contains() against
-    // a client-built (Share, HostFolder, Filename) record cannot be
-    // translated; the flat projection + in-memory filter below is the
-    // documented two-step workaround.
-    private readonly record struct StaleVideoFileCandidate(
-        Ulid Id,
-        string Share,
-        string HostFolder,
-        string Filename,
-        Ulid? MetadataId
-    );
-
-    private static List<Ulid> StaleIds(
-        List<StaleVideoFileCandidate> candidates,
-        HashSet<RecordedVideoFileLocation> storedKeys
-    ) =>
+    private static List<RecordedVideoFileLocation> ToLocations(List<RecordedVideoFileRow> rows) =>
         [
-            .. candidates
-                .Where(c => !storedKeys.Contains(new(c.Share, c.HostFolder, c.Filename)))
-                .Select(c => c.Id),
+            .. rows.Select(row => new RecordedVideoFileLocation(
+                row.Share,
+                row.HostFolder,
+                row.Filename
+            )),
         ];
 
-    private async Task DeleteVideoFilesAndTheirMetadataAsync(
-        List<StaleVideoFileCandidate> candidates,
-        List<Ulid> idsToDelete
-    )
-    {
-        if (idsToDelete.Count == 0)
-            return;
+    public async Task<int> DeleteVideoFilesAndMetadataByMovieIdAsync(int movieId) =>
+        await VideoFilePruneEdits.DeleteMovieFilesAsync(context, movieId);
 
-        List<Ulid> metadataIds =
-        [
-            .. candidates
-                .Where(c => idsToDelete.Contains(c.Id) && c.MetadataId != null)
-                .Select(c => c.MetadataId!.Value),
-        ];
+    public async Task<int> DeleteVideoFilesAndMetadataByTvIdAsync(int tvId) =>
+        await VideoFilePruneEdits.DeleteShowFilesAsync(context, tvId);
 
-        await context.VideoFiles.Where(vf => idsToDelete.Contains(vf.Id)).ExecuteDeleteAsync();
-
-        if (metadataIds.Count > 0)
-            await context.Metadata.Where(m => metadataIds.Contains(m.Id)).ExecuteDeleteAsync();
-    }
+    private static StoredVideoPaths StoredPathKeys(HashSet<RecordedVideoFileLocation> rows) =>
+        new(
+            () => rows.Count == 0,
+            row => rows.Contains(new(row.Share, row.HostFolder, row.Filename)),
+            () => [.. rows.Select(row => (row.Share, row.HostFolder))]
+        );
 
     /// <inheritdoc />
     /// <remarks>
@@ -1247,62 +949,25 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         int movieId,
         List<string> eligibleShares,
         HashSet<RecordedVideoFileLocation> storedKeys
-    )
-    {
-        if (eligibleShares.Count == 0)
-            return;
-
-        List<StaleVideoFileCandidate> candidates = await context
-            .VideoFiles.Where(vf => vf.MovieId == movieId && eligibleShares.Contains(vf.Share))
-            .Select(vf => new StaleVideoFileCandidate(
-                vf.Id,
-                vf.Share,
-                vf.HostFolder,
-                vf.Filename,
-                vf.MetadataId
-            ))
-            .ToListAsync();
-
-        await DeleteVideoFilesAndTheirMetadataAsync(candidates, StaleIds(candidates, storedKeys));
-    }
+    ) =>
+        await VideoFilePruneEdits.DeleteStaleMovieFilesAsync(
+            context,
+            movieId,
+            eligibleShares,
+            StoredPathKeys(storedKeys)
+        );
 
     public async Task<int> DeleteSupersededVideoFilesAsync(
         int mediaId,
         bool isMovie,
         HashSet<RecordedVideoFileLocation> storedKeys
-    )
-    {
-        if (storedKeys.Count == 0)
-            return 0;
-
-        List<StaleVideoFileCandidate> candidates = await context
-            .VideoFiles.Where(vf => isMovie ? vf.MovieId == mediaId : vf.EpisodeId == mediaId)
-            .Select(vf => new StaleVideoFileCandidate(
-                vf.Id,
-                vf.Share,
-                vf.HostFolder,
-                vf.Filename,
-                vf.MetadataId
-            ))
-            .ToListAsync();
-
-        HashSet<(string, string)> storedFolders =
-        [
-            .. storedKeys.Select(k => (k.Share, k.HostFolder)),
-        ];
-        List<Ulid> superseded =
-        [
-            .. candidates
-                .Where(c =>
-                    storedFolders.Contains((c.Share, c.HostFolder))
-                    && !storedKeys.Contains(new(c.Share, c.HostFolder, c.Filename))
-                )
-                .Select(c => c.Id),
-        ];
-
-        await DeleteVideoFilesAndTheirMetadataAsync(candidates, superseded);
-        return superseded.Count;
-    }
+    ) =>
+        await VideoFilePruneEdits.DeleteSupersededFilesAsync(
+            context,
+            mediaId,
+            isMovie,
+            StoredPathKeys(storedKeys)
+        );
 
     /// <inheritdoc />
     /// <remarks>
@@ -1313,33 +978,13 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         int tvId,
         List<string> eligibleShares,
         HashSet<RecordedVideoFileLocation> storedKeys
-    )
-    {
-        if (eligibleShares.Count == 0)
-            return;
-
-        List<int> episodeIds = await context
-            .Episodes.Where(e => e.TvId == tvId)
-            .Select(e => e.Id)
-            .ToListAsync();
-
-        List<StaleVideoFileCandidate> candidates = await context
-            .VideoFiles.Where(vf =>
-                vf.EpisodeId != null
-                && episodeIds.Contains(vf.EpisodeId.Value)
-                && eligibleShares.Contains(vf.Share)
-            )
-            .Select(vf => new StaleVideoFileCandidate(
-                vf.Id,
-                vf.Share,
-                vf.HostFolder,
-                vf.Filename,
-                vf.MetadataId
-            ))
-            .ToListAsync();
-
-        await DeleteVideoFilesAndTheirMetadataAsync(candidates, StaleIds(candidates, storedKeys));
-    }
+    ) =>
+        await VideoFilePruneEdits.DeleteStaleShowFilesAsync(
+            context,
+            tvId,
+            eligibleShares,
+            StoredPathKeys(storedKeys)
+        );
 
     public List<DirectoryTree> GetDirectoryTree(string folder = "")
     {
@@ -1394,29 +1039,5 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         string? query,
         int limit,
         CancellationToken ct = default
-    )
-    {
-        IQueryable<VideoFile> baseQuery = context
-            .VideoFiles.AsNoTracking()
-            .Include(file => file.Movie)
-            .Include(file => file.Episode)
-                .ThenInclude(episode => episode!.Tv);
-
-        IQueryable<VideoFile> filtered = string.IsNullOrEmpty(query) switch
-        {
-            true => baseQuery,
-            false => baseQuery.Where(file =>
-                EF.Functions.Like(file.Filename, $"%{query}%")
-                || (file.Movie != null && EF.Functions.Like(file.Movie.Title, $"%{query}%"))
-                || (file.Episode != null && EF.Functions.Like(file.Episode.Title!, $"%{query}%"))
-                || (
-                    file.Episode != null
-                    && file.Episode.Tv != null
-                    && EF.Functions.Like(file.Episode.Tv.Title, $"%{query}%")
-                )
-            ),
-        };
-
-        return filtered.OrderByDescending(file => file.UpdatedAt).Take(limit).ToListAsync(ct);
-    }
+    ) => VideoFileImportQueries.SearchVideoFilesAsync(context, query, limit, ct);
 }

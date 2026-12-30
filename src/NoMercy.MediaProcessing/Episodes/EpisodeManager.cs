@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Images;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem;
@@ -165,7 +165,7 @@ public class EpisodeManager(
                     Width = image.Width,
                     EpisodeId = episode.Id,
                     Type = "still",
-                    Site = "https://image.tmdb.org/t/p/",
+                    Site = PaletteBackfillQueries.TmdbImageSite,
                 })
                 .ToList();
 
@@ -177,13 +177,10 @@ public class EpisodeManager(
             );
 
             await using MediaContext db = new();
-            List<int> imageIds = await db
-                .Images.AsNoTracking()
-                .Where(i =>
-                    i.EpisodeId == episode.Id && (i._colorPalette == null || i._colorPalette == "")
-                )
-                .Select(i => i.Id)
-                .ToListAsync();
+            List<int> imageIds = await ImportedTitlePaletteQueries.EpisodeImagesAsync(
+                db,
+                episode.Id
+            );
 
             foreach (int id in imageIds)
                 jobDispatcher.DispatchColorPaletteJob("image", id.ToString());

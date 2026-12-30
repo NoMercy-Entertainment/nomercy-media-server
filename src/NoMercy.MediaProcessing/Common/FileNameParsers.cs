@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.RegularExpressions;
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercy.Providers.TMDB.Models.Episode;
@@ -160,12 +160,7 @@ public static partial class FileNameParsers
     public static string? CreateRootFolderName(string folder)
     {
         using MediaContext context = new();
-        return context
-            .Libraries.Include(l => l.FolderLibraries)
-                .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .SelectMany(l => l.FolderLibraries)
-            .FirstOrDefault(m => folder.Contains(m.Folder.Path))
-            ?.Folder.Path;
+        return LibraryScanQueries.MatchExistingRoot(context, folder);
     }
 
     public static string CreateBaseFolder(MusicBrainzRecordingAppends music)

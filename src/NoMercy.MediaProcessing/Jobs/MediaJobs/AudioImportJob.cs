@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -10,11 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using ImageMagick;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Artists;
@@ -196,9 +198,7 @@ public class AudioImportJob : AbstractMusicFolderJob
         using (musicBrainzRecordingClient)
         await using (_mediaContext)
         {
-            bool wasEmpty = !await _mediaContext!.AlbumLibrary.AnyAsync(al =>
-                al.LibraryId == LibraryId
-            );
+            bool wasEmpty = !await LibraryScanQueries.HasAlbumsAsync(_mediaContext, LibraryId);
 
             Dictionary<
                 Guid,
@@ -332,9 +332,7 @@ public class AudioImportJob : AbstractMusicFolderJob
         {
             Log.LogInformation("AudioImportJob: importing {InputFolder}", InputFolder);
 
-            bool wasEmpty = !await _mediaContext!.AlbumLibrary.AnyAsync(al =>
-                al.LibraryId == LibraryId
-            );
+            bool wasEmpty = !await LibraryScanQueries.HasAlbumsAsync(_mediaContext, LibraryId);
 
             // Each call to the factory re-scans the folder and rebuilds every AudioTagModel
             // from the file's own tags, so anything ResolveReleaseIdAsync worked out by
@@ -826,6 +824,7 @@ public class AudioImportJob : AbstractMusicFolderJob
             await musicGenreManager.Store(musicBrainzGenreDetails);
     }
 
+    [MemberNotNull(nameof(_mediaContext))]
     private AudioImportContext Init()
     {
         _mediaContext = new();
@@ -873,11 +872,7 @@ public class AudioImportJob : AbstractMusicFolderJob
             LoggerFactory.CreateLogger<RecordingManager>()
         );
 
-        Library albumLibrary = _mediaContext
-            .Libraries.Where(f => f.Id == LibraryId)
-            .Include(f => f.FolderLibraries)
-                .ThenInclude(f => f.Folder)
-            .First();
+        Library albumLibrary = LibraryScanQueries.GetTrackedWithFolders(_mediaContext, LibraryId);
         Folder folderLibrary = ResolveDestinationFolder(albumLibrary);
         Func<IAsyncEnumerable<(MediaFile MediaFile, AudioTagModel AudioTag)>> audioFilesFactory =
             GetAudioFiles;

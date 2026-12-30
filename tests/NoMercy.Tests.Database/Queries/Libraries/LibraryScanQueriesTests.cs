@@ -25,6 +25,20 @@ public sealed class LibraryScanQueriesTests
     private static readonly Ulid FolderId = Ulid.NewUlid();
     private static readonly Ulid DriverId = Ulid.NewUlid();
 
+    [Fact]
+    public async Task Startup_and_refresh_read_the_same_untracked_library()
+    {
+        using InMemoryMedia database = Seed();
+        await using MediaContext context = database.CreateDbContext();
+        CancellationToken token = CancellationToken.None;
+
+        (await LibraryScanQueries.IdsAsync(context, token)).Should().Equal(LibraryId);
+        (await LibraryScanQueries.RefreshIntervalsAsync(context, token))
+            .Should()
+            .Equal((LibraryId, 17));
+        context.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -106,7 +120,12 @@ public sealed class LibraryScanQueriesTests
                 Name = DriverName,
                 Type = "local",
             },
-            new Library { Id = LibraryId, Title = "Example library" },
+            new Library
+            {
+                Id = LibraryId,
+                Title = "Example library",
+                AutoRefreshInterval = 17,
+            },
             new Folder
             {
                 Id = FolderId,

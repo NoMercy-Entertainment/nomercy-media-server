@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Images;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -305,13 +306,7 @@ public class MovieManager(
         logger.LogDebug("Movie: {Title}: Similar stored", movie.Title);
 
         await using MediaContext db = new();
-        List<int> similarIds = await db
-            .Similar.AsNoTracking()
-            .Where(s =>
-                s.MovieFromId == movie.Id && (s._colorPalette == null || s._colorPalette == "")
-            )
-            .Select(s => s.Id)
-            .ToListAsync();
+        List<int> similarIds = await ImportedTitlePaletteQueries.MovieSimilarAsync(db, movie.Id);
 
         foreach (int id in similarIds)
             jobDispatcher.DispatchColorPaletteJob("similar", id.ToString());
@@ -337,13 +332,10 @@ public class MovieManager(
         logger.LogDebug("Movie: {Title}: Recommendations stored", movie.Title);
 
         await using MediaContext db = new();
-        List<int> recommendationIds = await db
-            .Recommendations.AsNoTracking()
-            .Where(r =>
-                r.MovieFromId == movie.Id && (r._colorPalette == null || r._colorPalette == "")
-            )
-            .Select(r => r.Id)
-            .ToListAsync();
+        List<int> recommendationIds = await ImportedTitlePaletteQueries.MovieRecommendationsAsync(
+            db,
+            movie.Id
+        );
 
         foreach (int id in recommendationIds)
             jobDispatcher.DispatchColorPaletteJob("recommendation", id.ToString());
@@ -427,11 +419,7 @@ public class MovieManager(
         logger.LogDebug("Movie: {Title}: Logos stored", movie.Title);
 
         await using MediaContext db = new();
-        List<int> imageIds = await db
-            .Images.AsNoTracking()
-            .Where(i => i.MovieId == movie.Id && (i._colorPalette == null || i._colorPalette == ""))
-            .Select(i => i.Id)
-            .ToListAsync();
+        List<int> imageIds = await ImportedTitlePaletteQueries.MovieImagesAsync(db, movie.Id);
 
         foreach (int id in imageIds)
             jobDispatcher.DispatchColorPaletteJob("image", id.ToString());

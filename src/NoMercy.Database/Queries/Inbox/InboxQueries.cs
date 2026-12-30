@@ -17,6 +17,15 @@ namespace NoMercy.Database.Queries.Inbox;
 /// <summary>The inbox items, read.</summary>
 public sealed class InboxQueries(IDbContextFactory<MediaContext> contextFactory)
 {
+    public static Task<HashSet<string>> TrackedSourcePathsAsync(
+        MediaContext context,
+        CancellationToken ct
+    ) =>
+        context
+            .InboxItems.AsNoTracking()
+            .Select(item => item.SourcePath)
+            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, ct);
+
     public async Task<List<InboxItem>> GetAllAsync(string? status, CancellationToken ct = default)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);

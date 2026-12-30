@@ -12,6 +12,8 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.Storage;
 using Serilog.Events;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
@@ -36,8 +38,6 @@ public sealed class FontManifestRepair(
 
     private static readonly SemaphoreSlim RunLock = new(1, 1);
 
-    private sealed record ShareFolders(string Share, List<string> HostFolders);
-
     public async Task<FontRepairResult> RunAsync(CancellationToken ct = default)
     {
         await RunLock.WaitAsync(ct);
@@ -45,7 +45,7 @@ public sealed class FontManifestRepair(
         {
             int repaired = 0;
             bool complete = true;
-            foreach (ShareFolders share in await ListSharesAsync(ct))
+            foreach (VideoFileShareFolders share in await ListSharesAsync(ct))
             {
                 FontRepairResult result = await RepairShareAsync(share, ct);
                 repaired += result.Repaired;
@@ -60,27 +60,16 @@ public sealed class FontManifestRepair(
         }
     }
 
-    private async Task<List<ShareFolders>> ListSharesAsync(CancellationToken ct)
+    private async Task<List<VideoFileShareFolders>> ListSharesAsync(CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        var rows = await context
-            .VideoFiles.AsNoTracking()
-            .Where(file => file.HostFolder != "")
-            .Select(file => new { file.Share, file.HostFolder })
-            .Distinct()
-            .ToListAsync(ct);
-
-        return
-        [
-            .. rows.GroupBy(row => row.Share)
-                .Select(group => new ShareFolders(
-                    group.Key,
-                    [.. group.Select(row => row.HostFolder)]
-                )),
-        ];
+        return await VideoFileBackfillQueries.ListShareFoldersAsync(context, ct);
     }
 
-    private async Task<FontRepairResult> RepairShareAsync(ShareFolders share, CancellationToken ct)
+    private async Task<FontRepairResult> RepairShareAsync(
+        VideoFileShareFolders share,
+        CancellationToken ct
+    )
     {
         IStorage? storage = await OpenOnlineStorageAsync(share.Share, ct);
         if (storage is null)
@@ -133,9 +122,7 @@ public sealed class FontManifestRepair(
             return null;
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .Folders.AsNoTracking()
-            .FirstOrDefaultAsync(candidate => candidate.Id == folderId, ct);
+        return await FolderQueries.FindAsync(context, folderId, ct);
     }
 
     private static bool IsOnline(IStorage storage)

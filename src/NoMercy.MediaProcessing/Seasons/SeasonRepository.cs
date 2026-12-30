@@ -9,121 +9,27 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Imports;
+using NoMercy.Database.Queries.TvShows;
 
 namespace NoMercy.MediaProcessing.Seasons;
 
 public class SeasonRepository(MediaContext context) : ISeasonRepository
 {
-    public Task StoreAsync(IEnumerable<Season> seasons)
-    {
-        return context
-            .Seasons.UpsertRange([.. seasons])
-            .On(s => new { s.Id })
-            .WhenMatched(
-                (ss, si) =>
-                    new()
-                    {
-                        Id = si.Id,
-                        Title = si.Title,
-                        AirDate = si.AirDate,
-                        EpisodeCount = si.EpisodeCount,
-                        Overview = si.Overview,
-                        Poster = si.Poster,
-                        SeasonNumber = si.SeasonNumber,
-                        TvId = si.TvId,
-                    }
-            )
-            .RunAsync();
-    }
+    public Task StoreAsync(IEnumerable<Season> seasons) =>
+        SeasonImportEdits.StoreAsync(context, seasons);
 
-    public Task UpdateAsync(Season season)
-    {
-        // Refresh an existing season's metadata in place. TvId is intentionally
-        // excluded so the foreign-key link to its show is never altered.
-        return context
-            .Seasons.Where(s => s.Id == season.Id)
-            .ExecuteUpdateAsync(setters =>
-                setters
-                    .SetProperty(s => s.Title, season.Title)
-                    .SetProperty(s => s.AirDate, season.AirDate)
-                    .SetProperty(s => s.EpisodeCount, season.EpisodeCount)
-                    .SetProperty(s => s.Overview, season.Overview)
-                    .SetProperty(s => s.Poster, season.Poster)
-                    .SetProperty(s => s.SeasonNumber, season.SeasonNumber)
-            );
-    }
+    public Task UpdateAsync(Season season) => SeasonImportEdits.UpdateAsync(context, season);
 
-    public Task StoreTranslationsAsync(IEnumerable<Translation> translations)
-    {
-        return context
-            .Translations.UpsertRange([.. translations])
-            .On(t => new
-            {
-                t.Iso31661,
-                t.Iso6391,
-                t.SeasonId,
-            })
-            .WhenMatched(
-                (ts, ti) =>
-                    new()
-                    {
-                        Iso31661 = ti.Iso31661,
-                        Iso6391 = ti.Iso6391,
-                        Name = ti.Name,
-                        EnglishName = ti.EnglishName,
-                        Title = ti.Title,
-                        Overview = ti.Overview,
-                        Homepage = ti.Homepage,
-                        Biography = ti.Biography,
-                        TvId = ti.TvId,
-                        SeasonId = ti.SeasonId,
-                        EpisodeId = ti.EpisodeId,
-                        MovieId = ti.MovieId,
-                        CollectionId = ti.CollectionId,
-                        PersonId = ti.PersonId,
-                    }
-            )
-            .RunAsync();
-    }
+    public Task StoreTranslationsAsync(IEnumerable<Translation> translations) =>
+        ImportedTranslationEdits.StoreSeasonAsync(context, translations);
 
-    public Task StoreImagesAsync(IEnumerable<Image> images)
-    {
-        return context
-            .Images.UpsertRange([.. images])
-            .On(v => new { v.FilePath, v.SeasonId })
-            .WhenMatched(
-                (ts, ti) =>
-                    new()
-                    {
-                        AspectRatio = ti.AspectRatio,
-                        FilePath = ti.FilePath,
-                        Height = ti.Height,
-                        Iso6391 = ti.Iso6391,
-                        Site = ti.Site,
-                        VoteAverage = ti.VoteAverage,
-                        VoteCount = ti.VoteCount,
-                        Width = ti.Width,
-                        Type = ti.Type,
-                        SeasonId = ti.SeasonId,
-                    }
-            )
-            .RunAsync();
-    }
+    public Task StoreImagesAsync(IEnumerable<Image> images) =>
+        ImportedTitleArtworkEdits.StoreSeasonImagesAsync(context, images);
 
-    public async Task<bool> RemoveSeasonAsync(int seasonId)
-    {
-        Season? season = await context.Seasons.FirstOrDefaultAsync(s => s.Id == seasonId);
-
-        if (season is null)
-            return false;
-
-        context.Seasons.Remove(season);
-        await context.SaveChangesAsync();
-
-        return true;
-    }
+    public async Task<bool> RemoveSeasonAsync(int seasonId) =>
+        await SeasonImportEdits.RemoveSeasonAsync(context, seasonId);
 }

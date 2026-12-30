@@ -17,6 +17,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.BuildingBlocks;
 using NoMercy.Encoder.PostProcess;
@@ -519,28 +520,17 @@ public partial class FileManager(
     {
         await using MediaContext context = new();
 
-        Tv? tv = await context
-            .Tvs.Include(tv => tv.Library)
-                .ThenInclude(lib => lib.FolderLibraries)
-                    .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .Include(tv => tv.Episodes)
-                .ThenInclude(e => e.VideoFiles)
-            .FirstOrDefaultAsync(t => t.Id == id);
+        Tv? tv = await TitleFolderMoveEdits.FindShowAsync(context, id);
 
-        Movie? movie = await context
-            .Movies.Include(movie => movie.Library)
-                .ThenInclude(lib => lib.FolderLibraries)
-                    .ThenInclude(folderLibrary => folderLibrary.Folder)
-            .Include(movie => movie.VideoFiles)
-            .FirstOrDefaultAsync(movie => movie.Id == id);
+        Movie? movie = await TitleFolderMoveEdits.FindMovieAsync(context, id);
 
         // Every row below is repointed at the target folder's library, so a folder
         // no library links to is refused before anything moves on disk. Found
         // afterwards, the title's rows would name a path that no longer exists.
-        FolderLibrary? newFolderLibrary = await context
-            .FolderLibrary.Include(fl => fl.Library)
-            .Include(fl => fl.Folder)
-            .FirstOrDefaultAsync(fl => fl.FolderId == folder.Id);
+        FolderLibrary? newFolderLibrary = await TitleFolderMoveEdits.FindTargetLibraryAsync(
+            context,
+            folder.Id
+        );
 
         if (newFolderLibrary is null)
         {
@@ -663,41 +653,14 @@ public partial class FileManager(
             tv.Folder = folderName;
             tv.LibraryId = libraryId;
 
-            // LibraryTv.LibraryId is part of its composite primary key
-            // (LibraryId, TvId) — EF Core rejects mutating a PK column on a
-            // tracked entity ("part of a key and so cannot be modified").
-            // Repointing to the new library is a delete of the old link row
-            // plus an insert of the new one, never an in-place update.
-            LibraryTv? libraryTv = await context.LibraryTv.FirstOrDefaultAsync(lt =>
-                lt.TvId == tv.Id
-            );
-
-            if (libraryTv is not null)
-            {
-                context.LibraryTv.Remove(libraryTv);
-                context.LibraryTv.Add(new(libraryId, tv.Id));
-            }
-
-            await context.SaveChangesAsync();
+            await TitleFolderMoveEdits.SaveMovedShowAsync(context, tv, libraryId);
         }
         else if (movie?.Folder is not null)
         {
             movie.Folder = folderName;
             movie.LibraryId = libraryId;
 
-            // See the LibraryTv comment above — LibraryMovie.LibraryId is
-            // equally part of its composite primary key.
-            LibraryMovie? libraryMovie = await context.LibraryMovie.FirstOrDefaultAsync(lm =>
-                lm.MovieId == movie.Id
-            );
-
-            if (libraryMovie is not null)
-            {
-                context.LibraryMovie.Remove(libraryMovie);
-                context.LibraryMovie.Add(new(libraryId, movie.Id));
-            }
-
-            await context.SaveChangesAsync();
+            await TitleFolderMoveEdits.SaveMovedMovieAsync(context, movie, libraryId);
         }
     }
 }

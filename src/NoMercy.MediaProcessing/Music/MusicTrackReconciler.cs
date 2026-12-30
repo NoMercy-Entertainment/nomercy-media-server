@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Music;
 using NoMercy.MediaProcessing.Recordings;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Storage;
@@ -42,18 +42,6 @@ public class MusicTrackReconciler(
     private readonly ITrackFileReader _fileReader = fileReader ?? new TagLibTrackFileReader();
     private readonly MissingTrackPruner _pruner = new(mediaContext, logger);
 
-    private readonly record struct TrackRow(
-        Guid Id,
-        string HostFolder,
-        string Filename,
-        DateTime? MissingSince,
-        int TrackNumber,
-        string Duration
-    )
-    {
-        public string Path => HostFolder.TrimEnd('/') + Filename;
-    }
-
     private static readonly MusicReconcileResult Nothing = new(0, 0, 0, 0, false);
 
     private sealed class PassCounts
@@ -61,6 +49,13 @@ public class MusicTrackReconciler(
         public int Listed { get; set; }
         public int Skipped { get; set; }
     }
+
+    private sealed record MoveCandidates(
+        IReadOnlyList<TrackFileEntry> Added,
+        List<TrackFileEntry> Gone,
+        Dictionary<string, List<ReconciledTrackRow>> RowsByPath,
+        List<(TrackFileEntry From, TrackFileEntry To)> Moves
+    );
 
     public async Task<MusicReconcileResult> ReconcileAsync(
         Ulid folderId,
@@ -153,13 +148,13 @@ public class MusicTrackReconciler(
         counts.Skipped = unreadable.Count;
 
         // A track under a folder that could not be read is held: nothing says it is gone.
-        List<TrackRow> rows =
+        List<ReconciledTrackRow> rows =
         [
             .. (await LoadRowsAsync(folderId, onlyUnder, cancellationToken)).Where(row =>
                 !unreadable.Any(directory => IsUnder(row.HostFolder, directory))
             ),
         ];
-        Dictionary<string, List<TrackRow>> rowsByPath = rows.GroupBy(row => row.Path)
+        Dictionary<string, List<ReconciledTrackRow>> rowsByPath = rows.GroupBy(row => row.Path)
             .ToDictionary(group => group.Key, group => group.ToList());
 
         if (currentListing.Count == 0 && rowsByPath.Count > 0)
@@ -178,7 +173,7 @@ public class MusicTrackReconciler(
         [
             .. rowsByPath.Keys.Select(path =>
             {
-                TrackRow first = rowsByPath[path][0];
+                ReconciledTrackRow first = rowsByPath[path][0];
                 return previousByPath.TryGetValue(path, out TrackFileEntry? seen) switch
                 {
                     true => seen,
@@ -200,8 +195,9 @@ public class MusicTrackReconciler(
         }
 
         List<(TrackFileEntry From, TrackFileEntry To)> moves = [.. diff.Moves];
-        await MatchByContentAsync(driver, diff.Added, gone, rowsByPath, moves, cancellationToken);
-        await MatchByTagsAsync(driver, diff.Added, gone, rowsByPath, moves, cancellationToken);
+        MoveCandidates candidates = new(diff.Added, gone, rowsByPath, moves);
+        await MatchByContentAsync(driver, candidates, cancellationToken);
+        await MatchByTagsAsync(driver, candidates, cancellationToken);
 
         int moved = await ApplyMovesAsync(folderId, scanRoot, rowsByPath, moves, cancellationToken);
 
@@ -255,33 +251,20 @@ public class MusicTrackReconciler(
         return new(moved, marked, cleared, removed, false);
     }
 
-    private async Task<List<TrackRow>> LoadRowsAsync(
+    private async Task<List<ReconciledTrackRow>> LoadRowsAsync(
         Ulid folderId,
         IReadOnlyCollection<string>? onlyUnder,
         CancellationToken cancellationToken
     )
     {
-        List<TrackRow> stored = await mediaContext
-            .Tracks.AsNoTracking()
-            .Where(track =>
-                track.FolderId == folderId
-                && track.HostFolder != null
-                && track.HostFolder != ""
-                && track.Filename != null
-                && track.Filename != ""
-            )
-            .Select(track => new TrackRow(
-                track.Id,
-                track.HostFolder!,
-                track.Filename!,
-                track.MissingSince,
-                track.TrackNumber,
-                track.Duration
-            ))
-            .ToListAsync(cancellationToken);
+        List<ReconciledTrackRow> stored = await TrackReconcileQueries.ListLocatedTracksAsync(
+            mediaContext,
+            folderId,
+            cancellationToken
+        );
 
         await NormalizeStoredHostFoldersAsync(folderId, stored, cancellationToken);
-        List<TrackRow> rows =
+        List<ReconciledTrackRow> rows =
         [
             .. stored.Select(row =>
                 row with
@@ -305,7 +288,7 @@ public class MusicTrackReconciler(
     // normalized form, so a row left in its old form could never be repointed.
     private async Task NormalizeStoredHostFoldersAsync(
         Ulid folderId,
-        List<TrackRow> stored,
+        List<ReconciledTrackRow> stored,
         CancellationToken cancellationToken
     )
     {
@@ -317,38 +300,34 @@ public class MusicTrackReconciler(
         )
         {
             string normalized = MusicListingCache.Normalize(rawHostFolder);
-            await mediaContext
-                .Tracks.Where(track =>
-                    track.FolderId == folderId && track.HostFolder == rawHostFolder
-                )
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(track => track.HostFolder, normalized),
-                    cancellationToken
-                );
+            await TrackReconcileQueries.SetHostFolderAsync(
+                context: mediaContext,
+                folderId: folderId,
+                original: rawHostFolder,
+                normalized: normalized,
+                ct: cancellationToken
+            );
         }
     }
 
     // The listing could not match these files; only now is their content read.
     private async Task MatchByContentAsync(
         IStorageDriver driver,
-        IReadOnlyList<TrackFileEntry> added,
-        List<TrackFileEntry> gone,
-        Dictionary<string, List<TrackRow>> rowsByPath,
-        List<(TrackFileEntry From, TrackFileEntry To)> moves,
+        MoveCandidates files,
         CancellationToken cancellationToken
     )
     {
-        if (recordingIdentifier is null || gone.Count == 0)
+        if (recordingIdentifier is null || files.Gone.Count == 0)
             return;
 
         List<TrackFileEntry> candidates =
         [
-            .. added.Where(IsAudioFile).Take(MaxFingerprintsPerPass),
+            .. files.Added.Where(IsAudioFile).Take(MaxFingerprintsPerPass),
         ];
 
         foreach (TrackFileEntry candidate in candidates)
         {
-            if (gone.Count == 0)
+            if (files.Gone.Count == 0)
                 return;
 
             IReadOnlyCollection<Guid> recordings = await recordingIdentifier.IdentifyAsync(
@@ -359,14 +338,14 @@ public class MusicTrackReconciler(
             if (recordings.Count == 0)
                 continue;
 
-            TrackFileEntry? match = gone.FirstOrDefault(entry =>
-                rowsByPath[entry.Path].Any(row => recordings.Contains(row.Id))
+            TrackFileEntry? match = files.Gone.FirstOrDefault(entry =>
+                files.RowsByPath[entry.Path].Any(row => recordings.Contains(row.Id))
             );
             if (match is null)
                 continue;
 
-            moves.Add((match, candidate));
-            gone.Remove(match);
+            files.Moves.Add((match, candidate));
+            files.Gone.Remove(match);
         }
     }
 
@@ -380,22 +359,19 @@ public class MusicTrackReconciler(
     // length stand in for it, and only a one-to-one fit in the same folder is trusted.
     private async Task MatchByTagsAsync(
         IStorageDriver driver,
-        IReadOnlyList<TrackFileEntry> added,
-        List<TrackFileEntry> gone,
-        Dictionary<string, List<TrackRow>> rowsByPath,
-        List<(TrackFileEntry From, TrackFileEntry To)> moves,
+        MoveCandidates files,
         CancellationToken cancellationToken
     )
     {
-        if (gone.Count == 0)
+        if (files.Gone.Count == 0)
             return;
 
-        HashSet<string> taken = [.. moves.Select(move => move.To.Path)];
-        HashSet<string> goneFolders = [.. gone.Select(entry => entry.HostFolder)];
+        HashSet<string> taken = [.. files.Moves.Select(move => move.To.Path)];
+        HashSet<string> goneFolders = [.. files.Gone.Select(entry => entry.HostFolder)];
         List<TrackFileEntry> candidates =
         [
-            .. added
-                .Where(entry =>
+            .. files
+                .Added.Where(entry =>
                     IsAudioFile(entry)
                     && !taken.Contains(entry.Path)
                     && goneFolders.Contains(entry.HostFolder)
@@ -419,9 +395,9 @@ public class MusicTrackReconciler(
 
             List<TrackFileEntry> fitting =
             [
-                .. gone.Where(entry =>
+                .. files.Gone.Where(entry =>
                     entry.HostFolder == candidate.HostFolder
-                    && rowsByPath[entry.Path].All(row => Fits(row, facts))
+                    && files.RowsByPath[entry.Path].All(row => Fits(row, facts))
                 ),
             ];
             if (fitting.Count > 0)
@@ -443,12 +419,12 @@ public class MusicTrackReconciler(
                 from.Path,
                 DurationToleranceSeconds
             );
-            moves.Add((from, candidate));
-            gone.Remove(from);
+            files.Moves.Add((from, candidate));
+            files.Gone.Remove(from);
         }
     }
 
-    private static bool Fits(TrackRow row, TrackFileFacts facts)
+    private static bool Fits(ReconciledTrackRow row, TrackFileFacts facts)
     {
         int rowSeconds = row.Duration.ToSeconds();
         return row.TrackNumber == facts.TrackNumber
@@ -460,17 +436,17 @@ public class MusicTrackReconciler(
         TrackFileEntry file,
         CancellationToken cancellationToken
     ) =>
-        mediaContext
-            .Tracks.AsNoTracking()
-            .AnyAsync(
-                track => track.HostFolder == file.HostFolder && track.Filename == file.Filename,
-                cancellationToken
-            );
+        TrackReconcileQueries.IsTrackFileOwnedAsync(
+            context: mediaContext,
+            hostFolder: file.HostFolder,
+            filename: file.Filename,
+            ct: cancellationToken
+        );
 
     private async Task<int> ApplyMovesAsync(
         Ulid folderId,
         string scanRoot,
-        Dictionary<string, List<TrackRow>> rowsByPath,
+        Dictionary<string, List<ReconciledTrackRow>> rowsByPath,
         List<(TrackFileEntry From, TrackFileEntry To)> moves,
         CancellationToken cancellationToken
     )

@@ -37,6 +37,18 @@ public sealed class FolderQueries(IDbContextFactory<MediaContext> contextFactory
         WithLibraries(context.Folders.AsNoTracking())
             .FirstOrDefaultAsync(folder => folder.Id == folderId, ct);
 
+    public static Task<Folder?> FindAsync(
+        MediaContext context,
+        Ulid folderId,
+        CancellationToken ct
+    ) => context.Folders.AsNoTracking().FirstOrDefaultAsync(folder => folder.Id == folderId, ct);
+
+    public static Task<List<Folder>> FindByIdsAsync(
+        MediaContext context,
+        HashSet<Ulid> ids,
+        CancellationToken ct
+    ) => context.Folders.AsNoTracking().Where(folder => ids.Contains(folder.Id)).ToListAsync(ct);
+
     private static IQueryable<Folder> WithLibraries(IQueryable<Folder> folders) =>
         folders.Include(folder => folder.FolderLibraries).ThenInclude(link => link.Library);
 

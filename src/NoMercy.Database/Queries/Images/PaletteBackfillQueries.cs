@@ -15,8 +15,8 @@ namespace NoMercy.Database.Queries.Images;
 
 public static class PaletteBackfillQueries
 {
-    private const string IdProperty = nameof(Image.Id);
-    private const string TmdbImageSite = "https://image.tmdb.org/t/p/";
+    internal const string IdProperty = nameof(Image.Id);
+    public const string TmdbImageSite = "https://image.tmdb.org/t/p/";
 
     public static Task<List<(int Id, string? Palette)>> PendingIntsAsync<TEntity>(
         MediaContext context,

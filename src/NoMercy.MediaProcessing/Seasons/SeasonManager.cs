@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Images;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -160,7 +160,7 @@ public class SeasonManager(
                 VoteCount = image.VoteCount,
                 SeasonId = season.Id,
                 Type = "poster",
-                Site = "https://image.tmdb.org/t/p/",
+                Site = PaletteBackfillQueries.TmdbImageSite,
             }),
         ];
 
@@ -171,13 +171,7 @@ public class SeasonManager(
         );
 
         await using MediaContext db = new();
-        List<int> imageIds = await db
-            .Images.AsNoTracking()
-            .Where(i =>
-                i.SeasonId == season.Id && (i._colorPalette == null || i._colorPalette == "")
-            )
-            .Select(i => i.Id)
-            .ToListAsync();
+        List<int> imageIds = await ImportedTitlePaletteQueries.SeasonImagesAsync(db, season.Id);
 
         foreach (int id in imageIds)
             jobDispatcher.DispatchColorPaletteJob("image", id.ToString());

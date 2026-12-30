@@ -10,11 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Newtonsoft.Json;
 using NoMercy.Database;
-using NoMercy.Database.Models.Media;
-using NoMercy.Database.Streams;
+using NoMercy.Database.Queries.VideoFiles;
 using NoMercy.NmSystem.Lifecycle;
 using Serilog.Events;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
@@ -54,30 +52,13 @@ public sealed class VideoFileStreamBackfill(IDbContextFactory<MediaContext> cont
     private async Task<List<Ulid>> FilesWithoutRowsAsync(CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await context
-            .VideoFiles.AsNoTracking()
-            .Where(file => !context.VideoFileStreams.Any(row => row.VideoFileId == file.Id))
-            .Select(file => file.Id)
-            .ToListAsync(ct);
+        return await VideoFileBackfillQueries.ListWithoutStreamsAsync(context, ct);
     }
 
     private async Task<bool> FillAsync(Ulid fileId, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        // Taking the write lock before the read keeps a scan of the same file out.
-        await using IDbContextTransaction transaction =
-            await context.Database.BeginTransactionAsync(ct);
-
-        VideoFile? file = await context
-            .VideoFiles.AsNoTracking()
-            .FirstOrDefaultAsync(candidate => candidate.Id == fileId, ct);
-        if (file is null)
-            return false;
-
-        await context.SaveWithStreamsAsync([file], ct);
-        await transaction.CommitAsync(ct);
-
-        return await context.VideoFileStreams.AnyAsync(row => row.VideoFileId == fileId, ct);
+        return await VideoFileBackfillQueries.BackfillStreamsAsync(context, fileId, ct);
     }
 }

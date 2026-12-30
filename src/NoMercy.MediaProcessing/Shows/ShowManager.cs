@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
 //
 //  This file is part of NoMercy MediaServer, source-available software (NOT open
@@ -18,6 +18,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Images;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -389,11 +390,7 @@ public class ShowManager(
         logger.LogDebug("Show {Name}: Similar stored", show.Name);
 
         await using MediaContext db = new();
-        List<int> similarIds = await db
-            .Similar.AsNoTracking()
-            .Where(s => s.TvFromId == show.Id && (s._colorPalette == null || s._colorPalette == ""))
-            .Select(s => s.Id)
-            .ToListAsync();
+        List<int> similarIds = await ImportedTitlePaletteQueries.ShowSimilarAsync(db, show.Id);
 
         foreach (int id in similarIds)
             jobDispatcher.DispatchColorPaletteJob("similar", id.ToString());
@@ -419,11 +416,10 @@ public class ShowManager(
         logger.LogDebug("Show {Name}: Recommendations stored", show.Name);
 
         await using MediaContext db = new();
-        List<int> recommendationIds = await db
-            .Recommendations.AsNoTracking()
-            .Where(r => r.TvFromId == show.Id && (r._colorPalette == null || r._colorPalette == ""))
-            .Select(r => r.Id)
-            .ToListAsync();
+        List<int> recommendationIds = await ImportedTitlePaletteQueries.ShowRecommendationsAsync(
+            db,
+            show.Id
+        );
 
         foreach (int id in recommendationIds)
             jobDispatcher.DispatchColorPaletteJob("recommendation", id.ToString());
@@ -507,11 +503,7 @@ public class ShowManager(
         logger.LogDebug("Show {Name}: Logos stored", show.Name);
 
         await using MediaContext db = new();
-        List<int> imageIds = await db
-            .Images.AsNoTracking()
-            .Where(i => i.TvId == show.Id && (i._colorPalette == null || i._colorPalette == ""))
-            .Select(i => i.Id)
-            .ToListAsync();
+        List<int> imageIds = await ImportedTitlePaletteQueries.ShowImagesAsync(db, show.Id);
 
         foreach (int id in imageIds)
             jobDispatcher.DispatchColorPaletteJob("image", id.ToString());

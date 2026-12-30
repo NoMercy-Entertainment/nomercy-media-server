@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Data;
 using NoMercy.Database;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Specials;
 using NoMercy.MediaProcessing.Jobs.Dto;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.SystemCalls;
@@ -134,18 +134,19 @@ public class SpecialSeedStoreJob : AbstractJob
     )
     {
         if (item.Episodes.Length == 0)
-            item.Episodes = await context
-                .Episodes.Where(x => x.TvId == tvId)
-                .Where(x => x.SeasonNumber == item.Seasons.First())
-                .Select(selector: x => x.EpisodeNumber)
-                .ToArrayAsync();
+            item.Episodes = await SpecialSeedEdits.ListEpisodeNumbersAsync(
+                context,
+                tvId,
+                item.Seasons.First()
+            );
 
         foreach (int episodeNumber in item.Episodes)
         {
-            Episode? episode = await context.Episodes.FirstOrDefaultAsync(predicate: x =>
-                x.TvId == tvId
-                && x.SeasonNumber == item.Seasons.First()
-                && x.EpisodeNumber == episodeNumber
+            Episode? episode = await SpecialSeedEdits.FindTrackedEpisodeAsync(
+                context: context,
+                showId: tvId,
+                season: item.Seasons.First(),
+                number: episodeNumber
             );
 
             if (episode is null)
@@ -176,19 +177,7 @@ public class SpecialSeedStoreJob : AbstractJob
         foreach (SpecialItem movie in movies)
             try
             {
-                await context
-                    .SpecialItems.Upsert(movie)
-                    .On(specialItem => new { specialItem.SpecialId, specialItem.MovieId })
-                    .WhenMatched(
-                        (old, @new) =>
-                            new()
-                            {
-                                SpecialId = @new.SpecialId,
-                                MovieId = @new.MovieId,
-                                Order = @new.Order,
-                            }
-                    )
-                    .RunAsync();
+                await SpecialSeedEdits.StoreMovieItemAsync(context, movie);
             }
             catch (Exception ex)
             {
@@ -203,19 +192,7 @@ public class SpecialSeedStoreJob : AbstractJob
         foreach (SpecialItem episode in episodes)
             try
             {
-                await context
-                    .SpecialItems.Upsert(episode)
-                    .On(specialItem => new { specialItem.SpecialId, specialItem.EpisodeId })
-                    .WhenMatched(
-                        (old, @new) =>
-                            new()
-                            {
-                                SpecialId = @new.SpecialId,
-                                EpisodeId = @new.EpisodeId,
-                                Order = @new.Order,
-                            }
-                    )
-                    .RunAsync();
+                await SpecialSeedEdits.StoreEpisodeItemAsync(context, episode);
             }
             catch (Exception ex)
             {

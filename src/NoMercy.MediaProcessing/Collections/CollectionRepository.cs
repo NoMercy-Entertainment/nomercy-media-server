@@ -9,168 +9,43 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Imports;
+using NoMercy.Database.Queries.Movies;
 using NoMercy.Providers.TMDB.Models.Collections;
 
 namespace NoMercy.MediaProcessing.Collections;
 
 public class CollectionRepository(MediaContext context) : ICollectionRepository
 {
-    public Task Store(Collection collection)
-    {
-        return context
-            .Collections.Upsert(collection)
-            .On(v => new { v.Id })
-            .WhenMatched(
-                (ts, ti) =>
-                    new()
-                    {
-                        Id = ti.Id,
-                        Backdrop = ti.Backdrop,
-                        Poster = ti.Poster,
-                        Title = ti.Title,
-                        Overview = ti.Overview,
-                        Parts = ti.Parts,
-                        LibraryId = ti.LibraryId,
-                        TitleSort = ti.TitleSort,
-                    }
-            )
-            .RunAsync();
-    }
+    public Task Store(Collection collection) => CollectionImportEdits.Store(context, collection);
 
-    public async Task Remove(int id)
-    {
-        // SQLite schema uses DeleteBehavior.Restrict globally. Disable FK
-        // enforcement on this pinned connection so the collection and all its
-        // dependents are removed atomically, mirroring
-        // Data.Repositories.CollectionRepository.DeleteAsync.
-        bool ownsConnection =
-            context.Database.GetDbConnection().State != System.Data.ConnectionState.Open;
-        if (ownsConnection)
-            await context.Database.OpenConnectionAsync();
+    public async Task Remove(int id) => await TitleImportRemoval.RemoveCollectionAsync(context, id);
 
-        try
-        {
-            await context.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF");
-            try
+    public Task LinkToMovies(TmdbCollectionAppends collection) =>
+        CollectionImportEdits.LinkToMovies(
+            context,
+            collection.Parts.Select(movie => new CollectionMovie
             {
-                await context.Collections.Where(c => c.Id == id).ExecuteDeleteAsync();
-            }
-            finally
-            {
-                await context.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = ON");
-            }
-        }
-        finally
-        {
-            if (ownsConnection)
-                await context.Database.CloseConnectionAsync();
-        }
-    }
+                MovieId = movie.Id,
+                CollectionId = collection.Id,
+            })
+        );
 
-    public Task LinkToMovies(TmdbCollectionAppends collection)
-    {
-        return context
-            .CollectionMovie.UpsertRange(
-                collection.Parts.Select(movie => new CollectionMovie
-                {
-                    MovieId = movie.Id,
-                    CollectionId = collection.Id,
-                })
-            )
-            .On(v => new { v.MovieId, v.CollectionId })
-            .WhenMatched((ts, ti) => new() { MovieId = ti.MovieId, CollectionId = ti.CollectionId })
-            .RunAsync();
-    }
-
-    public Task LinkToLibrary(Library library, Collection collection)
-    {
-        return context
-            .CollectionLibrary.Upsert(
-                new() { LibraryId = library.Id, CollectionId = collection.Id }
-            )
-            .On(v => new { v.LibraryId, v.CollectionId })
-            .WhenMatched(
-                (ts, ti) => new() { LibraryId = ti.LibraryId, CollectionId = ti.CollectionId }
-            )
-            .RunAsync();
-    }
+    public Task LinkToLibrary(Library library, Collection collection) =>
+        CollectionImportEdits.LinkToLibrary(context, library, collection);
 
     public Task StoreAlternativeTitles(IEnumerable<AlternativeTitle> alternativeTitles)
     {
-        // return context.AlternativeTitles.UpsertRange(alternativeTitles)
-        //     .On(v => new { v.Iso31661, v.CollectionId })
-        //     .WhenMatched((ts, ti) => new AlternativeTitle
-        //     {
-        //         Iso31661 = ti.Iso31661,
-        //         Title = ti.Title,
-        //         CollectionId = ti.CollectionId
-        //     })
-        //     .RunAsync();
-
         return Task.CompletedTask;
     }
 
-    public Task StoreTranslations(IEnumerable<Translation> translations)
-    {
-        return context
-            .Translations.UpsertRange(
-                translations.Where(translation =>
-                    translation.Title != null || translation.Overview != ""
-                )
-            )
-            .On(t => new
-            {
-                t.Iso31661,
-                t.Iso6391,
-                t.CollectionId,
-            })
-            .WhenMatched(
-                (ts, ti) =>
-                    new()
-                    {
-                        Iso31661 = ti.Iso31661,
-                        Iso6391 = ti.Iso6391,
-                        Title = ti.Title,
-                        EnglishName = ti.EnglishName,
-                        Name = ti.Name,
-                        Overview = ti.Overview,
-                        Homepage = ti.Homepage,
-                        Biography = ti.Biography,
-                        SeasonId = ti.SeasonId,
-                        EpisodeId = ti.EpisodeId,
-                        CollectionId = ti.CollectionId,
-                        PersonId = ti.PersonId,
-                    }
-            )
-            .RunAsync();
-    }
+    public Task StoreTranslations(IEnumerable<Translation> translations) =>
+        ImportedTranslationEdits.StoreCollectionAsync(context, translations);
 
-    public Task StoreImages(IEnumerable<Image> images)
-    {
-        return context
-            .Images.UpsertRange(images)
-            .On(v => new { v.FilePath, v.CollectionId })
-            .WhenMatched(
-                (ts, ti) =>
-                    new()
-                    {
-                        AspectRatio = ti.AspectRatio,
-                        FilePath = ti.FilePath,
-                        Height = ti.Height,
-                        Iso6391 = ti.Iso6391,
-                        Site = ti.Site,
-                        VoteAverage = ti.VoteAverage,
-                        VoteCount = ti.VoteCount,
-                        Width = ti.Width,
-                        Type = ti.Type,
-                        CollectionId = ti.CollectionId,
-                    }
-            )
-            .RunAsync();
-    }
+    public Task StoreImages(IEnumerable<Image> images) =>
+        ImportedTitleArtworkEdits.StoreCollectionImagesAsync(context, images);
 }

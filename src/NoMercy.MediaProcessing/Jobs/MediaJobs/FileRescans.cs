@@ -9,11 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Imports;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -54,33 +54,18 @@ public static class FileRescans
             );
     }
 
-    private static async Task<List<(int Id, Ulid LibraryId)>> TitlesAsync(
+    private static Task<List<(int Id, Ulid LibraryId)>> TitlesAsync(
         MediaContext context,
         IReadOnlyCollection<int> episodeIds,
         IReadOnlyCollection<int> movieIds,
         CancellationToken ct
-    )
-    {
-        var shows = await context
-            .Episodes.AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(episode => episodeIds.Contains(episode.Id))
-            .Select(episode => new { episode.TvId, episode.Tv.LibraryId })
-            .Distinct()
-            .ToListAsync(ct);
-        var movies = await context
-            .Movies.AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(movie => movieIds.Contains(movie.Id))
-            .Select(movie => new { movie.Id, movie.LibraryId })
-            .ToListAsync(ct);
-
-        return
-        [
-            .. shows.Select(show => (show.TvId, show.LibraryId)),
-            .. movies.Select(movie => (movie.Id, movie.LibraryId)),
-        ];
-    }
+    ) =>
+        TitleRefreshQueries.RescanTitlesAsync(
+            context: context,
+            episodeIds: episodeIds,
+            movieIds: movieIds,
+            ct: ct
+        );
 
     /// <summary>
     /// A music library has no movies or shows and its file matching runs over its own folders,

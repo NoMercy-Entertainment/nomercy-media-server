@@ -12,8 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Database;
-using NoMercy.MediaProcessing.Common;
-using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Anime;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Progress;
@@ -45,7 +44,10 @@ namespace NoMercy.MediaProcessing.Shows;
 /// redundant dispatch is a no-op.
 /// </summary>
 [Serializable]
-public class AnimeEnrichmentBackfillJob : IShouldQueue, IJobStorageInjector, IReportsProgress
+public partial class AnimeEnrichmentBackfillJob
+    : IShouldQueue,
+        IJobStorageInjector,
+        IReportsProgress
 {
     public string QueueName => "extras";
 
@@ -144,17 +146,35 @@ public class AnimeEnrichmentBackfillJob : IShouldQueue, IJobStorageInjector, IRe
 
         await using MediaContext context = await _contextFactory.CreateDbContextAsync();
 
+        AnimeEnrichmentBackfillJob? next = await SweepAsync(appDb, context);
+        if (next is not null)
+            return next;
+
+        if (!SweptThisRun && await RetryAsync(appDb, context) is { } retry)
+            return retry;
+
+        if (await HasUnansweredTitlesAsync(appDb))
+            return null;
+
+        await AnimeEnrichmentBackfillState.SetCompleteAsync(appDb, CancellationToken.None);
+        return null;
+    }
+
+    private async Task<AnimeEnrichmentBackfillJob?> SweepAsync(
+        AppDbContext appDb,
+        MediaContext context
+    )
+    {
         int? tvCursor = await SweepBatchAsync(
             appDb,
             TvType,
-            cursor => TvRows(context).Where(row => row.Id > cursor).Take(BatchSize).ToListAsync(),
+            cursor => AnimeEnrichmentQueries.ShowsAfterAsync(context, cursor, BatchSize),
             EnrichTvAsync
         );
         int? movieCursor = await SweepBatchAsync(
             appDb,
             MovieType,
-            cursor =>
-                MovieRows(context).Where(row => row.Id > cursor).Take(BatchSize).ToListAsync(),
+            cursor => AnimeEnrichmentQueries.MoviesAfterAsync(context, cursor, BatchSize),
             EnrichMovieAsync
         );
 
@@ -166,194 +186,38 @@ public class AnimeEnrichmentBackfillJob : IShouldQueue, IJobStorageInjector, IRe
                 SweptThisRun = true,
             };
 
-        if (!SweptThisRun)
-        {
-            int? tvRetried = await RetryBatchAsync(
-                appDb,
-                TvType,
-                RetriedAfterTvId,
-                ids => TvRows(context).Where(row => ids.Contains(row.Id)).ToListAsync(),
-                EnrichTvAsync
-            );
-            int? movieRetried = await RetryBatchAsync(
-                appDb,
-                MovieType,
-                RetriedAfterMovieId,
-                ids => MovieRows(context).Where(row => ids.Contains(row.Id)).ToListAsync(),
-                EnrichMovieAsync
-            );
-
-            // An exhausted side keeps its last position, so the next batch does
-            // not start that side's retry over again.
-            if (tvRetried is not null || movieRetried is not null)
-                return new()
-                {
-                    RetriedAfterTvId = tvRetried ?? RetriedAfterTvId,
-                    RetriedAfterMovieId = movieRetried ?? RetriedAfterMovieId,
-                };
-        }
-
-        if (await HasUnansweredTitlesAsync(appDb))
-            return null;
-
-        await AnimeEnrichmentBackfillState.SetCompleteAsync(appDb, CancellationToken.None);
         return null;
     }
 
-    // Walks the next batch past the stored cursor. Returns the batch's last id,
-    // or null when there is nothing past the cursor - the return value doubles
-    // as the follow-up dispatch's dedup-breaking stamp.
-    private static async Task<int?> SweepBatchAsync(
+    private async Task<AnimeEnrichmentBackfillJob?> RetryAsync(
         AppDbContext appDb,
-        string entityType,
-        Func<int, Task<List<BackfillRow>>> rowsAfter,
-        Func<BackfillRow, Task<bool>> enrich
+        MediaContext context
     )
     {
-        int cursor = await AnimeEnrichmentBackfillState.GetCursorAsync(
-            appDb,
-            entityType,
-            CancellationToken.None
-        );
-
-        List<BackfillRow> rows = await rowsAfter(cursor);
-        if (rows.Count == 0)
-            return null;
-
-        List<int> unanswered = [];
-        foreach (BackfillRow row in rows)
-            if (!await enrich(row))
-                unanswered.Add(row.Id);
-
-        if (unanswered.Count > 0)
-        {
-            List<int> known = await AnimeEnrichmentBackfillState.GetUnansweredIdsAsync(
-                appDb,
-                entityType,
-                CancellationToken.None
-            );
-            await AnimeEnrichmentBackfillState.SetUnansweredIdsAsync(
-                appDb,
-                entityType,
-                [.. known, .. unanswered],
-                CancellationToken.None
-            );
-        }
-
-        await AnimeEnrichmentBackfillState.SetCursorAsync(
-            appDb,
-            entityType,
-            rows[^1].Id,
-            CancellationToken.None
-        );
-        return rows[^1].Id;
-    }
-
-    // Asks again for the next batch of unanswered titles past retriedAfter.
-    // Returns the batch's last id, or null when this run's retry is through.
-    private static async Task<int?> RetryBatchAsync(
-        AppDbContext appDb,
-        string entityType,
-        int? retriedAfter,
-        Func<List<int>, Task<List<BackfillRow>>> rowsWithIds,
-        Func<BackfillRow, Task<bool>> enrich
-    )
-    {
-        List<int> unanswered = await AnimeEnrichmentBackfillState.GetUnansweredIdsAsync(
-            appDb,
-            entityType,
-            CancellationToken.None
-        );
-        List<int> batch = unanswered.Where(id => id > (retriedAfter ?? 0)).Take(BatchSize).ToList();
-        if (batch.Count == 0)
-            return null;
-
-        // A title that was deleted, or has since been filed under anime, does
-        // not come back from the query and so leaves the list: nothing is left
-        // to ask about it.
-        List<BackfillRow> rows = await rowsWithIds(batch);
-        HashSet<int> stillUnanswered = [];
-        foreach (BackfillRow row in rows)
-            if (!await enrich(row))
-                stillUnanswered.Add(row.Id);
-
-        HashSet<int> tried = [.. batch];
-        await AnimeEnrichmentBackfillState.SetUnansweredIdsAsync(
-            appDb,
-            entityType,
-            unanswered.Where(id => !tried.Contains(id) || stillUnanswered.Contains(id)),
-            CancellationToken.None
-        );
-        return batch[^1];
-    }
-
-    private static async Task<bool> HasUnansweredTitlesAsync(AppDbContext appDb)
-    {
-        List<int> tv = await AnimeEnrichmentBackfillState.GetUnansweredIdsAsync(
+        int? tvRetried = await RetryBatchAsync(
             appDb,
             TvType,
-            CancellationToken.None
+            RetriedAfterTvId,
+            ids => AnimeEnrichmentQueries.ShowsByIdAsync(context, ids),
+            EnrichTvAsync
         );
-        List<int> movies = await AnimeEnrichmentBackfillState.GetUnansweredIdsAsync(
+        int? movieRetried = await RetryBatchAsync(
             appDb,
             MovieType,
-            CancellationToken.None
-        );
-        return tv.Count > 0 || movies.Count > 0;
-    }
-
-    private Task<bool> EnrichTvAsync(BackfillRow row) =>
-        _animeEnrichmentService!.EnrichTvAsync(
-            row.Id,
-            row.Title,
-            row.Date.ParseYear(),
-            OriginCountries.Parse(row.OriginCountry),
-            false
+            RetriedAfterMovieId,
+            ids => AnimeEnrichmentQueries.MoviesByIdAsync(context, ids),
+            EnrichMovieAsync
         );
 
-    private Task<bool> EnrichMovieAsync(BackfillRow row) =>
-        _animeEnrichmentService!.EnrichMovieAsync(
-            row.Id,
-            row.Title,
-            row.Date.ParseYear(),
-            OriginCountries.Parse(row.OriginCountry),
-            false
-        );
-
-    // Every title outside an anime library is a backfill candidate, in id order.
-    private static IQueryable<BackfillRow> TvRows(MediaContext context) =>
-        context
-            .Tvs.AsNoTracking()
-            .Where(tv => tv.Library.Type != "anime")
-            .OrderBy(tv => tv.Id)
-            .Select(tv => new BackfillRow
+        // An exhausted side keeps its last position, so the next batch does
+        // not start that side's retry over again.
+        if (tvRetried is not null || movieRetried is not null)
+            return new()
             {
-                Id = tv.Id,
-                Title = tv.Title,
-                Date = tv.FirstAirDate,
-                OriginCountry = tv.OriginCountry,
-            });
+                RetriedAfterTvId = tvRetried ?? RetriedAfterTvId,
+                RetriedAfterMovieId = movieRetried ?? RetriedAfterMovieId,
+            };
 
-    private static IQueryable<BackfillRow> MovieRows(MediaContext context) =>
-        context
-            .Movies.AsNoTracking()
-            .Where(movie => movie.Library.Type != "anime")
-            .OrderBy(movie => movie.Id)
-            .Select(movie => new BackfillRow
-            {
-                Id = movie.Id,
-                Title = movie.Title,
-                Date = movie.ReleaseDate,
-                OriginCountry = movie.OriginCountry,
-            });
-
-    // A member-initialised class rather than a positional record: EF Core can
-    // keep filtering (Where/Take) on a projection it can map member by member.
-    private sealed class BackfillRow
-    {
-        public int Id { get; init; }
-        public string Title { get; init; } = string.Empty;
-        public DateTime? Date { get; init; }
-        public string? OriginCountry { get; init; }
+        return null;
     }
 }
