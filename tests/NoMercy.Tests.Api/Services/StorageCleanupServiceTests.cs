@@ -119,10 +119,10 @@ public sealed class StorageCleanupServiceTests
             });
 
         Task<StorageCleanupResult?> first = Service().RunAsync(false, CancellationToken.None);
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await started.Task.WaitAsync(TestDeadlines.SafetyNet);
         StorageCleanupResult? second = await Service().RunAsync(false, CancellationToken.None);
         release.SetResult();
-        await first.WaitAsync(TimeSpan.FromSeconds(5));
+        await first.WaitAsync(TestDeadlines.SafetyNet);
 
         second.Should().BeNull();
         _databases.Verify(pass => pass.RunAsync(It.IsAny<CancellationToken>()), Times.Once);

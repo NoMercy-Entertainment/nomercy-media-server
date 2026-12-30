@@ -28,7 +28,8 @@ public class PlaylistGenerator : IPlaylistGenerator
         string Language,
         string DisplayName,
         bool IsSourceDefault,
-        AudioOutputPlan Plan
+        AudioOutputPlan Plan,
+        VariantMetrics Metrics
     );
 
     /// <summary>
@@ -155,7 +156,8 @@ public class PlaylistGenerator : IPlaylistGenerator
                     Language: language,
                     DisplayName: GetAudioDisplayName(language),
                     IsSourceDefault: audio.IsSourceDefault,
-                    Plan: audio
+                    Plan: audio,
+                    Metrics: audMetrics
                 )
             );
         }
@@ -166,7 +168,6 @@ public class PlaylistGenerator : IPlaylistGenerator
         [
             .. audioEntries.Select(entry => $"audio_{entry.Plan.CodecToken}").Distinct(),
         ];
-        bool multipleAudioGroups = audioGroupIds.Count > 1;
 
         // Tracks whether any EXT-X-MEDIA:TYPE=AUDIO line was actually written —
         // NOT just whether plan.AudioOutputs is non-empty. A rendition can be
@@ -236,16 +237,6 @@ public class PlaylistGenerator : IPlaylistGenerator
         foreach (string? audioGroupId in variantGroupIds)
         foreach (VideoOutputPlan video in plan.VideoOutputs)
         {
-            AudioOutputPlan? primaryAudio = audioGroupId is null
-                ? plan.AudioOutputs.FirstOrDefault()
-                : plan.AudioOutputs.First(a => $"audio_{a.CodecToken}" == audioGroupId);
-
-            string? videoCodecTag = GetVideoCodecTag(video);
-            string? audioCodecTag = primaryAudio is null
-                ? null
-                : GetAudioCodecTag(primaryAudio, multipleAudioGroups);
-            string codecsAttr = BuildCodecsAttribute(videoCodecTag, audioCodecTag);
-
             // Resolve this variant's own playlist path up front — it is the key
             // into videoMetrics (HlsOutputStrategy stored each variant's measured
             // bitrate under the SAME resolved path). Keying by MapLabel instead
@@ -272,23 +263,25 @@ public class PlaylistGenerator : IPlaylistGenerator
             if (vidMetrics.PeakBandwidth == 0)
                 continue;
 
-            VariantMetrics audMetrics = new(0, 0);
-            if (primaryAudio is not null)
-            {
-                Dictionary<string, string> audioTokens = TemplateResolver.AudioTokens(
-                    primaryAudio.Language ?? "und",
-                    primaryAudio.CodecToken,
-                    primaryAudio.Channels
-                );
-                string audioResolved = TemplateResolver.Resolve(
-                    primaryAudio.PlaylistNameTemplate,
-                    audioTokens
-                );
-                audMetrics = audioMetrics.GetValueOrDefault(audioResolved, new(0, 0));
-            }
-
-            int peakBandwidth = vidMetrics.PeakBandwidth + audMetrics.PeakBandwidth;
-            int avgBandwidth = vidMetrics.AverageBandwidth + audMetrics.AverageBandwidth;
+            AudioOutputPlan? primaryAudio = audioGroupId is null
+                ? plan.AudioOutputs.FirstOrDefault()
+                : plan.AudioOutputs.First(a => $"audio_{a.CodecToken}" == audioGroupId);
+            VariantMetrics total = HlsVersionLine.Of(
+                HlsVersionLine.NamesPicture(video.EncoderName)
+                    ? vidMetrics
+                    : vidMetrics with
+                    {
+                        Codec = null,
+                    },
+                [
+                    .. audioEntries
+                        .Where(entry => $"audio_{entry.Plan.CodecToken}" == audioGroupId)
+                        .Select(entry => entry.Metrics),
+                ],
+                primaryAudio is not null
+                    && HlsVersionLine.NamesSound(primaryAudio, audioGroupIds.Count > 1)
+            );
+            string codecsAttr = total.Codec is null ? string.Empty : $",CODECS=\"{total.Codec}\"";
 
             // VIDEO-RANGE labels the colour pipeline (PQ/HLG = HDR transfer,
             // SDR otherwise) — not the bit depth. 10-bit anime / 10-bit BT.709
@@ -313,7 +306,7 @@ public class PlaylistGenerator : IPlaylistGenerator
                 : string.Empty;
 
             sb.AppendLine(
-                $"#EXT-X-STREAM-INF:BANDWIDTH={peakBandwidth},AVERAGE-BANDWIDTH={avgBandwidth},RESOLUTION={video.Width}x{video.Height},FRAME-RATE={frameRate}{codecsAttr},VIDEO-RANGE={videoRange}{audioAttr}{subsAttr}"
+                $"#EXT-X-STREAM-INF:BANDWIDTH={total.PeakBandwidth},AVERAGE-BANDWIDTH={total.AverageBandwidth},RESOLUTION={video.Width}x{video.Height},FRAME-RATE={frameRate}{codecsAttr},VIDEO-RANGE={videoRange}{audioAttr}{subsAttr}"
             );
             sb.AppendLine($"{subDir}/{playlistFile}.m3u8");
         }
@@ -358,55 +351,6 @@ public class PlaylistGenerator : IPlaylistGenerator
 
     private static string GetAudioDisplayName(string language) =>
         Culture.EnglishLanguageName(language);
-
-    private static string? GetVideoCodecTag(VideoOutputPlan video) =>
-        HlsCodecsStringBuilder.VideoCodecString(
-            video.EncoderName,
-            video.Profile,
-            video.Level,
-            video.TenBit,
-            video.Width,
-            video.Height,
-            video.FrameRate,
-            video.PixelFormat
-        );
-
-    // A copied Dolby/DTS rendition is only tagged when an AAC twin exists, so the
-    // tag is what lets a client without Dolby pick the AAC variants.
-    private static string? GetAudioCodecTag(AudioOutputPlan audio, bool tagCopiedDolby)
-    {
-        if (tagCopiedDolby && audio.Action == StreamAction.Copy)
-        {
-            return audio.CodecToken.ToLowerInvariant() switch
-            {
-                "ac3" => HlsCodecsStringBuilder.ForAc3(),
-                "eac3" => HlsCodecsStringBuilder.ForEac3(),
-                "dts" => "dtsc",
-                _ => null,
-            };
-        }
-
-        return HlsCodecsStringBuilder.AudioCodecString(audio.EncoderName);
-    }
-
-    /// <summary>
-    /// Builds the ",CODECS=&quot;...&quot;" clause (leading comma included) from
-    /// whichever of the video/audio tags are known. Returns an empty string —
-    /// omitting the whole attribute — when neither is known (e.g. both streams
-    /// are copy-mode), which is spec-legal and safer than a partially-guessed value.
-    /// </summary>
-    private static string BuildCodecsAttribute(string? videoCodec, string? audioCodec)
-    {
-        // A variant listing audio alone reads as a stream without video.
-        if (videoCodec is null)
-            return string.Empty;
-
-        List<string> parts = [videoCodec];
-        if (audioCodec is not null)
-            parts.Add(audioCodec);
-
-        return parts.Count > 0 ? $",CODECS=\"{string.Join(",", parts)}\"" : string.Empty;
-    }
 
     private static string YesNo(bool value) => value ? "YES" : "NO";
 

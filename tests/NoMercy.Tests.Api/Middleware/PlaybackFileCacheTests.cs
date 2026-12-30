@@ -118,7 +118,8 @@ public sealed class PlaybackFileCacheTests
 
     private static async Task WaitUntil(Func<bool> condition)
     {
-        for (int i = 0; i < 100 && !condition(); i++)
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
+        while (!deadline.IsCancellationRequested && !condition())
             await Task.Delay(20);
     }
 

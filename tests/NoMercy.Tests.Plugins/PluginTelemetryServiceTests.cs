@@ -111,7 +111,7 @@ public class PluginTelemetryServiceTests
         // Proves the loop survived the first timeout: it reached a second
         // tick instead of ExecuteAsync's task faulting on the first one.
         SpinWait
-            .SpinUntil(() => Volatile.Read(ref sink.Calls) >= 2, TimeSpan.FromSeconds(5))
+            .SpinUntil(() => Volatile.Read(ref sink.Calls) >= 2, TestDeadlines.SafetyNet)
             .Should()
             .BeTrue("the service must reach a second tick, not die on the first timeout");
 

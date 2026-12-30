@@ -236,7 +236,7 @@ public sealed class BootOrchestratorAdditionalTests : IDisposable
 
         BootOrchestrator orchestrator = BuildOrchestrator();
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await orchestrator.StartHeadlessDeviceCodeFlowAsync(cts.Token);
 
         Assert.False(
@@ -289,7 +289,7 @@ public sealed class BootOrchestratorAdditionalTests : IDisposable
         _setupState.TransitionTo(SetupPhase.Authenticated);
 
         Task<bool> run = orchestrator.RunRegistrationAsync(CancellationToken.None);
-        await registration.AssignedRaised.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await registration.AssignedRaised.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         SetupPhase phaseWhileCertificatePending = _setupState.CurrentPhase;
         run.IsCompleted.Should().BeFalse();

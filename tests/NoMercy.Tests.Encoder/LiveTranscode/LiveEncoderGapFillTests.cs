@@ -233,7 +233,7 @@ public class LiveEncoderGapFillTests
         );
 
         ILiveSession session = await fixture.Encoder.StartAsync(request, CancellationToken.None);
-        await WaitForCaptureCountAsync(fixture.Runner, 1, TimeSpan.FromSeconds(5));
+        await WaitForCaptureCountAsync(fixture.Runner, 1, TestDeadlines.SafetyNet);
         fixture
             .Runner.Captured.Should()
             .HaveCount(1, "the session-start spawn must have fired first");
@@ -243,7 +243,7 @@ public class LiveEncoderGapFillTests
         PlantSegments(fixture, scratchDir, 200, 260);
 
         await session.SeekAsync(TimeSpan.FromSeconds(100 * SegDur), CancellationToken.None);
-        await WaitForCaptureCountAsync(fixture.Runner, 2, TimeSpan.FromSeconds(5));
+        await WaitForCaptureCountAsync(fixture.Runner, 2, TestDeadlines.SafetyNet);
 
         fixture.Runner.Captured.Should().HaveCount(2);
         LiveRunInput seekRun = fixture.Runner.Captured[1];
@@ -268,13 +268,13 @@ public class LiveEncoderGapFillTests
         );
 
         ILiveSession session = await fixture.Encoder.StartAsync(request, CancellationToken.None);
-        await WaitForCaptureCountAsync(fixture.Runner, 1, TimeSpan.FromSeconds(5));
+        await WaitForCaptureCountAsync(fixture.Runner, 1, TestDeadlines.SafetyNet);
 
         string scratchDir = ScratchDirFor(fixture, session.SessionId);
         PlantSegments(fixture, scratchDir, 0, 50);
 
         await session.SeekAsync(TimeSpan.FromSeconds(20 * SegDur), CancellationToken.None);
-        await WaitForCaptureCountAsync(fixture.Runner, 2, TimeSpan.FromSeconds(5));
+        await WaitForCaptureCountAsync(fixture.Runner, 2, TestDeadlines.SafetyNet);
 
         fixture.Runner.Captured.Should().HaveCount(2);
         LiveRunInput seekRun = fixture.Runner.Captured[1];
@@ -300,13 +300,13 @@ public class LiveEncoderGapFillTests
         );
 
         ILiveSession session = await fixture.Encoder.StartAsync(request, CancellationToken.None);
-        await WaitForCaptureCountAsync(fixture.Runner, 1, TimeSpan.FromSeconds(5));
+        await WaitForCaptureCountAsync(fixture.Runner, 1, TestDeadlines.SafetyNet);
 
         string scratchDir = ScratchDirFor(fixture, session.SessionId);
         PlantSegments(fixture, scratchDir, 0, 9); // the entire file, 0..lastIndex
 
         await session.SeekAsync(TimeSpan.FromSeconds(5 * SegDur), CancellationToken.None);
-        await WaitForStateAsync(session, LiveSessionState.Buffered, TimeSpan.FromSeconds(5));
+        await WaitForStateAsync(session, LiveSessionState.Buffered, TestDeadlines.SafetyNet);
 
         fixture
             .Runner.Captured.Should()
@@ -362,11 +362,11 @@ public class LiveEncoderGapFillTests
         );
 
         ILiveSession session = await fixture.Encoder.StartAsync(request, CancellationToken.None);
-        await WaitForCaptureCountAsync(fixture.Runner, 1, TimeSpan.FromSeconds(5));
+        await WaitForCaptureCountAsync(fixture.Runner, 1, TestDeadlines.SafetyNet);
         PlantSegments(fixture, ScratchDirFor(fixture, session.SessionId), 0, 5);
 
         await session.SeekAsync(TimeSpan.FromSeconds(100 * SegDur), CancellationToken.None);
-        await WaitForCaptureCountAsync(fixture.Runner, 2, TimeSpan.FromSeconds(5));
+        await WaitForCaptureCountAsync(fixture.Runner, 2, TestDeadlines.SafetyNet);
 
         fixture.Runner.Captured.Should().HaveCount(2);
         foreach (LiveRunInput run in fixture.Runner.Captured)

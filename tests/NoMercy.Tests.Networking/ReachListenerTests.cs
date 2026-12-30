@@ -22,7 +22,7 @@ namespace NoMercy.Tests.Networking;
 [Trait("Category", "Unit")]
 public sealed class ReachListenerTests
 {
-    private static CancellationTokenSource TestTimeout => new(TimeSpan.FromSeconds(5));
+    private static CancellationTokenSource TestTimeout => new(TestDeadlines.SafetyNet);
 
     // Loopback, so a test run never asks the firewall (see TestListenersBindLoopbackGuardTests).
     private static readonly IPAddress[] Loopbacks = [IPAddress.Loopback, IPAddress.IPv6Loopback];
@@ -98,7 +98,12 @@ public sealed class ReachListenerTests
     public async Task AfterDispose_ThePortIsFreeForKestrel()
     {
         int port = FreePort();
-        ReachListener? listener = ReachListener.TryStart(port, new(), NullLogger.Instance, Loopbacks);
+        ReachListener? listener = ReachListener.TryStart(
+            port,
+            new(),
+            NullLogger.Instance,
+            Loopbacks
+        );
         Assert.NotNull(listener);
 
         await listener.DisposeAsync();
@@ -129,7 +134,12 @@ public sealed class ReachListenerTests
 
         try
         {
-            ReachListener? listener = ReachListener.TryStart(port, new(), NullLogger.Instance, Loopbacks);
+            ReachListener? listener = ReachListener.TryStart(
+                port,
+                new(),
+                NullLogger.Instance,
+                Loopbacks
+            );
 
             Assert.Null(listener);
         }

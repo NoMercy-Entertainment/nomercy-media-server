@@ -224,7 +224,7 @@ public class LiveSessionKillFileHandleRaceTests
         // Let ffmpeg actually start writing segments — mirrors the real-world
         // timing where a viewer kills playback a few seconds into a live
         // transcode, not the instant it starts.
-        DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         string scratchDir = Path.Combine(cachePath, $"lts-{session.SessionId}");
         while (DateTime.UtcNow < deadline && !Directory.Exists(scratchDir))
             await Task.Delay(200);

@@ -12,6 +12,8 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.MediaProcessing.Files.PlaybackFacts;
+using NoMercy.NmSystem.Dto;
 
 namespace NoMercy.MediaProcessing.Recordings;
 
@@ -68,6 +70,15 @@ public class RecordingRepository(MediaContext context) : IRecordingRepository
             )
             .RunAsync();
     }
+
+    public Task StoreSoundFacts(Guid trackId, MediaFile mediaFile) =>
+        TrackFactsRows.SaveScannedAsync(
+            context,
+            trackId,
+            mediaFile.FFprobe?.Json,
+            mediaFile.Size,
+            CancellationToken.None
+        );
 
     public Task<bool> FileOwnedByOtherTrack(
         Guid albumId,

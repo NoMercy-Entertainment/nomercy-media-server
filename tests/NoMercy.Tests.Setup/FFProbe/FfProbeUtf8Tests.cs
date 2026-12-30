@@ -61,7 +61,7 @@ public sealed class FfProbeUtf8Tests
             process.Start();
             Task<string> output = process.StandardOutput.ReadToEndAsync();
             Task<string> error = process.StandardError.ReadToEndAsync();
-            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource timeout = new(TestDeadlines.SafetyNet);
             await process.WaitForExitAsync(timeout.Token);
             using JsonDocument stdout = JsonDocument.Parse(await output);
             using JsonDocument stderr = JsonDocument.Parse(await error);

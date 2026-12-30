@@ -12,7 +12,10 @@
 using System.Globalization;
 using System.Text;
 using NoMercy.Encoder.BuildingBlocks;
+using NoMercy.Encoder.Codecs.MadeFile;
+using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage;
+using Serilog.Events;
 
 namespace NoMercy.Encoder.Output;
 
@@ -94,6 +97,13 @@ public class HlsVariantAnalyzer(IStorage storage) : IHlsVariantAnalyzer
 
         int averageBandwidth = totalDuration > 0 ? (int)(totalBytes * 8.0 / totalDuration) : 0;
 
-        return new(PeakBandwidth: (int)peakBitrate, AverageBandwidth: averageBandwidth);
+        string? codec = RenditionCodecText.Read(storage, playlistDir, lines);
+        if (codec is null && totalBytes > 0)
+            Logger.Encoder(
+                $"{playlistPath} does not say its codec, the main playlist leaves CODECS out",
+                LogEventLevel.Warning
+            );
+
+        return new((int)peakBitrate, averageBandwidth, codec);
     }
 }

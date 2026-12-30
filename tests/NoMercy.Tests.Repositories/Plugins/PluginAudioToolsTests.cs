@@ -293,12 +293,12 @@ public class PluginAudioToolsTests : IDisposable
     /// </summary>
     private static async Task WaitForAsync(Func<bool> condition, string what)
     {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (!condition())
         {
             if (DateTime.UtcNow > deadline)
             {
-                Assert.Fail($"timed out after 5 seconds waiting for {what}");
+                Assert.Fail($"timed out waiting for {what}");
             }
 
             await Task.Yield();
@@ -723,7 +723,7 @@ public class PluginAudioToolsTests : IDisposable
         await Task.WhenAny(run, Task.Delay(TimeSpan.FromMilliseconds(500)));
         int startedWhilePaused = _runner.Invocations.Count;
         pause.Resume();
-        PluginAudioRunResult result = await run.WaitAsync(TimeSpan.FromSeconds(10));
+        PluginAudioRunResult result = await run.WaitAsync(TestDeadlines.SafetyNet);
 
         startedWhilePaused.Should().Be(0);
         result.Refusal.Should().BeNull();
@@ -822,11 +822,11 @@ public class PluginAudioToolsTests : IDisposable
         }
 
         Task<PluginAudioRunResult> run = RunInAJob();
-        IBackgroundPause? heldBy = await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        IBackgroundPause? heldBy = await started.Task.WaitAsync(TestDeadlines.SafetyNet);
         await Task.WhenAny(run, Task.Delay(TimeSpan.FromMilliseconds(800)));
         bool endedWhilePaused = run.IsCompleted;
         pause.Resume();
-        PluginAudioRunResult result = await run.WaitAsync(TimeSpan.FromSeconds(10));
+        PluginAudioRunResult result = await run.WaitAsync(TestDeadlines.SafetyNet);
 
         heldBy.Should().BeSameAs(pause, "only a marked process is frozen by the pause");
         endedWhilePaused.Should().BeFalse("paused time does not count against the limit");

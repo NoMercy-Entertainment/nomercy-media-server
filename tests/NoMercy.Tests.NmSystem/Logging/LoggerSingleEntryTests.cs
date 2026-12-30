@@ -19,8 +19,6 @@ namespace NoMercy.Tests.NmSystem;
 [Trait("Category", "Unit")]
 public class LoggerSingleEntryTests
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(15);
-
     [Theory]
     [InlineData("setup")]
     [InlineData("app")]
@@ -65,7 +63,7 @@ public class LoggerSingleEntryTests
         console.ToString().Split('\n').Count(line => line.Contains(message)).Should().Be(1);
 
         List<LogEntry> stored = [];
-        DateTime deadline = DateTime.UtcNow + Patience;
+        DateTime deadline = DateTime.UtcNow + TestDeadlines.SafetyNet;
         while (DateTime.UtcNow < deadline && stored.Count == 0)
         {
             await Task.Delay(250);

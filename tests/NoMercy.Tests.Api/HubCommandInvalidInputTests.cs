@@ -68,7 +68,7 @@ public class HubCommandInvalidInputTests
 
     [Theory]
     [InlineData("volume", 101)]
-    [InlineData("seek", -1)]
+    [InlineData("seek", int.MinValue)]
     [InlineData("item", -1)]
     public async Task VideoHub_RejectsOutOfRangePlaybackData(string command, int data)
     {

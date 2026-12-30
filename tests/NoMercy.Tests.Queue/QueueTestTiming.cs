@@ -29,5 +29,5 @@ namespace NoMercy.Tests.Queue;
 /// </summary>
 internal static class QueueTestTiming
 {
-    internal static TimeSpan WaitWindow { get; } = TimeSpan.FromSeconds(30);
+    internal static TimeSpan WaitWindow => TestDeadlines.SafetyNet;
 }

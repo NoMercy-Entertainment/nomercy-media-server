@@ -271,6 +271,7 @@ public partial class RecordingManager(
             };
 
             await recordingRepository.Store(insert);
+            await recordingRepository.StoreSoundFacts(insert.Id, mediaFile);
 
             await LinkToRelease(musicBrainzTrack, releaseAppends);
             await LinkToLibrary(
@@ -1028,6 +1029,7 @@ public partial class RecordingManager(
         };
 
         await recordingRepository.Store(insert);
+        await recordingRepository.StoreSoundFacts(insert.Id, mediaFile);
 
         await LinkToRelease(insert, releaseAppends);
         await LinkToLibrary(insert, libraryFolder.FolderLibraries.FirstOrDefault()!.Library);

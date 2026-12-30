@@ -139,7 +139,7 @@ public class AuthManagerTests : IDisposable
 
         await _authManager.InitializeAsync();
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMilliseconds(500));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         // Should NOT throw — auth is ready
         await _authManager.WaitForAuthReadyAsync(cts.Token);
     }
@@ -260,7 +260,7 @@ public class AuthManagerTests : IDisposable
 
         await _authManager.StoreTokensAsync(jwt, null, DateTime.UtcNow.AddHours(1), "Bearer");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromMilliseconds(500));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         // Should NOT throw — auth is ready after store
         await _authManager.WaitForAuthReadyAsync(cts.Token);
     }

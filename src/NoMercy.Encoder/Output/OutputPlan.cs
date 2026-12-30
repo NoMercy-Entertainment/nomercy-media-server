@@ -155,7 +155,10 @@ public record AudioOutputPlan(
     bool IsSourceDefault = false,
     // The source stream's channel count. A copied rendition keeps it; Channels
     // above is the profile target, which a copied stream does not follow.
-    int SourceChannels = 0
+    int SourceChannels = 0,
+    // What a single music file asks ffmpeg to change; null keeps the source.
+    int? FileSampleRate = null,
+    int? FileChannels = null
 )
 {
     /// <summary>Channels the written rendition has; 0 when unknown (a plan rebuilt from disk).</summary>

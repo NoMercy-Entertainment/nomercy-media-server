@@ -23,8 +23,8 @@ namespace NoMercy.Encoder.LiveTranscode;
 /// </summary>
 public static class HlsMasterMediaInfoReader
 {
-    private const string StreamInfTag = "#EXT-X-STREAM-INF:";
-    private const string MediaTag = "#EXT-X-MEDIA:";
+    internal const string StreamInfTag = "#EXT-X-STREAM-INF:";
+    internal const string MediaTag = "#EXT-X-MEDIA:";
 
     // ffprobe reports an HLS playlist with this format name, which is what
     // PlaybackDecisionEngine maps to the "hls" container.
@@ -196,7 +196,7 @@ public static class HlsMasterMediaInfoReader
         );
     }
 
-    private static long ReadBitrateKbps(Dictionary<string, string> attributes)
+    internal static long ReadBitrateKbps(Dictionary<string, string> attributes)
     {
         string? bandwidth = attributes.GetValueOrDefault("AVERAGE-BANDWIDTH");
         if (bandwidth is null)
@@ -212,7 +212,7 @@ public static class HlsMasterMediaInfoReader
             : 0;
     }
 
-    private static bool TryParseResolution(string text, out int width, out int height)
+    internal static bool TryParseResolution(string text, out int width, out int height)
     {
         width = 0;
         height = 0;
@@ -256,7 +256,7 @@ public static class HlsMasterMediaInfoReader
         }
     }
 
-    private static bool TryMapVideoCodec(string codec, out string? name, out int bitDepth)
+    internal static bool TryMapVideoCodec(string codec, out string? name, out int bitDepth)
     {
         name = null;
         bitDepth = 8;
@@ -321,7 +321,7 @@ public static class HlsMasterMediaInfoReader
         }
     }
 
-    private static bool TryMapAudioCodec(string codec, out string? name)
+    internal static bool TryMapAudioCodec(string codec, out string? name)
     {
         string lower = codec.ToLowerInvariant();
         name = lower switch
@@ -380,7 +380,7 @@ public static class HlsMasterMediaInfoReader
 
     // Codec per audio GROUP-ID: the rendition's CODECS, else the "audio_{codec}"
     // group name this server writes. Null when neither names a known codec.
-    private static Dictionary<string, string?> ReadAudioGroupCodecs(string[] lines)
+    internal static Dictionary<string, string?> ReadAudioGroupCodecs(string[] lines)
     {
         Dictionary<string, string?> result = new(StringComparer.Ordinal);
 
@@ -422,7 +422,7 @@ public static class HlsMasterMediaInfoReader
     }
 
     // KEY=value,KEY="quoted, value" attribute list (RFC 8216 section 4.2).
-    private static Dictionary<string, string> ParseAttributes(string text)
+    internal static Dictionary<string, string> ParseAttributes(string text)
     {
         Dictionary<string, string> result = new(StringComparer.Ordinal);
         int position = 0;

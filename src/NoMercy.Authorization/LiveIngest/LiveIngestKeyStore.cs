@@ -25,11 +25,23 @@ public class LiveIngestKeyStore : ILiveIngestKeyStore
     // clean teardown. Comfortably longer than the longest single file.
     private static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromHours(12);
 
-    private sealed record Entry(string PathPrefix, DateTime ExpiresAtUtc, string? SessionId);
+    private sealed record Entry(
+        string PathPrefix,
+        DateTime ExpiresAtUtc,
+        string? SessionId,
+        bool IsForProbe
+    );
 
     private readonly ConcurrentDictionary<string, Entry> _byKey = new(StringComparer.Ordinal);
 
-    public string Issue(string servedPath)
+    public string Issue(string servedPath) => Add(servedPath, isForProbe: false);
+
+    public string IssueForProbe(string servedPath) => Add(servedPath, isForProbe: true);
+
+    public bool IsForProbe(string key) =>
+        _byKey.TryGetValue(key, out Entry? entry) && entry.IsForProbe;
+
+    private string Add(string servedPath, bool isForProbe)
     {
         PruneExpired();
 
@@ -51,7 +63,12 @@ public class LiveIngestKeyStore : ILiveIngestKeyStore
             .Replace('/', '_')
             .TrimEnd('=');
 
-        _byKey[key] = new(prefix, DateTime.UtcNow.Add(AbsoluteLifetime), SessionId: null);
+        _byKey[key] = new(
+            prefix,
+            DateTime.UtcNow.Add(AbsoluteLifetime),
+            SessionId: null,
+            isForProbe
+        );
         return key;
     }
 

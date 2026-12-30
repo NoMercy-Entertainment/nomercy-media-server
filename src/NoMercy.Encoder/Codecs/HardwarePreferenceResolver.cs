@@ -340,7 +340,7 @@ public sealed class HardwarePreferenceResolver : IHardwarePreferenceResolver
 
         foreach (KeyValuePair<SpeedKey, SpeedMeasurement> kv in speedIndex.Measurements)
         {
-            if (kv.Key.Codec != codec)
+            if (kv.Key.Codec != codec || kv.Key.BitDepth != speedIndex.BitDepth)
                 continue;
 
             if (!CodecRegistry.IsHardware(kv.Key.Encoder))
@@ -370,7 +370,7 @@ public sealed class HardwarePreferenceResolver : IHardwarePreferenceResolver
 
         foreach (KeyValuePair<SpeedKey, SpeedMeasurement> kv in speedIndex.Measurements)
         {
-            if (kv.Key.Codec != codec)
+            if (kv.Key.Codec != codec || kv.Key.BitDepth != speedIndex.BitDepth)
                 continue;
 
             if (!string.Equals(kv.Key.Encoder, handle, StringComparison.OrdinalIgnoreCase))

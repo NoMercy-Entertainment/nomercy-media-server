@@ -47,13 +47,39 @@ public class HardwarePreferenceResolverTests
 
     private static ScopedDecisionLog NewLog() => new();
 
+    [Fact]
+    public void Resolve_FastInTenBitOnly_DoesNotCountForAnEightBitChoice()
+    {
+        SpeedIndex index = MakeSpeedIndex(
+            (VideoCodecType.H265, "hevc_nvenc", 100),
+            (VideoCodecType.H265, "hevc_qsv", 200)
+        );
+        index.Measurements[new(VideoCodecType.H265, "hevc_nvenc", 1920, null, BitDepth: 10)] = new(
+            600,
+            20,
+            DateTime.UnixEpoch
+        );
+
+        HardwareResolutionResult result = _resolver.Resolve(
+            VideoCodecType.H265,
+            HardwarePreference.PreferHardware,
+            [.. WithNvenc(), "hevc_qsv"],
+            index,
+            NewLog()
+        );
+
+        Assert.Equal("hevc_qsv", result.EncoderHandle);
+    }
+
     // ── ForceSoftware ─────────────────────────────────────────────────────────
 
     [Fact]
     public void ForceSoftware_picks_libx264_for_H264_even_when_NVENC_available()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 120), (VideoCodecType.H264, "h264_nvenc", 600)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 120),
+            (VideoCodecType.H264, "h264_nvenc", 600),
+        ]);
 
         ScopedDecisionLog log = NewLog();
 
@@ -109,8 +135,10 @@ public class HardwarePreferenceResolverTests
     [Fact]
     public void PreferQuality_behaves_like_ForceSoftware()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 120), (VideoCodecType.H264, "h264_nvenc", 600)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 120),
+            (VideoCodecType.H264, "h264_nvenc", 600),
+        ]);
 
         ScopedDecisionLog log = NewLog();
 
@@ -137,8 +165,10 @@ public class HardwarePreferenceResolverTests
     [Fact]
     public void PreferHardware_picks_NVENC_when_speed_index_higher()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 120), (VideoCodecType.H264, "h264_nvenc", 600)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 120),
+            (VideoCodecType.H264, "h264_nvenc", 600),
+        ]);
 
         ScopedDecisionLog log = NewLog();
 
@@ -231,8 +261,12 @@ public class HardwarePreferenceResolverTests
     [Fact]
     public void ForceHardware_picks_highest_HW_entry_when_multiple()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 120), (VideoCodecType.H264, "h264_nvenc", 600), (VideoCodecType.H264, "h264_qsv", 300), (VideoCodecType.H264, "h264_amf", 450)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 120),
+            (VideoCodecType.H264, "h264_nvenc", 600),
+            (VideoCodecType.H264, "h264_qsv", 300),
+            (VideoCodecType.H264, "h264_amf", 450),
+        ]);
 
         HardwareResolutionResult result = _resolver.Resolve(
             VideoCodecType.H264,
@@ -251,8 +285,10 @@ public class HardwarePreferenceResolverTests
     [Fact]
     public void Decision_log_includes_reason_for_each_branch()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 120), (VideoCodecType.H264, "h264_nvenc", 600)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 120),
+            (VideoCodecType.H264, "h264_nvenc", 600),
+        ]);
 
         // ForceSoftware
         ScopedDecisionLog fsLog = NewLog();

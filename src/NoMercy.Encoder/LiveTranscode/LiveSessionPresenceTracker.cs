@@ -74,6 +74,9 @@ public sealed class LiveSessionPresenceTracker(
             ScheduleGraceDisposal(sessionId);
     }
 
+    public bool IsWatched(string sessionId) =>
+        _byConnection.Values.Any(watched => watched.ContainsKey(sessionId));
+
     private void ScheduleGraceDisposal(string sessionId)
     {
         CancellationTokenSource cts = new();

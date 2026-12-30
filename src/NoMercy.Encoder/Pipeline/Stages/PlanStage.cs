@@ -1104,6 +1104,15 @@ public class PlanStage(
                                     ? null
                                     : v.CodecProfile.ToString().ToLowerInvariant();
 
+                            // After the bit depth policy, which may have swapped the encoder.
+                            if (v is { Crf: > 0, BitrateKbps: > 0 })
+                                HevcMainTier.Apply(
+                                    extraFlags,
+                                    outputEncoderName,
+                                    (outputWidth, outputHeight, media.VideoStreams[0].FrameRate),
+                                    (v.BitrateKbps, v.Level)
+                                );
+
                             // Profile/plugin CustomArguments escape hatch: merge the
                             // per-video custom flags last so user/plugin intent wins.
                             // Defense in depth: even though the validator now rejects

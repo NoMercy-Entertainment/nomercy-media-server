@@ -17,6 +17,12 @@ public interface IHardwareBenchmark
     Task<SpeedIndex> CalibrateAsync(CancellationToken ct);
     bool NeedsRecalibration();
 
+    /// <summary>True when the last run left sizes out because the server was busy.</summary>
+    bool HasSkippedSizes { get; }
+
+    /// <summary>Measures only the sizes that the last run left out.</summary>
+    Task<SpeedIndex> MeasureSkippedAsync(CancellationToken ct);
+
     /// <summary>
     /// True while a calibration run is in progress. The dashboard polls
     /// this so it can tighten its refetch interval (5 s while running, 30 s

@@ -111,7 +111,7 @@ public class LiveQualitySelector(ICodecResolver codecResolver, IHardwareCapabili
             deviceName
         );
 
-        bool canRealtime = speedMultiplier >= 1.2;
+        bool canRealtime = speedMultiplier >= SpeedIndex.RealtimeSpeed;
 
         string qualityId = $"{Math.Min(tierWidth, tierHeight)}p";
         string label = qualityId;

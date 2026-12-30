@@ -228,14 +228,14 @@ public class LiveSessionSuspendResumeTests
         session.RunnerCancellation.Register(() =>
         {
             seekIsHoldingLock.Set();
-            releaseSeek.Wait(TimeSpan.FromSeconds(5));
+            releaseSeek.Wait(TestDeadlines.SafetyNet);
         });
 
         Task seekTask = Task.Run(() =>
             session.SeekAsync(TimeSpan.FromSeconds(5), CancellationToken.None)
         );
 
-        seekIsHoldingLock.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        seekIsHoldingLock.Wait(TestDeadlines.SafetyNet).Should().BeTrue();
 
         Task suspendTask = Task.Run(() => session.Suspend());
         await Task.Delay(150);
@@ -244,7 +244,7 @@ public class LiveSessionSuspendResumeTests
             .BeFalse("Suspend must wait for the in-progress Seek to release _seekLock");
 
         releaseSeek.Set();
-        await Task.WhenAll(seekTask, suspendTask).WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.WhenAll(seekTask, suspendTask).WaitAsync(TestDeadlines.SafetyNet);
 
         suspendTask.IsCompletedSuccessfully.Should().BeTrue();
     }
@@ -260,14 +260,14 @@ public class LiveSessionSuspendResumeTests
         session.RunnerCancellation.Register(() =>
         {
             seekIsHoldingLock.Set();
-            releaseSeek.Wait(TimeSpan.FromSeconds(5));
+            releaseSeek.Wait(TestDeadlines.SafetyNet);
         });
 
         Task seekTask = Task.Run(() =>
             session.SeekAsync(TimeSpan.FromSeconds(5), CancellationToken.None)
         );
 
-        seekIsHoldingLock.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        seekIsHoldingLock.Wait(TestDeadlines.SafetyNet).Should().BeTrue();
 
         Task resumeTask = Task.Run(() => session.Resume());
         await Task.Delay(150);
@@ -276,7 +276,7 @@ public class LiveSessionSuspendResumeTests
             .BeFalse("Resume must wait for the in-progress Seek to release _seekLock");
 
         releaseSeek.Set();
-        await Task.WhenAll(seekTask, resumeTask).WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.WhenAll(seekTask, resumeTask).WaitAsync(TestDeadlines.SafetyNet);
 
         resumeTask.IsCompletedSuccessfully.Should().BeTrue();
     }

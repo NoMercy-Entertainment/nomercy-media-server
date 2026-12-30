@@ -758,7 +758,8 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
     )
     {
         // The launch runs in the background; a busy CI runner needs seconds, not one.
-        for (int attempt = 0; attempt < 100; attempt++)
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
+        while (!deadline.IsCancellationRequested)
         {
             if (chromeCast.Invocations.Any(i => i.Method.Name == methodName))
                 return true;

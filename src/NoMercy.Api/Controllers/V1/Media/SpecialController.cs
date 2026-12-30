@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
+using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
@@ -36,6 +37,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 public class SpecialController(
     ISpecialRepository specialRepository,
     IJobDispatcher jobDispatcher,
+    PlaybackOfferService offerService,
     ILogger<SpecialController> logger
 ) : BaseController
 {
@@ -209,6 +211,7 @@ public class SpecialController(
         if (items.Length == 0)
             return NotFoundResponse("Special not found");
 
+        await offerService.AddOffersAsync(items, ct);
         return Ok(items);
     }
 

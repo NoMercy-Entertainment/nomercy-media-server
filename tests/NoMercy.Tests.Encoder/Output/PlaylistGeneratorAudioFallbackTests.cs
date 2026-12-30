@@ -43,11 +43,15 @@ public class PlaylistGeneratorAudioFallbackTests
     {
         Dictionary<string, VariantMetrics> video = plan.VideoOutputs.ToDictionary(
             PlaylistGenerator.VideoVariantKey,
-            _ => new VariantMetrics(5_000_000, 4_500_000)
+            _ => new VariantMetrics(5_000_000, 4_500_000, "avc1.640028")
         );
         Dictionary<string, VariantMetrics> audio = plan.AudioOutputs.ToDictionary(
             PlaylistGenerator.AudioVariantKey,
-            _ => new VariantMetrics(192_000, 180_000)
+            track => new VariantMetrics(
+                192_000,
+                180_000,
+                track.CodecToken == "eac3" ? "ec-3" : "mp4a.40.2"
+            )
         );
 
         return new PlaylistGenerator().GenerateMasterPlaylist(plan, "Test.Title", video, audio);

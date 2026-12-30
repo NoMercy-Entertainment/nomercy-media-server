@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using NoMercy.Setup.Boot;
 
 namespace NoMercy.Tests.Setup.Boot;
@@ -22,8 +23,10 @@ public sealed class NetworkStageNotHeldByDownloadsTests
         TaskCompletionSource releaseDownloads = new(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        List<string> completedWhileDownloading = [];
-        bool downloadsReleased = false;
+        TaskCompletionSource networkingCompleted = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        ConcurrentBag<string> completedWhileDownloading = [];
 
         List<StartupTask> tasks =
         [
@@ -33,14 +36,7 @@ public sealed class NetworkStageNotHeldByDownloadsTests
                 .Select(t =>
                     t.Name switch
                     {
-                        "Binaries" => t with
-                        {
-                            Action = async () =>
-                            {
-                                await releaseDownloads.Task;
-                                downloadsReleased = true;
-                            },
-                        },
+                        "Binaries" => t with { Action = () => releaseDownloads.Task },
                         _ => t with { Action = () => Task.CompletedTask },
                     }
                 ),
@@ -50,15 +46,25 @@ public sealed class NetworkStageNotHeldByDownloadsTests
         {
             TaskCompleted = name =>
             {
-                if (!downloadsReleased)
+                if (!releaseDownloads.Task.IsCompleted)
+                {
                     completedWhileDownloading.Add(name);
+                    if (name == "Networking")
+                        networkingCompleted.TrySetResult();
+                }
             },
         };
 
         Task run = runner.RunAll();
-        await Task.WhenAny(run, Task.Delay(TimeSpan.FromMilliseconds(500)));
-        releaseDownloads.TrySetResult();
-        await run;
+        try
+        {
+            await networkingCompleted.Task.WaitAsync(TestDeadlines.SafetyNet);
+        }
+        finally
+        {
+            releaseDownloads.TrySetResult();
+            await run.WaitAsync(TestDeadlines.SafetyNet);
+        }
 
         completedWhileDownloading.Should().Contain("Networking");
     }

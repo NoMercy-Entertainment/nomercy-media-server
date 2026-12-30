@@ -16,6 +16,7 @@ using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Activity;
 using NoMercy.Data.Repositories;
@@ -155,6 +156,10 @@ public class LiveTranscodeActivityTests : IDisposable
             return key;
         }
 
+        public string IssueForProbe(string servedPath) => _inner.IssueForProbe(servedPath);
+
+        public bool IsForProbe(string key) => _inner.IsForProbe(key);
+
         public void BindSession(string key, string sessionId) => _inner.BindSession(key, sessionId);
 
         public bool TryValidate(string key, string requestPath) =>
@@ -258,7 +263,20 @@ public class LiveTranscodeActivityTests : IDisposable
                 3000,
                 450_000_000,
                 [
-                    new VideoStreamInfo(0, "h264", 1920, 1080, 24, 8, "yuv420p", null, null, null, true, 2800),
+                    new VideoStreamInfo(
+                        0,
+                        "h264",
+                        1920,
+                        1080,
+                        24,
+                        8,
+                        "yuv420p",
+                        null,
+                        null,
+                        null,
+                        true,
+                        2800
+                    ),
                 ],
                 [],
                 [],
@@ -300,7 +318,12 @@ public class LiveTranscodeActivityTests : IDisposable
 
             Mock<IDeviceAwareVariantSelector> variants = new();
             variants
-                .Setup(v => v.ApplyDeviceCaps(It.IsAny<ClientCapabilities>(), It.IsAny<DeviceCapabilities?>()))
+                .Setup(v =>
+                    v.ApplyDeviceCaps(
+                        It.IsAny<ClientCapabilities>(),
+                        It.IsAny<DeviceCapabilities?>()
+                    )
+                )
                 .Returns((ClientCapabilities caps, DeviceCapabilities? _) => caps);
 
             SessionManager sessions = new(new LiveSessionLimits());
@@ -314,7 +337,9 @@ public class LiveTranscodeActivityTests : IDisposable
 
             Mock<ILiveEncoder> encoder = new();
             encoder
-                .Setup(e => e.StartAsync(It.IsAny<LiveEncodeRequest>(), It.IsAny<CancellationToken>()))
+                .Setup(e =>
+                    e.StartAsync(It.IsAny<LiveEncodeRequest>(), It.IsAny<CancellationToken>())
+                )
                 .ReturnsAsync(
                     (LiveEncodeRequest request, CancellationToken _) =>
                     {
@@ -343,6 +368,8 @@ public class LiveTranscodeActivityTests : IDisposable
                 Mock.Of<IDeviceCapabilityRegistry>(),
                 variants.Object,
                 _keys,
+                Mock.Of<ILiveTargetFinder>(),
+                Mock.Of<IUnwatchedSessionFinder>(),
                 NullLogger<LiveTranscodeService>.Instance,
                 activity: recorder
             );

@@ -15,6 +15,7 @@ using Moq;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Middleware;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
@@ -222,13 +223,18 @@ public class LiveTranscodeHlsMasterDecisionTests
                     .Setup(s => s.CombinePath(_file.HostFolder, _file.Filename))
                     .Returns("Libraries/TV.Shows/show/episode/master.m3u8");
                 storage
-                    .Setup(s => s.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                    .Setup(s =>
+                        s.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
+                    )
                     .ThrowsAsync(new FileNotFoundException("not under the working folder"));
 
                 Mock<IStorage> folderStorage = new();
                 folderStorage
                     .Setup(s =>
-                        s.ReadAllTextAsync("show/episode/master.m3u8", It.IsAny<CancellationToken>())
+                        s.ReadAllTextAsync(
+                            "show/episode/master.m3u8",
+                            It.IsAny<CancellationToken>()
+                        )
                     )
                     .ReturnsAsync(masterText!);
                 served = new();
@@ -296,6 +302,8 @@ public class LiveTranscodeHlsMasterDecisionTests
                 Mock.Of<IDeviceCapabilityRegistry>(),
                 variants.Object,
                 Mock.Of<ILiveIngestKeyStore>(),
+                Mock.Of<ILiveTargetFinder>(),
+                Mock.Of<IUnwatchedSessionFinder>(),
                 NullLogger<LiveTranscodeService>.Instance,
                 servedFolders: served?.Object,
                 storageFactory: factory?.Object

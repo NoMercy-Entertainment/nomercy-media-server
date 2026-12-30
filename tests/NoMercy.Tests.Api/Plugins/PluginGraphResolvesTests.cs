@@ -28,8 +28,6 @@ namespace NoMercy.Tests.Api.Plugins;
 [Trait("Category", "Integration")]
 public class PluginGraphResolvesTests(NoMercyApiFactory factory) : IClassFixture<NoMercyApiFactory>
 {
-    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(20);
-
     [Theory]
     [InlineData(typeof(IPluginManager))]
     [InlineData(typeof(IPluginContextFactory))]
@@ -41,7 +39,7 @@ public class PluginGraphResolvesTests(NoMercyApiFactory factory) : IClassFixture
         IServiceProvider services = factory.Services;
 
         Task<object> resolving = Task.Run(() => services.GetRequiredService(root));
-        Task finished = await Task.WhenAny(resolving, Task.Delay(Deadline));
+        Task finished = await Task.WhenAny(resolving, Task.Delay(TestDeadlines.SafetyNet));
 
         finished
             .Should()

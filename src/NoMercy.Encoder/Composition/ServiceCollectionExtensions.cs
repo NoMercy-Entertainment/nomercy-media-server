@@ -30,6 +30,7 @@ using NoMercy.Encoder.Hdr;
 using NoMercy.Encoder.Infrastructure;
 using NoMercy.Encoder.Jobs;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Encoder.LiveTranscode.Offers;
 using NoMercy.Encoder.Metadata;
 using NoMercy.Encoder.Naming;
 using NoMercy.Encoder.Notifications;
@@ -422,7 +423,11 @@ public static class ServiceCollectionExtensions
         // hard tab-close / navigation disposes it after a short grace window,
         // instead of leaking against the concurrency cap until the idle reaper.
         services.AddSingleton<ILiveSessionPresenceTracker, LiveSessionPresenceTracker>();
+        services.AddTransient<IUnwatchedSessionFinder, UnwatchedSessionFinder>();
         services.AddTransient<ILiveQualitySelector, LiveQualitySelector>();
+        services.AddTransient<OfferTargetBuilder>();
+        services.AddTransient<OfferBuilder>();
+        services.AddSingleton<Hdr10PlusReader>();
         services.AddTransient<BufferManager>();
         services.AddSingleton<ISpeedIndexStore, JsonSpeedIndexStore>();
         services.AddSingleton<IHardwareBenchmark, HardwareBenchmark>();

@@ -92,47 +92,6 @@ public class PlaylistGeneratorTests
     }
 
     [Fact]
-    public void MasterPlaylist_H264_CorrectCodecTag()
-    {
-        string playlist = Generate(CreatePlan());
-
-        playlist.Should().Contain("avc1.640028");
-    }
-
-    [Fact]
-    public void MasterPlaylist_Hevc_CorrectCodecTag()
-    {
-        string playlist = Generate(CreatePlan(encoderName: "hevc_nvenc"));
-
-        playlist.Should().Contain("hvc1.");
-    }
-
-    [Fact]
-    public void MasterPlaylist_Av1_10bit_CorrectCodecTag()
-    {
-        // Plan fixture declares Level="4.0" (Av1 spec table A.1 → index 8)
-        // and tenBit=true → expect av01.0.08M.10. Phase 4.17 introduced the
-        // spec-accurate HlsCodecsStringBuilder which derives the level index
-        // from the plan instead of hard-coding 5.3 (index 15) like the legacy
-        // generator did.
-        string playlist = Generate(CreatePlan(encoderName: "libsvtav1", tenBit: true));
-
-        playlist.Should().Contain("av01.0.08M.10");
-    }
-
-    [Fact]
-    public void MasterPlaylist_CopyVideo_OmitsCodecsInsteadOfLying()
-    {
-        // "copy" is a passthrough — the real codec could be anything. The
-        // master must never advertise avc1 (the old H.264-fallback bug) for
-        // a copy-mode variant, and audio alone reads as a stream without video.
-        string playlist = Generate(CreatePlan(encoderName: "copy"));
-
-        playlist.Should().NotContain("avc1.");
-        playlist.Should().NotContain("CODECS=");
-    }
-
-    [Fact]
     public void MasterPlaylist_AudioGroup_Present()
     {
         string playlist = Generate(CreatePlan());
@@ -140,14 +99,6 @@ public class PlaylistGeneratorTests
         playlist.Should().Contain("#EXT-X-MEDIA:TYPE=AUDIO");
         playlist.Should().Contain("GROUP-ID=\"audio_aac\"");
         playlist.Should().Contain("LANGUAGE=\"eng\"");
-    }
-
-    [Fact]
-    public void MasterPlaylist_AacAudio_Mp4aCodecTag()
-    {
-        string playlist = Generate(CreatePlan());
-
-        playlist.Should().Contain("mp4a.40.2");
     }
 
     // ── ComputeMasterVersion (internal helper) ─────────────────────────────
@@ -277,19 +228,6 @@ public class PlaylistGeneratorTests
         string playlist = Generate(plan);
 
         playlist.Should().Contain("opus");
-    }
-
-    [Fact]
-    public void MasterPlaylist_Eac3Audio_CodecTag()
-    {
-        OutputPlan plan = CreatePlan() with
-        {
-            AudioOutputs = [new("eac3", 384, 6, 48000, StreamAction.Transcode, "eng", "0:a:0")],
-        };
-
-        string playlist = Generate(plan);
-
-        playlist.Should().Contain("ec-3");
     }
 
     [Fact]

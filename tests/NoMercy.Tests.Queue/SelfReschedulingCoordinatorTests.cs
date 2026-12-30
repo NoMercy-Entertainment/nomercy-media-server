@@ -70,16 +70,16 @@ public class SelfReschedulingCoordinatorTests : IDisposable
 
         int originalId = _context.QueueJobs.Single().Id;
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         QueueWorker worker = new(_jobQueue, "self-reschedule");
         Task workerTask = worker.StartAsync(cts.Token);
 
-        bool signalled = await ran.WaitAsync(TimeSpan.FromSeconds(8));
+        bool signaled = await ran.WaitAsync(TestDeadlines.SafetyNet);
         worker.Stop();
         await cts.CancelAsync();
         await workerTask;
 
-        signalled.Should().BeTrue("the coordinator must run before the timeout");
+        signaled.Should().BeTrue("the coordinator must run before the timeout");
 
         QueueJob[] remaining = [.. _context.QueueJobs];
         remaining.Length.Should().Be(1, "the coordinator rewrote its row, it did not add one");
@@ -119,16 +119,16 @@ public class SelfReschedulingCoordinatorTests : IDisposable
             }
         );
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         QueueWorker worker = new(_jobQueue, "self-reschedule");
         Task workerTask = worker.StartAsync(cts.Token);
 
-        bool signalled = await ran.WaitAsync(TimeSpan.FromSeconds(8));
+        bool signaled = await ran.WaitAsync(TestDeadlines.SafetyNet);
         worker.Stop();
         await cts.CancelAsync();
         await workerTask;
 
-        signalled.Should().BeTrue("the job must run before the timeout");
+        signaled.Should().BeTrue("the job must run before the timeout");
         _context
             .QueueJobs.Count()
             .Should()

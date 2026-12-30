@@ -100,7 +100,7 @@ public class BootOrchestratorTests : IDisposable
     [Fact]
     public async Task PostAuth_ProceedsWhenAuthenticated()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
 
         _ = Task.Run(async () =>
         {

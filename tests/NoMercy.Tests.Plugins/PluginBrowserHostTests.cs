@@ -245,7 +245,7 @@ public class PluginBrowserHostTests
                 start.ArgumentList.Add(argument);
             using Process launcher = Process.Start(start)!;
 
-            await launcher.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await launcher.WaitForExitAsync().WaitAsync(TestDeadlines.SafetyNet);
 
             HiddenChrome
                 .ReadStderrTail(log)

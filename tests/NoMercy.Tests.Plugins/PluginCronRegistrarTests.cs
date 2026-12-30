@@ -75,7 +75,7 @@ public class PluginCronRegistrarTests
             .Should()
             .ContainSingle(job => job.JobType == $"plugin:{plugin.Id}");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -94,7 +94,7 @@ public class PluginCronRegistrarTests
 
         GetCodeDefinedJobs(cronWorker).Should().BeEmpty();
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -116,7 +116,7 @@ public class PluginCronRegistrarTests
         act.Should().NotThrow();
         GetCodeDefinedJobs(cronWorker).Should().NotBeEmpty();
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -132,7 +132,7 @@ public class PluginCronRegistrarTests
         act.Should().NotThrow();
         GetCodeDefinedJobs(cronWorker).Should().BeEmpty();
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -153,7 +153,7 @@ public class PluginCronRegistrarTests
             .Should()
             .ContainSingle(job => job.JobType == $"plugin:{plugin.Id}");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -169,7 +169,7 @@ public class PluginCronRegistrarTests
 
         GetCodeDefinedJobs(cronWorker).Should().BeEmpty();
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -195,7 +195,7 @@ public class PluginCronRegistrarTests
         jobs.Should().ContainSingle(job => job.JobType == $"plugin:{restarted.Id}");
         jobs.Should().NotContain(job => job.JobType == $"plugin:{untouched.Id}");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -221,7 +221,7 @@ public class PluginCronRegistrarTests
                 "both paths saw the same instance"
             );
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -249,7 +249,7 @@ public class PluginCronRegistrarTests
             .Should()
             .Equal([$"plugin:{id}:new"], "the new copy's jobs replace the old copy's");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 
@@ -272,7 +272,7 @@ public class PluginCronRegistrarTests
 
         GetCodeDefinedJobs(cronWorker).Should().BeEmpty("a disabled plugin's jobs are removed");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await cronWorker.StopAsync(cts.Token);
     }
 

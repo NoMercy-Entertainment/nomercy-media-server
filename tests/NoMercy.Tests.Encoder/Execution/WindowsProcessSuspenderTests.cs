@@ -99,7 +99,7 @@ public class WindowsProcessSuspenderTests
             act.Should().NotThrow();
 
             stopGcPressure.Cancel();
-            gcPressureTask.Wait(TimeSpan.FromSeconds(5));
+            gcPressureTask.Wait(TestDeadlines.SafetyNet);
 
             target.Refresh();
             target

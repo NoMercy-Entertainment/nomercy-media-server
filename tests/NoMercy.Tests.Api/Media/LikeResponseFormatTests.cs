@@ -19,6 +19,8 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Storage;
+using NoMercy.Tests.Api.Services;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -44,6 +46,7 @@ public class LikeResponseFormatTests
             Mock.Of<NoMercy.Providers.TMDB.Client.IMovieMetadataProvider>(),
             Mock.Of<NoMercy.NmSystem.Information.IServerConfiguration>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
+            PlaybackOfferServiceTests.MakeServiceOn(Mock.Of<IStorage>()),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<MoviesController>>()
         )
         {
@@ -71,6 +74,7 @@ public class LikeResponseFormatTests
             Mock.Of<NoMercy.Providers.TMDB.Client.ITvShowMetadataProvider>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
             Mock.Of<NoMercy.MediaProcessing.Shows.IMediaTypeClassifier>(),
+            PlaybackOfferServiceTests.MakeServiceOn(Mock.Of<IStorage>()),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<TvShowsController>>()
         )
         {
@@ -96,6 +100,7 @@ public class LikeResponseFormatTests
             Mock.Of<ILibraryRepository>(),
             Mock.Of<NoMercy.MediaProcessing.Jobs.IJobDispatcher>(),
             Mock.Of<NoMercy.Providers.TMDB.Client.ICollectionMetadataProvider>(),
+            PlaybackOfferServiceTests.MakeServiceOn(Mock.Of<IStorage>()),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<CollectionsController>>()
         )
         {

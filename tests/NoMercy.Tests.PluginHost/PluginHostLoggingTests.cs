@@ -139,7 +139,7 @@ public class PluginHostLoggingTests
 
         await new PluginHostOutputPump(serverSide)
             .DrainAsync(host.StandardOutput, host.StandardError)
-            .WaitAsync(TimeSpan.FromSeconds(30));
+            .WaitAsync(TestDeadlines.SafetyNet);
         await host.WaitForExitAsync();
 
         host.ExitCode.Should().Be(78);

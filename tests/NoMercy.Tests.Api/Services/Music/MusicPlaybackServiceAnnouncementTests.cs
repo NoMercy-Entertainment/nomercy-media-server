@@ -154,7 +154,7 @@ public sealed class MusicPlaybackServiceAnnouncementTests : IDisposable
     private async Task<string[]> Heard(int count)
     {
         for (int taken = 0; taken < count; taken++)
-            (await _published.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
+            (await _published.WaitAsync(TestDeadlines.SafetyNet)).Should().BeTrue();
 
         return [.. _topics];
     }

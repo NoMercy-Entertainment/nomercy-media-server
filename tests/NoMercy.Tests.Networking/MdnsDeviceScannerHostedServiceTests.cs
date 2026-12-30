@@ -74,7 +74,7 @@ public sealed class MdnsDeviceScannerHostedServiceTests
 
         Assert.Null(ex);
 
-        await Task.WhenAny(startTask, Task.Delay(1000));
+        await Task.WhenAny(startTask, Task.Delay(TestDeadlines.SafetyNet));
         scanner.Dispose();
     }
 }

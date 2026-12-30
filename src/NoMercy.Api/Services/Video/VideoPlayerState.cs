@@ -21,8 +21,35 @@ public class VideoPlayerState
     [JsonProperty("actions")]
     public Actions Actions { get; set; } = null!;
 
+    private string? _deviceId;
+
     [JsonProperty("device_id")]
-    public string? DeviceId { get; set; }
+    public string? DeviceId
+    {
+        get => _deviceId;
+        set
+        {
+            if (_deviceId is not null && _deviceId != value)
+            {
+                PreviousDeviceId = _deviceId;
+                DeviceChangedAt = DateTime.UtcNow;
+            }
+            _deviceId = value;
+        }
+    }
+
+    // The device that played until a hand-over: its last report is still on the way.
+    [JsonIgnore]
+    public string? PreviousDeviceId { get; private set; }
+
+    [JsonIgnore]
+    public DateTime DeviceChangedAt { get; set; }
+
+    public bool WasJustReleasedBy(string deviceId) =>
+        deviceId.Equals(PreviousDeviceId, StringComparison.OrdinalIgnoreCase)
+        && DateTime.UtcNow - DeviceChangedAt <= HandOverGrace;
+
+    private static readonly TimeSpan HandOverGrace = TimeSpan.FromSeconds(5);
 
     [JsonProperty("is_playing")]
     public bool PlayState { get; set; }

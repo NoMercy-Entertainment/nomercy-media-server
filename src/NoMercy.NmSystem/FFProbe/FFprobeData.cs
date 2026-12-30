@@ -14,6 +14,11 @@ namespace NoMercy.NmSystem.FFProbe;
 public class FfProbeData
 {
     public TimeSpan Duration { get; set; }
+
+    /// <summary>What ffprobe printed. Kept out of job payloads: it is large and read right after the probe.</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    public string? Json { get; set; }
+
     public FfProbeFormat Format { get; set; } = new();
     public FfProbeAudioStream? PrimaryAudioStream { get; set; }
     public FfProbeVideoStream? PrimaryVideoStream { get; set; }

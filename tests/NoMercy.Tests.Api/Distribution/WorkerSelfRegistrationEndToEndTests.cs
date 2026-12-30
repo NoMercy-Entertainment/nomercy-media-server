@@ -61,7 +61,7 @@ public class WorkerSelfRegistrationEndToEndTests(AnonymousNoMercyApiFactory fact
         using CancellationTokenSource stopping = new();
         await service.StartAsync(stopping.Token);
         Task<RecordedResponse> heartbeat = recorder.WaitForAsync("/heartbeat");
-        await Task.WhenAny(heartbeat, Task.Delay(TimeSpan.FromSeconds(10)));
+        await Task.WhenAny(heartbeat, Task.Delay(TestDeadlines.SafetyNet));
 
         RecordedResponse register = recorder.First("/register");
         register.Status.Should().Be(HttpStatusCode.OK, "register answered {0}", register.Body);
@@ -101,7 +101,7 @@ public class WorkerSelfRegistrationEndToEndTests(AnonymousNoMercyApiFactory fact
         await service.StartAsync(stopping.Token);
         RecordedResponse register = await recorder
             .WaitForAsync("/register")
-            .WaitAsync(TimeSpan.FromSeconds(10));
+            .WaitAsync(TestDeadlines.SafetyNet);
         await stopping.CancelAsync();
         await service.StopAsync(CancellationToken.None);
 

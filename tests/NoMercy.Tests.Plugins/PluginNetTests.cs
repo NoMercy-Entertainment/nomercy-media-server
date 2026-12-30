@@ -141,7 +141,7 @@ public class PluginNetTests
     [Fact]
     public async Task Dialling_an_allowed_host_carries_bytes_both_ways()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         int port = await EchoServerAsync(cts.Token);
         (PluginNet net, PluginResourceLedger _) = Net("127.0.0.1", null);
 
@@ -223,7 +223,7 @@ public class PluginNetTests
     [Fact]
     public async Task A_listener_accepts_what_the_same_plugin_dialled_into_it()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         (PluginNet net, PluginResourceLedger _) = Net("127.0.0.1", "1024-65535");
 
         await using IPluginListener listener = await net.ListenAsync(

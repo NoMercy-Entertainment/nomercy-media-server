@@ -114,7 +114,7 @@ public class ReclaimDeleteTests
 
     private static async Task WaitUntilNotScanningAsync(IReclaimScanService service)
     {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        DateTime deadline = DateTime.UtcNow + TestDeadlines.SafetyNet;
         while (service.State == ReclaimScanState.Scanning && DateTime.UtcNow < deadline)
             await Task.Delay(10);
     }

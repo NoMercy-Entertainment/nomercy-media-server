@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Globalization;
+using NoMercy.Encoder.Codecs;
 using NoMercy.Resources;
 
 namespace NoMercy.Encoder.Hardware;
@@ -27,7 +28,10 @@ internal static class CalibrationArgumentBuilder
         int height
     )
     {
-        (double sourceSeconds, int _) = HardwareBenchmark.CalibrationProfile(target.Encoder);
+        (double sourceSeconds, int maxFrames) = HardwareBenchmark.CalibrationProfile(
+            target.Encoder,
+            target.BitDepth
+        );
 
         List<string> args = ["-hide_banner", "-nostats", "-loglevel", "error"];
 
@@ -49,7 +53,10 @@ internal static class CalibrationArgumentBuilder
         // auto-uploads) but CPU→GPU transfer bleeds into the encode
         // measurement. Explicit hwupload keeps the fps number tied to GPU
         // encode throughput.
-        AddHwUploadFilter(args, target);
+        if (target.BitDepth == SpeedIndex.PlainBitDepth)
+            AddHwUploadFilter(args, target);
+        else
+            AddLiveTenBitPicture(args, target);
 
         args.Add("-c:v");
         args.Add(target.Encoder.FfmpegName);
@@ -92,7 +99,6 @@ internal static class CalibrationArgumentBuilder
         // varies per encoder via CalibrationProfile so fast encoders get a
         // long enough probe to settle into steady state (300 frames) and
         // slow encoders bail early (60 frames).
-        (_, int maxFrames) = HardwareBenchmark.CalibrationProfile(target.Encoder);
         args.Add("-frames:v");
         args.Add(maxFrames.ToString(CultureInfo.InvariantCulture));
 
@@ -151,6 +157,23 @@ internal static class CalibrationArgumentBuilder
                 // VideoToolbox auto-initializes on the default GPU.
                 break;
         }
+    }
+
+    // As the live command does it, without an upload to the GPU: an encoder that
+    // refuses this picture here cannot make a live 10-bit target either.
+    private static void AddLiveTenBitPicture(List<string> args, CalibrationTarget target)
+    {
+        args.AddRange(["-vf", $"format={target.Encoder.PixelFormat10Bit}"]);
+        if (target.Codec == VideoCodecType.Av1)
+            return;
+
+        string? profile = EncoderArgumentResolver.ResolveProfile(
+            profileValue: null,
+            target.Encoder,
+            target.BitDepth
+        );
+        if (profile is not null)
+            args.AddRange(["-profile:v", profile]);
     }
 
     private static void AddHwUploadFilter(List<string> args, CalibrationTarget target)

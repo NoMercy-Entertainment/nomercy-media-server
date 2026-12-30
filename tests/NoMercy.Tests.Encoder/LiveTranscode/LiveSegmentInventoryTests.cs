@@ -98,6 +98,29 @@ public class LiveSegmentInventoryTests
     }
 
     [Fact]
+    public void FragmentedPieces_AreCountedWithoutTheirInitPieceAndPurgedWithIt()
+    {
+        IStorage storage = TestStorageFactory.CreateLocal();
+        string dir = MakeScratchDir();
+        try
+        {
+            storage.Write(storage.CombinePath(dir, "init_00003.mp4"), [1]);
+            storage.Write(storage.CombinePath(dir, "seg_00003.m4s"), [1]);
+            storage.Write(storage.CombinePath(dir, "seg_00004.m4s"), [1]);
+            LiveSegmentInventory inventory = MakeInventory(storage);
+
+            inventory.Snapshot(dir).Should().BeEquivalentTo([3, 4]);
+            inventory.Purge(dir);
+
+            Directory.GetFiles(dir).Should().BeEmpty();
+        }
+        finally
+        {
+            CleanUp(dir);
+        }
+    }
+
+    [Fact]
     public void Purge_ToleratesALockedFile_AndStillRemovesTheRest()
     {
         IStorage storage = TestStorageFactory.CreateLocal();

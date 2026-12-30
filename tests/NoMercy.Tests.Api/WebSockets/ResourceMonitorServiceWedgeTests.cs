@@ -48,7 +48,7 @@ public class ResourceMonitorServiceWedgeTests
         };
 
         service.Start();
-        Task finished = await Task.WhenAny(secondUpdate.Task, Task.Delay(TimeSpan.FromSeconds(15)));
+        Task finished = await Task.WhenAny(secondUpdate.Task, Task.Delay(TestDeadlines.SafetyNet));
         service.Stop();
 
         finished.Should().BeSameAs(secondUpdate.Task);

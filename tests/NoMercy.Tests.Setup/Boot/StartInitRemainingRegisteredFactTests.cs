@@ -118,7 +118,7 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
         CapturingDegradedModeRecovery recovery = new();
 
         await Start.InitRemaining(recovery, accessToken: "token");
-        DeferredTasks captured = await recovery.Captured.WaitAsync(TimeSpan.FromSeconds(5));
+        DeferredTasks captured = await recovery.Captured.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.True(
             captured.Registered,
@@ -134,7 +134,7 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
         CapturingDegradedModeRecovery recovery = new();
 
         await Start.InitRemaining(recovery, accessToken: "token");
-        DeferredTasks captured = await recovery.Captured.WaitAsync(TimeSpan.FromSeconds(5));
+        DeferredTasks captured = await recovery.Captured.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.False(captured.Registered);
     }
@@ -154,7 +154,7 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
         await Start.InitRemaining(new CapturingDegradedModeRecovery(), "token", setupHost.Token);
         _ = Start.ContinueRecoveryAsync(httpsHostRecovery, CancellationToken.None);
         DeferredTasks handedOver = await httpsHostRecovery.Captured.WaitAsync(
-            TimeSpan.FromSeconds(5)
+            TestDeadlines.SafetyNet
         );
 
         Assert.False(handedOver.BinariesReady);

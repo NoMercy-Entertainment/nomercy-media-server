@@ -132,7 +132,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Assert.False(tasks.AllCompleted, "should still be retrying — network was never available");
         tasks.AllCompleted = true;
 
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
 
         Start.IsDegradedMode = true;
 
-        await recovery.StartRecoveryLoop(tasks).WaitAsync(TimeSpan.FromSeconds(15));
+        await recovery.StartRecoveryLoop(tasks).WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.True(tasks.AllCompleted);
         Assert.True(tasks.ApiKeysLoaded);
@@ -199,7 +199,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
 
         cts.Cancel();
 
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.False(tasks.AllCompleted);
         Assert.False(recovery.CurrentStatus.IsRunning);
@@ -232,7 +232,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Task loopTask = recovery.StartRecoveryLoop(tasks);
         await Task.Delay(TimeSpan.FromSeconds(2));
         tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.False(tasks.Authenticated);
         Assert.False(tasks.Registered);
@@ -263,7 +263,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Task loopTask = recovery.StartRecoveryLoop(tasks);
         await Task.Delay(TimeSpan.FromSeconds(2));
         tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.True(tasks.Authenticated); // token is present, just expired
         Assert.False(tasks.Registered);
@@ -291,7 +291,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Task loopTask = recovery.StartRecoveryLoop(tasks);
         await Task.Delay(TimeSpan.FromSeconds(2));
         tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.False(tasks.Registered);
     }
@@ -317,7 +317,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Task loopTask = recovery.StartRecoveryLoop(tasks);
         await Task.Delay(TimeSpan.FromSeconds(2));
         tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.False(tasks.Registered);
     }
@@ -339,7 +339,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Task loopTask = recovery.StartRecoveryLoop(tasks);
         await Task.Delay(TimeSpan.FromSeconds(2));
         tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.False(tasks.ApiKeysLoaded);
     }
@@ -361,7 +361,7 @@ public sealed class DegradedModeRecoveryLoopTests : IDisposable
         Task loopTask = recovery.StartRecoveryLoop(tasks);
         await Task.Delay(TimeSpan.FromSeconds(2));
         tasks.AllCompleted = true;
-        await loopTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await loopTask.WaitAsync(TestDeadlines.SafetyNet);
 
         Assert.False(tasks.NetworkDiscovered);
     }

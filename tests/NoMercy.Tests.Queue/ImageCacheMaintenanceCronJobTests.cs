@@ -156,7 +156,7 @@ public class ImageCacheMaintenanceCronJobTests : IDisposable
         File.Exists(orphan).Should().BeTrue();
 
         cleanUp.Dispose();
-        await nightly.WaitAsync(TimeSpan.FromSeconds(10));
+        await nightly.WaitAsync(TestDeadlines.SafetyNet);
 
         File.Exists(orphan).Should().BeFalse();
     }

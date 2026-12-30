@@ -287,8 +287,8 @@ public sealed class PluginMusicPlayerHostTests : IDisposable
         await _host.ReorderQueueAsync(_user.Id, [_third.Id, _second.Id, _first.Id]);
         await _playback.UpdatePlaybackState(_user, state);
 
-        (await published.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
-        (await published.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
+        (await published.WaitAsync(TestDeadlines.SafetyNet)).Should().BeTrue();
+        (await published.WaitAsync(TestDeadlines.SafetyNet)).Should().BeTrue();
         (await published.WaitAsync(TimeSpan.FromMilliseconds(300))).Should().BeFalse();
 
         said.Select(message => message.Name)

@@ -66,7 +66,7 @@ public sealed class GoogleCastDeviceScannerHostedServiceTests
 
         Assert.Null(ex);
 
-        await Task.WhenAny(startTask, Task.Delay(1000));
+        await Task.WhenAny(startTask, Task.Delay(TestDeadlines.SafetyNet));
         scanner.Dispose();
     }
 }

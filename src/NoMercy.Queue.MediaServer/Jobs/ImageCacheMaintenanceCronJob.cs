@@ -21,7 +21,8 @@ public class ImageCacheMaintenanceCronJob(
     ImageReferenceReader referenceReader,
     ImageCacheSweeper sweeper,
     MaintenanceGate gate,
-    ILogger<ImageCacheMaintenanceCronJob> logger
+    ILogger<ImageCacheMaintenanceCronJob> logger,
+    IEnumerable<ICacheSweep>? otherCaches = null
 ) : ICronJobExecutor, IMaintenancePass<ImageCacheSweepResult?>
 {
     public string CronExpression => new CronExpressionBuilder().Daily(settings.Hour);
@@ -36,6 +37,8 @@ public class ImageCacheMaintenanceCronJob(
     /// <returns>What the pass removed; null when it failed.</returns>
     public async Task<ImageCacheSweepResult?> RunAsync(CancellationToken cancellationToken)
     {
+        await SweepOtherCachesAsync(cancellationToken);
+
         // A failed pass must not fail the cron worker; the next night tries again.
         try
         {
@@ -64,6 +67,21 @@ public class ImageCacheMaintenanceCronJob(
         {
             logger.LogError(exception, "Image cache sweep failed: {Reason}", exception.Message);
             return null;
+        }
+    }
+
+    private async Task SweepOtherCachesAsync(CancellationToken cancellationToken)
+    {
+        foreach (ICacheSweep cache in otherCaches ?? [])
+        {
+            try
+            {
+                await cache.SweepAsync(cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(exception, "Cache sweep failed: {Reason}", exception.Message);
+            }
         }
     }
 }

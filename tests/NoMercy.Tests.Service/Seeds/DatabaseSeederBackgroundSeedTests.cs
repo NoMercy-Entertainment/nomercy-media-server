@@ -16,8 +16,6 @@ namespace NoMercy.Tests.Service.Seeds;
 [Trait("Category", "Unit")]
 public sealed class DatabaseSeederBackgroundSeedTests
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
-
     [Fact]
     public async Task RunSeeds_BackgroundSeedNeverAnswers_ReturnsWithoutWaitingForIt()
     {
@@ -42,11 +40,11 @@ public sealed class DatabaseSeederBackgroundSeedTests
             ]
         );
 
-        Task finished = await Task.WhenAny(run, Task.Delay(Patience));
+        Task finished = await Task.WhenAny(run, Task.Delay(TestDeadlines.SafetyNet));
 
         finished.Should().BeSameAs(run);
         awaitedRan.Should().BeTrue();
-        SpinWait.SpinUntil(() => backgroundStarted, Patience).Should().BeTrue();
+        SpinWait.SpinUntil(() => backgroundStarted, TestDeadlines.SafetyNet).Should().BeTrue();
         neverAnswers.SetResult();
     }
 
@@ -86,7 +84,7 @@ public sealed class DatabaseSeederBackgroundSeedTests
             ]
         );
 
-        Task finished = await Task.WhenAny(ran.Task, Task.Delay(Patience));
+        Task finished = await Task.WhenAny(ran.Task, Task.Delay(TestDeadlines.SafetyNet));
         finished.Should().BeSameAs(ran.Task);
     }
 }

@@ -321,11 +321,11 @@ public class PluginAudioRenderTests : IDisposable
 
     private static async Task WaitForAsync(Func<bool> condition, string what)
     {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (!condition())
         {
             if (DateTime.UtcNow > deadline)
-                Assert.Fail($"timed out after 5 seconds waiting for {what}");
+                Assert.Fail($"timed out waiting for {what}");
 
             await Task.Delay(5);
         }

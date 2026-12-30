@@ -83,6 +83,31 @@ public class ProcessRunnerTests
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    [Fact]
+    public async Task ProcessRunner_Cancel_EndsAProcessWithoutAWindowBeforeTheGracePeriodIsOver()
+    {
+        ProcessRunner runner = new(NullLogger<ProcessRunner>.Instance);
+        using CancellationTokenSource stop = new();
+        TaskCompletionSource<int> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Task<ProcessResult> run = runner.RunAsync(
+            OperatingSystem.IsWindows() ? "ping" : "sleep",
+            OperatingSystem.IsWindows() ? ["-n", "61", "127.0.0.1"] : ["60"],
+            TimeSpan.FromMinutes(5),
+            cancellationToken: stop.Token,
+            onProcessStarted: processId => started.TrySetResult(processId)
+        );
+        using Process child = Process.GetProcessById(await started.Task);
+
+        Stopwatch stopping = Stopwatch.StartNew();
+        await stop.CancelAsync();
+        Func<Task> act = () => run;
+        await act.Should().ThrowAsync<OperationCanceledException>();
+
+        stopping.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(4));
+        child.HasExited.Should().BeTrue();
+    }
+
     // ── stdout / stderr capture ────────────────────────────────────────────
 
     [Fact]

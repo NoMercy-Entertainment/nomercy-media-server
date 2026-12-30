@@ -85,7 +85,7 @@ public class ServerPhaseTrackerSharedTests : IDisposable
         firstTracker.MarkComplete(BootStage.Registered);
 
         IServerPhaseTracker secondTracker = ServerPhaseTracker.Shared();
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         Task waiter = secondTracker.WhenReachedAsync(BootStage.All, cts.Token);
 
         Assert.False(waiter.IsCompleted);

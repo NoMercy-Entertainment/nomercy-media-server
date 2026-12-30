@@ -113,7 +113,7 @@ internal static class NoMercyFfmpegProbe
             using Process process = Process.Start(psi)!;
             string stdout = process.StandardOutput.ReadToEnd();
             string stderr = process.StandardError.ReadToEnd();
-            process.WaitForExit(5000);
+            process.WaitForExit(TestDeadlines.SafetyNet);
 
             string combined = stdout + stderr;
             return combined.Contains(SpritevttMarker, StringComparison.OrdinalIgnoreCase)

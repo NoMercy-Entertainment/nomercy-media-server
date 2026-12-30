@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Music;
 using NoMercy.MediaProcessing.Artists;
@@ -155,6 +156,48 @@ public sealed class RecordingManagerTrackPathSyncTests : IDisposable
         await using MediaContext context = new(_options);
         Track row = await context.Tracks.AsNoTracking().SingleAsync(t => t.Id == trackId);
         return $"{row.HostFolder!.TrimEnd('/')}/{row.Filename!.TrimStart('/')}";
+    }
+
+    [Fact]
+    public async Task Store_ScannedTrack_KeepsWhatTheProbeToldAboutItsSound()
+    {
+        MusicBrainzReleaseAppends release = Release();
+        MusicBrainzTrack found = Track();
+        found.Recording = new();
+        found.Genres = [];
+        string source = WriteFile(Path.Combine(_driveRoot, "Incoming", "01 Track.flac"), "flac");
+        _libraryFolder.FolderLibraries =
+        [
+            new()
+            {
+                FolderId = _libraryFolder.Id,
+                Library = new() { Id = Ulid.NewUlid() },
+            },
+        ];
+        MediaFile mediaFile = new()
+        {
+            Path = source,
+            Size = 4,
+            FFprobe = new()
+            {
+                Format = new() { Tags = new() { ["title"] = found.Title } },
+                Json = """
+                    {"streams": [{"codec_type": "audio", "codec_name": "flac", "channels": 2,
+                        "sample_rate": "96000", "bits_per_raw_sample": "24"}],
+                     "format": {"format_name": "flac", "bit_rate": "2800000"}}
+                    """,
+            },
+        };
+
+        await _manager.Store(release, found, [], mediaFile, _libraryFolder, null);
+
+        await using MediaContext context = new(_options);
+        Track row = await context
+            .Tracks.AsNoTracking()
+            .Include(track => track.Metadata)
+            .SingleAsync(track => track.Id == found.Id);
+        SoundFacts? sound = row.Metadata?.StoredAudios.Should().ContainSingle().Subject.Facts;
+        (sound?.Codec, sound?.SampleRateHz, sound?.BitDepth).Should().Be(("Flac", 96000, 24));
     }
 
     [Fact]

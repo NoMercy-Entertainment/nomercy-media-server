@@ -15,6 +15,7 @@ namespace NoMercy.Encoder.BuildingBlocks;
 /// Measured bitrate metrics (peak + average, bits/sec) for a single HLS
 /// variant playlist. Promoted out of HlsVariantAnalyzer so the
 /// IHlsVariantAnalyzer / IPlaylistGenerator interfaces no longer depend on a
-/// concrete implementation's nested type.
+/// concrete implementation's nested type. <c>Codec</c> is the CODECS text the
+/// made files say, or null when they do not say it.
 /// </summary>
-public record VariantMetrics(int PeakBandwidth, int AverageBandwidth);
+public record VariantMetrics(int PeakBandwidth, int AverageBandwidth, string? Codec = null);

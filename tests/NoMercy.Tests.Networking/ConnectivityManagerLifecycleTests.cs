@@ -209,6 +209,13 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
         );
     }
 
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
+        while (!deadline.IsCancellationRequested && !condition())
+            await Task.Delay(20);
+    }
+
     [Fact]
     public async Task Supervision_RecoversWithoutARestart_WhenTheTransportOnlyWorksLater()
     {
@@ -217,8 +224,7 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
 
         await manager.StartAsync(CancellationToken.None);
 
-        for (int i = 0; i < 200 && manager.CurrentState != ConnectivityState.Tunneled; i++)
-            await Task.Delay(20);
+        await WaitUntilAsync(() => manager.CurrentState == ConnectivityState.Tunneled);
 
         // Evaluating exactly once per process made a transient cause permanent: a server
         // whose only transport was not ready yet stayed local-only for its whole uptime.
@@ -235,14 +241,12 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
         ConnectivityManager manager = BuildSupervisedManager(strategy);
 
         await manager.StartAsync(CancellationToken.None);
-        for (int i = 0; i < 200 && manager.CurrentState != ConnectivityState.Tunneled; i++)
-            await Task.Delay(20);
+        await WaitUntilAsync(() => manager.CurrentState == ConnectivityState.Tunneled);
 
         int attemptsWhenUp = strategy.Attempts;
         strategy.BinaryReplaced = true;
 
-        for (int i = 0; i < 200 && strategy.Attempts == attemptsWhenUp; i++)
-            await Task.Delay(20);
+        await WaitUntilAsync(() => strategy.Attempts > attemptsWhenUp);
 
         // A tunnel that keeps running from the binary an upgrade just replaced is still
         // the old, vulnerable cloudflared. The old process must be stopped and the
@@ -264,14 +268,12 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
         ConnectivityManager manager = BuildSupervisedManager(strategy);
 
         await manager.StartAsync(CancellationToken.None);
-        for (int i = 0; i < 200 && manager.CurrentState != ConnectivityState.Tunneled; i++)
-            await Task.Delay(20);
+        await WaitUntilAsync(() => manager.CurrentState == ConnectivityState.Tunneled);
 
         int attemptsWhenUp = strategy.Attempts;
         strategy.Alive = false;
 
-        for (int i = 0; i < 200 && strategy.Attempts == attemptsWhenUp; i++)
-            await Task.Delay(20);
+        await WaitUntilAsync(() => strategy.Attempts > attemptsWhenUp);
 
         Assert.True(strategy.Attempts > attemptsWhenUp);
         Assert.Equal(ConnectivityState.Tunneled, manager.CurrentState);
@@ -294,8 +296,7 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
 
         // ExecuteAsync runs on the background task; give it a moment to reach
         // EvaluateAsync (no real I/O — this is a fast in-process transition).
-        for (int i = 0; i < 50 && manager.CurrentState != ConnectivityState.DirectAccess; i++)
-            await Task.Delay(20);
+        await WaitUntilAsync(() => manager.CurrentState == ConnectivityState.DirectAccess);
 
         Assert.Equal(ConnectivityState.DirectAccess, manager.CurrentState);
         Assert.Equal(1, discovery.DiscoverCallCount);
@@ -347,8 +348,7 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
 
         tokenStore.SetAccessToken("late-token");
 
-        for (int i = 0; i < 100 && discovery.DiscoverCallCount == 0; i++)
-            await Task.Delay(50);
+        await WaitUntilAsync(() => discovery.DiscoverCallCount > 0);
 
         Assert.Equal(1, discovery.DiscoverCallCount);
         Assert.Equal(ConnectivityState.DirectAccess, manager.CurrentState);
@@ -408,8 +408,7 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
         ConnectivityManager manager = BuildManager(discovery, boot, tokenStore, strategy);
 
         await manager.StartAsync(CancellationToken.None);
-        for (int i = 0; i < 50 && manager.CurrentState != ConnectivityState.DirectAccess; i++)
-            await Task.Delay(20);
+        await WaitUntilAsync(() => manager.CurrentState == ConnectivityState.DirectAccess);
 
         await manager.StopAsync(CancellationToken.None);
 

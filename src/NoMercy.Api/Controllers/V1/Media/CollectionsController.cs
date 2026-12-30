@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
+using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
@@ -40,6 +41,7 @@ public class CollectionsController(
     ILibraryRepository libraryRepository,
     IJobDispatcher jobDispatcher,
     ICollectionMetadataProvider collectionMetadataProvider,
+    PlaybackOfferService offerService,
     ILogger<CollectionsController> logger
 ) : BaseController
 {
@@ -203,8 +205,9 @@ public class CollectionsController(
         if (collection is null)
             return NotFoundResponse("Collection not found");
 
-        return Ok(
-            collection
+        VideoPlaylistResponseDto[] items =
+        [
+            .. collection
                 .CollectionMovies.Where(movie => movie.Movie.VideoFiles.Any(v => v.Folder != null))
                 .Select(
                     (movie, index) =>
@@ -218,8 +221,10 @@ public class CollectionsController(
                         )
                 )
                 .Where(dto => dto is not null)
-                .Select(dto => dto!)
-        );
+                .Select(dto => dto!),
+        ];
+        await offerService.AddOffersAsync(items, ct);
+        return Ok(items);
     }
 
     [HttpPost]

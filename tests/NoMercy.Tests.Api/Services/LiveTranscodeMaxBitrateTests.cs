@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
@@ -171,10 +172,7 @@ public class LiveTranscodeMaxBitrateTests
 
         public List<LiveEncodeRequest> Requests { get; } = [];
 
-        public Harness(
-            PlaybackAction action = PlaybackAction.DirectPlay,
-            int[]? masterKbps = null
-        )
+        public Harness(PlaybackAction action = PlaybackAction.DirectPlay, int[]? masterKbps = null)
         {
             if (masterKbps is not null)
                 _file.Filename = "Ep.m3u8";
@@ -194,7 +192,17 @@ public class LiveTranscodeMaxBitrateTests
                 450_000_000,
                 [
                     new VideoStreamInfo(
-                        0, "h264", 1920, 1080, 24, 8, "yuv420p", null, null, null, true,
+                        0,
+                        "h264",
+                        1920,
+                        1080,
+                        24,
+                        8,
+                        "yuv420p",
+                        null,
+                        null,
+                        null,
+                        true,
                         masterKbps is null ? 8000 : 0
                     ),
                 ],
@@ -322,6 +330,8 @@ public class LiveTranscodeMaxBitrateTests
                 Mock.Of<IDeviceCapabilityRegistry>(),
                 variants.Object,
                 Mock.Of<ILiveIngestKeyStore>(),
+                Mock.Of<ILiveTargetFinder>(),
+                Mock.Of<IUnwatchedSessionFinder>(),
                 NullLogger<LiveTranscodeService>.Instance
             );
         }

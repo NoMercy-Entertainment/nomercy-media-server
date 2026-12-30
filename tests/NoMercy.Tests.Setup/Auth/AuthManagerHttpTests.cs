@@ -290,7 +290,7 @@ public sealed class AuthManagerHttpTests : IDisposable
         using CancellationTokenSource cts = new();
         _authManager.ScheduleBackgroundRefresh(cts.Token);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (server.RequestCount == 0 && DateTime.UtcNow < deadline)
             await Task.Delay(50);
         await Task.Delay(1500);
@@ -535,7 +535,7 @@ public sealed class AuthManagerHttpTests : IDisposable
         using CancellationTokenSource cts = new();
         _authManager.ScheduleBackgroundRefresh(cts.Token);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (server.RequestCount == 0 && DateTime.UtcNow < deadline)
             await Task.Delay(50);
 

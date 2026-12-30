@@ -13268,6 +13268,75 @@
         }
       }
     },
+    "/api/v1/streaming/live/sessions/{sessionId}/segment/{epoch}/{index}.m4s": {
+      "get": {
+        "tags": [
+          "Streaming"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "epoch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/streaming/live/sessions/{sessionId}/segment/{epoch}/init.mp4": {
+      "get": {
+        "tags": [
+          "Streaming"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "epoch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/streaming/live/sessions/{sessionId}/position": {
       "post": {
         "tags": [
@@ -13460,6 +13529,73 @@
         "parameters": [
           {
             "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/streaming/offers/track/{id}": {
+      "get": {
+        "tags": [
+          "Streaming"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/streaming/offers/video/{id}": {
+      "get": {
+        "tags": [
+          "Streaming"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/streaming/offers/files/{id}/tracks": {
+      "get": {
+        "tags": [
+          "Streaming"
+        ],
+        "parameters": [
+          {
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -16284,6 +16420,45 @@
         },
         "additionalProperties": false
       },
+      "LiveSessionChoiceDto": {
+        "type": "object",
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "target_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "replaces_session_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "because": {
+            "$ref": "#/components/schemas/LiveSessionChoiceReasonDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LiveSessionChoiceReasonDto": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "property": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "LogEntry": {
         "type": "object",
         "properties": {
@@ -17631,6 +17806,9 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "choice": {
+            "$ref": "#/components/schemas/LiveSessionChoiceDto"
           }
         },
         "additionalProperties": false

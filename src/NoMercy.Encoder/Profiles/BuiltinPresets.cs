@@ -185,27 +185,27 @@ public static class BuiltinPresets
             ),
             MusicTrack(
                 "Music FLAC Lossless",
-                "Lossless FLAC, stereo, 48 kHz.",
+                "Lossless FLAC. Keeps the sample rate, bit depth and channels of the source. A 32-bit or float source becomes 24-bit.",
                 Container.Flac,
                 AudioCodecType.Flac,
                 bitrateKbps: 0,
-                sampleRateHz: 48000
+                channels: 0
             ),
             MusicTrack(
                 "Music AAC 256k",
-                "AAC 256 kbps, stereo, 44.1 kHz.",
+                "AAC 256 kbps, stereo. Keeps the sample rate of the source up to 48 kHz. Higher rates become 44.1 or 48 kHz.",
                 Container.Aac,
                 AudioCodecType.Aac,
                 bitrateKbps: 256,
-                sampleRateHz: 44100
+                channels: 2
             ),
             MusicTrack(
                 "Music MP3 320k",
-                "MP3 320 kbps, stereo, 44.1 kHz.",
+                "MP3 320 kbps, stereo. Keeps the sample rate of the source up to 48 kHz. Higher rates become 44.1 or 48 kHz.",
                 Container.Mp3,
                 AudioCodecType.Mp3,
                 bitrateKbps: 320,
-                sampleRateHz: 44100
+                channels: 2
             ),
         ];
 
@@ -533,13 +533,13 @@ public static class BuiltinPresets
         Container container,
         AudioCodecType codec,
         int bitrateKbps,
-        int sampleRateHz
+        int channels
     ) =>
         SingleFile(
             name: name,
             container: container,
             video: null,
-            audio: [AudioTrack(codec, bitrateKbps, sampleRateHz, 2)],
+            audio: [AudioTrack(codec, bitrateKbps, sampleRateHz: 0, channels)],
             subs: [],
             description: description
         );

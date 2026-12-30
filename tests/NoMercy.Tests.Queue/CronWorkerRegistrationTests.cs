@@ -131,7 +131,7 @@ public class CronWorkerRegistrationTests
         // registrations. Old (unguarded) code aborts at the unresolvable
         // registration and never reaches the good one, so WasResolved stays false
         // until this times out; the fix skips the bad one and resolves the good one.
-        using CancellationTokenSource waitCts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource waitCts = new(TestDeadlines.SafetyNet);
         while (!ObservableCronJob.WasResolved && !waitCts.IsCancellationRequested)
             await Task.Delay(25);
 

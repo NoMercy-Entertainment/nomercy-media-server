@@ -93,8 +93,7 @@ public partial class VideoHub
         {
             if (!await _videoFileRepository.ExistsAsync(request.VideoId))
                 return HubCommandResult.NotFound("Video was not found.");
-            await SetTimeCoreAsync(request);
-            return HubCommandResult.Success();
+            return await SetTimeCoreAsync(request);
         }
         catch (Exception exception)
         {
@@ -103,41 +102,58 @@ public partial class VideoHub
         }
     }
 
-    private async Task SetTimeCoreAsync(VideoProgressRequest request)
+    private async Task<HubCommandResult> SetTimeCoreAsync(VideoProgressRequest request)
     {
         Guid userId = Context.User.UserId();
 
         User? user = UserCacheService.Users.FirstOrDefault(x => x.Id.Equals(userId));
 
         if (user is null)
-            return;
+            return HubCommandResult.Forbidden("Caller is not available.");
+
+        _videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState);
+        bool staleCopy =
+            playerState is not null && IsNotThePlayer(user.Id, playerState, request.VideoId);
 
         // Only the active device owns the clock; a passive device's report never moves it.
-        if (
-            _videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState)
-            && ReportsFromActiveDevice(playerState)
-        )
+        if (playerState is not null && ReportsFromActiveDevice(playerState))
         {
             await _videoPlaybackService.ApplyClientProgress(user, playerState, request.Time * 1000);
             AdoptReportedAudio(playerState, request.Audio);
         }
 
-        await _userDataRepository.UpsertWatchProgressAsync(
-            new(
-                user.Id,
-                request.PlaylistType,
-                Convert.ToString((object?)request.PlaylistId) ?? string.Empty,
-                request.TmdbId,
-                request.VideoId,
-                request.Time,
-                request.Audio,
-                request.Subtitle,
-                request.SubtitleType
-            )
-        );
+        if (!staleCopy)
+            await _userDataRepository.UpsertWatchProgressAsync(
+                new(
+                    user.Id,
+                    request.PlaylistType,
+                    Convert.ToString((object?)request.PlaylistId) ?? string.Empty,
+                    request.TmdbId,
+                    request.VideoId,
+                    request.Time,
+                    request.Audio,
+                    request.Subtitle,
+                    request.SubtitleType
+                )
+            );
 
         await RelayCastDeviceStateAsync(user.Id, request);
+
+        return staleCopy
+            ? HubCommandResult.Dropped(HubCommandResult.NotThePlayer)
+            : HubCommandResult.Success();
     }
+
+    // Another device plays this very item, so the caller's time is a copy of an older one.
+    private bool IsNotThePlayer(Guid userId, VideoPlayerState state, Ulid videoId) =>
+        state.CurrentItem?.VideoId == videoId
+        && ReachableActiveDevice(userId, state) is not null
+        && !ReportsFromActiveDevice(state)
+        && !ReportsFromReleasedDevice(state);
+
+    private bool ReportsFromReleasedDevice(VideoPlayerState state) =>
+        ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller)
+        && state.WasJustReleasedBy(caller.DeviceId);
 
     // A device switch hands the TV the session audio (IntentFor), so it must be the track the active device plays.
     private static void AdoptReportedAudio(VideoPlayerState state, string? language)
@@ -631,8 +647,7 @@ public partial class VideoHub
             if (
                 time?.Type is not (JTokenType.Integer or JTokenType.Float)
                 || !double.IsFinite(time.Value<double>())
-                || time.Value<double>() < 0
-                || time.Value<double>() > int.MaxValue / 1000
+                || Math.Abs(time.Value<double>()) > int.MaxValue / 1000
             )
                 return Task.FromResult(HubCommandResult.Invalid("Playback data is out of range."));
 
@@ -643,14 +658,14 @@ public partial class VideoHub
         if (dataError is not null)
             return Task.FromResult(dataError);
 
-        return HubCommandResult.ExecuteAsync(() => PlaybackCoreAsync(command, data), _logger);
+        return HubCommandResult.ReportAsync(() => PlaybackCoreAsync(command, data), _logger);
     }
 
-    private async Task PlaybackCoreAsync(string? command, object? data = null)
+    private async Task<HubCommandResult> PlaybackCoreAsync(string? command, object? data = null)
     {
         User? user = UserCacheService.GetUser(Context.User.UserId());
         if (user is null)
-            return;
+            return HubCommandResult.Forbidden("Caller is not available.");
 
         if (string.IsNullOrEmpty(command))
         {
@@ -658,27 +673,33 @@ public partial class VideoHub
                 "{Name}: [VideoHub.PlaybackCommand] ignored — command was null/empty",
                 user.Name
             );
-            return;
+            return HubCommandResult.Invalid("Playback command is required.");
         }
 
         if (!_videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? state))
         {
             await _videoPlaybackService.UpdatePlaybackState(user, null);
-            return;
+            return HubCommandResult.Dropped(HubCommandResult.NoSession);
         }
 
         ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? device);
 
+        // A stopped session has nothing to give back.
+        if (command.Equals("stop", StringComparison.OrdinalIgnoreCase))
+            _videoPlayerStateManager.HandOvers.Void(user.Id);
+
         await _commandHandler.HandleCommand(user, command, data, state, device);
 
-        if (state.DeviceId == null)
-            if (device is not null)
-            {
-                state.DeviceId = device.DeviceId;
-                state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
-            }
+        // A stop releases the device. Its sender must not become the active device,
+        // or the next start on the TV plays on the phone.
+        if (state.DeviceId is null && command != "stop" && device is not null)
+        {
+            state.DeviceId = device.DeviceId;
+            state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
+        }
 
         await _videoPlaybackService.UpdatePlaybackState(user, state);
+        return HubCommandResult.Success();
     }
 
     public async Task<HubCommandResult> ChangeDeviceCommand(string? deviceId)
@@ -754,11 +775,17 @@ public partial class VideoHub
         // rest of this method performs.
         string? targetIp = targetTv is null ? null : _busRegistry.ResolveCastAddress(targetTv);
 
+        CastHandoverOrigin origin = CaptureVideoOrigin(user.Id);
+        Task<CastLaunchOutcome>? launch = null;
+
         if (targetTv is not null && targetIp is null)
+        {
             _logger.LogWarning(
                 "No LAN address recorded for TV {DeviceId} — skipping panel wake",
                 deviceId
             );
+            launch = Task.FromResult(CastLaunchOutcome.NoAddress);
+        }
 
         // A running web receiver swallows a repeat LAUNCH by restarting, which drops the playing item.
         // A hub client can linger after its receiver closed, so the TV itself is asked.
@@ -799,38 +826,35 @@ public partial class VideoHub
 
             // A handoff always wakes the panel, so the target is treated as cold.
             // Not awaited: a Cast launch takes seconds and must not hold up the handoff.
-            _ = _castPanelWakeLauncher
-                .LaunchIfColdAsync(
-                    targetIsLive: false,
-                    targetIp,
-                    // Not "a hub connection with this device id": the web receiver on a TV without
-                    // the app connects with the same id, and a Cast Connect launch then drops its video.
-                    useAndroidReceiver: targetHasApp,
-                    resolveLaunchData: () =>
-                        _castTokenService.MintAsync(
-                            callerBearer: callerBearer,
-                            userId: user.Id,
-                            serverId: serverIdString,
-                            serverUrl: serverUrl,
-                            deviceId: targetUlid,
-                            intent: intent,
-                            clientLocale: locale,
-                            deviceFingerprint: targetTv.DeviceId,
-                            deviceName: targetTv.CustomName ?? targetTv.Name
-                        ),
-                    isAppOnlineNow: () => _busRegistry.IsAppConnected(targetTv),
-                    targetHasApp: targetHasApp
-                )
-                .ContinueWith(
-                    task =>
-                        LogVideoCastLaunch(
-                            deviceId,
-                            UserLogText.Of(user),
-                            task.IsCompletedSuccessfully ? task.Result : CastLaunchOutcome.Failed
-                        ),
-                    TaskScheduler.Default
-                );
+            launch = _castPanelWakeLauncher.LaunchIfColdAsync(
+                targetIsLive: false,
+                targetIp,
+                // Not "a hub connection with this device id": the web receiver on a TV without
+                // the app connects with the same id, and a Cast Connect launch then drops its video.
+                useAndroidReceiver: targetHasApp,
+                resolveLaunchData: () =>
+                    _castTokenService.MintAsync(
+                        callerBearer: callerBearer,
+                        userId: user.Id,
+                        serverId: serverIdString,
+                        serverUrl: serverUrl,
+                        deviceId: targetUlid,
+                        intent: intent,
+                        clientLocale: locale,
+                        deviceFingerprint: targetTv.DeviceId,
+                        deviceName: targetTv.CustomName ?? targetTv.Name
+                    ),
+                isAppOnlineNow: () => _busRegistry.IsAppConnected(targetTv),
+                targetHasApp: targetHasApp
+            );
         }
+
+        // Every pick voids the wait of the pick before it.
+        CastHandover? handover = null;
+        if (launch is null)
+            _videoPlayerStateManager.HandOvers.Void(user.Id);
+        else
+            handover = _videoPlayerStateManager.HandOvers.Begin(user.Id, origin, deviceId);
 
         if (_videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState))
         {
@@ -860,6 +884,8 @@ public partial class VideoHub
             );
             _videoPlayerStateManager.UpdateState(user.Id, claimed);
             await _videoPlaybackService.UpdatePlaybackState(user, claimed);
+            if (launch is not null && targetTv is not null && handover is not null)
+                _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, handover);
             return HubCommandResult.NoPlaybackMoved();
         }
 
@@ -880,6 +906,10 @@ public partial class VideoHub
         };
 
         await _clientMessenger.SendTo("ChangeDevice", "videoHub", user.Id, payload);
+
+        // Last, so a launch that fails at once undoes a finished hand-over.
+        if (launch is not null && targetTv is not null && handover is not null)
+            _ = FinishVideoLaunchAsync(launch, user, targetTv, deviceId, handover);
 
         return HubCommandResult.Success();
     }
@@ -963,8 +993,8 @@ public partial class VideoHub
 
         if (
             command is "volume" && number is < 0 or > 100
-            || command is "seek" or "forward" or "backward"
-                && number is < 0 or > int.MaxValue / 1000
+            || command is "seek" && number is < -(int.MaxValue / 1000) or > int.MaxValue / 1000
+            || command is "forward" or "backward" && number is < 0 or > int.MaxValue / 1000
             || command is "item" && number < 0
             || command is "audio" or "caption" or "quality" && number < -1
         )

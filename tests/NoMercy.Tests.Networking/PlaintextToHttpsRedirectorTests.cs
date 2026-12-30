@@ -234,7 +234,7 @@ public sealed class PlaintextToHttpsRedirectorTests
         );
     }
 
-    private static CancellationTokenSource TestTimeout => new(TimeSpan.FromSeconds(5));
+    private static CancellationTokenSource TestTimeout => new(TestDeadlines.SafetyNet);
 
     /// <summary>
     /// A connection whose transport is a real pair of pipes, so the redirector's pipe

@@ -73,7 +73,7 @@ public class StowageWatcherResilienceTests
 
         watcher.Watch(TimeSpan.FromMilliseconds(50));
 
-        Task finished = await Task.WhenAny(created.Task, Task.Delay(TimeSpan.FromSeconds(5)));
+        Task finished = await Task.WhenAny(created.Task, Task.Delay(TestDeadlines.SafetyNet));
         watcher.Dispose();
 
         Assert.True(

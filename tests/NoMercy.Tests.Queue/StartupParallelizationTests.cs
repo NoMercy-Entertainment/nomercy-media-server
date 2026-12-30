@@ -135,7 +135,7 @@ public class StartupParallelizationTests
 
         Task<bool> RunParticipant() =>
             Task.Factory.StartNew(
-                () => barrier.SignalAndWait(TimeSpan.FromSeconds(10)),
+                () => barrier.SignalAndWait(TestDeadlines.SafetyNet),
                 TaskCreationOptions.LongRunning
             );
 
@@ -166,7 +166,7 @@ public class StartupParallelizationTests
 
         Task<bool> RunParticipant() =>
             Task.Factory.StartNew(
-                () => barrier.SignalAndWait(TimeSpan.FromSeconds(10)),
+                () => barrier.SignalAndWait(TestDeadlines.SafetyNet),
                 TaskCreationOptions.LongRunning
             );
 

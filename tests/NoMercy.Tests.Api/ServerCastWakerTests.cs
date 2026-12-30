@@ -121,7 +121,9 @@ public class ServerCastWakerTests
                 chromeCast.Object,
                 NullLogger<CastPanelWakeLauncher>.Instance,
                 followUpPollIntervalMs: 1,
-                followUpPollAttempts: 2
+                followUpPollAttempts: 2,
+                appStartPollIntervalMs: 1,
+                appStartPollAttempts: 2
             ),
             new CastSessionTokenService(),
             new HttpContextAccessor(),
@@ -148,11 +150,7 @@ public class ServerCastWakerTests
         Device tv = RegisteredTv();
         (ServerCastWaker waker, Mock<IChromeCastService> chromeCast, ConnectedClients clients) =
             MakeWakerWithHubs(appSeenOnTheBus: tv);
-        clients.Clients["connection-1"] = new()
-        {
-            DeviceId = tv.DeviceId,
-            Endpoint = "/videoHub",
-        };
+        clients.Clients["connection-1"] = new() { DeviceId = tv.DeviceId, Endpoint = "/videoHub" };
 
         await waker.WakeAsync(tv, Guid.NewGuid(), CastIntent.Idle(), null);
         await Task.Delay(300);

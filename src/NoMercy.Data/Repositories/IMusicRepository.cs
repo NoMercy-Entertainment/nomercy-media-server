@@ -45,6 +45,9 @@ public interface IMusicRepository
 
     Task<Track?> GetTrackWithIncludesAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>A playable track of a library of the user, with what is stored about its file.</summary>
+    Task<Track?> GetTrackForUserAsync(Guid trackId, Guid userId, CancellationToken ct = default);
+
     /// <summary>
     /// Stores the lyrics of a track with where the text came from
     /// (<paramref name="source" />, a <see cref="LyricsSources" /> value) and

@@ -501,7 +501,7 @@ public class QueueProcessorTests
                 call = queue.Enqueue<int>(
                     () =>
                     {
-                        callAssigned.Wait(TimeSpan.FromSeconds(10));
+                        callAssigned.Wait(TestDeadlines.SafetyNet);
                         throw new InvalidOperationException("boom");
                     },
                     url

@@ -17,6 +17,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using MimeMapping;
+using NoMercy.Api.Services.Subtitles;
+using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.Monitoring;
 using NoMercy.Storage;
 
@@ -26,9 +28,13 @@ public class DynamicStaticFilesMiddleware(
     RequestDelegate next,
     IServedFolderRegistry folders,
     ILogger<DynamicStaticFilesMiddleware> logger,
-    PlaybackFileCache? playbackCache = null
+    PlaybackFileCache? playbackCache = null,
+    SubtitleIndexStore? subtitleIndexes = null
 )
 {
+    private readonly SubtitlePartsResponder _subtitleParts = new(
+        subtitleIndexes ?? new(AppFiles.SubtitleIndexPath, new())
+    );
     private readonly PlaybackFileCache _playbackCache = playbackCache ?? new PlaybackFileCache();
     private readonly FontManifestEnricher _fontManifests = new();
 
@@ -88,6 +94,19 @@ public class DynamicStaticFilesMiddleware(
 
             string relativeWithinFolder = RelativeWithinFolder(context.Request.Path.Value);
 
+            if (SubtitlePartsResponder.TryReadSource(relativeWithinFolder, out string subtitle))
+            {
+                if (!FolderAccessMiddleware.IsProbe(context))
+                    activityMonitor.Touch();
+                await _subtitleParts.RespondAsync(
+                    context,
+                    OpenExistingFile(storageFactory, folderId, folderRef, subtitle),
+                    folderId,
+                    subtitle
+                );
+                return;
+            }
+
             // Per-request server-side timing for media serves. Audio/video file
             // requests bypass AccessLogMiddleware, so without this they have zero
             // timing visibility. Logs how long the server itself spends resolving
@@ -123,12 +142,15 @@ public class DynamicStaticFilesMiddleware(
             // Every playlist/segment/subtitle fetch counts as playback activity —
             // background NAS-heavy jobs (scans/imports/extras) defer while this
             // keeps landing, see MediaPlaybackActivityGate.
-            activityMonitor.Touch();
+            MediaActivityMonitor? watching = FolderAccessMiddleware.IsProbe(context)
+                ? null
+                : activityMonitor;
+            watching?.Touch();
 
             // Time-to-first-byte on the server: everything before the stream loop
             // (factory resolve + Exists + presigned probe + Size + OpenRead).
             resolvedAtMs = stopwatch.ElapsedMilliseconds;
-            await ServeFile(context, storage, folderId, relativeWithinFolder);
+            await ServeFile(context, storage, folderId, relativeWithinFolder, watching);
             stopwatch.Stop();
 
             LogServeTiming(
@@ -302,14 +324,16 @@ public class DynamicStaticFilesMiddleware(
         HttpContext context,
         IStorage storage,
         Ulid folderId,
-        string relativePath
+        string relativePath,
+        MediaActivityMonitor? watching
     )
     {
-        byte[]? cachedBytes = PlaybackFileCache.IsCacheable(relativePath)
-            ? _playbackCache.Load(storage, folderId, relativePath)
+        byte[]? cachedBytes =
+            PlaybackFileCache.IsCacheable(relativePath)
+                ? _playbackCache.Load(storage, folderId, relativePath)
             : FontManifestEnricher.IsFontManifest(relativePath)
                 ? _fontManifests.Load(storage, folderId, relativePath)
-                : null;
+            : null;
         long fileLength = cachedBytes?.Length ?? storage.Size(relativePath);
 
         if (
@@ -361,11 +385,7 @@ public class DynamicStaticFilesMiddleware(
             context.Response.Headers.AcceptRanges = "bytes";
             context.Response.ContentLength = fileLength;
             await using Stream wholeStream = OpenForServe(storage, relativePath, cachedBytes);
-            await wholeStream.CopyToAsync(
-                context.Response.Body,
-                ReadBlockSize,
-                context.RequestAborted
-            );
+            await SendAsync(wholeStream, context, fileLength, watching);
             return;
         }
 
@@ -398,7 +418,8 @@ public class DynamicStaticFilesMiddleware(
         context.Response.ContentLength = length;
 
         await using Stream fs = OpenForServe(storage, relativePath, cachedBytes);
-        await CopyRangeAsync(fs, context, start, length);
+        fs.Seek(start, SeekOrigin.Begin);
+        await SendAsync(fs, context, length, watching);
     }
 
     private static Stream OpenForServe(
@@ -458,14 +479,13 @@ public class DynamicStaticFilesMiddleware(
         return start >= 0 && start <= end;
     }
 
-    private static async Task CopyRangeAsync(
-        Stream fs,
+    private static async Task SendAsync(
+        Stream source,
         HttpContext context,
-        long start,
-        long length
+        long length,
+        MediaActivityMonitor? watching
     )
     {
-        fs.Seek(start, SeekOrigin.Begin);
         byte[] buffer = ArrayPool<byte>.Shared.Rent(ReadBlockSize);
         try
         {
@@ -473,7 +493,7 @@ public class DynamicStaticFilesMiddleware(
 
             while (bytesToRead > 0)
             {
-                int bytesRead = await fs.ReadAsync(
+                int bytesRead = await source.ReadAsync(
                     buffer.AsMemory(0, (int)Math.Min(buffer.Length, bytesToRead)),
                     context.RequestAborted
                 );
@@ -484,6 +504,7 @@ public class DynamicStaticFilesMiddleware(
                     buffer.AsMemory(0, bytesRead),
                     context.RequestAborted
                 );
+                watching?.KeepActive();
                 bytesToRead -= bytesRead;
             }
         }

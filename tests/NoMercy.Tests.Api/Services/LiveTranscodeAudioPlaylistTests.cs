@@ -18,6 +18,7 @@ using Moq;
 using NoMercy.Api.Controllers.V1.Streaming;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.LiveTranscode;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
@@ -178,6 +179,8 @@ public partial class LiveTranscodeAudioPlaylistTests
             Mock.Of<IDeviceCapabilityRegistry>(),
             variants.Object,
             Mock.Of<ILiveIngestKeyStore>(),
+            Mock.Of<ILiveTargetFinder>(),
+            Mock.Of<IUnwatchedSessionFinder>(),
             NullLogger<LiveTranscodeService>.Instance
         );
         StartLiveSessionRequest request = new(

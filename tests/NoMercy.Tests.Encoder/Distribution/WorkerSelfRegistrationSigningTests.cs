@@ -52,7 +52,7 @@ public class WorkerSelfRegistrationSigningTests
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
-        CapturedRequest register = await capture.FirstRequest.WaitAsync(TimeSpan.FromSeconds(5));
+        CapturedRequest register = await capture.FirstRequest.WaitAsync(TestDeadlines.SafetyNet);
         await cts.CancelAsync();
         await sut.StopAsync(CancellationToken.None);
 

@@ -54,7 +54,7 @@ public class FileRepositoryGenerateResponseTests
             {
                 if (arrived == parallelCandidates)
                     barrier.TrySetResult();
-                await barrier.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await barrier.Task.WaitAsync(TestDeadlines.SafetyNet);
             }
 
             return null;

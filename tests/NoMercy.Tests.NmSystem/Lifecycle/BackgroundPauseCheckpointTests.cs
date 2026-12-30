@@ -23,7 +23,6 @@ namespace NoMercy.Tests.NmSystem.Lifecycle;
 public sealed class BackgroundPauseCheckpointTests : IDisposable
 {
     private static readonly TimeSpan Window = TimeSpan.FromMilliseconds(250);
-    private static readonly TimeSpan SafetyNet = TimeSpan.FromSeconds(30);
 
     private readonly BackgroundPause _pause = new();
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("nm-pause-");
@@ -65,7 +64,7 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
         _pause.Resume();
         bool firedAfterResume = await EndsWithin(
             Task.Delay(Timeout.InfiniteTimeSpan, limit.Token),
-            SafetyNet
+            TestDeadlines.SafetyNet
         );
 
         firedWhilePaused.Should().BeFalse();
@@ -94,7 +93,7 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
         );
         bool endedWhilePaused = await EndsWithin(probe, TimeSpan.FromSeconds(5));
         _pause.Resume();
-        await probe.WaitAsync(SafetyNet);
+        await probe.WaitAsync(TestDeadlines.SafetyNet);
 
         endedWhilePaused.Should().BeFalse("a probe in a job must not start while paused");
     }
@@ -119,7 +118,7 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
         );
         bool endedWhilePaused = await EndsWithin(run, Window);
         _pause.Resume();
-        ConcurrentBag<MediaFolderExtend> found = await run.WaitAsync(SafetyNet);
+        ConcurrentBag<MediaFolderExtend> found = await run.WaitAsync(TestDeadlines.SafetyNet);
 
         endedWhilePaused.Should().BeFalse("a scan must not read the disk on while paused");
         found.Should().NotBeEmpty();
@@ -143,7 +142,7 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
 
         await host.CancelAsync();
 
-        Func<Task> act = () => run.WaitAsync(SafetyNet);
+        Func<Task> act = () => run.WaitAsync(TestDeadlines.SafetyNet);
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -154,7 +153,7 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
 
         ConcurrentBag<MediaFolderExtend> found = await new MediaScan(new LocalStorageDriver())
             .Process(_root.FullName, 2)
-            .WaitAsync(SafetyNet);
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         found.Should().NotBeEmpty();
     }
@@ -171,7 +170,7 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
                 Task shared = BackgroundWork.StartUnmarked(() =>
                     BackgroundWork.WaitWhilePausedAsync()
                 );
-                await shared.WaitAsync(SafetyNet);
+                await shared.WaitAsync(TestDeadlines.SafetyNet);
                 return BackgroundWork.Current is null;
             }
         );
@@ -193,7 +192,7 @@ public sealed class BackgroundPauseCheckpointTests : IDisposable
                 Task fired = Task.Delay(Timeout.Infinite, timeout.Token);
                 bool early = await EndsWithin(fired, Window);
                 _pause.Resume();
-                (await EndsWithin(fired, SafetyNet)).Should().BeTrue();
+                (await EndsWithin(fired, TestDeadlines.SafetyNet)).Should().BeTrue();
                 timeout.TimedOut.Should().BeTrue();
                 return early;
             }

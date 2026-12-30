@@ -31,7 +31,7 @@ public sealed class FakeManagementPipeServerTests
         using (IDisposable silentClient = await ConnectRawAsync(server.PipeName)) { }
 
         using ServerConnection connection = new(server.PipeName);
-        bool answered = await connection.ConnectAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        bool answered = await connection.ConnectAsync().WaitAsync(TestDeadlines.SafetyNet);
 
         answered.Should().BeTrue();
         server.Requests.Should().Equal("GET /manage/status");
@@ -51,7 +51,7 @@ public sealed class FakeManagementPipeServerTests
         using (IDisposable client = await ConnectRawAsync(server.PipeName, "GET / HTTP/1.1")) { }
         clientGone.SetResult();
 
-        string request = await serve.WaitAsync(TimeSpan.FromSeconds(10));
+        string request = await serve.WaitAsync(TestDeadlines.SafetyNet);
 
         request.Should().Be("GET / HTTP/1.1");
     }
@@ -76,7 +76,7 @@ public sealed class FakeManagementPipeServerTests
         }
 
         Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (!socket.Connected)
         {
             try

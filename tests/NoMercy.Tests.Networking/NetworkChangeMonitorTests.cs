@@ -96,14 +96,11 @@ public sealed class NetworkChangeMonitorTests
         );
     }
 
-    private static async Task WaitUntil(Func<bool> condition, int timeoutMs = 2000)
+    private static async Task WaitUntil(Func<bool> condition)
     {
-        int waited = 0;
-        while (!condition() && waited < timeoutMs)
-        {
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
+        while (!deadline.IsCancellationRequested && !condition())
             await Task.Delay(20);
-            waited += 20;
-        }
     }
 
     [Fact]

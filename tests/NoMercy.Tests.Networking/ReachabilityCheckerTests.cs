@@ -22,7 +22,7 @@ namespace NoMercy.Tests.Networking;
 [Trait("Category", "Unit")]
 public sealed class ReachabilityCheckerTests
 {
-    private static CancellationTokenSource TestTimeout => new(TimeSpan.FromSeconds(5));
+    private static CancellationTokenSource TestTimeout => new(TestDeadlines.SafetyNet);
 
     // Loopback, so a test run never asks the firewall (see TestListenersBindLoopbackGuardTests).
     private static readonly IPAddress[] Loopbacks = [IPAddress.Loopback, IPAddress.IPv6Loopback];

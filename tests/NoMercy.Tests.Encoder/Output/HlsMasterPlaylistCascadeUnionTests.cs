@@ -13,6 +13,7 @@ using System.Text.RegularExpressions;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Output;
 using NoMercy.Encoder.Pipeline;
+using NoMercy.Tests.Common.MadeFile;
 using NoMercy.Tests.Encoder.Storage;
 
 namespace NoMercy.Tests.Encoder.Output;
@@ -291,11 +292,21 @@ public class HlsMasterPlaylistCascadeUnionTests : IDisposable
         Directory.CreateDirectory(variantDirectory);
 
         byte[] segment = new byte[segmentBytes];
-        File.WriteAllBytes(Path.Combine(variantDirectory, $"{name}_00000.ts"), segment);
+        File.WriteAllBytes(Path.Combine(variantDirectory, $"{name}_00000.m4s"), segment);
+        File.WriteAllBytes(Path.Combine(variantDirectory, "init.mp4"), InitPiece(name));
 
-        string playlist = $"#EXTM3U\n#EXTINF:6.000000,\n{name}_00000.ts\n#EXT-X-ENDLIST\n";
+        string playlist =
+            $"#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6.000000,\n{name}_00000.m4s\n#EXT-X-ENDLIST\n";
         File.WriteAllText(Path.Combine(variantDirectory, $"{name}.m3u8"), playlist);
     }
+
+    private static byte[] InitPiece(string name) =>
+        name switch
+        {
+            "video_3840x2160" => MadePieces.Hevc(2, 0x20, 150),
+            "video_1920x1080_SDR" => MadePieces.Hevc(1, 0x60, 120),
+            _ => MadePieces.Eac3,
+        };
 
     private void WriteSubtitle(string language, string variant)
     {

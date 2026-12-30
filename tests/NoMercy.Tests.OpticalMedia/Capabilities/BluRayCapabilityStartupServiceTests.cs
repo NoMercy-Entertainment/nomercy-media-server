@@ -221,7 +221,7 @@ public class BluRayCapabilityStartupServiceTests
             .Should()
             .BeNull("BackgroundService.StartAsync must not surface probe failures");
 
-        await probeCalled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await probeCalled.Task.WaitAsync(TestDeadlines.SafetyNet);
 
         runner.Verify(
             r =>
@@ -275,7 +275,7 @@ public class BluRayCapabilityStartupServiceTests
         );
         startupException.Should().BeNull();
 
-        await probeCalled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await probeCalled.Task.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public class BluRayCapabilityStartupServiceTests
         );
         startupException.Should().BeNull();
 
-        await probeCalled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await probeCalled.Task.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     private sealed class TestLifetime : IHostApplicationLifetime

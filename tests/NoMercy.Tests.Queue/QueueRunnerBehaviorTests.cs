@@ -291,7 +291,7 @@ public class QueueRunnerBehaviorTests
         // unreserved behind earlier ones still blocked on the unreleased
         // gate below — the start-countdown only reaches zero if 3 jobs are
         // genuinely running AT ONCE.
-        bool allStarted = started.Wait(TimeSpan.FromSeconds(10));
+        bool allStarted = started.Wait(TestDeadlines.SafetyNet);
         allStarted
             .Should()
             .BeTrue("increasing the worker count to 3 must let 3 jobs run concurrently");

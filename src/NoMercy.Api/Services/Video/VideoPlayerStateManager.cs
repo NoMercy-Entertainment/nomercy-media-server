@@ -18,6 +18,8 @@ public class VideoPlayerStateManager
 {
     private readonly ConcurrentDictionary<Guid, VideoPlayerState> _playerStates = new();
 
+    internal Hubs.CastHandoverTracker HandOvers { get; } = new();
+
     public VideoPlayerState? GetState(Guid userId)
     {
         return _playerStates.TryGetValue(userId, out VideoPlayerState? state) ? state : null;

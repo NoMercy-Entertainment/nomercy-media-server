@@ -88,7 +88,7 @@ public class ExpiredDeviceCodeIsReplacedTests : IDisposable
                 BindingFlags.NonPublic | BindingFlags.Instance
             ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         object task = attempt.Invoke(orchestrator, [cts.Token])!;
         await (Task)task;
 

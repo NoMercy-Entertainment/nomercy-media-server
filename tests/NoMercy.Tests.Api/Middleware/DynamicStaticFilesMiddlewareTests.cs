@@ -109,6 +109,59 @@ public sealed class DynamicStaticFilesMiddlewareTests
         public void Dispose() => Registry.Remove(FolderId);
     }
 
+    private sealed class SteppedTime : TimeProvider
+    {
+        private DateTimeOffset _now = DateTimeOffset.UnixEpoch.AddDays(1);
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Step(TimeSpan by) => _now += by;
+    }
+
+    // A slow client: every block takes this long to leave the server.
+    private sealed class SlowClient(SteppedTime time, TimeSpan perBlock) : MemoryStream
+    {
+        public override ValueTask WriteAsync(
+            ReadOnlyMemory<byte> buffer,
+            CancellationToken cancellationToken = default
+        )
+        {
+            time.Step(perBlock);
+            return base.WriteAsync(buffer, cancellationToken);
+        }
+
+        public override Task WriteAsync(
+            byte[] buffer,
+            int offset,
+            int count,
+            CancellationToken cancellationToken
+        )
+        {
+            time.Step(perBlock);
+            return base.WriteAsync(buffer, offset, count, cancellationToken);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("bytes=0-3145727")]
+    public async Task InvokeAsync_OneLongSend_KeepsCountingAsPlayback(string? rangeHeader)
+    {
+        using RegisteredFolder folder = new();
+        Mock<IStorage> storage = CreateStorage(size: 3 * 1024 * 1024);
+        (DynamicStaticFilesMiddleware middleware, Mock<IStorageFactory> factory, _, _) =
+            CreateMiddleware(storage.Object);
+        SteppedTime time = new();
+        MediaActivityMonitor monitor = new(time);
+        DefaultHttpContext context = CreateContext($"/{folder.FolderId}/film.mp4", rangeHeader);
+        context.Response.Body = new SlowClient(time, TimeSpan.FromSeconds(15));
+
+        await middleware.InvokeAsync(context, factory.Object, monitor);
+
+        context.Response.Body.Length.Should().Be(3 * 1024 * 1024);
+        monitor.IsActive.Should().BeTrue("45 seconds into the send somebody still watches");
+    }
+
     // Records the largest read asked of the storage stream. Each read of a file on a
     // network share is a round trip, so small reads cap the speed far below the link.
     private sealed class ReadSizeStream(int length)

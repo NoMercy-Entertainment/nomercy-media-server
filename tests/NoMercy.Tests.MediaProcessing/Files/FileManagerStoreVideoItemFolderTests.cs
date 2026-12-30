@@ -93,13 +93,17 @@ public sealed class FileManagerStoreVideoItemFolderTests : IDisposable
     // A scan narrows each library root to the title's own directory and keeps the
     // root's id, so Folders holds that title directory while LibraryRootFolders
     // holds the root the stored Folder is measured from.
-    private (FileManager Manager, Func<VideoFile?> Stored) BuildManager(string titleDirectory)
+    private (FileManager Manager, Func<VideoFile?> Stored) BuildManager(
+        string titleDirectory,
+        Action<Metadata>? onMetadata = null
+    )
     {
         VideoFile? stored = null;
 
         Mock<IFileRepository> repoMock = new();
         repoMock
             .Setup(repo => repo.StoreMetadata(It.IsAny<Metadata>()))
+            .Callback<Metadata>(metadata => onMetadata?.Invoke(metadata))
             .ReturnsAsync(Ulid.NewUlid());
         repoMock
             .Setup(repo => repo.StoreVideoFile(It.IsAny<VideoFile>()))
@@ -149,6 +153,39 @@ public sealed class FileManagerStoreVideoItemFolderTests : IDisposable
         );
 
         return (manager, () => stored);
+    }
+
+    [Theory]
+    [InlineData("Made.Up.Film.(2007).mp4", 1)]
+    [InlineData("Made.Up.Film.(2007).m3u8", 0)]
+    public async Task StoreVideoItem_SingleFile_IsListedForTheOfferAndNotAsAQuality(
+        string fileName,
+        int entries
+    )
+    {
+        string onDisk = Path.Combine(_libraryRoot, "Made.Up.Film.(2007)");
+        Directory.CreateDirectory(onDisk);
+        MediaFile item = new() { Path = Path.Combine(onDisk, fileName), Size = 1_500_000 };
+        Metadata? metadata = null;
+        (FileManager manager, _) = BuildManager(onDisk, scanned => metadata = scanned);
+        SetPrivateProperty(
+            manager,
+            "Movie",
+            new Movie
+            {
+                Id = 1,
+                Title = "Made Up Film",
+                Folder = "/Made.Up.Film.(2007)",
+            }
+        );
+
+        await InvokeStoreVideoItem(manager, item);
+
+        metadata!
+            .StoredVideos.Select(video => (video.IsSourceFile, video.FileName, video.FileSize))
+            .Should()
+            .Equal(Enumerable.Repeat((true, $"/{fileName}", (long?)1_500_000), entries));
+        metadata.Video.Should().BeEmpty();
     }
 
     [Fact]

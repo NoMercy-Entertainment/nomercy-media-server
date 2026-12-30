@@ -22,8 +22,6 @@ namespace NoMercy.Tests.MediaProcessing.Files;
 [Trait("Category", "Unit")]
 public sealed class LibraryFileWatcherStartupServiceTests
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
-
     private sealed class RecordingStarter : ILibraryFileWatcherStarter
     {
         private readonly TaskCompletionSource _started = new(
@@ -57,7 +55,7 @@ public sealed class LibraryFileWatcherStartupServiceTests
         using IHost host = builder.Build();
         await host.StartAsync();
 
-        Task finished = await Task.WhenAny(starter.Started, Task.Delay(Wait));
+        Task finished = await Task.WhenAny(starter.Started, Task.Delay(TestDeadlines.SafetyNet));
         await host.StopAsync();
 
         finished.Should().BeSameAs(starter.Started, "the watcher must start with the host");
@@ -103,7 +101,7 @@ public sealed class LibraryFileWatcherStartupServiceTests
         starter.StartCount.Should().Be(0);
 
         await applicationStarted.CancelAsync();
-        Task finished = await Task.WhenAny(starter.Started, Task.Delay(Wait));
+        Task finished = await Task.WhenAny(starter.Started, Task.Delay(TestDeadlines.SafetyNet));
         await service.StopAsync(CancellationToken.None);
 
         finished.Should().BeSameAs(starter.Started);

@@ -12,6 +12,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.LiveTranscode.Offers;
 
 namespace NoMercy.Encoder.LiveTranscode;
 
@@ -22,6 +23,7 @@ public sealed class LiveRuntimeSession : IAsyncDisposable
     private int _highestIndex = -1;
     private int _isComplete;
     private long _lastAccessTicks = DateTime.UtcNow.Ticks;
+    private long _lastPieceTicks = DateTime.UtcNow.Ticks;
     private int _epoch;
 
     public ILiveSession Session { get; }
@@ -40,6 +42,9 @@ public sealed class LiveRuntimeSession : IAsyncDisposable
     /// alongside <see cref="CachedMediaInfo"/> for the same reason.
     /// </summary>
     public ClientCapabilities? ClientCapabilities { get; internal set; }
+
+    /// <summary>The target the player chose, or null when the server decided.</summary>
+    public OfferTarget? Target { get; internal set; }
 
     /// <summary>
     /// The file's own pre-encoded audio renditions, advertised in the session's
@@ -72,6 +77,12 @@ public sealed class LiveRuntimeSession : IAsyncDisposable
     /// </summary>
     public string CurrentEpoch => Volatile.Read(ref _epoch).ToString(CultureInfo.InvariantCulture);
 
+    public LivePieceFormat PieceFormat => LivePieceFormat.Of(Target);
+
+    /// <summary>The address under which the player asks for the pieces and the init piece.</summary>
+    public string PieceFolderUrl =>
+        $"/api/v1/streaming/live/sessions/{Session.SessionId}/segment/{CurrentEpoch}";
+
     internal Task? DrainerTask { get; set; }
 
     public LiveRuntimeSession(
@@ -98,6 +109,13 @@ public sealed class LiveRuntimeSession : IAsyncDisposable
     /// </summary>
     public void TouchLastAccess() =>
         Interlocked.Exchange(ref _lastAccessTicks, DateTime.UtcNow.Ticks);
+
+    /// <summary>UTC time the player last asked for a piece; the start of the session before the first one.</summary>
+    public DateTime LastPieceRequest =>
+        new(Interlocked.Read(ref _lastPieceTicks), DateTimeKind.Utc);
+
+    public void MarkPieceRequest() =>
+        Interlocked.Exchange(ref _lastPieceTicks, DateTime.UtcNow.Ticks);
 
     public int HighestSegmentIndex => Volatile.Read(ref _highestIndex);
 

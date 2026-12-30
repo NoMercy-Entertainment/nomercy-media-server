@@ -98,7 +98,7 @@ public class WorkerOutlivingItsHostReleasesJobsTests : IDisposable
         JobQueue queue = BuildQueue();
         QueueWorker worker = new(queue, queueName, scopeFactory: DisposedScopeFactory());
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
 
         // The worker must exit on its own when its provider is gone — a stop signal is
         // exactly what it does not get in the real failure.

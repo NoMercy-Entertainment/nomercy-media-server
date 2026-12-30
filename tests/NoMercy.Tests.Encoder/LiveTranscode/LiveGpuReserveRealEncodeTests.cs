@@ -24,7 +24,6 @@ namespace NoMercy.Tests.Encoder.LiveTranscode;
 [Trait("Category", "Integration")]
 public class LiveGpuReserveRealEncodeTests
 {
-    private static readonly TimeSpan LeaseDeadline = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan EncodeDeadline = TimeSpan.FromSeconds(60);
 
     [SkippableFact]
@@ -43,7 +42,7 @@ public class LiveGpuReserveRealEncodeTests
 
         ResourceLease liveLease = await budget
             .AcquireAsync(new ResourceRequirement("GPU", 1, 2, Interactive: true))
-            .WaitAsync(LeaseDeadline);
+            .WaitAsync(TestDeadlines.SafetyNet);
         Process live = StartNvenc(ffmpeg!, seconds: 2);
         await live.WaitForExitAsync().WaitAsync(EncodeDeadline);
 

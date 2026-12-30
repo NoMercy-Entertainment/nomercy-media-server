@@ -286,7 +286,7 @@ public class HardwareInitializationServiceTests
 
         // StartAsync must complete before we signal Binaries — if it blocks
         // internally the test would deadlock here (caught by xUnit timeout).
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         await service.StartAsync(cts.Token);
 
         // Service is not yet ready — detection is gated on BootStage.Binaries.

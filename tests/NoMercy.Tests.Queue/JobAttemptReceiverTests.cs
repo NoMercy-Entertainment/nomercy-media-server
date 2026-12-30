@@ -61,11 +61,11 @@ public class JobAttemptReceiverTests : IDisposable
             }
         );
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
         QueueWorker worker = new(_jobQueue, "attempt-receiver");
         Task workerTask = worker.StartAsync(cts.Token);
 
-        bool ranInTime = await ran.WaitAsync(TimeSpan.FromSeconds(8));
+        bool ranInTime = await ran.WaitAsync(TestDeadlines.SafetyNet);
         worker.Stop();
         await cts.CancelAsync();
         await workerTask;

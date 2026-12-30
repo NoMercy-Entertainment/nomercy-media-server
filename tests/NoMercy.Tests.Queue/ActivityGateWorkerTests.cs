@@ -115,7 +115,7 @@ public class ActivityGateWorkerTests : IDisposable
         TaskCompletionSource jobDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
         worker.WorkCompleted += (_, _) => jobDone.TrySetResult();
 
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        using CancellationTokenSource cts = new(TestDeadlines.SafetyNet);
 
         // Run the worker on its own task — StartAsync's loop blocks between
         // reservations, so it must not run on the test thread.
@@ -135,7 +135,7 @@ public class ActivityGateWorkerTests : IDisposable
         await Task.Delay(100);
         gate.Defer = false;
 
-        Task finished = await Task.WhenAny(jobDone.Task, Task.Delay(TimeSpan.FromSeconds(20)));
+        Task finished = await Task.WhenAny(jobDone.Task, Task.Delay(TestDeadlines.SafetyNet));
         finished
             .Should()
             .Be(jobDone.Task, "the worker must reserve and execute the job once the gate clears");

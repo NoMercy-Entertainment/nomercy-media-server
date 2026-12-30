@@ -321,7 +321,9 @@ public partial class FfProbeService : IFfProbeService
         if (HasNoMedia(raw))
             return new() { ErrorData = ["ffprobe found no format and no streams"] };
 
-        return BuildFfProbeData(file, raw);
+        FfProbeData data = BuildFfProbeData(file, raw);
+        data.Json = json;
+        return data;
     }
 
     private static bool HasNoMedia(FfProbeRawResult raw) =>

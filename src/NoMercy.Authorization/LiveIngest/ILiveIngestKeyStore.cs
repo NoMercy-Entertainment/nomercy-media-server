@@ -30,6 +30,12 @@ public interface ILiveIngestKeyStore
     /// </summary>
     string Issue(string servedPath);
 
+    /// <summary>As <see cref="Issue"/>, for a read by the server itself that is no playback.</summary>
+    string IssueForProbe(string servedPath);
+
+    /// <summary>True for a live key of <see cref="IssueForProbe"/>.</summary>
+    bool IsForProbe(string key);
+
     /// <summary>
     /// Tie an issued key to a live session so <see cref="RevokeSession"/> drops
     /// it the moment the session tears down.

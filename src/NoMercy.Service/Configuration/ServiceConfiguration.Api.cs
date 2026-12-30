@@ -16,9 +16,12 @@ using NoMercy.Api.Constraints;
 using NoMercy.Api.Filters;
 using NoMercy.Api.Hubs.Filters;
 using NoMercy.Api.Middleware;
+using NoMercy.Api.Services.Subtitles;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
+using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Service.Configuration.Swagger;
+using NoMercy.Storage;
 
 namespace NoMercy.Service.Configuration;
 
@@ -66,6 +69,12 @@ public static partial class ServiceConfiguration
         );
         services.AddScoped<SessionRequestHttpLogFilter>();
         services.AddSingleton<PlaybackFileCache>();
+        services.AddSingleton(_ => new SubtitleIndexStore(AppFiles.SubtitleIndexPath, new()));
+        services.AddSingleton<ICacheSweep>(provider => new SubtitleIndexSweep(
+            AppFiles.SubtitleIndexPath,
+            provider.GetRequiredService<IServedFolderRegistry>(),
+            provider.GetRequiredService<IStorageFactory>()
+        ));
 
         services
             .AddSignalR(o =>

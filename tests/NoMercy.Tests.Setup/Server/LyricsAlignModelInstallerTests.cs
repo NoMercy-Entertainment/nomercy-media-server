@@ -107,7 +107,7 @@ public sealed class LyricsAlignModelInstallerTests
 
     private static async Task WaitForAsync(Func<bool> condition)
     {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(30);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (!condition())
         {
             if (DateTime.UtcNow > deadline)

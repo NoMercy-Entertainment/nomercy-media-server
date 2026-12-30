@@ -171,7 +171,7 @@ public sealed class ApiKeyLoaderHostRebuildTests : IDisposable
         // Degraded-mode recovery asks with no token at all, and the setup rebuild, the
         // HTTPS rebind and the port-conflict paths dispose a host without cancelling one.
         await host.GetRequiredService<IApiKeyLoader>().LoadKeys(CancellationToken.None);
-        CancellationToken loopToken = await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        CancellationToken loopToken = await waiting.Task.WaitAsync(TestDeadlines.SafetyNet);
         int asked = _api.RequestCount;
 
         await host.DisposeAsync();
@@ -210,7 +210,7 @@ public sealed class ApiKeyLoaderHostRebuildTests : IDisposable
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (!condition() && DateTime.UtcNow < deadline)
             await Task.Delay(20);
     }
@@ -239,7 +239,7 @@ public sealed class ApiKeyLoaderHostRebuildTests : IDisposable
 
         foreach (IHostedService hostedService in hostedServices)
             if (hostedService is BackgroundService { ExecuteTask: { } running })
-                await running.WaitAsync(TimeSpan.FromSeconds(30));
+                await running.WaitAsync(TestDeadlines.SafetyNet);
     }
 
     private static async Task StopAsync(IServiceProvider host)

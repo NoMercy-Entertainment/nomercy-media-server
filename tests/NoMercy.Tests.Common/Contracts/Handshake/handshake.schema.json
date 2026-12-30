@@ -1,0 +1,497 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "handshake.schema.json",
+  "title": "Offer, answer, choice and measured refusal, and the shared case file",
+  "anyOf": [
+    { "$ref": "#/$defs/offer" },
+    { "$ref": "#/$defs/answer" },
+    { "$ref": "#/$defs/choice" },
+    { "$ref": "#/$defs/refusal" },
+    { "$ref": "#/$defs/stale_problem" },
+    { "$ref": "#/$defs/case_file" }
+  ],
+  "$defs": {
+    "video_codec": {
+      "description": "The first four are written as VideoCodecType writes them today.",
+      "enum": ["H264", "H265", "Vp9", "Av1", "Vp8", "Vvc", "Mpeg2", "Vc1", "Mpeg4", "H263", "ProRes", "Other"]
+    },
+    "sound_codec": {
+      "description": "The first nine are written as AudioCodecType writes them today.",
+      "enum": ["Aac", "Flac", "Opus", "Ac3", "Eac3", "Mp3", "Vorbis", "TrueHd", "Dts", "Alac", "Pcm", "Mp2", "Ac4", "MpegH", "Iamf", "Wma", "Other"]
+    },
+    "container": {
+      "enum": ["hls_ts", "hls_fmp4", "dash", "mp4", "mov", "mkv", "webm", "ts", "m2ts", "avi", "flv", "asf", "ogg", "mpeg_ps", "mp3", "flac", "m4a", "wav", "mka", "other"]
+    },
+    "range": { "enum": ["sdr", "hdr10", "hdr10plus", "hlg", "dolbyvision"] },
+    "part": { "enum": ["container", "video_decoder", "screen", "sound_decoder", "sound_output", "line"] },
+    "answer_word": { "enum": ["plays_well", "plays", "no", "not_known"] },
+    "scope": { "enum": ["codec", "property", "combination"] },
+    "property": {
+      "description": "Open list. The names in use are registered in contract.md, 'Property names'. A reader keeps a name it does not know.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "now_code": {
+      "description": "Restrictions that come and go. Never remembered.",
+      "enum": ["device_hot", "device_busy", "power_saving", "low_memory", "decoders_in_use", "screen_hdcp_missing", "turned_off_by_user", "output_in_use", "line_too_slow"]
+    },
+    "codec_code": { "enum": ["video_codec_missing", "sound_codec_missing"] },
+    "property_code": {
+      "enum": [
+        "container_unsupported",
+        "video_profile_unsupported",
+        "video_chroma_unsupported",
+        "video_bit_depth_unsupported",
+        "video_hdr_format_unsupported",
+        "video_size_unsupported",
+        "video_frame_rate_unsupported",
+        "video_level_unsupported",
+        "video_bitrate_unsupported",
+        "video_interlaced_unsupported",
+        "screen_no_hdr",
+        "screen_hdr_format_unsupported",
+        "sound_version_unsupported",
+        "sound_channels_unsupported",
+        "sound_sample_rate_unsupported",
+        "sound_bit_depth_unsupported",
+        "output_passthrough_unsupported",
+        "output_channels_unsupported",
+        "output_sample_rate_unsupported",
+        "video_property_unsupported",
+        "screen_property_unsupported",
+        "sound_property_unsupported",
+        "output_property_unsupported"
+      ]
+    },
+    "combination_code": {
+      "enum": [
+        "container_codec_pair_unsupported",
+        "video_combination_unsupported",
+        "sound_combination_unsupported",
+        "measured_decode_error",
+        "measured_black_picture",
+        "measured_no_sound"
+      ]
+    },
+    "accept_code": {
+      "enum": [
+        "system_says_smooth",
+        "system_says_yes",
+        "system_says_rough",
+        "no_decoder_chip",
+        "measured_smooth",
+        "measured_dropped_frames",
+        "screen_shows_range",
+        "screen_shows_base_range",
+        "screen_range_mapped",
+        "output_plays",
+        "output_passthrough",
+        "output_bit_perfect",
+        "output_resampled",
+        "output_downmixed",
+        "line_fits"
+      ]
+    },
+    "unknown_code": { "enum": ["system_no_answer", "system_unreliable", "source_value_missing", "line_not_measured"] },
+    "fault_code": {
+      "enum": [
+        "network_unreachable",
+        "source_missing",
+        "source_corrupt",
+        "source_protected",
+        "access_denied",
+        "server_error",
+        "server_busy",
+        "server_cannot_make",
+        "offer_stale",
+        "stopped_by_user",
+        "engine_failed",
+        "unexplained_error",
+        "nothing_left"
+      ]
+    },
+    "reason_code": {
+      "anyOf": [
+        { "$ref": "#/$defs/codec_code" },
+        { "$ref": "#/$defs/property_code" },
+        { "$ref": "#/$defs/combination_code" },
+        { "$ref": "#/$defs/now_code" },
+        { "$ref": "#/$defs/accept_code" },
+        { "$ref": "#/$defs/unknown_code" },
+        { "$ref": "#/$defs/fault_code" }
+      ]
+    },
+    "value": { "type": ["string", "number", "boolean", "null"] },
+    "video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["codec", "width", "height"],
+      "allOf": [
+        { "anyOf": [{ "required": ["bit_depth"] }, { "required": ["unknown"], "properties": { "unknown": { "contains": { "const": "bit_depth" } } } }] },
+        { "anyOf": [{ "required": ["range"] }, { "required": ["unknown"], "properties": { "unknown": { "contains": { "const": "range" } } } }] },
+        { "anyOf": [{ "required": ["frame_rate"] }, { "required": ["unknown"], "properties": { "unknown": { "contains": { "const": "frame_rate" } } } }] }
+      ],
+      "properties": {
+        "unknown": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["bit_depth", "range", "frame_rate", "chroma", "interlaced"] },
+          "description": "Facts the server does not know. A value is never filled in for them."
+        },
+        "codec": { "$ref": "#/$defs/video_codec" },
+        "codec_tag": { "type": "string", "description": "RFC 6381 string, for example hvc1.2.4.L120.90" },
+        "profile": { "type": "string" },
+        "level": { "type": "string" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "frame_rate": { "type": "number", "exclusiveMinimum": 0 },
+        "bitrate_kbps": { "type": "integer", "minimum": 1 },
+        "bit_depth": { "enum": [8, 10, 12] },
+        "chroma": { "enum": ["420", "422", "444"] },
+        "range": { "$ref": "#/$defs/range" },
+        "hdr_version": { "type": "string", "description": "Dolby Vision profile: 5, 7, 8.1, 8.4 or 10" },
+        "interlaced": { "type": "boolean" }
+      }
+    },
+    "sound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["codec"],
+      "anyOf": [{ "required": ["channels"] }, { "required": ["unknown"], "properties": { "unknown": { "contains": { "const": "channels" } } } }],
+      "properties": {
+        "unknown": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["channels", "version", "sample_rate_hz", "bit_depth", "language"] },
+          "description": "Facts the server does not know. A value is never filled in for them."
+        },
+        "codec": { "$ref": "#/$defs/sound_codec" },
+        "codec_tag": { "type": "string" },
+        "version": { "type": "string", "description": "lc, he, he_v2, xhe, joc, atmos, core, hra, hd_ma or x" },
+        "channels": { "type": "integer", "minimum": 1 },
+        "sample_rate_hz": { "type": "integer", "minimum": 1 },
+        "bit_depth": { "enum": [16, 24, 32] },
+        "bitrate_kbps": { "type": "integer", "minimum": 1 },
+        "language": { "type": "string" }
+      }
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "url", "container", "sound"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^v:" },
+        "file_id": { "type": "string", "description": "Only when it is another file than the offer's file_id" },
+        "url": { "type": "string" },
+        "variant_uri": { "type": "string" },
+        "container": { "$ref": "#/$defs/container" },
+        "bitrate_kbps": { "type": "integer", "minimum": 1 },
+        "video": { "$ref": "#/$defs/video" },
+        "sound": { "type": "array", "items": { "$ref": "#/$defs/sound" } }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "container", "video_action", "sound_action", "sound"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^t:" },
+        "file_id": { "type": "string", "description": "Only when it is made from another file than the offer's file_id" },
+        "container": { "enum": ["hls_ts", "hls_fmp4"] },
+        "bitrate_kbps": { "type": "integer", "minimum": 1 },
+        "video_action": { "enum": ["copy", "encode"] },
+        "sound_action": { "enum": ["copy", "encode"] },
+        "slow": { "const": true, "description": "The server makes it slower than it plays. Only sent when no target runs in real time" },
+        "video": { "$ref": "#/$defs/video" },
+        "sound": { "type": "array", "items": { "$ref": "#/$defs/sound" } }
+      },
+      "if": { "properties": { "container": { "const": "hls_ts" } } },
+      "then": {
+        "description": "The .ts route is used for H.264 and H.265 in SDR. AV1 and HDR targets are hls_fmp4.",
+        "properties": { "video": { "properties": { "codec": { "enum": ["H264", "H265"] }, "range": { "const": "sdr" } } } }
+      }
+    },
+    "offer_file": {
+      "description": "One file of the same film or episode. Only files as long as the offer's file, within 2 seconds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file_id", "duration_seconds", "tracks_url"],
+      "properties": {
+        "file_id": { "type": "string" },
+        "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+        "tracks_url": { "type": "string", "description": "Subtitles, chapters and previews of this file" }
+      }
+    },
+    "offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "offer_id", "file_id", "versions", "targets"],
+      "properties": {
+        "contract": { "const": 1 },
+        "offer_id": { "type": "string" },
+        "file_id": { "type": "string" },
+        "files": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/offer_file" } },
+        "versions": { "type": "array", "items": { "$ref": "#/$defs/version" } },
+        "targets": { "type": "array", "items": { "$ref": "#/$defs/target" } },
+        "no_targets_reason": { "$ref": "#/$defs/fault_code" }
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["asked", "measured", "not_known"] },
+        "question": { "type": "string" },
+        "reply": { "type": "string" },
+        "at_seconds": { "type": "number", "minimum": 0 },
+        "measured_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["answer", "reason"],
+      "properties": {
+        "answer": { "$ref": "#/$defs/answer_word" },
+        "reason": { "$ref": "#/$defs/reason_code" },
+        "scope": { "$ref": "#/$defs/scope" },
+        "lasts": { "const": "now", "description": "Present on a restriction that comes and goes." },
+        "property": { "$ref": "#/$defs/property" },
+        "source": { "$ref": "#/$defs/value" },
+        "device": { "$ref": "#/$defs/value" },
+        "values": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" }, "minProperties": 2 },
+        "proof": { "$ref": "#/$defs/proof" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "answer": { "const": "no" } } },
+          "then": { "required": ["scope"] },
+          "else": { "not": { "required": ["scope"] } }
+        },
+        { "if": { "properties": { "answer": { "enum": ["plays_well", "plays"] } } }, "then": { "properties": { "reason": { "$ref": "#/$defs/accept_code" } } } },
+        { "if": { "properties": { "answer": { "const": "not_known" } } }, "then": { "properties": { "reason": { "$ref": "#/$defs/unknown_code" } } } },
+        { "if": { "required": ["scope"], "properties": { "scope": { "const": "codec" } } }, "then": { "properties": { "reason": { "$ref": "#/$defs/codec_code" } } } },
+        {
+          "if": { "required": ["scope"], "properties": { "scope": { "const": "property" } } },
+          "then": {
+            "required": ["property", "source", "device"],
+            "if": { "required": ["lasts"] },
+            "then": { "properties": { "reason": { "$ref": "#/$defs/now_code" } } },
+            "else": { "properties": { "reason": { "$ref": "#/$defs/property_code" } } }
+          }
+        },
+        {
+          "if": { "required": ["scope"], "properties": { "scope": { "const": "combination" } } },
+          "then": { "required": ["values"], "properties": { "reason": { "$ref": "#/$defs/combination_code" } } }
+        }
+      ]
+    },
+    "verdicts": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/part" },
+      "additionalProperties": { "$ref": "#/$defs/verdict" }
+    },
+    "answer": {
+      "description": "Lives in the player. It is not sent to the server.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offer_id", "ranked", "verdicts"],
+      "properties": {
+        "offer_id": { "type": ["string", "null"] },
+        "ranked": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "verdicts": { "type": "object", "additionalProperties": { "$ref": "#/$defs/verdicts" } }
+      }
+    },
+    "refusal": {
+      "description": "One 'no' the player acted on, with its full verdict. Stays in the player: event, log and memory.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "part", "verdict"],
+      "properties": {
+        "id": { "type": "string" },
+        "part": { "$ref": "#/$defs/part" },
+        "verdict": { "allOf": [{ "$ref": "#/$defs/verdict" }, { "properties": { "answer": { "const": "no" } } }] }
+      }
+    },
+    "choice": {
+      "description": "Value of the new optional field 'choice' in StartLiveSessionRequest.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offer_id", "target_id"],
+      "properties": {
+        "offer_id": { "type": "string" },
+        "target_id": { "type": "string", "pattern": "^t:" },
+        "replaces_session_id": { "type": "string" },
+        "because": {
+          "description": "Why the best existing version was refused. No device values.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["part", "reason"],
+          "properties": {
+            "part": { "$ref": "#/$defs/part" },
+            "reason": { "$ref": "#/$defs/reason_code" },
+            "property": { "$ref": "#/$defs/property" }
+          }
+        }
+      }
+    },
+    "stale_problem": {
+      "description": "Body of 409 and 503 on a request that carries a choice: problem details plus two fields.",
+      "type": "object",
+      "required": ["status", "code", "offer"],
+      "properties": {
+        "status": { "enum": [409, 503] },
+        "code": { "enum": ["offer_stale", "server_busy", "server_cannot_make"] },
+        "offer": { "$ref": "#/$defs/offer" }
+      }
+    },
+    "case_device": {
+      "description": "What the host answers. A limit left out is not limited. 'measured_file' null means made up: no such device was measured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["measured_file", "containers", "video", "screen", "sound", "output"],
+      "properties": {
+        "measured_file": { "type": ["string", "null"] },
+        "note": { "type": "string" },
+        "containers": { "type": "array", "items": { "$ref": "#/$defs/container" } },
+        "video": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["codec"],
+            "properties": {
+              "codec": { "$ref": "#/$defs/video_codec" },
+              "max_bit_depth": { "type": "integer" },
+              "max_side": { "type": "integer", "description": "Longest side in pixels" },
+              "max_frame_rate": { "type": "number" },
+              "max_pixels_per_second": { "type": "integer" },
+              "hdr_versions": { "type": "array", "items": { "type": "string" } },
+              "smooth": { "type": "boolean" },
+              "chip": { "type": "boolean" }
+            }
+          }
+        },
+        "needs_chip": { "type": "boolean", "description": "true on a phone, tablet or TV" },
+        "screen": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ranges", "maps_range"],
+          "properties": {
+            "ranges": { "type": "array", "items": { "$ref": "#/$defs/range" } },
+            "maps_range": { "type": "boolean", "description": "true when the engine turns HDR into SDR for this screen" }
+          }
+        },
+        "sound": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["codec"],
+            "properties": {
+              "codec": { "$ref": "#/$defs/sound_codec" },
+              "versions": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["speaker", "hdmi", "usb", "bluetooth", "unknown"] },
+            "passthrough": { "type": "array", "items": { "$ref": "#/$defs/sound_codec" } },
+            "mix_rate_hz": { "type": "integer", "description": "The rate the system mixes at. Absent = not known." },
+            "sample_rates_hz": { "type": "array", "items": { "type": "integer" } },
+            "bit_perfect_rates_hz": { "type": "array", "items": { "type": "integer" } }
+          }
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "device", "offer", "expect"],
+      "properties": {
+        "name": { "type": "string" },
+        "why": { "type": "string" },
+        "wrong_reason_today": { "type": "string" },
+        "device": { "type": "string" },
+        "offer": { "type": ["string", "null"] },
+        "line_kbps": { "type": "integer" },
+        "bit_perfect": { "type": "boolean" },
+        "sound_language": { "type": "string", "description": "The language the viewer wants to hear" },
+        "start_seconds": { "type": "number" },
+        "now": {
+          "description": "Restrictions that hold at this moment",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reason", "property", "source", "device"],
+            "properties": {
+              "reason": { "$ref": "#/$defs/now_code" },
+              "codec": { "$ref": "#/$defs/video_codec" },
+              "property": { "$ref": "#/$defs/property" },
+              "source": { "$ref": "#/$defs/value" },
+              "device": { "$ref": "#/$defs/value" }
+            }
+          }
+        },
+        "measured": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "reason", "at_seconds"],
+            "properties": {
+              "id": { "type": "string" },
+              "reason": { "$ref": "#/$defs/combination_code" },
+              "at_seconds": { "type": "number" }
+            }
+          }
+        },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ranked", "action", "verdicts"],
+          "properties": {
+            "ranked": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+            "action": { "enum": ["direct", "transcode", "server_decides", "error"] },
+            "id": { "type": "string" },
+            "start_seconds": { "type": "number", "description": "Missing means 0" },
+            "reason": { "$ref": "#/$defs/fault_code" },
+            "choice": { "$ref": "#/$defs/choice" },
+            "verdicts": { "type": "object", "additionalProperties": { "$ref": "#/$defs/verdicts" } }
+          },
+          "allOf": [
+            { "if": { "properties": { "action": { "enum": ["direct", "transcode"] } } }, "then": { "required": ["id"] } },
+            { "if": { "properties": { "action": { "const": "transcode" } } }, "then": { "required": ["choice"] } },
+            { "if": { "properties": { "action": { "const": "error" } } }, "then": { "required": ["reason"] } }
+          ]
+        }
+      }
+    },
+    "case_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["about", "plain", "devices", "offers", "cases"],
+      "properties": {
+        "plain": {
+          "description": "The verdict per part that a case does not have to name.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["container", "video_decoder", "screen", "sound_decoder", "sound_output", "line", "line_measured"],
+          "patternProperties": { "^[a-z_]+$": { "$ref": "#/$defs/verdict" } }
+        },
+        "about": { "type": "array", "items": { "type": "string" } },
+        "devices": { "type": "object", "additionalProperties": { "$ref": "#/$defs/case_device" } },
+        "offers": { "type": "object", "additionalProperties": { "$ref": "#/$defs/offer" } },
+        "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/case" } }
+      }
+    }
+  }
+}

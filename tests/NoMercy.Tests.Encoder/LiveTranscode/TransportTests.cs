@@ -329,9 +329,9 @@ public class TransportTests
         field.SetValue(runtime, backdatedTicks);
     }
 
-    private static async Task WaitForConditionAsync(Func<bool> condition, int timeoutMs = 3000)
+    private static async Task WaitForConditionAsync(Func<bool> condition)
     {
-        DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
         while (DateTime.UtcNow < deadline)
         {
             if (condition())

@@ -75,6 +75,41 @@ public class HardwareBenchmarkRecalibrationServiceTests
         benchmark.Verify(b => b.CalibrateAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task Evaluate_SizesWereLeftOut_MeasuresOnlyThoseOnceTheServerIsIdle()
+    {
+        Mock<ISpeedIndexStore> store = new();
+        store.Setup(index => index.LastCalibratedAt).Returns(DateTime.UtcNow.AddHours(-1));
+        Mock<IDriverChangeDetector> driverDetector = new();
+        driverDetector
+            .Setup(detector => detector.DetectAndPersistAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(DriverUnchanged);
+        int busyAnswers = 2;
+        Mock<IEncoderActivityProbe> activityProbe = new();
+        activityProbe.Setup(probe => probe.IsBusy).Returns(() => busyAnswers-- > 0);
+        List<string> runs = [];
+        Mock<IHardwareBenchmark> benchmark = new();
+        benchmark.Setup(run => run.HasSkippedSizes).Returns(true);
+        benchmark
+            .Setup(run => run.MeasureSkippedAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => runs.Add($"skipped sizes, busy answers left: {busyAnswers}"))
+            .ReturnsAsync(new SpeedIndex(new()));
+        benchmark
+            .Setup(run => run.CalibrateAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => runs.Add("everything"))
+            .ReturnsAsync(new SpeedIndex(new()));
+        HardwareBenchmarkRecalibrationService service = BuildService(
+            benchmark.Object,
+            driverDetector.Object,
+            store.Object,
+            activityProbe.Object
+        );
+
+        await service.EvaluateAndRecalibrateAsync(CancellationToken.None);
+
+        runs.Should().Equal("skipped sizes, busy answers left: -1");
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // RecalSkippedWhenBusy
     // ──────────────────────────────────────────────────────────────────────────

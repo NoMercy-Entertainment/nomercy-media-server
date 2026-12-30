@@ -28,7 +28,7 @@ public class KeyedAsyncLockTests
     public async Task TwoAcquisitionsOfOneKey_Serialize()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         IDisposable first = await locks.AcquireAsync("a", deadline.Token);
 
@@ -46,7 +46,7 @@ public class KeyedAsyncLockTests
     public async Task DifferentKeys_DoNotWaitOnEachOther()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         using IDisposable first = await locks.AcquireAsync("a", deadline.Token);
 
@@ -62,7 +62,7 @@ public class KeyedAsyncLockTests
     public async Task Dispose_ReleasesTheKeyForTheNextCaller()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         using (await locks.AcquireAsync("a", deadline.Token)) { }
 
@@ -84,7 +84,7 @@ public class KeyedAsyncLockTests
     public async Task DisposingTwice_ReleasesOnce()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         IDisposable first = await locks.AcquireAsync("a", deadline.Token);
         first.Dispose();
@@ -113,7 +113,7 @@ public class KeyedAsyncLockTests
     public async Task ACancelledWait_ThrowsAndLeavesTheLockUsable()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         IDisposable held = await locks.AcquireAsync("a", deadline.Token);
 
@@ -145,7 +145,7 @@ public class KeyedAsyncLockTests
     public async Task AnIdleKey_IsRemoved()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         using (await locks.AcquireAsync("a", deadline.Token))
         {
@@ -166,7 +166,7 @@ public class KeyedAsyncLockTests
     public async Task AKeyWithAWaiter_IsKept()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         IDisposable first = await locks.AcquireAsync("a", deadline.Token);
         Task<IDisposable> second = locks.AcquireAsync("a", deadline.Token);
@@ -199,7 +199,7 @@ public class KeyedAsyncLockTests
     public async Task Acquire_TimesOut_WhenTheKeyIsHeld()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         using IDisposable held = await locks.AcquireAsync("a", deadline.Token);
 
@@ -218,7 +218,7 @@ public class KeyedAsyncLockTests
     public async Task Acquire_SerializesWithTheAsyncWaiters_AndPrunes()
     {
         KeyedAsyncLock locks = new();
-        using CancellationTokenSource deadline = new(Deadline);
+        using CancellationTokenSource deadline = new(TestDeadlines.SafetyNet);
 
         IDisposable held = locks.Acquire("a", Deadline);
 

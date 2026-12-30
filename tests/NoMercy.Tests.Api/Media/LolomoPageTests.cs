@@ -25,6 +25,8 @@ using NoMercy.Events;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.Providers.TMDB.Client;
+using NoMercy.Storage;
+using NoMercy.Tests.Api.Services;
 using Xunit;
 using MusicAlbumsController = NoMercy.Api.Controllers.V1.Music.AlbumsController;
 using MusicArtistsController = NoMercy.Api.Controllers.V1.Music.ArtistsController;
@@ -317,6 +319,7 @@ public class LolomoPageTests
             Mock.Of<ILibraryRepository>(),
             Mock.Of<IJobDispatcher>(),
             Mock.Of<ICollectionMetadataProvider>(),
+            PlaybackOfferServiceTests.MakeServiceOn(Mock.Of<IStorage>()),
             NullLogger<CollectionsController>.Instance
         )
         {
@@ -421,6 +424,7 @@ public class LolomoPageTests
         SpecialController controller = new(
             repository.Object,
             Mock.Of<IJobDispatcher>(),
+            PlaybackOfferServiceTests.MakeServiceOn(Mock.Of<IStorage>()),
             NullLogger<SpecialController>.Instance
         )
         {

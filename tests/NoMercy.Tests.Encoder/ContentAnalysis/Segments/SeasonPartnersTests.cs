@@ -104,7 +104,7 @@ public class SeasonPartnersTests
         Volatile.Read(ref done).Should().Be(0, "nothing is matched while media plays");
 
         Volatile.Write(ref playing, false);
-        await run.WaitAsync(TimeSpan.FromSeconds(10));
+        await run.WaitAsync(TestDeadlines.SafetyNet);
         done.Should().Be(4);
     }
 
@@ -128,7 +128,7 @@ public class SeasonPartnersTests
         );
 
         // Playback never stops here; the run still ends with the failure.
-        Func<Task> wait = () => run.WaitAsync(TimeSpan.FromSeconds(10));
+        Func<Task> wait = () => run.WaitAsync(TestDeadlines.SafetyNet);
         await wait.Should().ThrowAsync<InvalidOperationException>();
     }
 

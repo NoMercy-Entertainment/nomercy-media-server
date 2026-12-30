@@ -825,7 +825,7 @@ public sealed class LauncherLookRenderTests
             _ = signIn.SignInAsync(stop.Token);
             Settle(2);
             Shot("5-busy");
-            DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+            DateTime deadline = DateTime.UtcNow.Add(TestDeadlines.SafetyNet);
             while (!signIn.ShowSignInError && DateTime.UtcNow < deadline)
                 Settle(1);
             Shot("6-error");

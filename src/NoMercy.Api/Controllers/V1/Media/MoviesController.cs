@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
+using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
@@ -44,6 +45,7 @@ public class MoviesController(
     IMovieMetadataProvider movieMetadataProvider,
     IServerConfiguration config,
     IEventBus eventBus,
+    PlaybackOfferService offerService,
     ILogger<MoviesController> logger
 ) : BaseController
 {
@@ -146,18 +148,25 @@ public class MoviesController(
         string language = Language();
         string country = Country();
 
-        IEnumerable<VideoPlaylistResponseDto> playlist = (
-            await movieRepository.GetMoviePlaylistAsync(userId, id, language, country, ct)
-        )
-            .Select(movie =>
-                VideoPlaylistResponseDto.TryCreate(movie, MediaTypes.MovieMediaType, id, country)
-            )
-            .Where(dto => dto is not null)
-            .Select(dto => dto!);
+        VideoPlaylistResponseDto[] playlist =
+        [
+            .. (await movieRepository.GetMoviePlaylistAsync(userId, id, language, country, ct))
+                .Select(movie =>
+                    VideoPlaylistResponseDto.TryCreate(
+                        movie,
+                        MediaTypes.MovieMediaType,
+                        id,
+                        country
+                    )
+                )
+                .Where(dto => dto is not null)
+                .Select(dto => dto!),
+        ];
 
-        if (!playlist.Any())
+        if (playlist.Length == 0)
             return NotFoundResponse("Movie not found");
 
+        await offerService.AddOffersAsync(playlist, ct);
         return Ok(playlist);
     }
 

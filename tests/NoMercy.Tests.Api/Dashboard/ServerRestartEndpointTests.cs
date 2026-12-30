@@ -54,7 +54,7 @@ public sealed class ServerRestartEndpointTests(NoMercyApiFactory factory)
         using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         body.RootElement.GetProperty("mode").GetString().Should().Be("supervisor");
         ServerRestartOutcome completed = await restarter.Completed.WaitAsync(
-            TimeSpan.FromSeconds(10)
+            TestDeadlines.SafetyNet
         );
         completed.Mode.Should().Be("supervisor");
     }

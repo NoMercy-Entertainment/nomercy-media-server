@@ -45,7 +45,7 @@ public class PluginShadowCopyTests : IDisposable
         File.WriteAllText(dll, "x");
 
         string copied = await Task.Run(() => PluginShadowCopy.Create(_pluginsRoot, dll))
-            .WaitAsync(TimeSpan.FromSeconds(10));
+            .WaitAsync(TestDeadlines.SafetyNet);
 
         File.Exists(copied).Should().BeTrue();
         string shadowRoot = Path.Combine(_pluginsRoot, PluginShadowCopy.Folder);

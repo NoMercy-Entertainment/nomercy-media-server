@@ -247,7 +247,7 @@ public class LiveStallFixTests
 
         Task run = runner.RunAsync(MakeInput(MakeHwQuality()), session, CancellationToken.None);
 
-        Func<Task> act = () => run.WaitAsync(TimeSpan.FromSeconds(5));
+        Func<Task> act = () => run.WaitAsync(TestDeadlines.SafetyNet);
         await act.Should().NotThrowAsync();
 
         session.State.Should().Be(LiveSessionState.Error);

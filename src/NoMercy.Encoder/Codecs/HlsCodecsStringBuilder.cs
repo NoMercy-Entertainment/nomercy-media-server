@@ -192,23 +192,8 @@ public static class HlsCodecsStringBuilder
     /// </summary>
     public static string ForAacLc() => "mp4a.40.2";
 
-    /// <summary>
-    /// Returns mp4a.40.5 for HE-AAC / AAC+ (SBR, AudioObjectType=5).
-    /// </summary>
-    public static string ForHeAac() => "mp4a.40.5";
-
-    /// <summary>
-    /// Returns ac-3 for Dolby Digital (AC-3).
-    /// </summary>
-    public static string ForAc3() => "ac-3";
-
-    /// <summary>
-    /// Returns ec-3 for Dolby Digital Plus (E-AC-3).
-    /// </summary>
-    public static string ForEac3() => "ec-3";
-
     // -----------------------------------------------------------------------
-    // Encoder-name dispatch helpers (used by PlaylistGenerator)
+    // Encoder-name dispatch helpers
     // -----------------------------------------------------------------------
 
     /// <summary>
@@ -251,24 +236,6 @@ public static class HlsCodecsStringBuilder
             VideoCodecType.Copy => null,
             // Fallback: treat as H.264 High 4.0
             _ => ForH264(profile ?? "high", level ?? "4.0", width, height, frameRate),
-        };
-    }
-
-    /// <summary>
-    /// Derives the CODECS string from FFmpeg encoder name for audio. Returns
-    /// null for stream copy — see <see cref="VideoCodecString"/> for why an
-    /// assumed value is worse than omitting the attribute.
-    /// </summary>
-    public static string? AudioCodecString(string encoderName, bool heAac = false)
-    {
-        return encoderName.ToLowerInvariant() switch
-        {
-            "aac" or "libfdk_aac" => heAac ? ForHeAac() : ForAacLc(),
-            "ac3" => ForAc3(),
-            "eac3" => ForEac3(),
-            "libopus" or "opus" => "opus",
-            "copy" => null,
-            _ => ForAacLc(),
         };
     }
 
@@ -402,6 +369,35 @@ public static class HlsCodecsStringBuilder
 
         return 62;
     }
+
+    /// <returns>The highest bitrate and buffer of the Main tier, which <see cref="ForHevc"/> always names.</returns>
+    public static int MaxHevcMainTierKbps(int width, int height, double frameRate) =>
+        MainTierKbps(MinHevcLevelIdc(width, height, frameRate));
+
+    // 4K devices claim level 5.1, so that is the limit when no level is asked.
+    /// <returns>The Main tier limit; null for a picture that needs no level 5.0 or 5.1.</returns>
+    public static int? MaxHevc4KMainTierKbps(int width, int height, double frameRate, string? level)
+    {
+        int needed = MinHevcLevelIdc(width, height, frameRate);
+        if (needed is < 150 or > 153)
+            return null;
+
+        int asked = string.IsNullOrEmpty(level) ? 153 : ParseHevcLevel(level, tenBit: true);
+
+        return MainTierKbps(Math.Max(asked, needed));
+    }
+
+    private static int MainTierKbps(int levelIdc) =>
+        levelIdc switch
+        {
+            90 => 6_000,
+            93 => 10_000,
+            120 => 12_000,
+            123 => 20_000,
+            150 => 25_000,
+            153 => 40_000,
+            _ => 60_000,
+        };
 
     private static int MinHevcLevelIdc(int width, int height, double frameRate)
     {

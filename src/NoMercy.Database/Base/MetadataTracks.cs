@@ -27,7 +27,22 @@ public class MetadataTracks : Timestamps
     [JsonProperty("video")]
     public List<IVideo>? Video
     {
-        get => _video != null ? JsonConvert.DeserializeObject<List<IVideo>>(_video) : null;
+        get =>
+            _video != null
+                ? JsonConvert
+                    .DeserializeObject<List<IVideo>>(_video)
+                    ?.Where(video => !video.IsSourceFile)
+                    .ToList()
+                : null;
+        init => _video = JsonConvert.SerializeObject(value);
+    }
+
+    /// <summary>Every entry of the column with its facts. Never sent to a client as it is.</summary>
+    [NotMapped]
+    [JsonIgnore]
+    public List<StoredVideo> StoredVideos
+    {
+        get => _video != null ? JsonConvert.DeserializeObject<List<StoredVideo>>(_video) ?? [] : [];
         init => _video = JsonConvert.SerializeObject(value);
     }
 
@@ -41,7 +56,22 @@ public class MetadataTracks : Timestamps
     [JsonProperty("audio")]
     public List<IAudio>? Audio
     {
-        get => _audio != null ? JsonConvert.DeserializeObject<List<IAudio>>(_audio) : null;
+        get =>
+            _audio != null
+                ? JsonConvert
+                    .DeserializeObject<List<IAudio>>(_audio)
+                    ?.Where(audio => !audio.IsSourceFile)
+                    .ToList()
+                : null;
+        init => _audio = JsonConvert.SerializeObject(value);
+    }
+
+    /// <summary>Every entry of the column with its facts. Never sent to a client as it is.</summary>
+    [NotMapped]
+    [JsonIgnore]
+    public List<StoredAudio> StoredAudios
+    {
+        get => _audio != null ? JsonConvert.DeserializeObject<List<StoredAudio>>(_audio) ?? [] : [];
         init => _audio = JsonConvert.SerializeObject(value);
     }
 

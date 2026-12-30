@@ -86,6 +86,11 @@ public sealed class RecordingManagerRelocateToPicardLayoutTests : IDisposable
                 )
             )
             .ReturnsAsync(false);
+        _recordings
+            .Setup(repository =>
+                repository.StoreSoundFacts(It.IsAny<Guid>(), It.IsAny<MediaFile>())
+            )
+            .Returns(Task.CompletedTask);
 
         Mock<IStorageFactory> factory = new();
         factory

@@ -46,6 +46,10 @@ public class CastIntent
     [JsonProperty("resume_at", NullValueHandling = NullValueHandling.Ignore)]
     public int? ResumeAt { get; set; }
 
+    /// <summary>Set only when the viewer picked "Start over": a bare 0 means "place not known".</summary>
+    [JsonProperty("start_over", NullValueHandling = NullValueHandling.Ignore)]
+    public bool? StartOver { get; set; }
+
     /// <summary>
     /// The audio language the handing-off device was playing, as an ISO code.
     /// A receiver opens its own transcode session and the server decides which
@@ -95,7 +99,8 @@ public class CastIntent
         string? subtitleType = null,
         string? subtitleCodec = null,
         int? season = null,
-        int? episode = null
+        int? episode = null,
+        bool? startOver = null
     ) =>
         new()
         {
@@ -105,6 +110,7 @@ public class CastIntent
             MediaType = mediaType,
             MediaId = mediaId,
             ResumeAt = resumeAt,
+            StartOver = startOver is true ? true : null,
             AudioLanguage = audioLanguage,
             SubtitleLanguage = subtitleLanguage,
             SubtitleType = subtitleLanguage is null ? null : subtitleType,

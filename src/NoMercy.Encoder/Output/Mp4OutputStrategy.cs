@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Text;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
@@ -77,6 +78,8 @@ public class Mp4OutputStrategy(IStorage storage, IFfmpegExecutor? ffmpegExecutor
                 AudioBitrateKbps: primaryAudio?.Action == StreamAction.Transcode
                     ? primaryAudio.BitrateKbps
                     : null,
+                AudioChannels: primaryAudio?.FileChannels?.ToString(CultureInfo.InvariantCulture),
+                AudioSampleRate: primaryAudio?.FileSampleRate,
                 MapStreams: mapStreams.ToArray(),
                 ExtraFlags: extraFlags
             )

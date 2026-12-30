@@ -17,6 +17,9 @@ using NoMercy.Api.Hubs;
 using NoMercy.Api.Plugins;
 using NoMercy.Api.Security;
 using NoMercy.Api.Services;
+using NoMercy.Api.Services.LiveTranscode;
+using NoMercy.Api.Services.Music;
+using NoMercy.Api.Services.Video;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.Authorization.LiveIngest;
@@ -38,6 +41,7 @@ using NoMercy.MediaProcessing.Collections;
 using NoMercy.MediaProcessing.Episodes;
 using NoMercy.MediaProcessing.EventHandlers;
 using NoMercy.MediaProcessing.Files;
+using NoMercy.MediaProcessing.Files.PlaybackFacts;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercy.MediaProcessing.Images.Palettes.Sources;
 using NoMercy.MediaProcessing.Jobs;
@@ -630,6 +634,7 @@ public static partial class ServiceConfiguration
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IImageRepository, ImageRepository>();
         services.AddScoped<IVideoFileRepository, VideoFileRepository>();
+        services.AddScoped<IOfferFileRepository, OfferFileRepository>();
         services.AddScoped<InboxRepository>();
         services.AddScoped<IInboxRepository, InboxRepository>();
         services.AddScoped<IActivityRepository, ActivityRepository>();
@@ -676,6 +681,10 @@ public static partial class ServiceConfiguration
         // (validate), so its state must outlive any request scope.
         services.AddSingleton<ILiveIngestKeyStore, LiveIngestKeyStore>();
         services.AddScoped<ILiveTranscodeService, LiveTranscodeService>();
+        services.AddScoped<LibraryFileLocator>();
+        services.AddScoped<PlaybackOfferService>();
+        services.AddScoped<TrackOfferService>();
+        services.AddScoped<ILiveTargetFinder, LiveTargetFinder>();
         // Singleton: it remembers each live session's start across requests so
         // the end entry, written when any teardown path fires, can match it.
         services.AddSingleton<ILiveSessionActivity, LiveSessionActivityRecorder>();
@@ -820,6 +829,12 @@ public static partial class ServiceConfiguration
         >();
         services.AddHostedService<ChapterSegmentSubscriber>();
         services.AddHostedService<MediaProcessing.Segments.AnalysisChaptersStartupService>();
+        services.AddSingleton<PlaybackFactsSchedule>();
+        services.AddSingleton<IPlaybackFactsStore, PlaybackFactsStore>();
+        services.AddSingleton<SourceProbe>();
+        services.AddSingleton<PlaybackFactsProbe>();
+        services.AddSingleton<AskedFileProbe>();
+        services.AddHostedService<PlaybackFactsBackgroundService>();
         services.AddHostedService<PaletteBackfillStartupService>();
         services.AddHostedService<MusicCoverRenameStartupService>();
         services.AddHostedService<MusicCoverRepairStartupService>();

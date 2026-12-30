@@ -68,7 +68,7 @@ public sealed class StemsplitRoformerModelServiceTests
         await Task.WhenAny(provision, Task.Delay(TimeSpan.FromMilliseconds(250)));
         int downloadsWhilePaused = _downloads;
         pause.Resume();
-        await provision.WaitAsync(TimeSpan.FromSeconds(10));
+        await provision.WaitAsync(TestDeadlines.SafetyNet);
 
         downloadsWhilePaused.Should().Be(0);
         _downloads.Should().Be(1);

@@ -14,6 +14,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Analysis;
+using NoMercy.MediaProcessing.Files.PlaybackFacts;
 using NoMercy.Storage;
 using Serilog.Events;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
@@ -142,7 +143,9 @@ public sealed class VideoFileAudioTrackBackfill(
             return null;
 
         string playlist = await storage.ReadAllTextAsync(playlistPath, ct);
-        string? probeTarget = FirstProbeTarget(playlist);
+        HlsFirstPieces pieces = HlsFirstPieces.Read(playlist);
+        // An fMP4 rendition cannot be probed from a bare segment; its init section can.
+        string? probeTarget = pieces.Init ?? pieces.Segment;
         if (probeTarget is null)
             return null;
 
@@ -172,32 +175,5 @@ public sealed class VideoFileAudioTrackBackfill(
             GroupId = rendition.GroupId,
             Uri = rendition.Uri,
         };
-    }
-
-    // An fMP4 rendition cannot be probed from a bare segment; its init section can.
-    private static string? FirstProbeTarget(string playlist)
-    {
-        string? segment = null;
-
-        foreach (string rawLine in playlist.Split('\n'))
-        {
-            string line = rawLine.Trim();
-            if (line.StartsWith("#EXT-X-MAP:", StringComparison.Ordinal))
-            {
-                int start = line.IndexOf("URI=\"", StringComparison.Ordinal);
-                if (start < 0)
-                    continue;
-                start += "URI=\"".Length;
-                int end = line.IndexOf('"', start);
-                if (end > start)
-                    return line[start..end];
-            }
-            else if (segment is null && line.Length > 0 && line[0] != '#')
-            {
-                segment = line;
-            }
-        }
-
-        return segment;
     }
 }

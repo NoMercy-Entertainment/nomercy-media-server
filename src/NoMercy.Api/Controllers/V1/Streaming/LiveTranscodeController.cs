@@ -17,6 +17,7 @@ using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
 using NoMercy.Authorization;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Encoder.LiveTranscode.Offers;
 
 namespace NoMercy.Api.Controllers.V1.Streaming;
 
@@ -76,6 +77,7 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
     }
 
     [HttpGet("sessions/{sessionId}/segment/{epoch}/{index:int}.ts")]
+    [HttpGet("sessions/{sessionId}/segment/{epoch}/{index:int}.m4s")]
     public async Task<IActionResult> GetSegment(
         string sessionId,
         string epoch,
@@ -90,11 +92,24 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
             index,
             ct
         );
-        if (result.Kind != LiveResultKind.Ok)
+        return MapPiece(result);
+    }
+
+    // The player asks again after a quality change: the epoch in the address is another one then.
+    [HttpGet("sessions/{sessionId}/segment/{epoch}/init.mp4")]
+    public async Task<IActionResult> GetInitPiece(
+        string sessionId,
+        string epoch,
+        CancellationToken ct = default
+    ) => MapPiece(await service.GetInitPieceAsync(User.UserId(), sessionId, ct));
+
+    private IActionResult MapPiece(LiveResult result)
+    {
+        if (result is not { Payload: Stream piece, MediaType: { } mediaType })
             return MapResult(result);
 
         Response.Headers["Accept-Ranges"] = "bytes";
-        return File((Stream)result.Payload!, "video/mp2t", enableRangeProcessing: true);
+        return File(piece, mediaType, enableRangeProcessing: true);
     }
 
     [HttpPost("sessions/{sessionId}/position")]
@@ -201,6 +216,25 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
                 result.EncoderStatusCode,
                 result.EncoderShape
             ),
+            LiveResultKind.ChoiceRefused => ChoiceRefusedResponse(result),
             _ => InternalServerErrorResponse("Unexpected result"),
         };
+
+    private IActionResult ChoiceRefusedResponse(LiveResult result)
+    {
+        IActionResult response = result.RefusalCode switch
+        {
+            HandshakeCodes.OfferStale => ConflictResponse("The file changed. Choose again."),
+            HandshakeCodes.ServerBusy => ServiceUnavailableResponse(
+                "The server is busy with other viewers."
+            ),
+            _ => ServiceUnavailableResponse("This server cannot make another version."),
+        };
+        if (response is ObjectResult { Value: ProblemDetails problem })
+        {
+            problem.Extensions["code"] = result.RefusalCode;
+            problem.Extensions["offer"] = result.Offer;
+        }
+        return response;
+    }
 }

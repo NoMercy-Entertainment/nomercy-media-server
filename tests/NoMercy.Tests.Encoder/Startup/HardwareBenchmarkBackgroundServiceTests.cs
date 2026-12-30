@@ -253,7 +253,7 @@ public class HardwareBenchmarkBackgroundServiceTests
         );
 
         await sut.StartAsync(CancellationToken.None);
-        IBackgroundPause? used = await seen.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        IBackgroundPause? used = await seen.Task.WaitAsync(TestDeadlines.SafetyNet);
         await sut.StopAsync(CancellationToken.None);
 
         used.Should().BeSameAs(pause);

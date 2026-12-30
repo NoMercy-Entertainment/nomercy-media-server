@@ -209,7 +209,8 @@ public class FfmpegCommandBuilder
                 args.Add("-ac");
                 args.Add(output.AudioChannels);
             }
-            if (output.AudioSampleRate.HasValue)
+            // 0 means "as the source": ffmpeg then gets no rate at all.
+            if (output.AudioSampleRate is > 0)
             {
                 args.Add("-ar");
                 args.Add(output.AudioSampleRate.Value.ToString());
