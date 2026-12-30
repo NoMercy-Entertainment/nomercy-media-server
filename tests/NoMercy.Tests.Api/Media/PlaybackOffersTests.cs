@@ -92,7 +92,10 @@ public sealed class PlaybackOffersTests : IClassFixture<NoMercyApiFactory>, IDis
             offerField.Value<string>("file_id").Should().Be(item.Value<string>("video_id"));
             stripped = stripped.Replace($",\"offer\":{offer}", "");
         }
-        stripped.Should().Be(WatchAnswerSnapshotTests.ReadSnapshot(name));
+        WatchAnswerSnapshotTests
+            .WithoutSubtitleWindows(stripped)
+            .Should()
+            .Be(WatchAnswerSnapshotTests.ReadSnapshot(name));
     }
 
     [Theory]
