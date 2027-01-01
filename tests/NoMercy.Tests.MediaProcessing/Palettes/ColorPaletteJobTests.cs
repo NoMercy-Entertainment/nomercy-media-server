@@ -100,6 +100,31 @@ public class ColorPaletteJobTests : IDisposable
     }
 
     [Theory]
+    [InlineData(
+        "{\"poster\":{\"dominant\":\"#abc\"}}",
+        "{\"poster\":{\"dominant\":\"#def\"}}",
+        true
+    )]
+    [InlineData("{\"poster\":{\"dominant\":\"#abc\"}}", "{}", false)]
+    [InlineData("{}", "{\"poster\":{\"dominant\":\"#def\"}}", false)]
+    public async Task A_repaint_replaces_stored_colors_only_by_new_colors(
+        string current,
+        string painted,
+        bool isStored
+    )
+    {
+        (ColorPaletteJob job, StubSource source) = Build(
+            current: current,
+            generate: () => Task.FromResult(PaletteResult.Success(painted))
+        );
+        job.Repaint = true;
+
+        await job.HandleCore(_db, new([source]));
+
+        source.PersistCalled.Should().Be(isStored);
+    }
+
+    [Theory]
     [InlineData("{\"poster\":{}}")]
     [InlineData("{\"poster\":{},\"backdrop\":{}}")]
     public async Task Stored_palette_without_colours_is_unfinished_and_regenerates(string current)

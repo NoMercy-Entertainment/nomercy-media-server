@@ -30,10 +30,7 @@ public class ColorQuantizerPaletteTests
     [Fact]
     public void ExtractPalette_FourSolidBlocks_ReturnsRecordedPalette()
     {
-        string path = Path.Combine(
-            Path.GetTempPath(),
-            $"nomercy-quantizer-{Guid.NewGuid():N}.png"
-        );
+        string path = Path.Combine(Path.GetTempPath(), $"nomercy-quantizer-{Guid.NewGuid():N}.png");
 
         try
         {
@@ -43,7 +40,8 @@ public class ColorQuantizerPaletteTests
             PaletteColors palette = ColorQuantizer.ExtractPalette(image);
 
             List<string> mismatches = [];
-            Check(mismatches, "#1E3CC8FF", palette.Dominant, nameof(palette.Dominant));
+            // Four equal areas: the most colorful one is the main color.
+            Check(mismatches, "#E6C828FF", palette.Dominant, nameof(palette.Dominant));
             Check(mismatches, "#1E3CC8FF", palette.Primary, nameof(palette.Primary));
             Check(mismatches, "#E6C828FF", palette.LightVibrant, nameof(palette.LightVibrant));
             Check(mismatches, "#1EA028FF", palette.DarkVibrant, nameof(palette.DarkVibrant));
@@ -57,6 +55,53 @@ public class ColorQuantizerPaletteTests
             if (File.Exists(path))
                 File.Delete(path);
         }
+    }
+
+    // A night picture: the dark blue fills it, one warm face stands out.
+    [Theory]
+    [InlineData(18, 30, 74, "#121E4AFF")]
+    [InlineData(13, 54, 164, "#0D36A4FF")]
+    public void ExtractPalette_ThePictureIsMostlyBlue_TheMainColorIsBlue(
+        byte red,
+        byte green,
+        byte blue,
+        string expected
+    )
+    {
+        using MagickImage picture = new(new MagickColor(red, green, blue), 128, 128);
+        using MagickImage face = new(new MagickColor(240, 203, 124), 30, 30);
+        picture.Composite(face, 20, 20, CompositeOperator.Over);
+
+        List<string> mismatches = [];
+        Check(mismatches, expected, ColorQuantizer.ExtractPalette(picture).Dominant, "Dominant");
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void ExtractPalette_ManyShadesOfOneHue_WinFromOneEvenBlock()
+    {
+        using MagickImage picture = new(new MagickColor(200, 120, 90), 128, 128);
+        using MagickImage sky = new(
+            "gradient:#0a2a6a-#5090ff",
+            new MagickReadSettings { Width = 128, Height = 90 }
+        );
+        picture.Composite(sky, 0, 0, CompositeOperator.Over);
+
+        (int r, int g, int b) main = ParseHex(ColorQuantizer.ExtractPalette(picture).Dominant);
+
+        Assert.True(main.b > main.g && main.g > main.r, $"not blue: {main}");
+    }
+
+    [Fact]
+    public void ExtractPalette_ABlackAndWhitePicture_HasAPlainGrayMainColor()
+    {
+        using MagickImage picture = new(new MagickColor(122, 120, 117), 128, 128);
+
+        (int r, int g, int b) main = ParseHex(ColorQuantizer.ExtractPalette(picture).Dominant);
+
+        Assert.Equal(main.r, main.g);
+        Assert.Equal(main.g, main.b);
     }
 
     private static void WriteFourBlockPng(string path)
@@ -86,7 +131,9 @@ public class ColorQuantizerPaletteTests
             && Math.Abs(e.b - a.b) <= Tolerance;
 
         if (!close)
-            mismatches.Add($"{slot}: expected {expected} within {Tolerance} per channel, got {actual}");
+            mismatches.Add(
+                $"{slot}: expected {expected} within {Tolerance} per channel, got {actual}"
+            );
     }
 
     private static (int r, int g, int b) ParseHex(string hex)
