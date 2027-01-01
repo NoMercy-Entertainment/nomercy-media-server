@@ -18,7 +18,16 @@ namespace NoMercy.MediaProcessing.Images.Palettes.Sources;
 
 public class ImagePaletteSource : IPaletteSource
 {
+    private const string TmdbImageSite = "https://image.tmdb.org/t/p/";
+
+    // The colors come from a 128 pixel copy, so a small TMDB size gives the same palette.
+    private const string TmdbPaletteSize = "w342";
+
     public string EntityType => "image";
+
+    /// <summary>Where the picture of this row is downloaded to read its colors.</summary>
+    public static string PictureUrl(Image image) =>
+        $"{TmdbImageSite}{TmdbPaletteSize}/{image.FilePath.TrimStart('/')}";
 
     public async Task<string?> CurrentPaletteAsync(
         MediaContext db,
@@ -45,7 +54,7 @@ public class ImagePaletteSource : IPaletteSource
             return PaletteResult.NoImage();
 
         // Guard: only TMDB-hosted images, no SVGs, and matching language
-        if (image.Site != "https://image.tmdb.org/t/p/")
+        if (image.Site != TmdbImageSite)
             return PaletteResult.NoImage();
         if (image.FilePath.EndsWith(".svg"))
             return PaletteResult.NoImage();
@@ -59,7 +68,12 @@ public class ImagePaletteSource : IPaletteSource
         if (!languageOk)
             return PaletteResult.NoImage();
 
-        string json = await MovieDbImageManager.ColorPalette("image", image.FilePath);
+        // Not stored: tens of thousands of pictures would otherwise fill the image cache.
+        string json = await MovieDbImageManager.ColorPalette(
+            "image",
+            PictureUrl(image),
+            download: false
+        );
         return string.IsNullOrWhiteSpace(json)
             ? PaletteResult.NoImage()
             : PaletteResult.Success(json);

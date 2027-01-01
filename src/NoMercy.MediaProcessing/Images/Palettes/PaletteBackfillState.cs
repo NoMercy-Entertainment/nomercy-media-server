@@ -77,13 +77,15 @@ public class PaletteBackfillState
         await UpsertConfigAsync(db, CompleteKey, "true", ct);
     }
 
-    public static async Task<long> GetCursorAsync(
+    public static Task<long> GetCursorAsync(
         AppDbContext db,
         string entityType,
         CancellationToken ct
-    )
+    ) => GetNumberAsync(db, CursorKey(entityType), ct);
+
+    /// <summary>A stored number, or zero when nothing is stored yet.</summary>
+    public static async Task<long> GetNumberAsync(AppDbContext db, string key, CancellationToken ct)
     {
-        string key = CursorKey(entityType);
         string? value = await db
             .Configuration.Where(c => c.Key == key)
             .Select(c => c.Value)

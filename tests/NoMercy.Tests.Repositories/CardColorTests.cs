@@ -17,41 +17,28 @@ using Xunit;
 
 namespace NoMercy.Tests.Repositories;
 
-// Oracle: the web app's pickPaletteColor (app-web src/lib/colorHelper.ts) with
-// its defaults dark=40, light=120. Each row is that function's answer; its ""
-// is null here. The boundary rows (#282828, #787878) follow the same double
-// arithmetic, so 40 * 0.2126 + ... lands just under 40 on both sides.
+// Oracle: pickPaletteHex of the KMP app and of app-web (packages/palette) with the
+// defaults dark=40, light=120. The scaled rows are the ones their own tests pin.
 public class CardColorTests
 {
     [Theory]
     [InlineData(
-        """{"darkVibrant":"#404040","primary":"#505050","dominant":"#606060"}""",
-        "#404040"
+        """{"darkVibrant":"#c01010","primary":"#1040a0","dominant":"#0D36A4"}""",
+        "#0D36A4"
     )]
+    [InlineData("""{"primary":"#505050","dominant":"#606060"}""", "#606060")]
+    [InlineData("""{"dominant":"#C8B478"}""", "#857850")]
+    [InlineData("""{"dominant":"#28201A"}""", "#322820")]
+    [InlineData("""{"dominant":"#000000","primary":"#FFFFFF"}""", null)]
     [InlineData(
-        """{"darkVibrant":"#101010","primary":"#505050","dominant":"#606060"}""",
-        "#505050"
-    )]
-    [InlineData(
-        """{"darkVibrant":"#101010","primary":"#f0f0f0","dominant":"#606060"}""",
-        "#606060"
-    )]
-    [InlineData("""{"darkVibrant":"#101010","primary":"#f0f0f0","dominant":"#202020"}""", null)]
-    [InlineData(
-        """{"darkVibrant":"#101010","primary":"#f0f0f0","dominant":"#202020","lightVibrant":"#ffffff","darkMuted":"#000000","lightMuted":"#3c5a78"}""",
+        """{"dominant":"#101010","primary":"#f0f0f0","darkVibrant":"#000000","lightMuted":"#3c5a78"}""",
         "#3c5a78"
     )]
-    [InlineData("""{"primary":"#505050","dominant":"#606060"}""", null)]
     [InlineData("""{"darkVibrant":"#555"}""", "#555")]
     [InlineData("""{"darkVibrant":"rgb(80 90 100)"}""", "rgb(80 90 100)")]
-    [InlineData("""{"darkVibrant":"#101010","dominant":"#606060"}""", "#606060")]
-    [InlineData("""{"darkVibrant":"#282828"}""", null)]
-    [InlineData("""{"darkVibrant":"#787878"}""", "#787878")]
-    [InlineData("""{"darkVibrant":"#797979"}""", null)]
-    [InlineData("""{"darkVibrant":"#272727"}""", null)]
-    [InlineData("""{"darkVibrant":"#c01010","primary":"#1040a0"}""", "#c01010")]
-    [InlineData("""{"darkVibrant":"","primary":"#505050"}""", null)]
-    public void Pick_MatchesTheWebPicker(string paletteJson, string? expected)
+    [InlineData("""{"darkVibrant":"","primary":"#505050"}""", "#505050")]
+    [InlineData("{}", null)]
+    public void Pick_MatchesTheApps(string paletteJson, string? expected)
     {
         PaletteColors? palette = JsonConvert.DeserializeObject<PaletteColors>(paletteJson);
 

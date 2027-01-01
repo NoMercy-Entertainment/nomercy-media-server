@@ -48,6 +48,9 @@ public class PaletteBackfillStartupService(ILogger<PaletteBackfillStartupService
                 );
             }
 
+            if (await PaletteRepaintJob.IsNeededAsync(db, cancellationToken))
+                QueueRunner.Current?.Dispatcher.Dispatch(new PaletteRepaintJob(), "palette", 20);
+
             bool complete = await PaletteBackfillState.IsCompleteAsync(db, cancellationToken);
             if (complete)
             {

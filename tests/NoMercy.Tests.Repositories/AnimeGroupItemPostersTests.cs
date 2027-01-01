@@ -226,9 +226,9 @@ public class AnimeGroupItemPostersTests : IDisposable
     // the third has one in the database and still sends none.
     private static readonly string?[] ExpectedPalettes = ["#112233", null, null];
 
-    // The card draws with one color per poster: the first poster's darkVibrant
-    // is too dark, so its primary wins; the third's darkVibrant is in range.
-    private static readonly string?[] ExpectedColors = ["#505050", null, "#445566"];
+    // The card draws with the main color of its poster: the first one is too dark,
+    // so it gets lighter; the third is in range.
+    private static readonly string?[] ExpectedColors = ["#162D43", null, "#445566"];
 
     // The TV hero slides through the backdrops of the titles in front; a title
     // without a backdrop sends none.

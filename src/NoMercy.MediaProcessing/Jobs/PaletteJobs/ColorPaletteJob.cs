@@ -24,6 +24,9 @@ public class ColorPaletteJob : IShouldQueue
     public string EntityType { get; set; } = string.Empty;
     public string EntityId { get; set; } = string.Empty;
 
+    /// <summary>Paint again over stored colors. They stay in place until the new ones are ready.</summary>
+    public bool Repaint { get; set; }
+
     public ColorPaletteJob() { }
 
     public ColorPaletteJob(string entityType, string entityId)
@@ -69,13 +72,19 @@ public class ColorPaletteJob : IShouldQueue
                 EntityId,
                 CancellationToken.None
             );
-            if (ColorPalette.IsFinished(current))
+            bool isRepaint = Repaint && current != ColorPalette.NoImageJson;
+            if (ColorPalette.IsFinished(current) && !isRepaint)
                 return;
 
             // Transient failures (network, IO, timeout) propagate as exceptions so the
             // queue worker retries with backoff. Only a returned PaletteResult triggers a
             // persist — a thrown exception never writes "{}".
             PaletteResult result = await source.GenerateAsync(db, EntityId, CancellationToken.None);
+
+            // A picture that cannot be read today keeps the colors it had.
+            if (isRepaint && ColorPalette.FromJsonOrNull(result.Json) is not { HasColors: true })
+                return;
+
             await source.PersistAsync(db, EntityId, result.Json, CancellationToken.None);
         }
         finally

@@ -33,21 +33,21 @@ internal static class ColorQuantizer
     public static PaletteColors ExtractPalette(IMagickImage<byte> image)
     {
         using IMagickImage<byte> workingImage = DownsampleImage(image);
-        List<QuantizedColor> pixels = ExtractAndFilterPixels(workingImage);
+        using IPixelCollection<byte> pixelCollection = workingImage.GetPixelsUnsafe();
+        byte[] rgba = pixelCollection.ToByteArray(PixelMapping.RGBA) ?? [];
 
+        PaletteColors palette = SwatchesOf(ExtractAndFilterPixels(rgba));
+        (byte r, byte g, byte b) = MainColor.Of(rgba);
+        palette.Dominant = $"#{r:X2}{g:X2}{b:X2}FF";
+        return palette;
+    }
+
+    private static PaletteColors SwatchesOf(List<QuantizedColor> pixels)
+    {
         if (pixels.Count == 0)
-        {
             return EmptyPalette();
-        }
 
-        List<ColorSwatch> swatches = MedianCutQuantize(pixels);
-
-        if (swatches.Count == 0)
-        {
-            return EmptyPalette();
-        }
-
-        return ScoreSwatches(swatches);
+        return ScoreSwatches(MedianCutQuantize(pixels));
     }
 
     private static IMagickImage<byte> DownsampleImage(IMagickImage<byte> image)
@@ -71,12 +71,9 @@ internal static class ColorQuantizer
         return working;
     }
 
-    private static List<QuantizedColor> ExtractAndFilterPixels(IMagickImage<byte> image)
+    private static List<QuantizedColor> ExtractAndFilterPixels(byte[] rgba)
     {
         List<QuantizedColor> pixels = [];
-
-        using IPixelCollection<byte> pixelCollection = image.GetPixelsUnsafe();
-        byte[] rgba = pixelCollection.ToByteArray(PixelMapping.RGBA) ?? [];
 
         for (int offset = 0; offset + 3 < rgba.Length; offset += 4)
         {
